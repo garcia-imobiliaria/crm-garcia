@@ -2,6 +2,8 @@
 
 Internal real-estate CRM (listings, contacts, closings, public showcase) for a single agency. User-facing text and domain code are in Brazilian Portuguese (pt-BR); keep that language for identifiers, messages, and UI. Tooling, contributor docs, and commits are in English.
 
+**Not live yet.** There is no production deployment and no backwards-compatibility requirement. Schema, API contracts, routes, file layout, and dependencies may change freely when the work justifies it. Prefer the clean change over a shim, alias, or deprecation path.
+
 ## Layout
 
 ```text
@@ -30,7 +32,7 @@ Before finishing a change, run lint, the format check, and the tests that cover 
 ## Conventions
 
 - Commits: English Conventional Commits (`feat(api): ...`), one logical change each. Do not commit unless asked.
-- Migrations are append-only: add `NNN_name.sql`, never edit an applied one (checksums are verified).
+- Migrations: add `NNN_name.sql`; applied ones are checksum-verified. Before go-live they may be rewritten or squashed, but say so first, since local databases then need re-initializing.
 - API layering: routes wire HTTP, controllers parse requests and shape responses, services hold business rules, SQL stays parameterized.
 - API errors use `{ sucesso: false, mensagem }`. Handle errors at the boundary; do not catch just to log and rethrow.
 - Check for an existing dependency or platform API before adding a package.
