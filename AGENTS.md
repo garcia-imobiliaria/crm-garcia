@@ -1,7 +1,43 @@
-# Navegação do código
+# CRM Garcia
 
-Graphify local disponível via `tools/graphify.ps1`. Para investigar relações entre vários arquivos, use `-Action query -Question 'simboloOuArquivo' -Budget 800`. Para alterações pontuais, prefira `rg` diretamente.
+Internal real-estate CRM (listings, contacts, closings, public showcase) for a single agency. User-facing text and domain code are in Brazilian Portuguese (pt-BR); keep that language for identifiers, messages, and UI. Tooling, contributor docs, and commits are in English.
 
-Atualize índices desatualizados com `-Action refresh` antes de confiar nas relações. Sempre confirme resultados no código e respeite instruções específicas das subpastas. O grafo pode omitir relações dinâmicas; não é fonte de verdade. Não leia o JSON inteiro no contexto.
+## Layout
 
-Mantenha extração `--code-only --no-cluster`, sem provedores de IA, conexão ao banco ou indexação de uploads/credenciais. Não instale hooks globais nem execute indexação a cada pequena edição. Detalhes em `docs/GRAPHIFY.md`.
+```text
+apps/api            # Express 4 + pg, CommonJS
+apps/web            # Next.js 16 (App Router); see apps/web/AGENTS.md
+packages/database   # SQL migrations (schema.sql, NNN_*.sql)
+docs/               # scope, backlog, delivery notes (pt-BR)
+```
+
+## Commands
+
+Node >= 22, npm workspaces. Install once at the root with `npm ci`.
+
+| Command                                | Purpose                                    |
+| -------------------------------------- | ------------------------------------------ |
+| `npm run dev:api` / `npm run dev:web`  | Dev servers                                |
+| `npm run lint`                         | ESLint (both apps)                         |
+| `npx prettier --check .`               | Formatting                                 |
+| `npm run check`                        | API syntax check                           |
+| `npm test`                             | Unit tests                                 |
+| `npm run test:integration -w @crm/api` | Needs PostgreSQL configured in the API env |
+| `npm run db:migrate -w @crm/api`       | Apply pending migrations                   |
+
+Before finishing a change, run lint, the format check, and the tests that cover it.
+
+## Conventions
+
+- Commits: English Conventional Commits (`feat(api): ...`), one logical change each. Do not commit unless asked.
+- Migrations are append-only: add `NNN_name.sql`, never edit an applied one (checksums are verified).
+- API layering: routes wire HTTP, controllers parse requests and shape responses, services hold business rules, SQL stays parameterized.
+- API errors use `{ sucesso: false, mensagem }`. Handle errors at the boundary; do not catch just to log and rethrow.
+- Check for an existing dependency or platform API before adding a package.
+- Pure file moves or renames: `git mv`, not read/write/delete.
+- Keep docs in sync with behavior; no speculative docs.
+
+## Never
+
+- Commit `.env*` (except `.env.example`), uploads, database dumps, or spreadsheets with client data.
+- Run `db:init` on a non-empty database, or the Imobzi scripts in `apps/api/scripts/imobzi/`, unless asked. They change real data.
