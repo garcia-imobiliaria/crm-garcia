@@ -1,0 +1,177 @@
+# CRM Imobiliário
+
+Painel interno em Next.js/React, API Express e PostgreSQL. O módulo atual cobre imóveis, características estruturadas, login/perfis, criação de usuários e aprovação de exclusões. O escopo completo está em [ESCOPO.md](ESCOPO.md); a evolução é registrada em [PENDENCIAS.md](PENDENCIAS.md) e [docs/DIAGNOSTICO.md](docs/DIAGNOSTICO.md). A ordem de implementação, dependências e decisões abertas estão em [docs/PLANO_EVOLUCAO.md](docs/PLANO_EVOLUCAO.md).
+
+## Estrutura
+
+| Pasta | Responsabilidade |
+| --- | --- |
+| `api/src` | Rotas, autenticação, validação, controllers e acesso SQL parametrizado |
+| `api/scripts` | Migrações, administrador inicial e verificação de sintaxe |
+| `api/test` | Testes unitários, integração com PostgreSQL e smoke do painel |
+| `api/importar-*.js` | Importação manual do Imobzi; pode atualizar dados locais |
+| `web/app` | Painel, formulários e intermediário HTTP da API |
+| `web/lib` | Sessão, chamadas HTTP e formatação compartilhadas |
+| `sql` | Schema original e migrações incrementais |
+
+## Ambiente local
+
+Pré-requisitos: Node.js 22 ou superior, npm e PostgreSQL 14 ou superior. Validação desta entrega: Node 24.21.0. Não há TypeScript nem script de typecheck; `api/check` verifica sintaxe, `web/lint` verifica o JavaScript/React e `web/build` compila o painel.
+
+1. Instale dependências separadamente: `npm ci` em `api` e em `web`.
+2. Para uma instalação nova, copie `api/.env.example` para `api/.env`. Preencha banco, senha e `JWT_SECRET`. Gere o segredo, por exemplo, com `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Não sobrescreva um `.env` já configurado.
+3. Crie um banco PostgreSQL vazio com o nome configurado. Em `api`, execute `npm run db:init` **somente nesse banco vazio**. O comando aplica o schema e todas as migrações em transação.
+4. Em um banco existente com as migrações 001–003, execute `npm run db:migrate`. O comando aplica apenas migrações novas, registra checksum e pode ser repetido. Bancos parcialmente inicializados exigem revisão das migrações anteriores. Duplicidades de e-mail normalizado fazem a migração abortar sem mesclar contas.
+5. Em banco novo sem usuários, execute `npm run usuario:inicial` em terminal interativo. A senha não é exibida. Havendo usuários, entre com um administrador existente e use **Novo usuário**.
+6. Opcionalmente copie `web/.env.example` para `web/.env.local`. O padrão `API_URL=http://localhost:3000` corresponde à API local. A URL é usada somente no servidor; o navegador acessa `/api` no próprio painel.
+7. Em dois terminais:
+
+```powershell
+# Terminal 1, pasta api
+npm run dev
+
+# Terminal 2, pasta web
+npm run dev
+```
+
+Abra **http://localhost:3001/login**. API: porta 3000; painel: porta 3001. As contas existentes continuam válidas. A sessão antiga em localStorage exige novo login; o painel remove essas chaves após entrar.
+
+Mantenha uma instância de cada servidor. `EADDRINUSE` indica porta já ocupada: confira o terminal que já está executando o projeto antes de abrir outra instância; não encerre processos desconhecidos. Os testes usam portas temporárias e não dependem dos servidores de desenvolvimento.
+
+## Configuração do login Garcia
+
+O usuário de acesso continua sendo o e-mail cadastrado. O login usa `web/public/garcia-logo-simples.png`, reduzida para 75% da largura anterior, placeholders, ícone de olho e indicação de campos obrigatórios ao desfocar. As cores estão centralizadas nas variáveis de `web/app/components/LoginForm.module.css`. O JWT permanece no cookie HttpOnly e o acesso redireciona ao painel `/`.
+
+Os documentos legais ficam pendentes, conforme solicitado. O rodapé contém somente texto e links, sem checkbox. Quando os documentos oficiais estiverem publicados, configure:
+
+```dotenv
+LOGIN_TERMOS_URL=https://seu-dominio/termos
+LOGIN_PRIVACIDADE_URL=https://seu-dominio/privacidade
+LOGIN_LEGAL_REVISAO=1
+```
+
+Os links acima são exemplos, não documentos publicados. Sem URLs, os links do rodapé exibem a indicação de conteúdo pendente. Nenhum aceite é exigido nem gravado pelo login; o histórico anterior é preservado.
+
+`GET /api/login/config` fornece a configuração dos links; `POST /api/login` exige somente `email` e `senha`. Nenhum texto jurídico foi inventado pelo sistema.
+
+### Recuperação por Gmail
+
+As telas `/esqueci-senha` e `/redefinir-senha` estão integradas às rotas `POST /api/esqueci-senha` e `POST /api/redefinir-senha`. No ambiente local, host, porta e remetente já estão configurados; falta preencher `SMTP_PASS`:
+
+```dotenv
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=garcia@garciaimoveis.com.br
+SMTP_FROM=garcia@garciaimoveis.com.br
+SMTP_PASS=
+WEB_APP_URL=http://localhost:3001
+```
+
+Use uma credencial SMTP apropriada à conta. Para a autenticação por senha implementada, o Google oferece [senhas de app](https://support.google.com/accounts/answer/185833?hl=pt-BR) com verificação em duas etapas, quando permitidas pela política da conta/organização. Não coloque a senha na conversa, no frontend ou no versionamento. Se a organização não permitir senhas de app, será necessário configurar OAuth2 ou um relay autorizado. Em produção, `WEB_APP_URL` deve ser a origem HTTPS real do painel.
+
+Execute `npm run db:migrate` em `api` para aplicar 007/008. A 007 cria o histórico de aceites; a 008 cria tokens de recuperação e acrescenta a versão da sessão, preservando senhas existentes. Um pedido válido envia link de uso único com validade de 30 minutos; o banco guarda somente seu hash. O token fica no fragmento do link, sem ir na URL de requisição ao servidor. A troca de senha invalida links e sessões antigas. O sistema não informa se um e-mail possui conta. Sem credenciais SMTP, informa indisponibilidade; não simula envio. Nos testes, o envio é interceptado e nenhuma mensagem real é enviada.
+
+## Permissões da equipe
+
+| Operação | Administrador | Gerente | Corretor | Financeiro |
+| --- | --- | --- | --- | --- |
+| Consultar imóveis | Sim | Sim | Sim | Sim |
+| Criar/editar imóveis | Sim | Sim | Sim | Não |
+| Excluir diretamente | Sim | Sim | Não | Não |
+| Solicitar exclusão | Exclusão direta | Exclusão direta | Sim | Não |
+| Aprovar/negar solicitação | Sim | Sim | Não | Não |
+| Consultar solicitações | Todas | Todas | Próprias | Não |
+| Criar usuários | Sim | Não | Não | Não |
+
+Uma solicitação pendente mantém o imóvel disponível para operação. A aprovação exclui imóvel, fotos e vínculos associados, conforme as FKs existentes; contatos não são excluídos. O registro da decisão conserva código/título, solicitante, revisor e datas. A recusa mantém o imóvel e permite novo pedido. Uma exclusão direta por administrador/gerente resolve uma solicitação pendente como aprovada. O painel pede confirmação antes de uma exclusão definitiva.
+
+## Sessão e API
+
+- `POST /api/login` recebe e-mail/senha; a API retorna JWT de 8 horas. O painel armazena o token em cookie HttpOnly e SameSite Strict, sem expô-lo ao JavaScript.
+- `GET /api/me` confirma a sessão. Toda requisição protegida consulta usuário ativo e perfil atuais no banco; desativação ou troca de perfil passa a valer imediatamente.
+- O painel valida a origem das operações de escrita. Em proxy reverso, configure `APP_ORIGIN` com a origem pública exata (por exemplo, `https://crm.exemplo.com`).
+- `CORS_ORIGINS` controla navegadores que acessam diretamente a API. Aplicativos futuros podem usar `Authorization: Bearer <token>`.
+- Login tem limite local por IP, 20 tentativas em 15 minutos. Como o painel encaminha requisições, a API normalmente enxerga o IP do servidor Next. Antes de produção, configurar limitação no proxy de entrada e revisar o limite para a equipe; múltiplas instâncias exigem controle compartilhado.
+- JWT emitido para outro cliente permanece válido até expirar, a conta ser desativada ou a senha ser redefinida. A redefinição invalida todas as sessões anteriores. O logout do painel remove seu cookie; ainda não existe revogação individual de tokens.
+
+Endpoints de imóveis: `GET/POST /api/imoveis`, `GET/PUT/DELETE /api/imoveis/:id`. Atualizações são parciais e só aceitam campos permitidos. `GET /api/imoveis` usa disponíveis como padrão, `status=todos` inclui todos, e aceita `cidade`, `busca`, `tipo_imovel`, `finalidade`, `page` e `limit` (1–100). Venda/aluguel também incluem imóveis de dupla finalidade. A resposta informa `total` e `total_paginas`.
+
+Pedidos: `POST /api/imoveis/:id/solicitacoes-exclusao`, `GET /api/solicitacoes-exclusao`, `POST /api/solicitacoes-exclusao/:id/revisao` com `{"decisao":"aprovar"}` ou `{"decisao":"negar"}`. Cadastro de usuário: `POST /api/usuarios`, exclusivo de administrador.
+
+## Características e condomínio
+
+A migração 005 adiciona um catálogo inicial de 25 características e seus vínculos com imóveis. O formulário e o detalhe separam estruturas privativas, características compartilhadas do condomínio e informações gerais. `mobiliado` e `aceita_pet` continuam nos campos existentes.
+
+- `GET /api/caracteristicas`, autenticado, retorna catálogo e tipos conhecidos para apresentação contextual.
+- Cadastro/edição aceitam `caracteristicas: ["cozinha", "quadra_futebol_privativa"]`, `em_condominio: true/false/null` e `nome_condominio`. `null` significa não informado; o nome não é usado para inferir o vínculo.
+- O detalhe retorna os códigos em `caracteristicas` e os metadados em `caracteristicas_detalhes`.
+- Em edição parcial, omitir `caracteristicas` preserva as associações; enviar `[]` remove todas. A gravação ocorre na mesma transação do imóvel.
+- Ao alterar tipo ou vínculo com condomínio, seleções incompatíveis permanecem visíveis para revisão. O formulário e a API bloqueiam a gravação até a correção explícita. Características desativadas no catálogo preservam seleções existentes, sem permitir novas seleções.
+- Imóveis importados mantêm seus tipos, nomes e dados; a migração não preenche características automaticamente. O catálogo pode evoluir por migrações aditivas, preservando códigos usados. Não existe editor de catálogo nesta etapa.
+
+Filtros por característica, mapa e site público continuam nas próximas etapas; a estrutura de características já está disponível para essas evoluções.
+
+## Finalidades e Temporada
+
+A migração 006 amplia `finalidade` preservando os códigos existentes. São aceitos `venda`, `aluguel`, `venda_aluguel`, `temporada`, `venda_temporada`, `aluguel_temporada` e `venda_aluguel_temporada`. O formulário permite marcar uma ou mais opções e serializa na ordem venda/aluguel/temporada.
+
+`valor_temporada` é um valor de referência por diária, com até duas casas decimais. Cadastro ou alteração de finalidade/preço exige valor positivo para cada finalidade selecionada. Edições de outros campos continuam permitidas para registros legados sem preço. Não há reservas, calendário ou cálculo de estadia.
+
+Omitir um preço na edição preserva o valor anterior; desmarcar uma finalidade também não apaga seu preço. A listagem e o detalhe mostram apenas os preços das finalidades selecionadas. O formulário permite consultar/editar os valores preservados.
+
+`GET /api/imoveis?finalidade=temporada` inclui todas as combinações com Temporada; venda/aluguel seguem a mesma regra. Sem finalidade, todas são incluídas. URLs antigas com combinações (por exemplo, `venda_aluguel`) mantêm correspondência exata.
+
+O importador atual não conhece Temporada: ao encontrar um imóvel existente com essa finalidade, rejeita a atualização desse registro antes de alterar dados ou fotos e registra a falha para revisão manual. Não é executada importação automática nem inferida diária a partir do aluguel.
+
+## Verificação
+
+```powershell
+# Na pasta api
+npm test
+npm run check
+npm run test:integration
+
+# Na pasta web
+npm run lint
+npm run build
+
+# De volta à pasta api, com o build acima pronto
+npm run test:web
+```
+
+Testes de integração/smoke precisam do PostgreSQL configurado no `.env` e permissão de criar schema. Criam um schema `crm_teste_<aleatório>`, validam o isolamento, usam contas fictícias e removem o schema ao terminar. Não importam dados externos nem escrevem nos cadastros reais. Deixe o processo terminar para executar a limpeza; uma interrupção forçada pode deixar um schema temporário. `node test-api.js` agora executa o mesmo smoke isolado, substituindo o antigo cadastro persistente sem asserções.
+
+## Publicação e operação
+
+- Use HTTPS e `SESSION_COOKIE_SECURE=true`. Para testar `npm start` localmente por HTTP, configure `SESSION_COOKIE_SECURE=false` somente no ambiente local. Em produção, o padrão é cookie Secure.
+- Em `web`: `npm run build` e `npm start`; em `api`: `npm start`. Configure `API_URL`, `APP_ORIGIN`, banco e segredo no ambiente de implantação.
+- Antes de migrações fora do desenvolvimento, mantenha backup verificado. Não edite uma migração já aplicada: crie a próxima.
+- A API atual é interna e autenticada. Site público e feed de portais precisam de endpoints separados, restritos aos campos e imóveis autorizados para publicação.
+- Importadores do Imobzi são manuais e podem sobrescrever dados locais. Não os agende como sincronização antes de definir qual sistema é a fonte oficial e como tratar conflitos.
+- Upload, recuperação de senha, gestão completa de usuários, auditoria geral, backups operacionais e observabilidade ainda constam nas pendências. Esta entrega estabiliza o núcleo; não conclui todo o CRM de produção.
+
+## Fotos locais — primeira entrega de 25/09/2026
+
+Abra o detalhe de um imóvel salvo para adicionar fotos, escolher capa, mudar ordem e remover com confirmação. JPEG, PNG e WebP, até 10 MB por arquivo e 60 fotos por imóvel. A primeira foto da ordem é a capa. Envios múltiplos são sequenciais: se um falhar, os anteriores permanecem salvos e a tela informa quantos foram confirmados. Não reenviar todo o lote sem conferir a galeria.
+
+A pasta padrão é api/uploads, resolvida a partir da localização da API, independentemente de onde o servidor foi iniciado. Para outra pasta, configure UPLOAD_DIR com caminho absoluto no api/.env e reinicie a API. Trocar a configuração não move arquivos automaticamente. A pasta deve estar acessível ao processo da API. Não guardar arquivos sensíveis ou backups dentro dela.
+
+As URLs locais são relativas (/api/arquivos/...) e passam pela sessão do painel. Sem login, a API não serve as fotos; o site público terá sua própria política de publicação posteriormente. Fotos externas já importadas permanecem com suas URLs e não são baixadas automaticamente. Remover uma foto externa remove apenas o vínculo. Upload local é permitido para Admin/Gerente e corretor criador; cadastro legado sem criador é gerenciado pela gestão. A matriz completa nova de permissões, incluindo Marketing, ainda está pendente.
+
+Rotas: POST /api/imoveis/:id/fotos recebe o conteúdo binário de uma foto com Content-Type image/jpeg, image/png ou image/webp; PUT /api/imoveis/:id/fotos/ordem recebe {ids: [...]} com a lista completa e a capa em primeiro; DELETE /api/imoveis/:id/fotos/:fotoId remove a foto. As respostas retornam a galeria atual. Lista desatualizada retorna 409. O nome de arquivo é gerado pelo servidor e os bytes são verificados por assinatura; SVG e HTML não são aceitos. Não há compressão, conversão, marca d'água ou validação completa por decodificador nesta etapa.
+
+Faça backup do PostgreSQL e de toda a pasta UPLOAD_DIR juntos, com gravações suspensas, para preservar as referências. A exclusão de foto remove o arquivo local após a transação; eventual falha de limpeza deixa arquivo não servido. Exclusão do imóvel inteiro e importações podem deixar arquivos órfãos: conservar até uma limpeza controlada futura, nunca apagar uma pasta em massa. Os arquivos são originais; mantenha cópias de segurança separadas.
+
+Neste computador o atalho npm encontrado falha por instalação incompleta. Os comandos equivalentes usados na validação foram: em api, node --test test/*.test.js, node scripts/verificar-sintaxe.js, node --test test/integration/*.test.js; em web, node node_modules/eslint/bin/eslint.js e node node_modules/next/dist/bin/next build; após o build, em api, node test/web-smoke.js. Nenhuma configuração global do Windows foi alterada.
+
+## Permissões e interface — atualização de 25/09/2026
+
+Esta seção substitui as regras antigas de consulta/edição de imóveis descritas acima. Use a migração 009 para instalações existentes (já aplicada no banco local desta entrega).
+
+Administrador e Gerente veem e gerenciam todos os imóveis. Corretor vê apenas cadastros próprios e aqueles com visivel_corretores=true, inclusive na busca por ID e no acesso a fotos locais. A publicação no site usa um campo separado. O padrão é restrito; a gestão pode liberar cada imóvel no formulário de edição. Cadastros antigos sem criador não foram atribuídos automaticamente.
+
+PUT /api/imoveis/:id por corretor não criador devolve 202, pendente=true e solicitacao_id; o cliente não deve tratar isso como alteração já aplicada. Campos de visibilidade de terceiros são bloqueados. GET /api/solicitacoes-edicao aceita status e page e retorna a fila/histórico; POST /api/solicitacoes-edicao/:id/revisao recebe decisao=aprovar ou negar, apenas para Admin/Gerente. Conflito de campos ou decisão repetida retorna 409. Pedido pendente pode ser recusado mesmo após exclusão do imóvel. O primeiro usuário continua administrador; não foi criado nenhum usuário real novo nesta entrega.
+
+Marketing é um perfil suportado pelo banco/API/formulário de cadastro e gerencia fotos dos imóveis. A API reduz os campos desse perfil, inclusive omitindo endereço exato/coordenadas. Ele não pode alterar dados gerais, criar/excluir imóveis, cadastrar usuários ou revisar solicitações. Financeiro foi mantido para compatibilidade, com a consulta anterior. Contratos, funil, vídeos e módulos futuros terão suas permissões implementadas com os respectivos recursos. Mudanças de fotos de terceiros não são submetidas a aprovação nesta etapa: para corretores elas permanecem bloqueadas.
+
+Reinicie a API e o painel caso estivessem abertos durante a atualização. Não inicie processos duplicados em 3000/3001. O teste opcional CRM_QA_VISUAL=1 mantém um ambiente temporário de smoke aberto até Enter, para conferência manual; ele usa dados fictícios e pode consultar URLs de fotos já existentes apenas como referência visual. Não interrompa à força: Enter continua os testes e executa a limpeza.

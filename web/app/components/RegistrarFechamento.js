@@ -1,0 +1,32 @@
+'use client';
+import { useState } from 'react';
+import { enviarApi } from '@/lib/api-client';
+
+export default function RegistrarFechamento({ imovel, onRefresh }) {
+  const [aberto, setAberto] = useState(false), [modalidade, setModalidade] = useState(imovel.finalidade?.split('_').find(m => ['venda','aluguel'].includes(m)) || 'venda');
+  const [data, setData] = useState(''), [valor, setValor] = useState(''), [comissao,setComissao] = useState(''), [ocupado, setOcupado] = useState(false), [erro, setErro] = useState(''), [concluido, setConcluido] = useState(false);
+  const disponivel = ['disponivel','reservado'].includes(imovel.status) && imovel.ativo !== false;
+  async function salvar(e) {
+    e.preventDefault(); setOcupado(true); setErro('');
+    try {
+      await enviarApi(`/imoveis/${imovel.id}/fechamento`, { body: { modalidade, data_evento: data, valor: Number(valor.replaceAll('.','').replace(',','.')), comissao: comissao===''?null:Number(comissao.replaceAll('.','').replace(',','.')), atualizado_em: imovel.atualizado_em } });
+      setConcluido(true); setAberto(false);
+      try { await onRefresh(); } catch { setErro('Fechamento salvo. Recarregue a página para atualizar a ficha.'); }
+    } catch (e) { setErro(e.message); } finally { setOcupado(false); }
+  }
+  return <div className="crm-closing">
+    {concluido && <p role="status">✓ Fechamento registrado no Arquivo.</p>}
+    {disponivel && !concluido && <button className="crm-secondary" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>Registrar fechamento {aberto ? '⌃' : '⌄'}</button>}
+    {aberto && disponivel && <form onSubmit={salvar} className="crm-closing-form">
+      <h3>Confirmar negócio fechado</h3><p>Confirme os dados efetivos. O histórico será salvo no Arquivo e a divulgação local será desativada.</p>
+      <label className="crm-field"><span>Modalidade</span><select value={modalidade} disabled={ocupado} onChange={e => setModalidade(e.target.value)}>{imovel.finalidade.split('_').filter(m => ['venda','aluguel'].includes(m)).map(m => <option key={m} value={m}>{m === 'venda' ? 'Venda' : 'Locação'}</option>)}</select></label>
+      <label className="crm-field"><span>Data do fechamento</span><input type="date" required value={data} disabled={ocupado} onChange={e => setData(e.target.value)}/></label>
+      <label className="crm-field"><span>{modalidade === 'venda' ? 'Valor efetivo da venda' : 'Aluguel mensal acordado'} (R$)</span><input inputMode="numeric" required maxLength={20} placeholder="0,00" value={valor} disabled={ocupado} onChange={e => { const n=e.target.value.replace(/\D/g,''); setValor(n ? (Number(n)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}) : ''); }}/></label>
+      <label className="crm-field"><span>Comissão acordada (R$, opcional)</span><input inputMode="numeric" value={comissao} disabled={ocupado} maxLength={20} onChange={e=>{const v=e.target.value.replace(/\D/g,'');setComissao(v?(Number(v)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'');}}/></label>
+      <small>O preço anunciado será preservado. A retirada dos portais deve ser feita manualmente enquanto a integração estiver pendente.</small>
+      <button className="crm-primary" disabled={ocupado}>{ocupado ? 'Registrando…' : 'Confirmar fechamento'}</button>
+      <button type="button" className="crm-text-button" disabled={ocupado} onClick={() => setAberto(false)}>Cancelar</button>
+    </form>}
+    {erro && <p role="alert">{erro}</p>}
+  </div>;
+}

@@ -1,0 +1,25 @@
+'use client';
+import { useState } from 'react';
+import { enviarApi } from '@/lib/api-client';
+export default function UsuarioForm() {
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+  const [sucesso, setSucesso] = useState('');
+  async function salvar(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const dados = Object.fromEntries(new FormData(form));
+    setEnviando(true); setErro(''); setSucesso('');
+    try { await enviarApi('/usuarios', { body: dados }); form.reset(); setSucesso('Usuário cadastrado. Ele já pode entrar no painel.'); }
+    catch (err) { setErro(err.message); }
+    finally { setEnviando(false); }
+  }
+  return <form onSubmit={salvar} className="max-w-lg bg-white border rounded p-5 grid gap-4">
+    {erro && <p role="alert" className="text-red-700">{erro}</p>}{sucesso && <p role="status" className="text-green-800">{sucesso}</p>}
+    <label>Nome<input name="nome" required minLength={2} maxLength={150} autoComplete="name" className="w-full border rounded p-2 mt-1" /></label>
+    <label>E-mail<input name="email" type="email" required maxLength={150} autoComplete="email" className="w-full border rounded p-2 mt-1" /></label>
+    <label>Senha inicial<input name="senha" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className="w-full border rounded p-2 mt-1" /></label>
+    <label>Perfil<select name="perfil" defaultValue="corretor" className="w-full border rounded p-2 mt-1"><option value="corretor">Corretor</option><option value="gerente">Gerente</option><option value="marketing">Marketing</option><option value="financeiro">Financeiro</option><option value="administrador">Administrador</option></select></label>
+    <button disabled={enviando} className="bg-blue-700 text-white rounded p-2 disabled:opacity-50">{enviando ? 'Cadastrando…' : 'Cadastrar usuário'}</button>
+  </form>;
+}
