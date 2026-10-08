@@ -27,6 +27,11 @@ export default function MapaImoveis({mapsKey,filtros,onBounds,restrito,visaoGera
   },[mapsKey]);
   useEffect(()=>{
     if(!pronto)return;pontos.current=0;callback.current(null);const abort=new AbortController();const markers=[];const imoveis=[];let idle,area,info;
+    // Captura antes do Google Maps para também fechar ao clicar no mapa ou nos controles.
+    const fecharFora=(evento)=>{const conteudo=info?.getContent();if(conteudo instanceof Node&&evento.composedPath().some(alvo=>alvo instanceof Node&&conteudo.contains(alvo)))return;info?.close();};
+    const fecharEscape=(evento)=>{if(evento.key==='Escape')info?.close();};
+    document.addEventListener('pointerdown',fecharFora,true);
+    document.addEventListener('keydown',fecharEscape);
     const limpar=()=>{markers.splice(0).forEach(m=>m.map=null);area?.setMap(null);info?.close();};
     (async()=>{try{const {AdvancedMarkerElement}=await window.google.maps.importLibrary('marker');const p=new URLSearchParams(filtros);['north','south','east','west'].forEach(c=>p.delete(c));p.set('localizacao','com');p.set('limit','100');let page=1,pages=1;
       do{p.set('page',page);const response=await fetch(`${endpoint}?${p}`,{signal:abort.signal});const data=await response.json();if(!response.ok||!data.sucesso)throw Error(data.mensagem||'Não foi possível carregar os pontos.');if(abort.signal.aborted)return;pages=data.total_paginas;
@@ -69,7 +74,7 @@ export default function MapaImoveis({mapsKey,filtros,onBounds,restrito,visaoGera
        if(!enquadrado.current&&imoveis.length){enquadrado.current=true;enquadrar(map.current,pedidoGeral.current?imoveis:focoInicial(imoveis));}
        const b=map.current.getBounds()?.toJSON();callback.current(imoveis.length&&b?b:null);
       }
-    }catch(e){if(e.name!=='AbortError')setErro(e.message);}})();return()=>{abort.abort();idle?.remove();limpar();};
+    }catch(e){if(e.name!=='AbortError')setErro(e.message);}})();return()=>{abort.abort();idle?.remove();document.removeEventListener('pointerdown',fecharFora,true);document.removeEventListener('keydown',fecharEscape);limpar();};
   },[pronto,filtros,endpoint,destino]);
   return <><div ref={container} className="crm-map-canvas"/>{(!mapsKey||erro)&&<div className="crm-map-unavailable"><span className="crm-map-symbol">⌖</span><small>PARAÍBA · VISÃO DO ACERVO</small><h2>{restrito?'Localização restrita':erro?'Mapa indisponível':'Seu acervo no mapa'}</h2><p>{restrito?'O perfil Marketing não acessa a localização exata dos imóveis.':erro||'O Google Maps está preparado para ativação. A chave de acesso será configurada quando você decidir habilitar o serviço.'}</p><p className="crm-map-caption">Os imóveis continuam disponíveis na lista. Nenhum endereço foi estimado automaticamente.</p></div>}
     {quantidade===0&&<div className="crm-map-empty-note" role="status">Nenhum imóvel deste filtro tem coordenadas.</div>}
