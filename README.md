@@ -18,7 +18,7 @@ Painel interno em Next.js/React, API Express e PostgreSQL. O módulo atual cobre
 
 Pré-requisitos: Node.js 22 ou superior, npm e PostgreSQL 14 ou superior. Validação desta entrega: Node 24.21.0. Não há TypeScript nem script de typecheck; `api/check` verifica sintaxe, `web/lint` verifica o JavaScript/React e `web/build` compila o painel.
 
-1. Instale dependências separadamente: `npm ci` em `api` e em `web`.
+1. Na raiz do repositório, instale as dependências dos dois apps: `npm ci` (workspaces npm, um único `package-lock.json`).
 2. Para uma instalação nova, copie `apps/api/.env.example` para `apps/api/.env`. Preencha banco, senha e `JWT_SECRET`. Gere o segredo, por exemplo, com `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Não sobrescreva um `.env` já configurado.
 3. Crie um banco PostgreSQL vazio com o nome configurado. Em `api`, execute `npm run db:init` **somente nesse banco vazio**. O comando aplica o schema e todas as migrações em transação.
 4. Em um banco existente com as migrações 001–003, execute `npm run db:migrate`. O comando aplica apenas migrações novas, registra checksum e pode ser repetido. Bancos parcialmente inicializados exigem revisão das migrações anteriores. Duplicidades de e-mail normalizado fazem a migração abortar sem mesclar contas.

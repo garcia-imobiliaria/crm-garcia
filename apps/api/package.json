@@ -1,5 +1,5 @@
 {
-  "name": "crm-imobiliario-api",
+  "name": "@crm/api",
   "version": "1.0.0",
   "description": "API REST do CRM Imobiliário - Módulo 1: Catalogação de Imóveis",
   "main": "src/server.js",
