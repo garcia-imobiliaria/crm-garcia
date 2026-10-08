@@ -1,6 +1,6 @@
 # Repositório privado
 
-Destino: `Hermano-Neto/crm_garcia`, com visibilidade privada.
+Destino: `Hermano-Neto/crm-garcia`, com visibilidade privada.
 
 O repositório reúne `web`, `api`, migrações SQL, testes e documentação. As dependências são instaladas separadamente com `npm ci` nas pastas `api` e `web`.
 
