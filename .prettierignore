@@ -1,6 +1,5 @@
 package-lock.json
 .next/
-graphify-out/
 .specstory/
 apps/api/uploads/
 packages/database/migrations/

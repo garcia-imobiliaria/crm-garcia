@@ -9,8 +9,6 @@ tmp/
 apps/api/uploads/
 backups/
 
-.tools/
-graphify-out/
 
 # Dados locais e credenciais nunca entram no GitHub.
 **/data/
