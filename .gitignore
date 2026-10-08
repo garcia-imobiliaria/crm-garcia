@@ -32,3 +32,7 @@ graphify-out/
 **/.DS_Store
 **/Thumbs.db
 **/*.tsbuildinfo
+
+# Editor and tooling state.
+.specstory/
+.vscode/
