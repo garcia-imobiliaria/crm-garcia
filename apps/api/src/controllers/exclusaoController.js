@@ -1,67 +1,130 @@
-const pool = require('../db/pool');
-const transacao = require('../db/transacao');
-const { podeVer } = require('../services/acessoImoveis');
+const pool = require("../db/pool");
+const transacao = require("../db/transacao");
+const { podeVer } = require("../services/acessoImoveis");
 
 async function solicitarExclusao(req, res, next) {
-  const motivo = req.body?.motivo;
-  if (motivo !== undefined && (typeof motivo !== 'string' || motivo.length > 2000)) {
-    return res.status(400).json({ sucesso: false, mensagem: 'Motivo deve ser um texto de até 2.000 caracteres.' });
-  }
-  try {
-    const resultado = await transacao(async client => {
-      const { rows } = await client.query('SELECT id, titulo, tipo_imovel, codigo_referencia, criado_por, visivel_corretores FROM imoveis WHERE id = $1 FOR UPDATE', [req.params.id]);
-      if (!rows[0] || !podeVer(req.usuario, rows[0])) return { status: 404, mensagem: 'Imóvel não encontrado.' };
-      const existente = await client.query("SELECT id FROM solicitacoes_exclusao WHERE imovel_id = $1 AND status = 'pendente'", [req.params.id]);
-      if (existente.rows.length) return { status: 409, mensagem: 'Este imóvel já possui uma solicitação pendente.' };
-      const { rows: criadas } = await client.query(
-        'INSERT INTO solicitacoes_exclusao (imovel_id, codigo_referencia, titulo_imovel, solicitado_por, motivo) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-        [rows[0].id, rows[0].codigo_referencia, rows[0].titulo || `${rows[0].tipo_imovel} cód. ${rows[0].codigo_referencia}`, req.usuario.id, motivo?.trim() || null]
-      );
-      return { dados: criadas[0] };
-    });
-    if (resultado.status) return res.status(resultado.status).json({ sucesso: false, mensagem: resultado.mensagem });
-    return res.status(201).json({ sucesso: true, dados: resultado.dados });
-  } catch (erro) { return next(erro); }
+	const motivo = req.body?.motivo;
+	if (motivo !== undefined && (typeof motivo !== "string" || motivo.length > 2000)) {
+		return res
+			.status(400)
+			.json({ sucesso: false, mensagem: "Motivo deve ser um texto de até 2.000 caracteres." });
+	}
+	try {
+		const resultado = await transacao(async (client) => {
+			const { rows } = await client.query(
+				"SELECT id, titulo, tipo_imovel, codigo_referencia, criado_por, visivel_corretores FROM imoveis WHERE id = $1 FOR UPDATE",
+				[req.params.id],
+			);
+			if (!rows[0] || !podeVer(req.usuario, rows[0]))
+				return { status: 404, mensagem: "Imóvel não encontrado." };
+			const existente = await client.query(
+				"SELECT id FROM solicitacoes_exclusao WHERE imovel_id = $1 AND status = 'pendente'",
+				[req.params.id],
+			);
+			if (existente.rows.length)
+				return { status: 409, mensagem: "Este imóvel já possui uma solicitação pendente." };
+			const { rows: criadas } = await client.query(
+				"INSERT INTO solicitacoes_exclusao (imovel_id, codigo_referencia, titulo_imovel, solicitado_por, motivo) VALUES ($1, $2, $3, $4, $5) RETURNING *",
+				[
+					rows[0].id,
+					rows[0].codigo_referencia,
+					rows[0].titulo || `${rows[0].tipo_imovel} cód. ${rows[0].codigo_referencia}`,
+					req.usuario.id,
+					motivo?.trim() || null,
+				],
+			);
+			return { dados: criadas[0] };
+		});
+		if (resultado.status)
+			return res.status(resultado.status).json({ sucesso: false, mensagem: resultado.mensagem });
+		return res.status(201).json({ sucesso: true, dados: resultado.dados });
+	} catch (erro) {
+		return next(erro);
+	}
 }
 
 async function listarSolicitacoes(req, res, next) {
-  try {
-    const { status = 'pendente', page = '1' } = req.query;
-    if (!['pendente', 'aprovada', 'negada', 'todos'].includes(status) || typeof page !== 'string' || !/^\d+$/.test(page) || Number(page) < 1 || Number(page) > 1000000) {
-      return res.status(400).json({ sucesso: false, mensagem: 'Filtros inválidos.' });
-    }
-    const valores = [];
-    const condicoes = [];
-    if (req.usuario.perfil === 'corretor') { valores.push(req.usuario.id); condicoes.push(`s.solicitado_por = $${valores.length}`); }
-    if (status !== 'todos') { valores.push(status); condicoes.push(`s.status = $${valores.length}`); }
-    const where = condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '';
-    const { rows: contagem } = await pool.query(`SELECT count(*)::int AS total FROM solicitacoes_exclusao s ${where}`, valores);
-    const { rows } = await pool.query(`
+	try {
+		const { status = "pendente", page = "1" } = req.query;
+		if (
+			!["pendente", "aprovada", "negada", "todos"].includes(status) ||
+			typeof page !== "string" ||
+			!/^\d+$/.test(page) ||
+			Number(page) < 1 ||
+			Number(page) > 1000000
+		) {
+			return res.status(400).json({ sucesso: false, mensagem: "Filtros inválidos." });
+		}
+		const valores = [];
+		const condicoes = [];
+		if (req.usuario.perfil === "corretor") {
+			valores.push(req.usuario.id);
+			condicoes.push(`s.solicitado_por = $${valores.length}`);
+		}
+		if (status !== "todos") {
+			valores.push(status);
+			condicoes.push(`s.status = $${valores.length}`);
+		}
+		const where = condicoes.length ? `WHERE ${condicoes.join(" AND ")}` : "";
+		const { rows: contagem } = await pool.query(
+			`SELECT count(*)::int AS total FROM solicitacoes_exclusao s ${where}`,
+			valores,
+		);
+		const { rows } = await pool.query(
+			`
       SELECT s.*, u.nome AS solicitante, r.nome AS revisor FROM solicitacoes_exclusao s
       JOIN usuarios u ON u.id = s.solicitado_por LEFT JOIN usuarios r ON r.id = s.revisado_por
-      ${where} ORDER BY s.criado_em DESC, s.id DESC LIMIT 20 OFFSET $${valores.length + 1}`, [...valores, (Number(page) - 1) * 20]);
-    return res.json({ sucesso: true, dados: rows, total: contagem[0].total, page: Number(page), total_paginas: Math.ceil(contagem[0].total / 20) });
-  } catch (erro) { return next(erro); }
+      ${where} ORDER BY s.criado_em DESC, s.id DESC LIMIT 20 OFFSET $${valores.length + 1}`,
+			[...valores, (Number(page) - 1) * 20],
+		);
+		return res.json({
+			sucesso: true,
+			dados: rows,
+			total: contagem[0].total,
+			page: Number(page),
+			total_paginas: Math.ceil(contagem[0].total / 20),
+		});
+	} catch (erro) {
+		return next(erro);
+	}
 }
 
 async function revisarSolicitacao(req, res, next) {
-  if (!['aprovar', 'negar'].includes(req.body?.decisao)) return res.status(400).json({ sucesso: false, mensagem: 'Decisão deve ser aprovar ou negar.' });
-  try {
-    const resultado = await transacao(async client => {
-      const { rows: inicial } = await client.query('SELECT imovel_id FROM solicitacoes_exclusao WHERE id = $1', [req.params.id]);
-      if (!inicial[0]) return { status: 404, mensagem: 'Solicitação não encontrada.' };
-      // Mesma ordem de locks usada pela exclusão direta: imóvel, depois solicitação.
-      if (inicial[0].imovel_id) await client.query('SELECT id FROM imoveis WHERE id = $1 FOR UPDATE', [inicial[0].imovel_id]);
-      const { rows } = await client.query('SELECT * FROM solicitacoes_exclusao WHERE id = $1 FOR UPDATE', [req.params.id]);
-      const solicitacao = rows[0];
-      if (solicitacao.status !== 'pendente' || !solicitacao.imovel_id) return { status: 409, mensagem: 'Esta solicitação já foi resolvida.' };
-      const status = req.body.decisao === 'aprovar' ? 'aprovada' : 'negada';
-      await client.query('UPDATE solicitacoes_exclusao SET status = $2, revisado_por = $3, revisado_em = now() WHERE id = $1', [req.params.id, status, req.usuario.id]);
-      if (status === 'aprovada') await client.query('DELETE FROM imoveis WHERE id = $1', [solicitacao.imovel_id]);
-      return { statusFinal: status };
-    });
-    if (resultado.status) return res.status(resultado.status).json({ sucesso: false, mensagem: resultado.mensagem });
-    return res.json({ sucesso: true, dados: { status: resultado.statusFinal } });
-  } catch (erro) { return next(erro); }
+	if (!["aprovar", "negar"].includes(req.body?.decisao))
+		return res.status(400).json({ sucesso: false, mensagem: "Decisão deve ser aprovar ou negar." });
+	try {
+		const resultado = await transacao(async (client) => {
+			const { rows: inicial } = await client.query(
+				"SELECT imovel_id FROM solicitacoes_exclusao WHERE id = $1",
+				[req.params.id],
+			);
+			if (!inicial[0]) return { status: 404, mensagem: "Solicitação não encontrada." };
+			// Mesma ordem de locks usada pela exclusão direta: imóvel, depois solicitação.
+			if (inicial[0].imovel_id)
+				await client.query("SELECT id FROM imoveis WHERE id = $1 FOR UPDATE", [
+					inicial[0].imovel_id,
+				]);
+			const { rows } = await client.query(
+				"SELECT * FROM solicitacoes_exclusao WHERE id = $1 FOR UPDATE",
+				[req.params.id],
+			);
+			const solicitacao = rows[0];
+			if (solicitacao.status !== "pendente" || !solicitacao.imovel_id)
+				return { status: 409, mensagem: "Esta solicitação já foi resolvida." };
+			const status = req.body.decisao === "aprovar" ? "aprovada" : "negada";
+			await client.query(
+				"UPDATE solicitacoes_exclusao SET status = $2, revisado_por = $3, revisado_em = now() WHERE id = $1",
+				[req.params.id, status, req.usuario.id],
+			);
+			if (status === "aprovada")
+				await client.query("DELETE FROM imoveis WHERE id = $1", [solicitacao.imovel_id]);
+			return { statusFinal: status };
+		});
+		if (resultado.status)
+			return res.status(resultado.status).json({ sucesso: false, mensagem: resultado.mensagem });
+		return res.json({ sucesso: true, dados: { status: resultado.statusFinal } });
+	} catch (erro) {
+		return next(erro);
+	}
 }
 module.exports = { solicitarExclusao, listarSolicitacoes, revisarSolicitacao };

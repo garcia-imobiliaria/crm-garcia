@@ -1,15 +1,46 @@
-const CATEGORIAS = { imovel: 'Do imóvel', condominio: 'Área Comum', gerais: 'Informações gerais' };
+const CATEGORIAS = { imovel: "Do imóvel", condominio: "Área Comum", gerais: "Informações gerais" };
 export default function CaracteristicasDetalhe({ imovel }) {
-  const caracteristicas = imovel.caracteristicas_detalhes || [];
-  return <section className="mt-6 border-t pt-5" aria-label="Características adicionais">
-    {!caracteristicas.length && <p className="text-sm text-gray-500 mt-3">Nenhuma característica adicional cadastrada.</p>}
-    {Object.entries(CATEGORIAS).map(([categoria, titulo]) => {
-      const itens = caracteristicas.filter(c => c.categoria === categoria);
-      if (!itens.length) return null;
-      return <div key={categoria} className="mt-4"><h3 className="text-sm font-medium mb-2">{titulo}</h3><ul className="flex flex-wrap gap-2">{itens.map(c => <li key={c.codigo} className="crm-room-chip">{c.nome}</li>)}</ul></div>;
-    })}
-    {imovel.dados_complementares?.orientacao_solar&&<p className="crm-solar">☀ Face {imovel.dados_complementares.orientacao_solar}</p>}
-    {!!imovel.dados_complementares?.proximidades?.length&&<div className="crm-proximity-detail"><h3>Próximo a</h3><ul>{imovel.dados_complementares.proximidades.map(p=><li key={p}>⌖ {p}</li>)}</ul></div>}
-    {(imovel.mobiliado || imovel.aceita_pet) && <ul className="flex gap-3 text-sm text-gray-700 mt-4">{imovel.mobiliado && <li className="crm-room-chip">Mobiliado</li>}{imovel.aceita_pet && <li className="crm-room-chip">Permitido animal</li>}</ul>}
-  </section>;
+	const caracteristicas = imovel.caracteristicas_detalhes || [];
+	return (
+		<section className="mt-6 border-t pt-5" aria-label="Características adicionais">
+			{!caracteristicas.length && (
+				<p className="text-sm text-gray-500 mt-3">Nenhuma característica adicional cadastrada.</p>
+			)}
+			{Object.entries(CATEGORIAS).map(([categoria, titulo]) => {
+				const itens = caracteristicas.filter((c) => c.categoria === categoria);
+				if (!itens.length) return null;
+				return (
+					<div key={categoria} className="mt-4">
+						<h3 className="text-sm font-medium mb-2">{titulo}</h3>
+						<ul className="flex flex-wrap gap-2">
+							{itens.map((c) => (
+								<li key={c.codigo} className="crm-room-chip">
+									{c.nome}
+								</li>
+							))}
+						</ul>
+					</div>
+				);
+			})}
+			{imovel.dados_complementares?.orientacao_solar && (
+				<p className="crm-solar">☀ Face {imovel.dados_complementares.orientacao_solar}</p>
+			)}
+			{!!imovel.dados_complementares?.proximidades?.length && (
+				<div className="crm-proximity-detail">
+					<h3>Próximo a</h3>
+					<ul>
+						{imovel.dados_complementares.proximidades.map((p) => (
+							<li key={p}>⌖ {p}</li>
+						))}
+					</ul>
+				</div>
+			)}
+			{(imovel.mobiliado || imovel.aceita_pet) && (
+				<ul className="flex gap-3 text-sm text-gray-700 mt-4">
+					{imovel.mobiliado && <li className="crm-room-chip">Mobiliado</li>}
+					{imovel.aceita_pet && <li className="crm-room-chip">Permitido animal</li>}
+				</ul>
+			)}
+		</section>
+	);
 }

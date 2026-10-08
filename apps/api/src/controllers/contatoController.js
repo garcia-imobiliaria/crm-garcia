@@ -1,64 +1,240 @@
-const pool=require('../db/pool');
-const transacao=require('../db/transacao');
-const {gestao,podeVer}=require('../services/acessoImoveis');
-const {filtro}=require('../services/acessoContatos');
-const PAPEIS=['lead','proprietario','inquilino','fiador','comprador','corretor','captador','outro'];
-const CAMPOS=['nome','telefone','email','tipo_pessoa','cpf','cnpj','rg','papeis','conjuge_nome'];
-const papeisSql=`ARRAY(SELECT DISTINCT papel FROM (
+const pool = require("../db/pool");
+const transacao = require("../db/transacao");
+const { gestao, podeVer } = require("../services/acessoImoveis");
+const { filtro } = require("../services/acessoContatos");
+const PAPEIS = [
+	"lead",
+	"proprietario",
+	"inquilino",
+	"fiador",
+	"comprador",
+	"corretor",
+	"captador",
+	"outro",
+];
+const CAMPOS = [
+	"nome",
+	"telefone",
+	"email",
+	"tipo_pessoa",
+	"cpf",
+	"cnpj",
+	"rg",
+	"papeis",
+	"conjuge_nome",
+];
+const papeisSql = `ARRAY(SELECT DISTINCT papel FROM (
  SELECT unnest(c.papeis) papel UNION ALL SELECT 'proprietario' WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.contato_id=c.id) OR EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->>'proprietario_id'=c.id::text)
  UNION ALL SELECT 'captador' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->>'captador_contato_id'=c.id::text)
  UNION ALL SELECT 'corretor' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->'corretores' ? c.id::text)
  UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.contato_id=c.id) p ORDER BY papel)`;
-const conflitosSql=`ARRAY(SELECT k FROM unnest(ARRAY['telefone','email','cpf','cnpj','rg']) k WHERE contato_chave(k,to_jsonb(c)->>k) IS NOT NULL AND EXISTS(SELECT 1 FROM contatos outro WHERE outro.id<>c.id AND contato_chave(k,to_jsonb(outro)->>k)=contato_chave(k,to_jsonb(c)->>k)))`;
-async function acessivel(client,usuario,id){return (await client.query(`SELECT c.* FROM contatos c WHERE c.id=$1 AND ${filtro(usuario,'c','$2')}` ,gestao(usuario)?[id]:[id,usuario.id])).rows[0];}
-async function listar(req,res,next){try{
- const tipo=String(req.query.tipo||''),busca=String(req.query.busca||'').trim(),page=Number(req.query.page||1);
- if(busca.length>150||!Number.isInteger(page)||page<1||page>10000||tipo&&!['recentes','duplicados',...PAPEIS].includes(tipo))return res.status(400).json({sucesso:false,mensagem:'Filtro de contatos inválido.'});
- const valores=gestao(req.usuario)?[]:[req.usuario.id];let where=filtro(req.usuario);
- if(busca){valores.push('%'+busca+'%');const n=valores.length;where+=` AND (c.nome ILIKE $${n} OR c.email ILIKE $${n} OR c.telefone ILIKE $${n})`;}
- if(tipo==='recentes')where+=" AND c.criado_em>=now()-interval '30 days'";
- else if(tipo==='duplicados')where+=` AND cardinality(${conflitosSql})>0`;
- else if(tipo){valores.push(tipo);where+=` AND $${valores.length}=ANY(${papeisSql})`;}
- const total=(await pool.query(`SELECT count(*)::int n FROM contatos c WHERE ${where}`,valores)).rows[0].n;
- const r=await pool.query(`SELECT c.id,c.nome,c.email,c.telefone,c.tipo_pessoa,c.criado_em,${papeisSql} papeis,${conflitosSql} conflitos FROM contatos c WHERE ${where} ORDER BY lower(c.nome),c.id LIMIT 50 OFFSET $${valores.length+1}`,[...valores,(page-1)*50]);
- res.json({sucesso:true,dados:r.rows,total,page,total_paginas:Math.ceil(total/50)});
-}catch(e){next(e);}}
-async function detalhe(req,res,next){try{
- const c=await acessivel(pool,req.usuario,req.params.id);if(!c)return res.status(404).json({sucesso:false,mensagem:'Contato não encontrado.'});
- const meta=(await pool.query(`SELECT ${papeisSql} papeis_efetivos,${conflitosSql} conflitos FROM contatos c WHERE c.id=$1`,[c.id])).rows[0];
- const relacionados=await pool.query(`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia,i.status,i.bairro,i.cidade,i.criado_por,i.visivel_corretores,
+const conflitosSql = `ARRAY(SELECT k FROM unnest(ARRAY['telefone','email','cpf','cnpj','rg']) k WHERE contato_chave(k,to_jsonb(c)->>k) IS NOT NULL AND EXISTS(SELECT 1 FROM contatos outro WHERE outro.id<>c.id AND contato_chave(k,to_jsonb(outro)->>k)=contato_chave(k,to_jsonb(c)->>k)))`;
+async function acessivel(client, usuario, id) {
+	return (
+		await client.query(
+			`SELECT c.* FROM contatos c WHERE c.id=$1 AND ${filtro(usuario, "c", "$2")}`,
+			gestao(usuario) ? [id] : [id, usuario.id],
+		)
+	).rows[0];
+}
+async function listar(req, res, next) {
+	try {
+		const tipo = String(req.query.tipo || ""),
+			busca = String(req.query.busca || "").trim(),
+			page = Number(req.query.page || 1);
+		if (
+			busca.length > 150 ||
+			!Number.isInteger(page) ||
+			page < 1 ||
+			page > 10000 ||
+			(tipo && !["recentes", "duplicados", ...PAPEIS].includes(tipo))
+		)
+			return res.status(400).json({ sucesso: false, mensagem: "Filtro de contatos inválido." });
+		const valores = gestao(req.usuario) ? [] : [req.usuario.id];
+		let where = filtro(req.usuario);
+		if (busca) {
+			valores.push("%" + busca + "%");
+			const n = valores.length;
+			where += ` AND (c.nome ILIKE $${n} OR c.email ILIKE $${n} OR c.telefone ILIKE $${n})`;
+		}
+		if (tipo === "recentes") where += " AND c.criado_em>=now()-interval '30 days'";
+		else if (tipo === "duplicados") where += ` AND cardinality(${conflitosSql})>0`;
+		else if (tipo) {
+			valores.push(tipo);
+			where += ` AND $${valores.length}=ANY(${papeisSql})`;
+		}
+		const total = (
+			await pool.query(`SELECT count(*)::int n FROM contatos c WHERE ${where}`, valores)
+		).rows[0].n;
+		const r = await pool.query(
+			`SELECT c.id,c.nome,c.email,c.telefone,c.tipo_pessoa,c.criado_em,${papeisSql} papeis,${conflitosSql} conflitos FROM contatos c WHERE ${where} ORDER BY lower(c.nome),c.id LIMIT 50 OFFSET $${valores.length + 1}`,
+			[...valores, (page - 1) * 50],
+		);
+		res.json({ sucesso: true, dados: r.rows, total, page, total_paginas: Math.ceil(total / 50) });
+	} catch (e) {
+		next(e);
+	}
+}
+async function detalhe(req, res, next) {
+	try {
+		const c = await acessivel(pool, req.usuario, req.params.id);
+		if (!c) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
+		const meta = (
+			await pool.query(
+				`SELECT ${papeisSql} papeis_efetivos,${conflitosSql} conflitos FROM contatos c WHERE c.id=$1`,
+				[c.id],
+			)
+		).rows[0];
+		const relacionados = await pool.query(
+			`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia,i.status,i.bairro,i.cidade,i.criado_por,i.visivel_corretores,
  ARRAY(SELECT DISTINCT papel FROM(SELECT 'proprietario' papel WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id=i.id AND ip.contato_id=$1) OR i.dados_complementares->>'proprietario_id'=$1::text
  UNION ALL SELECT 'captador' WHERE i.dados_complementares->>'captador_contato_id'=$1::text
  UNION ALL SELECT 'corretor' WHERE i.dados_complementares->'corretores' ? $1::text
  UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.imovel_id=i.id AND ci.contato_id=$1) v) papeis
- FROM imoveis i WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id=i.id AND ip.contato_id=$1) OR i.dados_complementares->>'proprietario_id'=$1::text OR i.dados_complementares->>'captador_contato_id'=$1::text OR i.dados_complementares->'corretores' ? $1::text OR EXISTS(SELECT 1 FROM contato_imoveis ci WHERE ci.imovel_id=i.id AND ci.contato_id=$1)`,[c.id]);
- const imoveis=relacionados.rows.filter(i=>podeVer(req.usuario,i)).map(({criado_por,visivel_corretores,...i})=>i);
- const historico=(await pool.query('SELECT id,campos,texto,criado_em FROM contato_historico WHERE contato_id=$1 ORDER BY criado_em DESC,id DESC LIMIT 100',[c.id])).rows;
- res.json({sucesso:true,dados:{...c,...meta,imoveis,historico}});
-}catch(e){next(e);}}
-async function salvar(req,res,next){try{
- const b=req.body||{};if(!b||Array.isArray(b))return res.status(400).json({sucesso:false,mensagem:'Dados inválidos.'});
- const d={};for(const k of CAMPOS)if(Object.hasOwn(b,k))d[k]=b[k];
- if(typeof d.nome!=='string'||d.nome.trim().length<2||d.nome.length>160)return res.status(400).json({sucesso:false,mensagem:'Informe um nome entre 2 e 160 caracteres.'});d.nome=d.nome.trim();
- for(const k of ['telefone','email','cpf','cnpj','rg','conjuge_nome'])if(Object.hasOwn(d,k)){
-  if(d[k]!=null&&typeof d[k]!=='string')return res.status(400).json({sucesso:false,mensagem:`${k}: texto inválido.`});
-  d[k]=d[k]?.trim()||null;
-  if(d[k]?.length>({telefone:30,email:150,cpf:20,cnpj:20,rg:30,conjuge_nome:160}[k]))return res.status(400).json({sucesso:false,mensagem:`${k}: texto muito longo.`});
- }
- if(d.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)||d.telefone&&!/^[+()\d\s.-]{8,30}$/.test(d.telefone)||d.cpf&&!/^\d{11}$/.test(d.cpf.replace(/[.\s-]/g,''))||d.cnpj&&!/^[A-Z0-9]{14}$/i.test(d.cnpj.replace(/[./\s-]/g,''))||d.rg&&!/^[A-Z0-9]{2,20}$/i.test(d.rg.replace(/[.\s-]/g,'')))return res.status(400).json({sucesso:false,mensagem:'Revise telefone, e-mail e documentos.'});
- if(d.tipo_pessoa!==undefined&&!['fisica','juridica'].includes(d.tipo_pessoa)||d.papeis!==undefined&&(!Array.isArray(d.papeis)||d.papeis.some(p=>!PAPEIS.includes(p))||new Set(d.papeis).size!==d.papeis.length))return res.status(400).json({sucesso:false,mensagem:'Tipo de pessoa ou perfil inválido.'});
- const r=await transacao(async client=>{
-  if(req.params.id&&!await acessivel(client,req.usuario,req.params.id))return null;
-  const colunas=Object.keys(d);
-  if(req.params.id)return (await client.query(`UPDATE contatos SET ${colunas.map((k,n)=>`${k}=$${n+1}`).join(',')} WHERE id=$${colunas.length+1} RETURNING *`,[...Object.values(d),req.params.id])).rows[0];
-  return (await client.query(`INSERT INTO contatos(${colunas.join(',')},criado_por) VALUES(${colunas.map((_,n)=>'$'+(n+1)).join(',')},$${colunas.length+1}) RETURNING *`,[...Object.values(d),req.usuario.id])).rows[0];
- });if(!r)return res.status(404).json({sucesso:false,mensagem:'Contato não encontrado.'});res.status(req.params.id?200:201).json({sucesso:true,dados:r});
-}catch(e){if(e.code==='23505'&&e.constraint?.startsWith('contatos_duplicado_'))return res.status(409).json({sucesso:false,mensagem:`Já existe um contato com este ${e.constraint.replace('contatos_duplicado_','')}. Revise o contato existente com a gestão.`});next(e);}}
-async function historico(req,res,next){try{const texto=req.body?.texto;if(typeof texto!=='string'||!texto.trim()||texto.length>2000)return res.status(400).json({sucesso:false,mensagem:'Escreva uma atividade com até 2.000 caracteres.'});if(!await acessivel(pool,req.usuario,req.params.id))return res.status(404).json({sucesso:false,mensagem:'Contato não encontrado.'});await pool.query('INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)',[req.params.id,texto.trim(),req.usuario.id]);res.status(201).json({sucesso:true});}catch(e){next(e);}}
-async function vincular(req,res,next){try{const {imovel_id,papel}=req.body||{};if(!/^[a-f0-9-]{36}$/i.test(imovel_id||'')||!['inquilino','fiador','interessado','comprador'].includes(papel))return res.status(400).json({sucesso:false,mensagem:'Vínculo inválido.'});
- const ok=await transacao(async client=>{if(!await acessivel(client,req.usuario,req.params.id))return false;const i=(await client.query('SELECT * FROM imoveis WHERE id=$1',[imovel_id])).rows[0];if(!i||!gestao(req.usuario)&&i.criado_por!==req.usuario.id)return false;
- if(req.body.remover===true)await client.query('DELETE FROM contato_imoveis WHERE contato_id=$1 AND imovel_id=$2 AND papel=$3',[req.params.id,imovel_id,papel]);
- else await client.query('INSERT INTO contato_imoveis(contato_id,imovel_id,papel) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[req.params.id,imovel_id,papel]);
- await client.query('INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)',[req.params.id,`${req.body.remover===true?'Remoção':'Inclusão'} de vínculo ${papel} · imóvel ${i.codigo_referencia}`,req.usuario.id]);return true;});res.status(ok?200:404).json({sucesso:ok,mensagem:ok?'Vínculo atualizado.':'Contato ou imóvel sem acesso.'});
-}catch(e){next(e);}}
-module.exports={listar,detalhe,salvar,historico,vincular};
+ FROM imoveis i WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id=i.id AND ip.contato_id=$1) OR i.dados_complementares->>'proprietario_id'=$1::text OR i.dados_complementares->>'captador_contato_id'=$1::text OR i.dados_complementares->'corretores' ? $1::text OR EXISTS(SELECT 1 FROM contato_imoveis ci WHERE ci.imovel_id=i.id AND ci.contato_id=$1)`,
+			[c.id],
+		);
+		const imoveis = relacionados.rows
+			.filter((i) => podeVer(req.usuario, i))
+			.map(({ criado_por, visivel_corretores, ...i }) => i);
+		const historico = (
+			await pool.query(
+				"SELECT id,campos,texto,criado_em FROM contato_historico WHERE contato_id=$1 ORDER BY criado_em DESC,id DESC LIMIT 100",
+				[c.id],
+			)
+		).rows;
+		res.json({ sucesso: true, dados: { ...c, ...meta, imoveis, historico } });
+	} catch (e) {
+		next(e);
+	}
+}
+async function salvar(req, res, next) {
+	try {
+		const b = req.body || {};
+		if (!b || Array.isArray(b))
+			return res.status(400).json({ sucesso: false, mensagem: "Dados inválidos." });
+		const d = {};
+		for (const k of CAMPOS) if (Object.hasOwn(b, k)) d[k] = b[k];
+		if (typeof d.nome !== "string" || d.nome.trim().length < 2 || d.nome.length > 160)
+			return res
+				.status(400)
+				.json({ sucesso: false, mensagem: "Informe um nome entre 2 e 160 caracteres." });
+		d.nome = d.nome.trim();
+		for (const k of ["telefone", "email", "cpf", "cnpj", "rg", "conjuge_nome"])
+			if (Object.hasOwn(d, k)) {
+				if (d[k] != null && typeof d[k] !== "string")
+					return res.status(400).json({ sucesso: false, mensagem: `${k}: texto inválido.` });
+				d[k] = d[k]?.trim() || null;
+				if (
+					d[k]?.length >
+					{ telefone: 30, email: 150, cpf: 20, cnpj: 20, rg: 30, conjuge_nome: 160 }[k]
+				)
+					return res.status(400).json({ sucesso: false, mensagem: `${k}: texto muito longo.` });
+			}
+		if (
+			(d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) ||
+			(d.telefone && !/^[+()\d\s.-]{8,30}$/.test(d.telefone)) ||
+			(d.cpf && !/^\d{11}$/.test(d.cpf.replace(/[.\s-]/g, ""))) ||
+			(d.cnpj && !/^[A-Z0-9]{14}$/i.test(d.cnpj.replace(/[./\s-]/g, ""))) ||
+			(d.rg && !/^[A-Z0-9]{2,20}$/i.test(d.rg.replace(/[.\s-]/g, "")))
+		)
+			return res
+				.status(400)
+				.json({ sucesso: false, mensagem: "Revise telefone, e-mail e documentos." });
+		if (
+			(d.tipo_pessoa !== undefined && !["fisica", "juridica"].includes(d.tipo_pessoa)) ||
+			(d.papeis !== undefined &&
+				(!Array.isArray(d.papeis) ||
+					d.papeis.some((p) => !PAPEIS.includes(p)) ||
+					new Set(d.papeis).size !== d.papeis.length))
+		)
+			return res
+				.status(400)
+				.json({ sucesso: false, mensagem: "Tipo de pessoa ou perfil inválido." });
+		const r = await transacao(async (client) => {
+			if (req.params.id && !(await acessivel(client, req.usuario, req.params.id))) return null;
+			const colunas = Object.keys(d);
+			if (req.params.id)
+				return (
+					await client.query(
+						`UPDATE contatos SET ${colunas.map((k, n) => `${k}=$${n + 1}`).join(",")} WHERE id=$${colunas.length + 1} RETURNING *`,
+						[...Object.values(d), req.params.id],
+					)
+				).rows[0];
+			return (
+				await client.query(
+					`INSERT INTO contatos(${colunas.join(",")},criado_por) VALUES(${colunas.map((_, n) => "$" + (n + 1)).join(",")},$${colunas.length + 1}) RETURNING *`,
+					[...Object.values(d), req.usuario.id],
+				)
+			).rows[0];
+		});
+		if (!r) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
+		res.status(req.params.id ? 200 : 201).json({ sucesso: true, dados: r });
+	} catch (e) {
+		if (e.code === "23505" && e.constraint?.startsWith("contatos_duplicado_"))
+			return res.status(409).json({
+				sucesso: false,
+				mensagem: `Já existe um contato com este ${e.constraint.replace("contatos_duplicado_", "")}. Revise o contato existente com a gestão.`,
+			});
+		next(e);
+	}
+}
+async function historico(req, res, next) {
+	try {
+		const texto = req.body?.texto;
+		if (typeof texto !== "string" || !texto.trim() || texto.length > 2000)
+			return res
+				.status(400)
+				.json({ sucesso: false, mensagem: "Escreva uma atividade com até 2.000 caracteres." });
+		if (!(await acessivel(pool, req.usuario, req.params.id)))
+			return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
+		await pool.query(
+			"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
+			[req.params.id, texto.trim(), req.usuario.id],
+		);
+		res.status(201).json({ sucesso: true });
+	} catch (e) {
+		next(e);
+	}
+}
+async function vincular(req, res, next) {
+	try {
+		const { imovel_id, papel } = req.body || {};
+		if (
+			!/^[a-f0-9-]{36}$/i.test(imovel_id || "") ||
+			!["inquilino", "fiador", "interessado", "comprador"].includes(papel)
+		)
+			return res.status(400).json({ sucesso: false, mensagem: "Vínculo inválido." });
+		const ok = await transacao(async (client) => {
+			if (!(await acessivel(client, req.usuario, req.params.id))) return false;
+			const i = (await client.query("SELECT * FROM imoveis WHERE id=$1", [imovel_id])).rows[0];
+			if (!i || (!gestao(req.usuario) && i.criado_por !== req.usuario.id)) return false;
+			if (req.body.remover === true)
+				await client.query(
+					"DELETE FROM contato_imoveis WHERE contato_id=$1 AND imovel_id=$2 AND papel=$3",
+					[req.params.id, imovel_id, papel],
+				);
+			else
+				await client.query(
+					"INSERT INTO contato_imoveis(contato_id,imovel_id,papel) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
+					[req.params.id, imovel_id, papel],
+				);
+			await client.query(
+				"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
+				[
+					req.params.id,
+					`${req.body.remover === true ? "Remoção" : "Inclusão"} de vínculo ${papel} · imóvel ${i.codigo_referencia}`,
+					req.usuario.id,
+				],
+			);
+			return true;
+		});
+		res.status(ok ? 200 : 404).json({
+			sucesso: ok,
+			mensagem: ok ? "Vínculo atualizado." : "Contato ou imóvel sem acesso.",
+		});
+	} catch (e) {
+		next(e);
+	}
+}
+module.exports = { listar, detalhe, salvar, historico, vincular };

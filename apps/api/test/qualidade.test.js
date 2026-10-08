@@ -1,22 +1,100 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');
-const {qualidade,documentosAplicaveis}=require('../src/services/qualidadeImovel');
-const {validarComplementos,enderecoObrigatorio,metaDescricao}=require('../src/services/complementosImovel');
-test('qualidade pondera os itens críticos e não soma suítes duas vezes',()=>{
- const i={titulo:'Apartamento completo',descricao:'Descrição detalhada. '.repeat(15),logradouro:'Rua A',bairro:'Centro',cidade:'João Pessoa',estado:'PB',cep:'58010000',tipo_imovel:'apartamento',quartos:2,suites:2,banheiros:2,vagas_garagem:1,area_util:90,finalidade:'venda_aluguel',valor_venda:500000,valor_aluguel:2500,valor_iptu:0,valor_condominio:400,proprietarios:[{}],caracteristicas:['cozinha'],dados_complementares:{salas:1,cozinhas:1,varandas:1,areas_servico:1,dependencias:0},fotos:Array(10).fill({})};
- assert.equal(qualidade(i).fotos_minimas,10);assert.equal(qualidade(i).percentual,100);assert.deepEqual(qualidade(i).pendencias,[]);
- const semFoto=qualidade({...i,fotos:[]});assert.equal(semFoto.percentual,80);assert.deepEqual(semFoto.pendencias.map(p=>p.codigo),['fotos']);
- assert.equal(qualidade({...i,tipo_imovel:'terreno'}).fotos_minimas,2);
- assert.ok(qualidade(i).pesos.valores>qualidade(i).pesos.titulo);
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { qualidade, documentosAplicaveis } = require("../src/services/qualidadeImovel");
+const {
+	validarComplementos,
+	enderecoObrigatorio,
+	metaDescricao,
+} = require("../src/services/complementosImovel");
+test("qualidade pondera os itens críticos e não soma suítes duas vezes", () => {
+	const i = {
+		titulo: "Apartamento completo",
+		descricao: "Descrição detalhada. ".repeat(15),
+		logradouro: "Rua A",
+		bairro: "Centro",
+		cidade: "João Pessoa",
+		estado: "PB",
+		cep: "58010000",
+		tipo_imovel: "apartamento",
+		quartos: 2,
+		suites: 2,
+		banheiros: 2,
+		vagas_garagem: 1,
+		area_util: 90,
+		finalidade: "venda_aluguel",
+		valor_venda: 500000,
+		valor_aluguel: 2500,
+		valor_iptu: 0,
+		valor_condominio: 400,
+		proprietarios: [{}],
+		caracteristicas: ["cozinha"],
+		dados_complementares: { salas: 1, cozinhas: 1, varandas: 1, areas_servico: 1, dependencias: 0 },
+		fotos: Array(10).fill({}),
+	};
+	assert.equal(qualidade(i).fotos_minimas, 10);
+	assert.equal(qualidade(i).percentual, 100);
+	assert.deepEqual(qualidade(i).pendencias, []);
+	const semFoto = qualidade({ ...i, fotos: [] });
+	assert.equal(semFoto.percentual, 80);
+	assert.deepEqual(
+		semFoto.pendencias.map((p) => p.codigo),
+		["fotos"],
+	);
+	assert.equal(qualidade({ ...i, tipo_imovel: "terreno" }).fotos_minimas, 2);
+	assert.ok(qualidade(i).pesos.valores > qualidade(i).pesos.titulo);
 });
-test('documentos aplicáveis variam por tipo, modalidade e situação',()=>{
- assert.deepEqual(documentosAplicaveis({tipo_imovel:'apartamento',finalidade:'aluguel',status:'disponivel'}),['ficha_cadastral','inteiro_teor','termo_locacao']);
- assert.ok(documentosAplicaveis({tipo_imovel:'terreno',finalidade:'venda',status:'vendido'}).includes('contrato'));
- assert.ok(!documentosAplicaveis({tipo_imovel:'apartamento',finalidade:'venda',status:'disponivel'}).includes('termo_locacao'));
+test("documentos aplicáveis variam por tipo, modalidade e situação", () => {
+	assert.deepEqual(
+		documentosAplicaveis({
+			tipo_imovel: "apartamento",
+			finalidade: "aluguel",
+			status: "disponivel",
+		}),
+		["ficha_cadastral", "inteiro_teor", "termo_locacao"],
+	);
+	assert.ok(
+		documentosAplicaveis({
+			tipo_imovel: "terreno",
+			finalidade: "venda",
+			status: "vendido",
+		}).includes("contrato"),
+	);
+	assert.ok(
+		!documentosAplicaveis({
+			tipo_imovel: "apartamento",
+			finalidade: "venda",
+			status: "disponivel",
+		}).includes("termo_locacao"),
+	);
 });
-test('complementos são validados e endereço de Arquivo tem obrigatoriedade própria',()=>{
- assert.equal(enderecoObrigatorio({bairro:'Centro',cidade:'João Pessoa',estado:'PB'},true).length,0);
- assert.equal(enderecoObrigatorio({bairro:'Centro',cidade:'João Pessoa',estado:'PB'}).length,2);
- for(const d of [{cozinhas:-1},{uso:'outro'},{salas:1.5},{proprietario_id:'erro'},{observacoes_internas:5},{aceita_permuta:'sim'},{desconhecido:1}])assert.ok(validarComplementos(d).length);
- assert.deepEqual(validarComplementos({uso:'comercial',aceita_permuta:true,proximidades:['Praia'],cozinhas:0}),[]);
- assert.equal(metaDescricao({descricao:'<b>Imóvel</b>  disponível'}),'Imóvel disponível');assert.equal(metaDescricao({descricao:'a'.repeat(200)}).length,160);
+test("complementos são validados e endereço de Arquivo tem obrigatoriedade própria", () => {
+	assert.equal(
+		enderecoObrigatorio({ bairro: "Centro", cidade: "João Pessoa", estado: "PB" }, true).length,
+		0,
+	);
+	assert.equal(
+		enderecoObrigatorio({ bairro: "Centro", cidade: "João Pessoa", estado: "PB" }).length,
+		2,
+	);
+	for (const d of [
+		{ cozinhas: -1 },
+		{ uso: "outro" },
+		{ salas: 1.5 },
+		{ proprietario_id: "erro" },
+		{ observacoes_internas: 5 },
+		{ aceita_permuta: "sim" },
+		{ desconhecido: 1 },
+	])
+		assert.ok(validarComplementos(d).length);
+	assert.deepEqual(
+		validarComplementos({
+			uso: "comercial",
+			aceita_permuta: true,
+			proximidades: ["Praia"],
+			cozinhas: 0,
+		}),
+		[],
+	);
+	assert.equal(metaDescricao({ descricao: "<b>Imóvel</b>  disponível" }), "Imóvel disponível");
+	assert.equal(metaDescricao({ descricao: "a".repeat(200) }).length, 160);
 });

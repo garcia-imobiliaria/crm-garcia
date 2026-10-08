@@ -1,29 +1,63 @@
 export const FAIXAS = [
-  ['valor_venda', 'Venda (R$)'], ['valor_aluguel', 'Aluguel (R$)'], ['valor_temporada', 'Diária (R$)'],
-  ['area_util', 'Área útil (m²)'], ['area_total', 'Área total (m²)'],
+	["valor_venda", "Venda (R$)"],
+	["valor_aluguel", "Aluguel (R$)"],
+	["valor_temporada", "Diária (R$)"],
+	["area_util", "Área útil (m²)"],
+	["area_total", "Área total (m²)"],
 ];
-export const MINIMOS = [['quartos', 'Quartos'], ['suites', 'Suítes'], ['banheiros', 'Banheiros'], ['vagas_garagem', 'Vagas']];
-export const BOOLEANOS = [['mobiliado', 'Mobiliado'], ['aceita_pet', 'Aceita pet'], ['em_condominio', 'Em condomínio']];
+export const MINIMOS = [
+	["quartos", "Quartos"],
+	["suites", "Suítes"],
+	["banheiros", "Banheiros"],
+	["vagas_garagem", "Vagas"],
+];
+export const BOOLEANOS = [
+	["mobiliado", "Mobiliado"],
+	["aceita_pet", "Aceita pet"],
+	["em_condominio", "Em condomínio"],
+];
 export const ROTULOS = {
-  busca: 'Busca', cidade: 'Cidade', bairro: 'Bairro', estado: 'UF', tipo_imovel: 'Tipo', status: 'Status', finalidade: 'Finalidade', localizacao: 'Localização',
-  ...Object.fromEntries(BOOLEANOS), ...Object.fromEntries(MINIMOS.map(([c, n]) => [`${c}_min`, `${n} mín.`])),
-  ...Object.fromEntries(FAIXAS.flatMap(([c, n]) => [[`${c}_min`, `${n} mín.`], [`${c}_max`, `${n} máx.`]])),
+	busca: "Busca",
+	cidade: "Cidade",
+	bairro: "Bairro",
+	estado: "UF",
+	tipo_imovel: "Tipo",
+	status: "Status",
+	finalidade: "Finalidade",
+	localizacao: "Localização",
+	...Object.fromEntries(BOOLEANOS),
+	...Object.fromEntries(MINIMOS.map(([c, n]) => [`${c}_min`, `${n} mín.`])),
+	...Object.fromEntries(
+		FAIXAS.flatMap(([c, n]) => [
+			[`${c}_min`, `${n} mín.`],
+			[`${c}_max`, `${n} máx.`],
+		]),
+	),
 };
-export const STATUS = { disponivel: 'Disponíveis', reservado: 'Reservados', alugado: 'Alugados', vendido: 'Vendidos', inativo: 'Inativos', todos: 'Todos' };
+export const STATUS = {
+	disponivel: "Disponíveis",
+	reservado: "Reservados",
+	alugado: "Alugados",
+	vendido: "Vendidos",
+	inativo: "Inativos",
+	todos: "Todos",
+};
 export function parametrosFiltros(parametros) {
-  const filtros = new URLSearchParams();
-  for (const chave of [...Object.keys(ROTULOS), 'caracteristicas', 'page']) {
-    const valores = Array.isArray(parametros[chave]) ? parametros[chave] : [parametros[chave]];
-    for (const valor of valores) if (typeof valor === 'string' && valor.trim()) filtros.append(chave, valor.trim());
-  }
-  return filtros;
+	const filtros = new URLSearchParams();
+	for (const chave of [...Object.keys(ROTULOS), "caracteristicas", "page"]) {
+		const valores = Array.isArray(parametros[chave]) ? parametros[chave] : [parametros[chave]];
+		for (const valor of valores)
+			if (typeof valor === "string" && valor.trim()) filtros.append(chave, valor.trim());
+	}
+	return filtros;
 }
-export function urlFiltros(filtros, mudar = {}, base = '/') {
-  const copia = new URLSearchParams(filtros);
-  copia.delete('page');
-  for (const [chave, valor] of Object.entries(mudar)) {
-    copia.delete(chave);
-    for (const item of (Array.isArray(valor) ? valor : [valor])) if (item !== null && item !== '') copia.append(chave, item);
-  }
-  return `${base}${copia.size ? `?${copia}` : ''}`;
+export function urlFiltros(filtros, mudar = {}, base = "/") {
+	const copia = new URLSearchParams(filtros);
+	copia.delete("page");
+	for (const [chave, valor] of Object.entries(mudar)) {
+		copia.delete(chave);
+		for (const item of Array.isArray(valor) ? valor : [valor])
+			if (item !== null && item !== "") copia.append(chave, item);
+	}
+	return `${base}${copia.size ? `?${copia}` : ""}`;
 }

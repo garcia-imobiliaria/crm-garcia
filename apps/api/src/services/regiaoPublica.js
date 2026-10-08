@@ -1,10 +1,18 @@
 // Grade fixa de ~1 km: a mesma área em todas as consultas, sem deslocamentos
 // aleatórios que permitiriam recuperar o endereço pela média de várias respostas.
-function regiaoPublica(i){
- if(i.latitude==null||i.longitude==null)return null;
- const lat=Number(i.latitude),lng=Number(i.longitude);
- if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;
- const y=Math.floor(lat*100),x=Math.floor(lng*100);
- return {codigo:`${y}:${x}`,lat:Number(((y+.5)/100).toFixed(3)),lng:Number(((x+.5)/100).toFixed(3)),raio:900};
+function regiaoPublica(i) {
+	if (i.latitude == null || i.longitude == null) return null;
+	const lat = Number(i.latitude),
+		lng = Number(i.longitude);
+	if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+		return null;
+	const y = Math.floor(lat * 100),
+		x = Math.floor(lng * 100);
+	return {
+		codigo: `${y}:${x}`,
+		lat: Number(((y + 0.5) / 100).toFixed(3)),
+		lng: Number(((x + 0.5) / 100).toFixed(3)),
+		raio: 900,
+	};
 }
-module.exports={regiaoPublica};
+module.exports = { regiaoPublica };

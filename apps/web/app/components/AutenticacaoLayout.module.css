@@ -1,48 +1,169 @@
 /* ALTERE AS CORES DE LOGIN/RECUPERAÇÃO DE SENHA AQUI. Compartilhado entre LoginForm e RecuperarSenhaForm. */
 .page {
-  --login-fundo: #858783;
-  --login-card: #f5f0e6;
-  --login-campo: #faf6ee;
-  --login-texto: #30382e;
-  --login-secundario: #64685f;
-  --login-borda: #c7c4b8;
-  --login-verde: #248327;
-  --login-verde-hover: #1c6b20;
-  --login-botao-texto: #ffffff;
-  --login-erro: #a12727;
-  --login-erro-fundo: #fff0ed;
-  min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 32px 16px;
-  background: var(--login-fundo);
-  color: var(--login-texto);
+	--login-fundo: #858783;
+	--login-card: #f5f0e6;
+	--login-campo: #faf6ee;
+	--login-texto: #30382e;
+	--login-secundario: #64685f;
+	--login-borda: #c7c4b8;
+	--login-verde: #248327;
+	--login-verde-hover: #1c6b20;
+	--login-botao-texto: #ffffff;
+	--login-erro: #a12727;
+	--login-erro-fundo: #fff0ed;
+	min-height: 100dvh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 32px 16px;
+	background: var(--login-fundo);
+	color: var(--login-texto);
 }
-.card { width: 100%; max-width: 440px; padding: 36px; border-radius: 20px; background: var(--login-card); box-shadow: 0 12px 36px #00000014; }
+.card {
+	width: 100%;
+	max-width: 440px;
+	padding: 36px;
+	border-radius: 20px;
+	background: var(--login-card);
+	box-shadow: 0 12px 36px #00000014;
+}
 /* Antes: 100% da largura interna. Agora: 75% (redução de 25%). */
-.logo { display: block; width: 75%; height: auto; margin: 0 auto 20px; }
-.titulo { text-align: center; font-size: 20px; font-weight: 600; }
-.subtitulo { text-align: center; color: var(--login-secundario); font-size: 14px; margin: 8px 0 28px; }
-.grupo { margin-bottom: 18px; }
-.senha { position: relative; }
-.campo { width: 100%; padding: 13px 14px; border: 1px solid var(--login-borda); border-radius: 9px; background: var(--login-campo); color: var(--login-texto); font-size: 16px; }
-.campo::placeholder { color: var(--login-secundario); opacity: 1; }
-.senha .campo { padding-right: 54px; }
-.campo[aria-invalid="true"] { border-color: var(--login-erro); }
-.page :focus-visible { outline: 2px solid var(--login-verde); outline-offset: 3px; }
-.olho { position: absolute; inset: 0 2px 0 auto; width: 46px; display: flex; align-items: center; justify-content: center; color: var(--login-secundario); border-radius: 8px; cursor: pointer; }
-.olho svg { width: 19px; height: 19px; }
-.erroCampo { color: var(--login-erro); font-size: 12px; margin-top: 6px; }
-.erro { color: var(--login-erro); background: var(--login-erro-fundo); border-radius: 8px; padding: 12px; margin-bottom: 16px; font-size: 14px; }
-.recuperar { text-align: right; font-size: 13px; margin: -2px 0 24px; }
-.link { color: var(--login-verde); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.entrar { width: 100%; padding: 13px; border-radius: 9px; background: var(--login-verde); color: var(--login-botao-texto); font-weight: 600; letter-spacing: .04em; cursor: pointer; }
-.entrar:hover { background: var(--login-verde-hover); }
-.entrar:disabled { opacity: .55; cursor: not-allowed; }
-.rodape { margin-top: 28px; text-align: center; font-size: 12px; line-height: 1.8; color: var(--login-secundario); }
-.documento { padding: 12px; margin-top: 14px; border: 1px solid var(--login-borda); border-radius: 8px; font-size: 13px; }
-.rotulo { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
-.mensagem { color: #1d5c1f; background: #eaf5ea; border-radius: 8px; padding: 14px; font-size: 14px; }
-.rodapeLinks { margin-top: 24px; text-align: center; font-size: 14px; }
-@media (max-width: 480px) { .card { padding: 28px 24px; } }
+.logo {
+	display: block;
+	width: 75%;
+	height: auto;
+	margin: 0 auto 20px;
+}
+.titulo {
+	text-align: center;
+	font-size: 20px;
+	font-weight: 600;
+}
+.subtitulo {
+	text-align: center;
+	color: var(--login-secundario);
+	font-size: 14px;
+	margin: 8px 0 28px;
+}
+.grupo {
+	margin-bottom: 18px;
+}
+.senha {
+	position: relative;
+}
+.campo {
+	width: 100%;
+	padding: 13px 14px;
+	border: 1px solid var(--login-borda);
+	border-radius: 9px;
+	background: var(--login-campo);
+	color: var(--login-texto);
+	font-size: 16px;
+}
+.campo::placeholder {
+	color: var(--login-secundario);
+	opacity: 1;
+}
+.senha .campo {
+	padding-right: 54px;
+}
+.campo[aria-invalid="true"] {
+	border-color: var(--login-erro);
+}
+.page :focus-visible {
+	outline: 2px solid var(--login-verde);
+	outline-offset: 3px;
+}
+.olho {
+	position: absolute;
+	inset: 0 2px 0 auto;
+	width: 46px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--login-secundario);
+	border-radius: 8px;
+	cursor: pointer;
+}
+.olho svg {
+	width: 19px;
+	height: 19px;
+}
+.erroCampo {
+	color: var(--login-erro);
+	font-size: 12px;
+	margin-top: 6px;
+}
+.erro {
+	color: var(--login-erro);
+	background: var(--login-erro-fundo);
+	border-radius: 8px;
+	padding: 12px;
+	margin-bottom: 16px;
+	font-size: 14px;
+}
+.recuperar {
+	text-align: right;
+	font-size: 13px;
+	margin: -2px 0 24px;
+}
+.link {
+	color: var(--login-verde);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+.entrar {
+	width: 100%;
+	padding: 13px;
+	border-radius: 9px;
+	background: var(--login-verde);
+	color: var(--login-botao-texto);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+}
+.entrar:hover {
+	background: var(--login-verde-hover);
+}
+.entrar:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+.rodape {
+	margin-top: 28px;
+	text-align: center;
+	font-size: 12px;
+	line-height: 1.8;
+	color: var(--login-secundario);
+}
+.documento {
+	padding: 12px;
+	margin-top: 14px;
+	border: 1px solid var(--login-borda);
+	border-radius: 8px;
+	font-size: 13px;
+}
+.rotulo {
+	display: block;
+	font-size: 14px;
+	font-weight: 500;
+	margin-bottom: 6px;
+}
+.mensagem {
+	color: #1d5c1f;
+	background: #eaf5ea;
+	border-radius: 8px;
+	padding: 14px;
+	font-size: 14px;
+}
+.rodapeLinks {
+	margin-top: 24px;
+	text-align: center;
+	font-size: 14px;
+}
+@media (max-width: 480px) {
+	.card {
+		padding: 28px 24px;
+	}
+}

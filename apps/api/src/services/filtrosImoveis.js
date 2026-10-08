@@ -1,91 +1,182 @@
-const { STATUS, FINALIDADES } = require('../validacoes/imovel');
+const { STATUS, FINALIDADES } = require("../validacoes/imovel");
 
 // Um único predicado para resultados, totais e futuras consultas do mapa.
 function construirFiltros(query, localizacaoExata = true, historico = false) {
-  const erros = [], valores = [], condicoes = [];
-  const adicionar = (sql, valor) => { valores.push(valor); condicoes.push(sql.replaceAll('?', `$${valores.length}`)); };
-  const texto = (campo, max = 200) => {
-    const valor = query[campo];
-    if (valor === undefined || valor === '') return '';
-    if (typeof valor !== 'string' || valor.length > max) { erros.push(`Filtro ${campo} inválido.`); return ''; }
-    return valor.trim();
-  };
-  function numero(campo, padrao, max, inteiro = false) {
-    const valor = texto(campo, 30);
-    if (!valor) return padrao;
-    if (!(inteiro ? /^\d+$/ : /^\d+(\.\d{1,2})?$/).test(valor) || !Number.isFinite(Number(valor)) || Number(valor) > max) {
-      erros.push(`Filtro ${campo} deve ser um número entre 0 e ${max}${inteiro ? ', inteiro' : ', com até duas casas decimais'}.`); return padrao;
-    }
-    return Number(valor);
-  }
-  const page = numero('page', 1, 1000000, true), limit = numero('limit', 20, 100, true);
-  if (page < 1 || limit < 1) erros.push('Use page >= 1 e limit entre 1 e 100.');
-  const status = texto('status') || 'disponivel', finalidade = texto('finalidade');
-  if (!['todos', ...STATUS].includes(status)) erros.push('Status inválido.');
-  if (finalidade && !FINALIDADES.includes(finalidade)) erros.push('Finalidade inválida.');
-  if (status === 'inativo') condicoes.push("(i.status = 'inativo' OR i.ativo = FALSE)");
-  else if (status !== 'todos') adicionar('i.status = ?', status);
-  if (status === 'disponivel') condicoes.push('i.ativo IS DISTINCT FROM FALSE');
-  // Busca literal: % e _ fornecidos pelo usuário não viram curingas SQL.
-  const literal = valor => valor.replace(/[\\%_]/g, '\\$&');
-  for (const campo of ['cidade', 'bairro']) {
-    const valor = texto(campo);
-    if (valor) adicionar(`i.${campo} ILIKE ?`, `%${literal(valor)}%`);
-  }
-  const estado = texto('estado', 2);
-  if (estado) {
-    if (!/^[a-z]{2}$/i.test(estado)) erros.push('UF inválida.');
-    adicionar('UPPER(i.estado) = ?', estado.toUpperCase());
-  }
-  const tipo = texto('tipo_imovel', 50);
-  if (tipo) adicionar('LOWER(i.tipo_imovel) = LOWER(?)', tipo);
-  if (finalidade) adicionar(finalidade.includes('_') ? 'i.finalidade = ?' : "? = ANY(string_to_array(i.finalidade, '_'))", finalidade);
-  const busca = texto('busca');
-  const termos = busca.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bem negociacao\b/g, 'reservado').split(/\s+/);
-  if (busca) for (const termo of termos) {
-    const normal = termo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const valor = ({ locacao: 'aluguel', negociacao: 'reservado', disponiveis:'disponivel', alugados:'alugado', vendidos:'vendido', inativos:'inativo', reservados:'reservado', paraiba:'pb' })[normal] || normal;
-    const endereco = localizacaoExata ? ', i.logradouro, i.numero, i.complemento, i.numero_apartamento' : '';
-    adicionar("translate(lower(concat_ws(' ', i.titulo, i.codigo_referencia, i.bairro, i.cidade, i.estado, i.tipo_imovel, i.finalidade, i.status, i.nome_condominio" + endereco + ")), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc') ILIKE ?", '%' + literal(valor) + '%');
-  }
-  const limites = ['south','north','west','east'];
-  if (limites.some(c => query[c] !== undefined)) {
-    if (!localizacaoExata) erros.push('Seu perfil não pode filtrar por localização exata.');
-    const b = limites.map(c => typeof query[c] === 'string' && /^-?\d+(\.\d+)?$/.test(query[c]) ? Number(query[c]) : NaN);
-    if (b.some((n,i) => !Number.isFinite(n) || Math.abs(n) > (i < 2 ? 90 : 180)) || b[0] > b[1]) erros.push('Limites do mapa inválidos.');
-    else { adicionar('i.latitude >= ?', b[0]); adicionar('i.latitude <= ?', b[1]);
-      valores.push(b[2],b[3]); condicoes.push('(i.longitude >= $' + (valores.length-1) + (b[2] > b[3] ? ' OR ' : ' AND ') + 'i.longitude <= $' + valores.length + ')'); }
-  }
-  for (const campo of ['valor_venda', 'valor_aluguel', 'valor_temporada', 'area_util', 'area_total']) {
-    const max = campo.startsWith('valor_') ? 999999999999.99 : 99999999.99;
-    const minimo = numero(`${campo}_min`, null, max), maximo = numero(`${campo}_max`, null, max);
-    if (minimo !== null && maximo !== null && minimo > maximo) erros.push(`Mínimo de ${campo} não pode superar o máximo.`);
-    if (minimo !== null) adicionar(`i.${campo} >= ?`, minimo);
-    if (maximo !== null) adicionar(`i.${campo} <= ?`, maximo);
-    if (campo.startsWith('valor_') && (minimo !== null || maximo !== null)) adicionar("? = ANY(string_to_array(i.finalidade, '_'))", campo.slice(6));
-  }
-  for (const campo of ['quartos', 'suites', 'banheiros', 'vagas_garagem']) {
-    const minimo = numero(`${campo}_min`, null, 32767, true);
-    if (minimo !== null) adicionar(`i.${campo} >= ?`, minimo);
-  }
-  for (const campo of ['mobiliado', 'aceita_pet', 'em_condominio']) {
-    const valor = texto(campo);
-    if (valor && !['true', 'false'].includes(valor)) erros.push(`Filtro ${campo} inválido.`);
-    else if (valor) adicionar(`i.${campo} = ?`, valor === 'true');
-  }
-  const localizacao = texto('localizacao');
-  const localizado = '(i.latitude BETWEEN -90 AND 90 AND i.longitude BETWEEN -180 AND 180) IS TRUE';
-  if (localizacao && !['com', 'sem'].includes(localizacao)) erros.push('Filtro de localização inválido.');
-  if (localizacao === 'com') condicoes.push(`(${localizado})`);
-  if (localizacao === 'sem') condicoes.push(`NOT (${localizado})`);
-  let caracteristicas = query.caracteristicas ?? [];
-  if (typeof caracteristicas === 'string') caracteristicas = caracteristicas ? [caracteristicas] : [];
-  if (!Array.isArray(caracteristicas) || caracteristicas.length > 100 || caracteristicas.some(c => typeof c !== 'string' || !/^[a-z][a-z0-9_]{0,79}$/.test(c))) {
-    erros.push('Características inválidas.'); caracteristicas = [];
-  }
-  caracteristicas = [...new Set(caracteristicas)];
-  // Todas as características selecionadas devem estar presentes (sem duplicar linhas).
-  for (const codigo of caracteristicas) adicionar(historico ? "COALESCE(e.dados->'caracteristicas', '[]'::jsonb) @> jsonb_build_array(?::text)" : 'EXISTS (SELECT 1 FROM imovel_caracteristicas ic WHERE ic.imovel_id = i.id AND ic.caracteristica_codigo = ?)', codigo);
-  return { where: condicoes.length ? `WHERE ${condicoes.join(' AND ')}` : '', valores, erros, page, limit, caracteristicas, localizado };
+	const erros = [],
+		valores = [],
+		condicoes = [];
+	const adicionar = (sql, valor) => {
+		valores.push(valor);
+		condicoes.push(sql.replaceAll("?", `$${valores.length}`));
+	};
+	const texto = (campo, max = 200) => {
+		const valor = query[campo];
+		if (valor === undefined || valor === "") return "";
+		if (typeof valor !== "string" || valor.length > max) {
+			erros.push(`Filtro ${campo} inválido.`);
+			return "";
+		}
+		return valor.trim();
+	};
+	function numero(campo, padrao, max, inteiro = false) {
+		const valor = texto(campo, 30);
+		if (!valor) return padrao;
+		if (
+			!(inteiro ? /^\d+$/ : /^\d+(\.\d{1,2})?$/).test(valor) ||
+			!Number.isFinite(Number(valor)) ||
+			Number(valor) > max
+		) {
+			erros.push(
+				`Filtro ${campo} deve ser um número entre 0 e ${max}${inteiro ? ", inteiro" : ", com até duas casas decimais"}.`,
+			);
+			return padrao;
+		}
+		return Number(valor);
+	}
+	const page = numero("page", 1, 1000000, true),
+		limit = numero("limit", 20, 100, true);
+	if (page < 1 || limit < 1) erros.push("Use page >= 1 e limit entre 1 e 100.");
+	const status = texto("status") || "disponivel",
+		finalidade = texto("finalidade");
+	if (!["todos", ...STATUS].includes(status)) erros.push("Status inválido.");
+	if (finalidade && !FINALIDADES.includes(finalidade)) erros.push("Finalidade inválida.");
+	if (status === "inativo") condicoes.push("(i.status = 'inativo' OR i.ativo = FALSE)");
+	else if (status !== "todos") adicionar("i.status = ?", status);
+	if (status === "disponivel") condicoes.push("i.ativo IS DISTINCT FROM FALSE");
+	// Busca literal: % e _ fornecidos pelo usuário não viram curingas SQL.
+	const literal = (valor) => valor.replace(/[\\%_]/g, "\\$&");
+	for (const campo of ["cidade", "bairro"]) {
+		const valor = texto(campo);
+		if (valor) adicionar(`i.${campo} ILIKE ?`, `%${literal(valor)}%`);
+	}
+	const estado = texto("estado", 2);
+	if (estado) {
+		if (!/^[a-z]{2}$/i.test(estado)) erros.push("UF inválida.");
+		adicionar("UPPER(i.estado) = ?", estado.toUpperCase());
+	}
+	const tipo = texto("tipo_imovel", 50);
+	if (tipo) adicionar("LOWER(i.tipo_imovel) = LOWER(?)", tipo);
+	if (finalidade)
+		adicionar(
+			finalidade.includes("_") ? "i.finalidade = ?" : "? = ANY(string_to_array(i.finalidade, '_'))",
+			finalidade,
+		);
+	const busca = texto("busca");
+	const termos = busca
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.replace(/\bem negociacao\b/g, "reservado")
+		.split(/\s+/);
+	if (busca)
+		for (const termo of termos) {
+			const normal = termo
+				.normalize("NFD")
+				.replace(/[\u0300-\u036f]/g, "")
+				.toLowerCase();
+			const valor =
+				{
+					locacao: "aluguel",
+					negociacao: "reservado",
+					disponiveis: "disponivel",
+					alugados: "alugado",
+					vendidos: "vendido",
+					inativos: "inativo",
+					reservados: "reservado",
+					paraiba: "pb",
+				}[normal] || normal;
+			const endereco = localizacaoExata
+				? ", i.logradouro, i.numero, i.complemento, i.numero_apartamento"
+				: "";
+			adicionar(
+				"translate(lower(concat_ws(' ', i.titulo, i.codigo_referencia, i.bairro, i.cidade, i.estado, i.tipo_imovel, i.finalidade, i.status, i.nome_condominio" +
+					endereco +
+					")), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc') ILIKE ?",
+				"%" + literal(valor) + "%",
+			);
+		}
+	const limites = ["south", "north", "west", "east"];
+	if (limites.some((c) => query[c] !== undefined)) {
+		if (!localizacaoExata) erros.push("Seu perfil não pode filtrar por localização exata.");
+		const b = limites.map((c) =>
+			typeof query[c] === "string" && /^-?\d+(\.\d+)?$/.test(query[c]) ? Number(query[c]) : NaN,
+		);
+		if (b.some((n, i) => !Number.isFinite(n) || Math.abs(n) > (i < 2 ? 90 : 180)) || b[0] > b[1])
+			erros.push("Limites do mapa inválidos.");
+		else {
+			adicionar("i.latitude >= ?", b[0]);
+			adicionar("i.latitude <= ?", b[1]);
+			valores.push(b[2], b[3]);
+			condicoes.push(
+				"(i.longitude >= $" +
+					(valores.length - 1) +
+					(b[2] > b[3] ? " OR " : " AND ") +
+					"i.longitude <= $" +
+					valores.length +
+					")",
+			);
+		}
+	}
+	for (const campo of [
+		"valor_venda",
+		"valor_aluguel",
+		"valor_temporada",
+		"area_util",
+		"area_total",
+	]) {
+		const max = campo.startsWith("valor_") ? 999999999999.99 : 99999999.99;
+		const minimo = numero(`${campo}_min`, null, max),
+			maximo = numero(`${campo}_max`, null, max);
+		if (minimo !== null && maximo !== null && minimo > maximo)
+			erros.push(`Mínimo de ${campo} não pode superar o máximo.`);
+		if (minimo !== null) adicionar(`i.${campo} >= ?`, minimo);
+		if (maximo !== null) adicionar(`i.${campo} <= ?`, maximo);
+		if (campo.startsWith("valor_") && (minimo !== null || maximo !== null))
+			adicionar("? = ANY(string_to_array(i.finalidade, '_'))", campo.slice(6));
+	}
+	for (const campo of ["quartos", "suites", "banheiros", "vagas_garagem"]) {
+		const minimo = numero(`${campo}_min`, null, 32767, true);
+		if (minimo !== null) adicionar(`i.${campo} >= ?`, minimo);
+	}
+	for (const campo of ["mobiliado", "aceita_pet", "em_condominio"]) {
+		const valor = texto(campo);
+		if (valor && !["true", "false"].includes(valor)) erros.push(`Filtro ${campo} inválido.`);
+		else if (valor) adicionar(`i.${campo} = ?`, valor === "true");
+	}
+	const localizacao = texto("localizacao");
+	const localizado = "(i.latitude BETWEEN -90 AND 90 AND i.longitude BETWEEN -180 AND 180) IS TRUE";
+	if (localizacao && !["com", "sem"].includes(localizacao))
+		erros.push("Filtro de localização inválido.");
+	if (localizacao === "com") condicoes.push(`(${localizado})`);
+	if (localizacao === "sem") condicoes.push(`NOT (${localizado})`);
+	let caracteristicas = query.caracteristicas ?? [];
+	if (typeof caracteristicas === "string")
+		caracteristicas = caracteristicas ? [caracteristicas] : [];
+	if (
+		!Array.isArray(caracteristicas) ||
+		caracteristicas.length > 100 ||
+		caracteristicas.some((c) => typeof c !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(c))
+	) {
+		erros.push("Características inválidas.");
+		caracteristicas = [];
+	}
+	caracteristicas = [...new Set(caracteristicas)];
+	// Todas as características selecionadas devem estar presentes (sem duplicar linhas).
+	for (const codigo of caracteristicas)
+		adicionar(
+			historico
+				? "COALESCE(e.dados->'caracteristicas', '[]'::jsonb) @> jsonb_build_array(?::text)"
+				: "EXISTS (SELECT 1 FROM imovel_caracteristicas ic WHERE ic.imovel_id = i.id AND ic.caracteristica_codigo = ?)",
+			codigo,
+		);
+	return {
+		where: condicoes.length ? `WHERE ${condicoes.join(" AND ")}` : "",
+		valores,
+		erros,
+		page,
+		limit,
+		caracteristicas,
+		localizado,
+	};
 }
 module.exports = { construirFiltros };

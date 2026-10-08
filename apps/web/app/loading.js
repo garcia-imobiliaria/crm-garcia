@@ -1,3 +1,7 @@
 export default function Carregando() {
-  return <p role="status" className="p-8 text-gray-600">Carregando…</p>;
+	return (
+		<p role="status" className="p-8 text-gray-600">
+			Carregando…
+		</p>
+	);
 }

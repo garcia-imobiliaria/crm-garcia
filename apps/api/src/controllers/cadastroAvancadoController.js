@@ -1,61 +1,273 @@
-const pool=require('../db/pool');
-const transacao=require('../db/transacao');
-const {gestao}=require('../services/acessoImoveis');
-const {validarDadosImovel}=require('../validacoes/imovel');
-const {enderecoObrigatorio}=require('../services/complementosImovel');
-const {TIPOS_DOC,documentosAplicaveis}=require('../services/qualidadeImovel');
-const podeDocumentos=(u,i)=>gestao(u)||(u.perfil==='corretor'&&u.id===i.criado_por);
-async function opcoes(req,res,next){try{
- const contatos={rows:await contatosDisponiveis(req.usuario)};
- const usuarios=await pool.query("SELECT id,nome FROM usuarios WHERE ativo=TRUE AND perfil IN ('administrador','gerente','corretor') ORDER BY nome");
- const valores=[];const where=require('../services/acessoImoveis').filtrarConsulta('WHERE TRUE',valores,req.usuario);
- const imoveis=await pool.query(`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia FROM imoveis i ${where} ORDER BY i.codigo_referencia`,valores);
- res.json({sucesso:true,contatos:contatos.rows,usuarios:usuarios.rows,imoveis:imoveis.rows,cota_destaque:null});
- }catch(e){next(e);}}
-async function contatosDisponiveis(usuario){
- return (await pool.query(`SELECT c.id,c.nome,c.telefone,c.email,c.conjuge_nome,c.tipo_pessoa FROM contatos c WHERE ${require('../services/acessoContatos').filtro(usuario)} ORDER BY c.nome`,gestao(usuario)?[]:[usuario.id])).rows;
+const pool = require("../db/pool");
+const transacao = require("../db/transacao");
+const { gestao } = require("../services/acessoImoveis");
+const { validarDadosImovel } = require("../validacoes/imovel");
+const { enderecoObrigatorio } = require("../services/complementosImovel");
+const { TIPOS_DOC, documentosAplicaveis } = require("../services/qualidadeImovel");
+const podeDocumentos = (u, i) => gestao(u) || (u.perfil === "corretor" && u.id === i.criado_por);
+async function opcoes(req, res, next) {
+	try {
+		const contatos = { rows: await contatosDisponiveis(req.usuario) };
+		const usuarios = await pool.query(
+			"SELECT id,nome FROM usuarios WHERE ativo=TRUE AND perfil IN ('administrador','gerente','corretor') ORDER BY nome",
+		);
+		const valores = [];
+		const where = require("../services/acessoImoveis").filtrarConsulta(
+			"WHERE TRUE",
+			valores,
+			req.usuario,
+		);
+		const imoveis = await pool.query(
+			`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia FROM imoveis i ${where} ORDER BY i.codigo_referencia`,
+			valores,
+		);
+		res.json({
+			sucesso: true,
+			contatos: contatos.rows,
+			usuarios: usuarios.rows,
+			imoveis: imoveis.rows,
+			cota_destaque: null,
+		});
+	} catch (e) {
+		next(e);
+	}
 }
-async function salvarArquivo(req,res,next){try{
- if(req.params.id){const r=await pool.query('SELECT criado_por FROM arquivo_eventos WHERE id=$1',[req.params.id]);if(!r.rows[0]||!gestao(req.usuario)&&r.rows[0].criado_por!==req.usuario.id)return res.status(404).json({sucesso:false,mensagem:'Registro não encontrado.'});return res.status(409).json({sucesso:false,mensagem:'O Arquivo é histórico e não pode ser editado. Reabra o cadastro do imóvel.'});}
- const entrada=req.body||{},validacao=validarDadosImovel(entrada.dados,false),d=validacao.dados;
- const erros=[...validacao.erros,...enderecoObrigatorio(d,true)];
- if(!/^\d{4}-\d{2}-\d{2}$/.test(entrada.data_evento||'')||!Number.isFinite(Date.parse(entrada.data_evento))||new Date(entrada.data_evento).toISOString().slice(0,10)!==entrada.data_evento)erros.push('Informe uma data válida do evento.');
- if(!['imobiliaria','concorrente','externo'].includes(entrada.origem))erros.push('Informe a origem do evento.');
- if(entrada.imovel_id&&!/^[0-9a-f-]{36}$/i.test(entrada.imovel_id))erros.push('Imóvel vinculado inválido.');
- if(erros.length)return res.status(400).json({sucesso:false,erros});
- const resultado=await transacao(async client=>{
-  if(entrada.imovel_id){const r=await client.query('SELECT * FROM imoveis WHERE id=$1',[entrada.imovel_id]);if(!r.rows[0]||!require('../services/acessoImoveis').podeVer(req.usuario,r.rows[0]))return null;}
-  // Histórico não publica imóveis nem altera o cadastro físico vinculado.
-  delete d.publicado_site;delete d.publicar_portais;delete d.destaque;
+async function contatosDisponiveis(usuario) {
+	return (
+		await pool.query(
+			`SELECT c.id,c.nome,c.telefone,c.email,c.conjuge_nome,c.tipo_pessoa FROM contatos c WHERE ${require("../services/acessoContatos").filtro(usuario)} ORDER BY c.nome`,
+			gestao(usuario) ? [] : [usuario.id],
+		)
+	).rows;
+}
+async function salvarArquivo(req, res, next) {
+	try {
+		if (req.params.id) {
+			const r = await pool.query("SELECT criado_por FROM arquivo_eventos WHERE id=$1", [
+				req.params.id,
+			]);
+			if (!r.rows[0] || (!gestao(req.usuario) && r.rows[0].criado_por !== req.usuario.id))
+				return res.status(404).json({ sucesso: false, mensagem: "Registro não encontrado." });
+			return res.status(409).json({
+				sucesso: false,
+				mensagem: "O Arquivo é histórico e não pode ser editado. Reabra o cadastro do imóvel.",
+			});
+		}
+		const entrada = req.body || {},
+			validacao = validarDadosImovel(entrada.dados, false),
+			d = validacao.dados;
+		const erros = [...validacao.erros, ...enderecoObrigatorio(d, true)];
+		if (
+			!/^\d{4}-\d{2}-\d{2}$/.test(entrada.data_evento || "") ||
+			!Number.isFinite(Date.parse(entrada.data_evento)) ||
+			new Date(entrada.data_evento).toISOString().slice(0, 10) !== entrada.data_evento
+		)
+			erros.push("Informe uma data válida do evento.");
+		if (!["imobiliaria", "concorrente", "externo"].includes(entrada.origem))
+			erros.push("Informe a origem do evento.");
+		if (entrada.imovel_id && !/^[0-9a-f-]{36}$/i.test(entrada.imovel_id))
+			erros.push("Imóvel vinculado inválido.");
+		if (erros.length) return res.status(400).json({ sucesso: false, erros });
+		const resultado = await transacao(async (client) => {
+			if (entrada.imovel_id) {
+				const r = await client.query("SELECT * FROM imoveis WHERE id=$1", [entrada.imovel_id]);
+				if (!r.rows[0] || !require("../services/acessoImoveis").podeVer(req.usuario, r.rows[0]))
+					return null;
+			}
+			// Histórico não publica imóveis nem altera o cadastro físico vinculado.
+			delete d.publicado_site;
+			delete d.publicar_portais;
+			delete d.destaque;
 
-  d.caracteristicas_detalhes=await require('../services/arquivoSnapshot').caracteristicas(client,d.caracteristicas||[]);
-  if(d.caracteristicas_detalhes.length!==(d.caracteristicas||[]).length)return {erros:['Característica não encontrada no catálogo.']};
-  return (await client.query('INSERT INTO arquivo_eventos(dados,data_evento,origem,criado_por,imovel_id) VALUES($1,$2,$3,$4,$5) RETURNING *',[d,entrada.data_evento,entrada.origem,req.usuario.id,entrada.imovel_id||null])).rows[0];
- });if(resultado?.erros)return res.status(400).json({sucesso:false,erros:resultado.erros});if(!resultado)return res.status(404).json({sucesso:false,mensagem:'Registro não encontrado.'});res.status(req.params.id?200:201).json({sucesso:true,dados:resultado});
- }catch(e){next(e);}}
-async function listarArquivo(req,res,next){try{
- const f=require('../services/filtrosImoveis').construirFiltros({...req.query,status:req.query.status||'todos'},true,true);
- const periodo=req.query.periodo||'5anos';
- if(!['5anos','todos','personalizado'].includes(periodo))f.erros.push('Período inválido.');
- const datas=['data_inicio','data_fim'];
- for(const campo of datas)if(req.query[campo]&&(!/^\d{4}-\d{2}-\d{2}$/.test(req.query[campo])||!Number.isFinite(Date.parse(req.query[campo]))||new Date(req.query[campo]).toISOString().slice(0,10)!==req.query[campo]))f.erros.push('Data inválida.');
- if(periodo==='personalizado'&&(!req.query.data_inicio||!req.query.data_fim))f.erros.push('Informe o início e o fim do período.');
- if(req.query.data_inicio>req.query.data_fim)f.erros.push('O início deve preceder o fim.');
- if(f.erros.length)return res.status(400).json({sucesso:false,erros:f.erros});
- let where=f.where||'WHERE TRUE';const valores=f.valores;
- if(!gestao(req.usuario)){valores.push(req.usuario.id);where+=` AND e.criado_por=$${valores.length}`;}
- if(periodo==='5anos')where+=" AND e.data_evento BETWEEN (CURRENT_DATE - INTERVAL '5 years')::date AND CURRENT_DATE";
- if(periodo==='personalizado'){valores.push(req.query.data_inicio,req.query.data_fim);where+=` AND e.data_evento BETWEEN $${valores.length-1}::date AND $${valores.length}::date`;}
- const from=`FROM arquivo_eventos e CROSS JOIN LATERAL jsonb_populate_record(NULL::imoveis,e.dados - 'id') i ${where}`;
- const total=Number((await pool.query(`SELECT count(*) ${from}`,valores)).rows[0].count);
- const r=await pool.query(`SELECT e.id,e.dados,e.data_evento,e.origem,e.imovel_id ${from} ORDER BY e.data_evento DESC,e.criado_em DESC,e.id LIMIT $${valores.length+1} OFFSET $${valores.length+2}`,[...valores,f.limit,(f.page-1)*f.limit]);
- res.json({sucesso:true,dados:r.rows.map(e=>({...e.dados,...e,foto_capa:e.dados.foto_capa||e.dados.fotos?.find(f=>f.is_capa)?.url||e.dados.fotos?.[0]?.url||null})),total,page:f.page,total_paginas:Math.ceil(total/f.limit)});
- }catch(e){next(e);}}
-async function buscarArquivo(req,res,next){try{const r=await pool.query('SELECT * FROM arquivo_eventos WHERE id=$1',[req.params.id]);if(!r.rows[0]||(!gestao(req.usuario)&&r.rows[0].criado_por!==req.usuario.id))return res.status(404).json({sucesso:false,mensagem:'Registro não encontrado.'});res.json({sucesso:true,dados:r.rows[0]});}catch(e){next(e);}}
-async function anexar(req,res,next){try{const tipo=req.query.tipo,nome=String(req.get('x-file-name')||'Documento.pdf');if(!Object.hasOwn(TIPOS_DOC,tipo)||!Buffer.isBuffer(req.body)||req.body.length>10485760||req.body.subarray(0,5).toString()!=='%PDF-')return res.status(400).json({sucesso:false,mensagem:'Envie um PDF de até 10 MB e um tipo válido.'});let decodificado;try{decodificado=decodeURIComponent(nome);}catch{return res.status(400).json({sucesso:false,mensagem:'Nome de arquivo inválido.'});}const nomeLimpo=decodificado.replace(/[\r\n\\/]/g,'_').slice(0,160);
- const id=await transacao(async client=>{const r=await client.query('SELECT * FROM imoveis WHERE id=$1 FOR UPDATE',[req.params.id]);if(!r.rows[0]||!podeDocumentos(req.usuario,r.rows[0]))return null;const qtd=await client.query('SELECT count(*)::int n FROM imovel_documentos WHERE imovel_id=$1',[req.params.id]);if(qtd.rows[0].n>=50)return 'limite';return (await client.query('INSERT INTO imovel_documentos(imovel_id,tipo,nome,conteudo,criado_por) VALUES($1,$2,$3,$4,$5) RETURNING id',[req.params.id,tipo,nomeLimpo,req.body,req.usuario.id])).rows[0].id;});
- if(!id)return res.status(404).json({sucesso:false,mensagem:'Imóvel não encontrado ou sem acesso documental.'});if(id==='limite')return res.status(409).json({sucesso:false,mensagem:'Limite de 50 documentos por imóvel.'});res.status(201).json({sucesso:true,dados:{id}});
- }catch(e){next(e);}}
-async function lerDocumento(req,res,next){try{const r=await pool.query('SELECT d.*,i.criado_por AS dono FROM imovel_documentos d JOIN imoveis i ON i.id=d.imovel_id WHERE d.id=$1',[req.params.id]);const d=r.rows[0];if(!d||!podeDocumentos(req.usuario,{criado_por:d.dono}))return res.status(404).json({sucesso:false,mensagem:'Documento não encontrado.'});if(d.tipo==='contrato'&&!gestao(req.usuario))return res.status(403).json({sucesso:false,mensagem:'Download de contrato restrito à gestão.'});res.set({'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="documento.pdf"; filename*=UTF-8''${encodeURIComponent(d.nome)}`,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"sandbox; default-src 'none'"});res.send(d.conteudo);}catch(e){next(e);}}
-async function removerDocumento(req,res,next){try{const n=await transacao(async client=>{const r=await client.query('SELECT d.id,i.criado_por FROM imovel_documentos d JOIN imoveis i ON i.id=d.imovel_id WHERE d.id=$1 FOR UPDATE OF i',[req.params.id]);if(!r.rows[0]||!podeDocumentos(req.usuario,r.rows[0]))return false;await client.query('DELETE FROM imovel_documentos WHERE id=$1',[req.params.id]);return true;});res.status(n?200:404).json({sucesso:n,mensagem:n?'Documento removido.':'Documento não encontrado.'});}catch(e){next(e);}}
-module.exports={opcoes,salvarArquivo,listarArquivo,buscarArquivo,anexar,lerDocumento,removerDocumento,podeDocumentos,documentosAplicaveis};
+			d.caracteristicas_detalhes = await require("../services/arquivoSnapshot").caracteristicas(
+				client,
+				d.caracteristicas || [],
+			);
+			if (d.caracteristicas_detalhes.length !== (d.caracteristicas || []).length)
+				return { erros: ["Característica não encontrada no catálogo."] };
+			return (
+				await client.query(
+					"INSERT INTO arquivo_eventos(dados,data_evento,origem,criado_por,imovel_id) VALUES($1,$2,$3,$4,$5) RETURNING *",
+					[d, entrada.data_evento, entrada.origem, req.usuario.id, entrada.imovel_id || null],
+				)
+			).rows[0];
+		});
+		if (resultado?.erros) return res.status(400).json({ sucesso: false, erros: resultado.erros });
+		if (!resultado)
+			return res.status(404).json({ sucesso: false, mensagem: "Registro não encontrado." });
+		res.status(req.params.id ? 200 : 201).json({ sucesso: true, dados: resultado });
+	} catch (e) {
+		next(e);
+	}
+}
+async function listarArquivo(req, res, next) {
+	try {
+		const f = require("../services/filtrosImoveis").construirFiltros(
+			{ ...req.query, status: req.query.status || "todos" },
+			true,
+			true,
+		);
+		const periodo = req.query.periodo || "5anos";
+		if (!["5anos", "todos", "personalizado"].includes(periodo)) f.erros.push("Período inválido.");
+		const datas = ["data_inicio", "data_fim"];
+		for (const campo of datas)
+			if (
+				req.query[campo] &&
+				(!/^\d{4}-\d{2}-\d{2}$/.test(req.query[campo]) ||
+					!Number.isFinite(Date.parse(req.query[campo])) ||
+					new Date(req.query[campo]).toISOString().slice(0, 10) !== req.query[campo])
+			)
+				f.erros.push("Data inválida.");
+		if (periodo === "personalizado" && (!req.query.data_inicio || !req.query.data_fim))
+			f.erros.push("Informe o início e o fim do período.");
+		if (req.query.data_inicio > req.query.data_fim) f.erros.push("O início deve preceder o fim.");
+		if (f.erros.length) return res.status(400).json({ sucesso: false, erros: f.erros });
+		let where = f.where || "WHERE TRUE";
+		const valores = f.valores;
+		if (!gestao(req.usuario)) {
+			valores.push(req.usuario.id);
+			where += ` AND e.criado_por=$${valores.length}`;
+		}
+		if (periodo === "5anos")
+			where +=
+				" AND e.data_evento BETWEEN (CURRENT_DATE - INTERVAL '5 years')::date AND CURRENT_DATE";
+		if (periodo === "personalizado") {
+			valores.push(req.query.data_inicio, req.query.data_fim);
+			where += ` AND e.data_evento BETWEEN $${valores.length - 1}::date AND $${valores.length}::date`;
+		}
+		const from = `FROM arquivo_eventos e CROSS JOIN LATERAL jsonb_populate_record(NULL::imoveis,e.dados - 'id') i ${where}`;
+		const total = Number((await pool.query(`SELECT count(*) ${from}`, valores)).rows[0].count);
+		const r = await pool.query(
+			`SELECT e.id,e.dados,e.data_evento,e.origem,e.imovel_id ${from} ORDER BY e.data_evento DESC,e.criado_em DESC,e.id LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
+			[...valores, f.limit, (f.page - 1) * f.limit],
+		);
+		res.json({
+			sucesso: true,
+			dados: r.rows.map((e) => ({
+				...e.dados,
+				...e,
+				foto_capa:
+					e.dados.foto_capa ||
+					e.dados.fotos?.find((f) => f.is_capa)?.url ||
+					e.dados.fotos?.[0]?.url ||
+					null,
+			})),
+			total,
+			page: f.page,
+			total_paginas: Math.ceil(total / f.limit),
+		});
+	} catch (e) {
+		next(e);
+	}
+}
+async function buscarArquivo(req, res, next) {
+	try {
+		const r = await pool.query("SELECT * FROM arquivo_eventos WHERE id=$1", [req.params.id]);
+		if (!r.rows[0] || (!gestao(req.usuario) && r.rows[0].criado_por !== req.usuario.id))
+			return res.status(404).json({ sucesso: false, mensagem: "Registro não encontrado." });
+		res.json({ sucesso: true, dados: r.rows[0] });
+	} catch (e) {
+		next(e);
+	}
+}
+async function anexar(req, res, next) {
+	try {
+		const tipo = req.query.tipo,
+			nome = String(req.get("x-file-name") || "Documento.pdf");
+		if (
+			!Object.hasOwn(TIPOS_DOC, tipo) ||
+			!Buffer.isBuffer(req.body) ||
+			req.body.length > 10485760 ||
+			req.body.subarray(0, 5).toString() !== "%PDF-"
+		)
+			return res
+				.status(400)
+				.json({ sucesso: false, mensagem: "Envie um PDF de até 10 MB e um tipo válido." });
+		let decodificado;
+		try {
+			decodificado = decodeURIComponent(nome);
+		} catch {
+			return res.status(400).json({ sucesso: false, mensagem: "Nome de arquivo inválido." });
+		}
+		const nomeLimpo = decodificado.replace(/[\r\n\\/]/g, "_").slice(0, 160);
+		const id = await transacao(async (client) => {
+			const r = await client.query("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [req.params.id]);
+			if (!r.rows[0] || !podeDocumentos(req.usuario, r.rows[0])) return null;
+			const qtd = await client.query(
+				"SELECT count(*)::int n FROM imovel_documentos WHERE imovel_id=$1",
+				[req.params.id],
+			);
+			if (qtd.rows[0].n >= 50) return "limite";
+			return (
+				await client.query(
+					"INSERT INTO imovel_documentos(imovel_id,tipo,nome,conteudo,criado_por) VALUES($1,$2,$3,$4,$5) RETURNING id",
+					[req.params.id, tipo, nomeLimpo, req.body, req.usuario.id],
+				)
+			).rows[0].id;
+		});
+		if (!id)
+			return res
+				.status(404)
+				.json({ sucesso: false, mensagem: "Imóvel não encontrado ou sem acesso documental." });
+		if (id === "limite")
+			return res
+				.status(409)
+				.json({ sucesso: false, mensagem: "Limite de 50 documentos por imóvel." });
+		res.status(201).json({ sucesso: true, dados: { id } });
+	} catch (e) {
+		next(e);
+	}
+}
+async function lerDocumento(req, res, next) {
+	try {
+		const r = await pool.query(
+			"SELECT d.*,i.criado_por AS dono FROM imovel_documentos d JOIN imoveis i ON i.id=d.imovel_id WHERE d.id=$1",
+			[req.params.id],
+		);
+		const d = r.rows[0];
+		if (!d || !podeDocumentos(req.usuario, { criado_por: d.dono }))
+			return res.status(404).json({ sucesso: false, mensagem: "Documento não encontrado." });
+		if (d.tipo === "contrato" && !gestao(req.usuario))
+			return res
+				.status(403)
+				.json({ sucesso: false, mensagem: "Download de contrato restrito à gestão." });
+		res.set({
+			"Content-Type": "application/pdf",
+			"Content-Disposition": `attachment; filename="documento.pdf"; filename*=UTF-8''${encodeURIComponent(d.nome)}`,
+			"X-Content-Type-Options": "nosniff",
+			"Content-Security-Policy": "sandbox; default-src 'none'",
+		});
+		res.send(d.conteudo);
+	} catch (e) {
+		next(e);
+	}
+}
+async function removerDocumento(req, res, next) {
+	try {
+		const n = await transacao(async (client) => {
+			const r = await client.query(
+				"SELECT d.id,i.criado_por FROM imovel_documentos d JOIN imoveis i ON i.id=d.imovel_id WHERE d.id=$1 FOR UPDATE OF i",
+				[req.params.id],
+			);
+			if (!r.rows[0] || !podeDocumentos(req.usuario, r.rows[0])) return false;
+			await client.query("DELETE FROM imovel_documentos WHERE id=$1", [req.params.id]);
+			return true;
+		});
+		res
+			.status(n ? 200 : 404)
+			.json({ sucesso: n, mensagem: n ? "Documento removido." : "Documento não encontrado." });
+	} catch (e) {
+		next(e);
+	}
+}
+module.exports = {
+	opcoes,
+	salvarArquivo,
+	listarArquivo,
+	buscarArquivo,
+	anexar,
+	lerDocumento,
+	removerDocumento,
+	podeDocumentos,
+	documentosAplicaveis,
+};

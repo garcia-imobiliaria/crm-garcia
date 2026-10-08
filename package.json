@@ -1,24 +1,24 @@
 {
-  "name": "crm-garcia",
-  "private": true,
-  "engines": {
-    "node": ">=22"
-  },
-  "workspaces": [
-    "apps/*"
-  ],
-  "scripts": {
-    "dev:api": "npm run dev -w @crm/api",
-    "dev:web": "npm run dev -w @crm/web",
-    "build": "npm run build -w @crm/web",
-    "check": "npm run check -w @crm/api",
-    "lint": "npm run lint --workspaces --if-present",
-    "test": "npm test --workspaces --if-present",
-    "test:integration": "npm run test:integration -w @crm/api",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
-  },
-  "devDependencies": {
-    "prettier": "^3.9.9"
-  }
+	"name": "crm-garcia",
+	"private": true,
+	"engines": {
+		"node": ">=22"
+	},
+	"workspaces": [
+		"apps/*"
+	],
+	"scripts": {
+		"dev:api": "npm run dev -w @crm/api",
+		"dev:web": "npm run dev -w @crm/web",
+		"build": "npm run build -w @crm/web",
+		"check": "npm run check -w @crm/api",
+		"lint": "npm run lint --workspaces --if-present",
+		"test": "npm test --workspaces --if-present",
+		"test:integration": "npm run test:integration -w @crm/api",
+		"format": "prettier --write .",
+		"format:check": "prettier --check ."
+	},
+	"devDependencies": {
+		"prettier": "^3.9.9"
+	}
 }
