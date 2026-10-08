@@ -3,7 +3,7 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const pool = require("../src/db/pool");
 const transacao = require("../src/db/transacao");
-const pasta = path.resolve(__dirname, "../../../../packages/database/migrations");
+const pasta = path.resolve(__dirname, "../../../packages/database/migrations");
 
 async function migrar(inicializar = false) {
 	await transacao(async (client) => {
