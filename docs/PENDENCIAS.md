@@ -29,7 +29,7 @@ Ajustes do texto anexado implementados: formulário compacto/reordenado, catálo
 
 - Decisão de operação local registrada em docs/PLANO_EVOLUCAO.md; nuvem e contratação adiadas.
 - Criada cópia do código anterior e backup PostgreSQL. Backup restaurado em banco temporário e comparado por contagem e resumo dos registros: 83 imóveis, 2 usuários e 1.172 fotos preservados. Banco temporário removido após conferência. Configurações com segredos não foram copiadas para os arquivos de código nem expostas.
-- Implementada galeria no detalhe do imóvel: upload local JPEG/PNG/WebP, até 10 MB/foto e 60 fotos/imóvel; capa, ordem e remoção com confirmação. Fotos importadas preservadas. Pasta api/uploads configurável via UPLOAD_DIR; nenhuma migração do banco real necessária.
+- Implementada galeria no detalhe do imóvel: upload local JPEG/PNG/WebP, até 10 MB/foto e 60 fotos/imóvel; capa, ordem e remoção com confirmação. Fotos importadas preservadas. Pasta apps/api/uploads configurável via UPLOAD_DIR; nenhuma migração do banco real necessária.
 - Fotos locais são servidas somente com autenticação e vínculo existente. Escrita autorizada para administrador/gerente ou corretor criador. A matriz inteira de visibilidade e edição de terceiros ainda não foi implementada. Marketing tem pontos de integração para fotos, mas ainda não é um perfil disponível no cadastro.
 - Verificações aprovadas: 8 testes unitários, 20 de integração, sintaxe, lint, build e smoke web com upload/leitura/remoção através do intermediário do painel. Testes usam schema e pasta temporários e não enviam e-mail real.
 - QA visual: login com usuário fictício, upload de imagem pela interface, troca de capa e conferência de carregamento das imagens; galeria verificada em viewport de 390 × 844, sem transbordamento horizontal no corpo. Ambiente temporário encerrado e limpo.
@@ -40,7 +40,7 @@ Ajustes do texto anexado implementados: formulário compacto/reordenado, catálo
 ## Registro atual — 24/09/2026
 
 ### Foco atual: somente login Garcia
-- Ajuste de UI solicitado: nova logo simples em 75% da largura, placeholders, ícone de olho, erros de obrigatoriedade ao desfocar, fundo cinza e card/campos bege. Cores em `web/app/components/LoginForm.module.css`.
+- Ajuste de UI solicitado: nova logo simples em 75% da largura, placeholders, ícone de olho, erros de obrigatoriedade ao desfocar, fundo cinza e card/campos bege. Cores em `apps/web/app/components/LoginForm.module.css`.
 - Implementado: identidade visual com logo local, card central, fundo claro, botão verde, mostrar/ocultar senha, mensagens de erro e carregamento.
 - Atualização solicitada: checkbox removido e API aceita login somente com e-mail/senha. Rodapé Garcia com links de Termos/Privacidade; documentos seguem pendentes. Nenhum aceite automático é gravado; histórico anterior preservado. JWT de 8 horas e cookie HttpOnly reutilizados; redirecionamento para `/`.
 - Implementado: recuperação por e-mail, telas de solicitação/nova senha, tokens de uso único com validade de 30 minutos, hash no banco, limite de tentativas e invalidação de sessões antigas. Gmail `garcia@garciaimoveis.com.br` configurado como remetente.
@@ -60,7 +60,7 @@ Ajustes do texto anexado implementados: formulário compacto/reordenado, catálo
 - [x] Importações com transação por registro e proteção contra remoção de galeria omitida.
 - [x] Migração 004, comandos de instalação/migração, configuração de ambiente e README operacional.
 - [x] Testes unitários, integração com PostgreSQL isolado e smoke do painel compilado.
-- [x] Escopo consolidado para sistema interno, futuro aplicativo e site público; etapas e dependências em [PLANO_EVOLUCAO](docs/PLANO_EVOLUCAO.md).
+- [x] Escopo consolidado para sistema interno, futuro aplicativo e site público; etapas e dependências em [PLANO_EVOLUCAO](PLANO_EVOLUCAO.md).
 - [x] Migração 005: catálogo de 25 características, associação por imóvel e vínculo explícito com condomínio, sem reclassificar dados importados.
 - [x] Cadastro, edição e detalhe com características do imóvel, do condomínio e gerais; mobiliado/aceita pet reutilizam os campos existentes.
 - [x] Mudanças de tipo/condomínio preservam seleções e exigem revisão explícita das incompatibilidades; validação também na API.

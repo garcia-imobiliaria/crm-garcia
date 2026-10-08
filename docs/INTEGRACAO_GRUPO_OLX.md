@@ -5,7 +5,7 @@ Implementado: tela /integracoes/grupo-olx para administrador/gerente, conferênc
 ## Como preparar
 
 1. Na ficha, marcar Publicar no Grupo OLX nos imóveis desejados. São elegíveis disponíveis e em negociação, ativos. Vendidos, alugados e inativos não entram.
-2. Preencher no api/.env OLX_CONTATO_NOME, OLX_CONTATO_EMAIL e opcional OLX_CONTATO_TELEFONE com o contato público da imobiliária; reiniciar a API. Não usar contato de proprietário. O .env.example documenta os campos.
+2. Preencher no apps/api/.env OLX_CONTATO_NOME, OLX_CONTATO_EMAIL e opcional OLX_CONTATO_TELEFONE com o contato público da imobiliária; reiniciar a API. Não usar contato de proprietário. O .env.example documenta os campos.
 3. Abrir Grupo OLX no menu e conferir novamente. Corrigir os impedimentos nos imóveis. A exportação é integral: um anúncio com erro bloqueia o arquivo inteiro; não é gerado feed vazio/parcial silenciosamente.
 4. Baixar o XML para revisão. A conferência local não equivale à homologação/aceitação nos portais.
 

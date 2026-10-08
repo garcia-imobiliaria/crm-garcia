@@ -6,7 +6,7 @@
 !**/.env.example
 *.log
 tmp/
-api/uploads/
+apps/api/uploads/
 backups/
 
 .tools/

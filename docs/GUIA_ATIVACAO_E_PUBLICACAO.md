@@ -21,7 +21,7 @@ A documentação atual oferece **Maps Demo Key** para protótipos, com funcional
 
 1. Abra o guia acima e clique em **Get a Demo Key** usando a conta Google da imobiliária.
 2. Leia e aceite os termos diretamente na sua conta. A chave é apresentada pelo Google.
-3. No arquivo `web/.env.local`, configure:
+3. No arquivo `apps/web/.env.local`, configure:
 
 ```dotenv
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=SUA_CHAVE
@@ -112,7 +112,7 @@ Render suporta Next.js como servidor Node. O nosso painel tem sessão e rotas de
 4. Criar o PostgreSQL gerenciado e os serviços da API e do Next na mesma região. Usar plano com funcionamento contínuo e backups adequados, a ser escolhido após conferir os valores atuais.
 5. Configurar segredos na hospedagem: DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME na API, JWT_SECRET aleatório próprio, CORS_ORIGINS, SMTP e WEB_APP_URL. O Next recebe API_URL, APP_ORIGIN, SESSION_COOKIE_SECURE=true e as variáveis públicas do Maps. Manter credenciais de desenvolvimento separadas das de produção.
 6. Ajustar a conexão do banco para TLS conforme o destino quando aplicável. O `pool.js` atual usa campos DB_* e ainda não configura TLS nem DATABASE_URL; não basta colar uma URL inteira no lugar de DB_HOST. Fazer esse ajuste e testar a conexão antes de migrar.
-7. Para a API, usar raiz `api`, instalar dependências com `npm ci` e iniciar com `npm start`. Para o painel, raiz `web`, `npm ci && npm run build` e comando de início `npx next start -p $PORT`, evitando a porta fixa do script local. Definir versão de Node compatível com o projeto. As migrações devem estar disponíveis em `sql` no caminho esperado por `api/scripts/migrar.js`.
+7. Para a API, usar raiz `apps/api`, instalar dependências com `npm ci` e iniciar com `npm start`. Para o painel, raiz `apps/web`, `npm ci && npm run build` e comando de início `npx next start -p $PORT`, evitando a porta fixa do script local. Definir versão de Node compatível com o projeto. As migrações devem estar disponíveis em `sql` no caminho esperado por `apps/api/scripts/migrar.js`.
 8. Criar a configuração de armazenamento e migrar as fotos. A pasta comum de um serviço Render é efêmera; uploads não podem depender dela. Um disco persistente pode atender uma fase intermediária, mas é uma escolha diferente de R2 e exige backup e rota pública adequada para anúncios. [Discos persistentes](https://render.com/docs/disks).
 9. Restaurar uma cópia do banco local no ambiente de teste e conferir cadastros, vínculos, documentos e fotos. Usar contas de teste e acesso restrito; não deixar essa cópia pública.
 10. Configurar um subdomínio de transição e HTTPS na hospedagem, seguindo exatamente os registros DNS que ela fornecer. Não alterar registros de e-mail (MX/SPF/DKIM/DMARC) ao mudar apenas o site.
@@ -163,7 +163,7 @@ Validação local: lint, build e testes de endereço incompleto, resultado espec
 
 A verificação autenticada no Console confirmou Geocoding API ativada no projeto Demo. A chave local existente respondeu HTTP 200 ao endpoint v4 em teste com endereço público do Google, sem ativação de plano, faturamento ou nova credencial.
 
-O formulário agora chama POST /api/geocodificacao, protegido por sessão e perfis administrador/gerente/corretor. O servidor consulta Geocoding v4 com GOOGLE_GEOCODING_API_KEY em api/.env (não versionar). Limite local: 20 consultas por minuto por usuário; timeout de 10 segundos. Resultados ambíguos ou genéricos não são gravados. As coordenadas só são persistidas ao salvar o imóvel.
+O formulário agora chama POST /api/geocodificacao, protegido por sessão e perfis administrador/gerente/corretor. O servidor consulta Geocoding v4 com GOOGLE_GEOCODING_API_KEY em apps/api/.env (não versionar). Limite local: 20 consultas por minuto por usuário; timeout de 10 segundos. Resultados ambíguos ou genéricos não são gravados. As coordenadas só são persistidas ao salvar o imóvel.
 
 Esta configuração substitui o serviço Geocoder JavaScript descrito anteriormente. Não é necessário ativar o teste com créditos para esta chave Demo. Após mudar a configuração, reinicie API e Web se estiverem rodando sem recarga automática.
 

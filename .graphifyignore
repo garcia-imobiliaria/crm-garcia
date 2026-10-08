@@ -23,7 +23,7 @@ docs/
 *.jpeg
 *.webp
 
-api/explorar-*.js
-api/importar-*.js
-api/test-api.js
+apps/api/scripts/imobzi/explorar-*.js
+apps/api/scripts/imobzi/importar-*.js
+apps/api/test-api.js
 .env.example

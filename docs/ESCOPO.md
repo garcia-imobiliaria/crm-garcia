@@ -87,7 +87,7 @@
 - Finalidades combináveis (Venda, Aluguel e Temporada), diária de referência, validação de preços e filtro por finalidade incluindo combinações
 
 ## Pendências rastreadas separadamente
-Ver `PENDENCIAS.md` e [plano de etapas e dependências](docs/PLANO_EVOLUCAO.md). Os requisitos anteriores de upload/marca d'água, Google Maps, financeiro, documentos, leads e demais módulos permanecem válidos.
+Ver `PENDENCIAS.md` e [plano de etapas e dependências](PLANO_EVOLUCAO.md). Os requisitos anteriores de upload/marca d'água, Google Maps, financeiro, documentos, leads e demais módulos permanecem válidos.
 
 ## Critérios de conclusão de uma funcionalidade
 - Fluxo principal funciona de ponta a ponta com dados persistidos quando aplicável.

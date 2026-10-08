@@ -4,7 +4,7 @@
 // (usa o imobzi_id para saber se já existe).
 
 require('dotenv').config();
-const pool = require('./src/db/pool');
+const pool = require('../../src/db/pool');
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 const BASE_URL = 'https://api.imobzi.app/v1';

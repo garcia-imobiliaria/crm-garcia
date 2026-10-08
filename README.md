@@ -1,29 +1,29 @@
 # CRM Imobiliário
 
-Painel interno em Next.js/React, API Express e PostgreSQL. O módulo atual cobre imóveis, características estruturadas, login/perfis, criação de usuários e aprovação de exclusões. O escopo completo está em [ESCOPO.md](ESCOPO.md); a evolução é registrada em [PENDENCIAS.md](PENDENCIAS.md) e [docs/DIAGNOSTICO.md](docs/DIAGNOSTICO.md). A ordem de implementação, dependências e decisões abertas estão em [docs/PLANO_EVOLUCAO.md](docs/PLANO_EVOLUCAO.md).
+Painel interno em Next.js/React, API Express e PostgreSQL. O módulo atual cobre imóveis, características estruturadas, login/perfis, criação de usuários e aprovação de exclusões. O escopo completo está em [ESCOPO.md](docs/ESCOPO.md); a evolução é registrada em [PENDENCIAS.md](docs/PENDENCIAS.md) e [docs/DIAGNOSTICO.md](docs/DIAGNOSTICO.md). A ordem de implementação, dependências e decisões abertas estão em [docs/PLANO_EVOLUCAO.md](docs/PLANO_EVOLUCAO.md).
 
 ## Estrutura
 
 | Pasta | Responsabilidade |
 | --- | --- |
-| `api/src` | Rotas, autenticação, validação, controllers e acesso SQL parametrizado |
-| `api/scripts` | Migrações, administrador inicial e verificação de sintaxe |
-| `api/test` | Testes unitários, integração com PostgreSQL e smoke do painel |
-| `api/importar-*.js` | Importação manual do Imobzi; pode atualizar dados locais |
-| `web/app` | Painel, formulários e intermediário HTTP da API |
-| `web/lib` | Sessão, chamadas HTTP e formatação compartilhadas |
-| `sql` | Schema original e migrações incrementais |
+| `apps/api/src` | Rotas, autenticação, validação, controllers e acesso SQL parametrizado |
+| `apps/api/scripts` | Migrações, administrador inicial e verificação de sintaxe |
+| `apps/api/test` | Testes unitários, integração com PostgreSQL e smoke do painel |
+| `apps/api/scripts/imobzi/importar-*.js` | Importação manual do Imobzi; pode atualizar dados locais |
+| `apps/web/app` | Painel, formulários e intermediário HTTP da API |
+| `apps/web/lib` | Sessão, chamadas HTTP e formatação compartilhadas |
+| `packages/database/migrations` | Schema original e migrações incrementais |
 
 ## Ambiente local
 
 Pré-requisitos: Node.js 22 ou superior, npm e PostgreSQL 14 ou superior. Validação desta entrega: Node 24.21.0. Não há TypeScript nem script de typecheck; `api/check` verifica sintaxe, `web/lint` verifica o JavaScript/React e `web/build` compila o painel.
 
 1. Instale dependências separadamente: `npm ci` em `api` e em `web`.
-2. Para uma instalação nova, copie `api/.env.example` para `api/.env`. Preencha banco, senha e `JWT_SECRET`. Gere o segredo, por exemplo, com `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Não sobrescreva um `.env` já configurado.
+2. Para uma instalação nova, copie `apps/api/.env.example` para `apps/api/.env`. Preencha banco, senha e `JWT_SECRET`. Gere o segredo, por exemplo, com `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Não sobrescreva um `.env` já configurado.
 3. Crie um banco PostgreSQL vazio com o nome configurado. Em `api`, execute `npm run db:init` **somente nesse banco vazio**. O comando aplica o schema e todas as migrações em transação.
 4. Em um banco existente com as migrações 001–003, execute `npm run db:migrate`. O comando aplica apenas migrações novas, registra checksum e pode ser repetido. Bancos parcialmente inicializados exigem revisão das migrações anteriores. Duplicidades de e-mail normalizado fazem a migração abortar sem mesclar contas.
 5. Em banco novo sem usuários, execute `npm run usuario:inicial` em terminal interativo. A senha não é exibida. Havendo usuários, entre com um administrador existente e use **Novo usuário**.
-6. Opcionalmente copie `web/.env.example` para `web/.env.local`. O padrão `API_URL=http://localhost:3000` corresponde à API local. A URL é usada somente no servidor; o navegador acessa `/api` no próprio painel.
+6. Opcionalmente copie `apps/web/.env.example` para `apps/web/.env.local`. O padrão `API_URL=http://localhost:3000` corresponde à API local. A URL é usada somente no servidor; o navegador acessa `/api` no próprio painel.
 7. Em dois terminais:
 
 ```powershell
@@ -40,7 +40,7 @@ Mantenha uma instância de cada servidor. `EADDRINUSE` indica porta já ocupada:
 
 ## Configuração do login Garcia
 
-O usuário de acesso continua sendo o e-mail cadastrado. O login usa `web/public/garcia-logo-simples.png`, reduzida para 75% da largura anterior, placeholders, ícone de olho e indicação de campos obrigatórios ao desfocar. As cores estão centralizadas nas variáveis de `web/app/components/LoginForm.module.css`. O JWT permanece no cookie HttpOnly e o acesso redireciona ao painel `/`.
+O usuário de acesso continua sendo o e-mail cadastrado. O login usa `apps/web/public/garcia-logo-simples.png`, reduzida para 75% da largura anterior, placeholders, ícone de olho e indicação de campos obrigatórios ao desfocar. As cores estão centralizadas nas variáveis de `apps/web/app/components/LoginForm.module.css`. O JWT permanece no cookie HttpOnly e o acesso redireciona ao painel `/`.
 
 Os documentos legais ficam pendentes, conforme solicitado. O rodapé contém somente texto e links, sem checkbox. Quando os documentos oficiais estiverem publicados, configure:
 
@@ -154,7 +154,7 @@ Testes de integração/smoke precisam do PostgreSQL configurado no `.env` e perm
 
 Abra o detalhe de um imóvel salvo para adicionar fotos, escolher capa, mudar ordem e remover com confirmação. JPEG, PNG e WebP, até 10 MB por arquivo e 60 fotos por imóvel. A primeira foto da ordem é a capa. Envios múltiplos são sequenciais: se um falhar, os anteriores permanecem salvos e a tela informa quantos foram confirmados. Não reenviar todo o lote sem conferir a galeria.
 
-A pasta padrão é api/uploads, resolvida a partir da localização da API, independentemente de onde o servidor foi iniciado. Para outra pasta, configure UPLOAD_DIR com caminho absoluto no api/.env e reinicie a API. Trocar a configuração não move arquivos automaticamente. A pasta deve estar acessível ao processo da API. Não guardar arquivos sensíveis ou backups dentro dela.
+A pasta padrão é apps/api/uploads, resolvida a partir da localização da API, independentemente de onde o servidor foi iniciado. Para outra pasta, configure UPLOAD_DIR com caminho absoluto no apps/api/.env e reinicie a API. Trocar a configuração não move arquivos automaticamente. A pasta deve estar acessível ao processo da API. Não guardar arquivos sensíveis ou backups dentro dela.
 
 As URLs locais são relativas (/api/arquivos/...) e passam pela sessão do painel. Sem login, a API não serve as fotos; o site público terá sua própria política de publicação posteriormente. Fotos externas já importadas permanecem com suas URLs e não são baixadas automaticamente. Remover uma foto externa remove apenas o vínculo. Upload local é permitido para Admin/Gerente e corretor criador; cadastro legado sem criador é gerenciado pela gestão. A matriz completa nova de permissões, incluindo Marketing, ainda está pendente.
 
