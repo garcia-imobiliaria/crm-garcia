@@ -262,6 +262,7 @@ executar().catch(erro => { console.error(erro); if (logs) console.error(logs); p
     await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
   } finally {
     await admin.end();
+    // eslint-disable-next-line no-unsafe-finally -- guard must abort before deleting anything outside the temp dir.
     if (path.dirname(pastaFotosTeste) !== path.resolve(os.tmpdir()) || !path.basename(pastaFotosTeste).startsWith('crm-web-fotos-')) throw new Error('Pasta de teste inválida');
     fs.rmSync(pastaFotosTeste, { recursive: true, force: true });
   }

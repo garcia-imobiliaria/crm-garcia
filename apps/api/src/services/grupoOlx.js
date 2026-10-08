@@ -130,12 +130,14 @@ function prepararImovel(i) {
   const codigo = String(i.codigo_referencia || i.id);
   if (!codigo || codigo.length > 50) erros.push('Identificador precisa de 1 a 50 caracteres.');
   const fragmento = tag('ListingID',codigo)+tag('Title',titulo)+tag('TransactionType',transacao)+tag('PublicationType','STANDARD')+`<Media>${media}${video}</Media><Details>${detalhes}</Details><Location displayAddress="Neighborhood">${local}</Location>`;
+  // eslint-disable-next-line no-control-regex -- XML 1.0 forbids these characters.
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(fragmento)) erros.push('Há caracteres de controle incompatíveis com XML. Revise os textos.');
   return {id:i.id,codigo,titulo,transacao,mapeamento,erros,avisos,fragmento};
 }
 function prepararFeed(imoveis, config = {}, agora = new Date()) {
   const selecionados = imoveis.filter(i => i.publicar_portais && i.ativo !== false && ['disponivel','reservado'].includes(i.status));
   const registros = selecionados.map(prepararImovel), erros = [];
+  // eslint-disable-next-line no-control-regex -- XML 1.0 forbids these characters.
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test([config.nome,config.email,config.telefone].join(''))) erros.push('Contato público contém caracteres inválidos.');
   if (!config.nome?.trim()) erros.push('O nome público da imobiliária ainda precisa ser configurado.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(config.email || '')) erros.push('O e-mail público da imobiliária ainda precisa ser configurado.');
