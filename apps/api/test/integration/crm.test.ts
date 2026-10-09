@@ -28,7 +28,7 @@ process.env.LOGIN_LEGAL_REVISAO = "teste-1";
 import { configLogin } from "../../src/services/configLogin";
 const aceiteLogin = () => ({ aceite_legal: true, versao_legal: configLogin().versao });
 import app from "../../src/app";
-import * as email from "../../src/services/email";
+import email from "../../src/services/email";
 import * as imovelController from "../../src/controllers/imovelController";
 let server: Server | undefined;
 let base = "";

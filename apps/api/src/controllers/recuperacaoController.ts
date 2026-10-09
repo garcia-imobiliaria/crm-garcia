@@ -3,7 +3,7 @@ import { randomBytes, createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import pool from "../db/pool";
 import transacao from "../db/transacao";
-import * as email from "../services/email";
+import email from "../services/email";
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 const respostaGenerica = {
 	sucesso: true,

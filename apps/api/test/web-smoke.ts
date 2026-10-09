@@ -24,7 +24,7 @@ process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
 process.env.LOGIN_LEGAL_REVISAO = "teste-1";
 import { configLogin } from "../src/services/configLogin";
 import app from "../src/app";
-import * as email from "../src/services/email";
+import email from "../src/services/email";
 let api: Server | undefined;
 let web: ChildProcess | undefined;
 let base = "";

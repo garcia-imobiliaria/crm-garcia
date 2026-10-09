@@ -53,4 +53,6 @@ async function enviarRecuperacao(destinatario: string, token: string): Promise<v
 		transporte.close();
 	}
 }
-export { configurado, enviarRecuperacao };
+// Objeto default para que testes possam substituir métodos (namespaces ESM são imutáveis).
+const email = { configurado, enviarRecuperacao };
+export default email;
