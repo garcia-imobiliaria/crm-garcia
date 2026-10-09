@@ -1,9 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
 import { randomBytes, createHash } from "node:crypto";
-import bcrypt from "bcryptjs";
 import pool from "../db/pool";
 import transacao from "../db/transacao";
 import email from "../services/email";
+import { OPCOES_SENHA } from "../services/senhas";
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 const respostaGenerica = {
 	sucesso: true,
@@ -73,7 +73,7 @@ async function redefinir(req: Request, res: Response, next: NextFunction) {
 			mensagem: "Use uma senha com pelo menos 8 caracteres e até 72 bytes.",
 		});
 	try {
-		const senhaHash = await bcrypt.hash(senha, 10);
+		const senhaHash = await Bun.password.hash(senha, OPCOES_SENHA);
 		const alterado = await transacao(async (client) => {
 			// Lock do usuário antes do token: mesma ordem usada ao emitir novos links.
 			const candidato = await client.query(

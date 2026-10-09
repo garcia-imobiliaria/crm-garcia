@@ -10,7 +10,6 @@ import os from "node:os";
 const pastaFotosTeste = fs.mkdtempSync(path.join(os.tmpdir(), "crm-web-fotos-"));
 process.env.UPLOAD_DIR = pastaFotosTeste;
 import { Pool } from "pg";
-import bcrypt from "bcryptjs";
 import pool from "../src/db/pool";
 import migrar from "../scripts/migrar";
 import type { Foto, Item, Resposta } from "./tipos";
@@ -25,6 +24,7 @@ process.env.LOGIN_LEGAL_REVISAO = "teste-1";
 import { configLogin } from "../src/services/configLogin";
 import app from "../src/app";
 import email from "../src/services/email";
+import { OPCOES_SENHA } from "../src/services/senhas";
 let api: Server | undefined;
 let web: ChildProcess | undefined;
 let base = "";
@@ -104,7 +104,7 @@ async function executar() {
 	await admin.query(`CREATE SCHEMA ${schema}`);
 	assert.equal((await pool.query("SELECT current_schema() AS schema")).rows[0].schema, schema);
 	await migrar(true);
-	const hash = await bcrypt.hash("Senha-visual-123", 10);
+	const hash = await Bun.password.hash("Senha-visual-123", OPCOES_SENHA);
 	for (const perfil of ["administrador", "gerente", "corretor", "financeiro", "marketing"])
 		await pool.query(
 			"INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES ($1, $2, $3, $4)",

@@ -1,12 +1,12 @@
 import readline from "node:readline/promises";
 import { Writable } from "node:stream";
 import type { PoolClient } from "pg";
-import bcrypt from "bcryptjs";
 import pool from "../src/db/pool";
 import transacao from "../src/db/transacao";
 import type { Perfil } from "../src/tipos";
 import { validarCredenciais } from "../src/validacoes/usuario";
 import { unico } from "../src/db/unico";
+import { OPCOES_SENHA } from "../src/services/senhas";
 
 async function criar() {
 	if (!process.stdin.isTTY)
@@ -45,7 +45,11 @@ async function criar() {
 			);
 		await client.query(
 			"INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES ($1, $2, $3, 'administrador')",
-			[dados.nome.trim(), dados.email.trim().toLowerCase(), await bcrypt.hash(dados.senha, 10)],
+			[
+				dados.nome.trim(),
+				dados.email.trim().toLowerCase(),
+				await Bun.password.hash(dados.senha, OPCOES_SENHA),
+			],
 		);
 	});
 	console.log("Administrador inicial criado.");

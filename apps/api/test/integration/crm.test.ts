@@ -11,7 +11,6 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Pool } from "pg";
 import type { Foto, Item, Registro, Resposta } from "../tipos";
-import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pool from "../../src/db/pool";
 import migrar from "../../scripts/migrar";
@@ -30,6 +29,7 @@ const aceiteLogin = () => ({ aceite_legal: true, versao_legal: configLogin().ver
 import app from "../../src/app";
 import email from "../../src/services/email";
 import * as imovelController from "../../src/controllers/imovelController";
+import { OPCOES_SENHA } from "../../src/services/senhas";
 let server: Server | undefined;
 let base = "";
 const tokens: Record<string, string> = {};
@@ -445,7 +445,7 @@ before(async () => {
 	assert.equal((await pool.query("SELECT current_schema() AS schema")).rows[0].schema, schema);
 	await migrar(true);
 	await migrar();
-	const hash = await bcrypt.hash(senha, 10);
+	const hash = await Bun.password.hash(senha, OPCOES_SENHA);
 	for (const perfil of ["administrador", "gerente", "corretor", "financeiro", "marketing"]) {
 		const { rows } = await pool.query(
 			"INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES ($1, $2, $3, $4) RETURNING id",

@@ -1,11 +1,11 @@
 import type { Request, Response } from "express";
 // src/controllers/usuarioController.js
-import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pool from "../db/pool";
 import { comoErro } from "./erros";
 import { validarCredenciais } from "../validacoes/usuario";
-const HASH_INEXISTENTE = bcrypt.hashSync("conta-inexistente", 10);
+import { OPCOES_SENHA } from "../services/senhas";
+const HASH_INEXISTENTE = await Bun.password.hash("conta-inexistente", OPCOES_SENHA);
 
 // POST /api/usuarios — cria um usuário novo (senha nunca é salva em texto puro)
 
@@ -25,8 +25,7 @@ async function criarUsuario(req: Request, res: Response) {
 				.status(409)
 				.json({ sucesso: false, mensagem: "Já existe um usuário com esse e-mail." });
 
-		const senhaHash = await bcrypt.hash(senha, 10); // "10" = custo do embaralhamento, padrão seguro
-
+		const senhaHash = await Bun.password.hash(senha, OPCOES_SENHA);
 		const { rows } = await pool.query(
 			`INSERT INTO usuarios (nome, email, senha_hash, perfil)
        VALUES ($1, $2, $3, COALESCE($4, 'corretor'))
@@ -69,13 +68,13 @@ async function login(req: Request, res: Response) {
 		const mensagemErro = "E-mail ou senha incorretos.";
 
 		if (rows.length !== 1) {
-			await bcrypt.compare(senha, HASH_INEXISTENTE);
+			await Bun.password.verify(senha, HASH_INEXISTENTE);
 			return res.status(401).json({ sucesso: false, mensagem: mensagemErro });
 		}
 
 		const usuario = rows[0];
 
-		const senhaCorreta = await bcrypt.compare(senha, usuario.senha_hash);
+		const senhaCorreta = await Bun.password.verify(senha, usuario.senha_hash);
 		if (!senhaCorreta || !usuario.ativo) {
 			return res.status(401).json({ sucesso: false, mensagem: mensagemErro });
 		}
