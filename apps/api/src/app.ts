@@ -6,6 +6,8 @@ import usuarioRoutes from "./routes/usuarioRoutes";
 import type { ErroComCodigo } from "./controllers/erros";
 
 const app = express();
+// Express 5 usa o parser "simple" por padrão; mantemos o "extended" (qs) para que `page[]=1` e similares sigam sendo validados.
+app.set("query parser", "extended");
 app.disable("x-powered-by");
 const origens = (process.env.CORS_ORIGINS || "http://localhost:3001")
 	.split(",")

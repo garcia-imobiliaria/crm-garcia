@@ -6,7 +6,7 @@ import type { Request } from "express";
  */
 export function parametro(req: Request, nome: string): string {
 	const valor = req.params[nome];
-	if (valor === undefined) throw new Error(`Parâmetro de rota ausente: ${nome}`);
+	if (typeof valor !== "string") throw new Error(`Parâmetro de rota ausente: ${nome}`);
 	return valor;
 }
 
@@ -15,5 +15,6 @@ export function parametro(req: Request, nome: string): string {
  * entre criação (sem `:id`) e edição (com `:id`).
  */
 export function parametroOpcional(req: Request, nome: string): string | undefined {
-	return req.params[nome];
+	const valor = req.params[nome];
+	return typeof valor === "string" ? valor : undefined;
 }
