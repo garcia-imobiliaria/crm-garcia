@@ -2,12 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextTypescript from "eslint-config-next/typescript";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import tseslint from "typescript-eslint";
-import {
-	jsdocEntryPointRules,
-	jsdocConfig,
-	jsdocRules,
-	jsdocRulesOff,
-} from "../../eslint.jsdoc.mjs";
+import { jsdocConfig, jsdocRules, jsdocRulesOff } from "../../eslint.jsdoc.mjs";
 
 const eslintConfig = defineConfig([
 	...nextVitals,
@@ -49,15 +44,6 @@ const eslintConfig = defineConfig([
 			"@typescript-eslint/no-base-to-string": "off",
 			...jsdocRules,
 		},
-	},
-	{
-		files: ["**/*.tsx"],
-		rules: jsdocEntryPointRules,
-	},
-	{
-		// Next.js convention files are framework entry points; the route path documents them.
-		files: ["app/**/{page,layout,route,loading,error,not-found,template,default}.{ts,tsx}"],
-		rules: { ...jsdocEntryPointRules, "jsdoc/require-jsdoc": "off" },
 	},
 	{
 		files: ["test/**"],

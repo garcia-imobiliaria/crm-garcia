@@ -49,16 +49,6 @@ export const jsdocRules = {
 	"jsdoc/require-param": ["warn", { enableFixer: false }],
 };
 
-/**
- * Rules relaxed for framework entry points (React components, Express handlers): their
- * signature is fixed by the framework, so the summary says what they do and per-argument
- * `@param`/`@returns` lines would only restate `req`, `res`, `props` or the rendered element.
- */
-export const jsdocEntryPointRules = {
-	"jsdoc/require-returns": "off",
-	"jsdoc/require-param": "off",
-};
-
 /** Every jsdoc rule disabled, for tests and mocks where the code is its own spec. */
 export const jsdocRulesOff = Object.fromEntries(
 	Object.keys(jsdoc.rules ?? {}).map((rule) => [`jsdoc/${rule}`, "off"]),
