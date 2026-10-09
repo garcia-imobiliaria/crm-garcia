@@ -125,21 +125,19 @@ O importador atual não conhece Temporada: ao encontrar um imóvel existente com
 
 ## Verificação
 
-```bash
-# Na raiz
-bun run check
-bun run test
-bun run lint
-bun run build
+Os testes usam Vitest (executado com `bun --bun`, porque o código usa APIs do Bun) e Playwright para o e2e.
 
-# Integração precisa de PostgreSQL configurado no apps/api/.env
-bun run test:integration
+| Comando (na raiz)          | O que cobre                                                                 | Precisa de             |
+| -------------------------- | --------------------------------------------------------------------------- | ---------------------- |
+| `bun run test`             | Unitários da API e do painel                                                | —                      |
+| `bun run test:integration` | API completa por HTTP sobre PostgreSQL                                      | PostgreSQL no `.env`   |
+| `bun run test:smoke`       | Painel compilado + API por HTTP: sessão, cookies, CSRF, páginas, permissões | PostgreSQL; faz build  |
+| `bun run test:e2e`         | Fluxos no navegador (Chromium): login, cadastro, permissões, vitrine        | PostgreSQL; faz build  |
+| `bun run test:ambiente`    | Sobe o mesmo ambiente de teste para QA manual em http://localhost:3201      | PostgreSQL; build feito |
 
-# Smoke do painel: depende do build acima e roda em apps/api
-cd apps/api && bun run test:web
-```
+Também: `bun run check` (tipos), `bun run lint`, `bun run format:check` e `bun run build`. Antes do primeiro e2e, instale o navegador com `bunx playwright install chromium` na pasta `e2e`.
 
-Testes de integração/smoke precisam do PostgreSQL configurado no `.env` e permissão de criar schema. Criam um schema `crm_teste_<aleatório>`, validam o isolamento, usam contas fictícias e removem o schema ao terminar. Não importam dados externos nem escrevem nos cadastros reais. Deixe o processo terminar para executar a limpeza; uma interrupção forçada pode deixar um schema temporário.
+Integração, smoke, e2e e o ambiente manual criam um schema `crm_teste_<aleatório>` no banco do `.env`, usam contas fictícias (`<perfil>@teste.example`) e removem o schema ao terminar; não importam dados externos nem escrevem nos cadastros reais. O e2e bloqueia a rede externa (mapas, CEP). Deixe o processo terminar (no ambiente manual, Ctrl+C) para executar a limpeza; uma interrupção forçada pode deixar um schema temporário.
 
 ## Publicação e operação
 

@@ -20,11 +20,13 @@ Bun >= 1.3 (runtime and package manager, workspaces). Install once at the root w
 | Command                                | Purpose                                    |
 | -------------------------------------- | ------------------------------------------ |
 | `bun run dev:api` / `bun run dev:web`  | Dev servers                                |
-| `bun run lint`                         | ESLint (both apps)                         |
+| `bun run lint`                         | ESLint (all workspaces)                    |
 | `bunx prettier --check .`               | Formatting                                 |
-| `bun run check`                        | API syntax check                           |
+| `bun run check`                        | Type-check (all workspaces)                |
 | `bun run test`                             | Unit tests                                 |
 | `bun run test:integration` | Needs PostgreSQL configured in the API env |
+| `bun run test:smoke`       | Built panel + API over HTTP (builds first, needs PostgreSQL) |
+| `bun run test:e2e`         | Playwright browser flows (builds first, needs PostgreSQL) |
 | `bun run --filter @crm/api db:migrate`       | Apply pending migrations                   |
 
 Before finishing a change, run lint, the format check, and the tests that cover it.
