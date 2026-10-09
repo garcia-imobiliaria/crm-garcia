@@ -6,7 +6,8 @@ import { retornoCatalogo } from "./VoltarImoveis";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
-import type { Perfil, Usuario } from "@/lib/tipos";
+import type { Usuario } from "@/lib/tipos";
+import type { Perfil } from "@crm/shared";
 type ItemMenu = [href: string, rotulo: string, desenho: string];
 export default function MenuPainel({
 	usuario,

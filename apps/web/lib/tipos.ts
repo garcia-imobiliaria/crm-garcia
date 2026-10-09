@@ -1,16 +1,4 @@
-/** Envelope padrão das respostas da API. */
-export type Resposta<T> = { sucesso: boolean; dados?: T; mensagem?: string; erros?: string[] };
-
-/** Resposta paginada da API. */
-export type RespostaPaginada<T> = {
-	sucesso: boolean;
-	dados: T[];
-	total: number;
-	page: number;
-	total_paginas: number;
-};
-
-export type Perfil = "administrador" | "gerente" | "corretor" | "marketing" | "financeiro";
+import type { Perfil } from "@crm/shared";
 
 export type Usuario = {
 	id: string;

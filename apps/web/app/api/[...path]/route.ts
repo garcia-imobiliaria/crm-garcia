@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
-import type { Resposta } from "@/lib/tipos";
+import type { Resposta } from "@crm/shared";
 import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
 
 export const runtime = "nodejs";

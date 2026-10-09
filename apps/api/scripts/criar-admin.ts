@@ -3,7 +3,7 @@ import { Writable } from "node:stream";
 import type { PoolClient } from "pg";
 import pool from "../src/db/pool";
 import transacao from "../src/db/transacao";
-import type { Perfil } from "../src/tipos";
+import type { Perfil } from "@crm/shared";
 import { validarCredenciais } from "../src/validacoes/usuario";
 import { unico } from "../src/db/unico";
 import { OPCOES_SENHA } from "../src/services/senhas";

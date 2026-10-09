@@ -4,7 +4,8 @@ import VinculosContatos from "./VinculosContatos";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
 import { FINALIDADES } from "@/lib/finalidades";
-import type { Coordenada, Resposta } from "@/lib/tipos";
+import type { Coordenada } from "@/lib/tipos";
+import type { Resposta } from "@crm/shared";
 import {
 	dadosDaResposta,
 	mensagemDeErro,

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import type { Resposta } from "@/lib/tipos";
+import type { Resposta } from "@crm/shared";
 import { mensagemDeErro, type DadosGrupoOlx } from "./tipos";
 export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 	const [dados, setDados] = useState<DadosGrupoOlx>(inicial),

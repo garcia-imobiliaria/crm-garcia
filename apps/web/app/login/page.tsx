@@ -1,6 +1,7 @@
 import LoginForm from "@/app/components/LoginForm";
 import { API_URL } from "@/lib/api-server";
-import type { ConfigLogin, Resposta } from "@/lib/tipos";
+import type { ConfigLogin } from "@/lib/tipos";
+import type { Resposta } from "@crm/shared";
 
 export const metadata = { title: "Entrar | Garcia Negócios Imobiliários" };
 

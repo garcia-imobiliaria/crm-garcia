@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { enviarApi } from "@/lib/api-client";
 import { enderecoGeocodificacao } from "@/lib/geocodificacao";
-import type { Coordenada, Resposta } from "@/lib/tipos";
+import type { Coordenada } from "@/lib/tipos";
+import type { Resposta } from "@crm/shared";
 import type { PontoEndereco } from "./tipos";
 
 type PontoGeocodificado = { ponto: Coordenada; aproximado?: boolean };

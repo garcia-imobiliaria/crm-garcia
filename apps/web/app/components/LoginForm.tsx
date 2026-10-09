@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import type { ConfigLogin, Resposta } from "@/lib/tipos";
+import type { ConfigLogin } from "@/lib/tipos";
+import type { Resposta } from "@crm/shared";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";

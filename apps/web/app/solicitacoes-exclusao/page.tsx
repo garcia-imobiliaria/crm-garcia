@@ -2,7 +2,8 @@ import Link from "next/link";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import RevisarExclusao from "@/app/components/RevisarExclusao";
-import type { ParametrosBusca, RespostaPaginada, SolicitacaoExclusao } from "@/lib/tipos";
+import type { ParametrosBusca, SolicitacaoExclusao } from "@/lib/tipos";
+import type { RespostaPaginada } from "@crm/shared";
 export default async function Solicitacoes({
 	searchParams,
 }: {

@@ -1,7 +1,7 @@
+import type { Perfil } from "@crm/shared";
 import type { PoolClient } from "pg";
 
 /** Perfis de acesso aceitos pela constraint `usuarios_perfil_check`. */
-export type Perfil = "administrador" | "gerente" | "corretor" | "marketing" | "financeiro";
 
 /** Usuário autenticado anexado à requisição por `autenticar`. */
 export interface Usuario {

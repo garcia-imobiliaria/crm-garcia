@@ -1,4 +1,4 @@
-const PERFIS = ["administrador", "corretor", "gerente", "financeiro", "marketing"];
+import { PERFIS } from "@crm/shared";
 
 /** Valida credenciais de login ou, com `cadastro`, os dados de um novo usuário. */
 function validarCredenciais(corpo: unknown, cadastro = false): string[] {
@@ -23,7 +23,7 @@ function validarCredenciais(corpo: unknown, cadastro = false): string[] {
 			erros.push("Nome deve ter entre 2 e 150 caracteres.");
 		if (typeof body.senha === "string" && body.senha.length < 8)
 			erros.push("A senha precisa ter pelo menos 8 caracteres.");
-		if (body.perfil !== undefined && !PERFIS.includes(body.perfil as string))
+		if (body.perfil !== undefined && !(PERFIS as readonly unknown[]).includes(body.perfil))
 			erros.push("Perfil inválido.");
 	}
 	return erros;

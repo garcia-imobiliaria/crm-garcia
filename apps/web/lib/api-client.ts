@@ -1,5 +1,5 @@
 "use client";
-import type { Resposta } from "@/lib/tipos";
+import type { Resposta } from "@crm/shared";
 /** Envia uma requisição JSON à API; devolve null em respostas 204 e lança erro com a mensagem da API. */
 export async function enviarApi<T = Resposta<unknown>>(
 	caminho: string,

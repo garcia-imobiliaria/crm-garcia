@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import type { Perfil } from "../tipos";
+import type { Perfil } from "@crm/shared";
 
 export default (...perfis: Perfil[]) =>
 	(req: Request, res: Response, next: NextFunction) => {

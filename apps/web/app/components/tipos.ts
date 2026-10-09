@@ -5,8 +5,8 @@ import type {
 	EventoArquivo,
 	Foto,
 	Imovel,
-	RespostaPaginada,
 } from "@/lib/tipos";
+import type { RespostaPaginada } from "@crm/shared";
 
 /** Mensagem legível de um erro capturado, com texto padrão quando não for um `Error`. */
 export function mensagemDeErro(erro: unknown, padrao = "Não foi possível concluir a operação.") {

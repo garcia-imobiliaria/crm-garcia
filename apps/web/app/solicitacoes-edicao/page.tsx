@@ -2,7 +2,8 @@ import Link from "next/link";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import RevisarEdicao from "@/app/components/RevisarEdicao";
-import type { ParametrosBusca, RespostaPaginada, SolicitacaoEdicao } from "@/lib/tipos";
+import type { ParametrosBusca, SolicitacaoEdicao } from "@/lib/tipos";
+import type { RespostaPaginada } from "@crm/shared";
 const nomes: Record<string, string> = {
 	titulo: "Título",
 	descricao: "Descrição",

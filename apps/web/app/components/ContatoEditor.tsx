@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { enviarApi } from "@/lib/api-client";
-import type { Contato, Resposta } from "@/lib/tipos";
+import type { Contato } from "@/lib/tipos";
+import type { Resposta } from "@crm/shared";
 import { mensagemDeErro } from "./tipos";
 
 type ContatoEditavel = Partial<Omit<Contato, "papeis">> & {

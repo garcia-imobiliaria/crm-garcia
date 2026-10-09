@@ -12,6 +12,7 @@
       "name": "@crm/api",
       "version": "1.0.0",
       "dependencies": {
+        "@crm/shared": "workspace:*",
         "cors": "^2.8.5",
         "express": "^4.19.2",
         "jsonwebtoken": "^9.0.2",
@@ -38,6 +39,7 @@
       "name": "@crm/web",
       "version": "0.1.0",
       "dependencies": {
+        "@crm/shared": "workspace:*",
         "next": "16.3.6",
         "react": "19.2.8",
         "react-dom": "19.2.8",
@@ -56,6 +58,10 @@
         "typescript": "^5.9",
         "typescript-eslint": "^8.71.1",
       },
+    },
+    "packages/shared": {
+      "name": "@crm/shared",
+      "version": "1.0.0",
     },
   },
   "packages": {
@@ -94,6 +100,8 @@
     "@babel/types": ["@babel/types@7.29.8", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.7", "@babel/helper-validator-identifier": "^7.29.7" } }, "sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg=="],
 
     "@crm/api": ["@crm/api@workspace:apps/api"],
+
+    "@crm/shared": ["@crm/shared@workspace:packages/shared"],
 
     "@crm/web": ["@crm/web@workspace:apps/web"],
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
-import type { Contato, ParametrosBusca, RespostaPaginada } from "@/lib/tipos";
+import type { Contato, ParametrosBusca } from "@/lib/tipos";
+import type { RespostaPaginada } from "@crm/shared";
 const tipos: Record<string, string> = {
 	lead: "Leads",
 	proprietario: "Proprietários",

@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import type { Resposta } from "@/lib/tipos";
+import type { Resposta } from "@crm/shared";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./AutenticacaoLayout.module.css";
