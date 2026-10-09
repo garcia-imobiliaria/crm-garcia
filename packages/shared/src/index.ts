@@ -4,6 +4,11 @@ export const PERFIS = ["administrador", "gerente", "corretor", "marketing", "fin
 
 export type Perfil = (typeof PERFIS)[number];
 
+/** Indica se o valor é um dos perfis de usuário. */
+export function ehPerfil(valor: unknown): valor is Perfil {
+	return PERFIS.some((perfil) => perfil === valor);
+}
+
 /** Envelope das respostas da API. */
 export type Resposta<T> = { sucesso: boolean; dados?: T; mensagem?: string; erros?: string[] };
 
