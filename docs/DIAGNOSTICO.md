@@ -1,6 +1,6 @@
 # Diagnóstico e registro de evolução
 
-Análise inicial: 23–24/09/2026. Leitura de ESCOPO, PENDENCIAS, README, SQL, todos os arquivos de aplicação e scripts próprios; dependências e artefatos gerados não foram tratados como código do projeto. Na primeira análise não havia AGENTS.md. Na evolução seguinte, `web/AGENTS.md`/`CLAUDE.md` passaram a orientar o trabalho no Next; os guias locais de Server/Client Components e Route Handlers foram consultados.
+Análise inicial: 23–24/09/2026. Leitura de ESCOPO, PENDENCIAS, README, SQL, todos os arquivos de aplicação e scripts próprios; dependências e artefatos gerados não foram tratados como código do projeto. Na primeira análise não havia AGENTS.md. Na evolução seguinte, `web/AGENTS.md` passaram a orientar o trabalho no Next; os guias locais de Server/Client Components e Route Handlers foram consultados.
 
 ## Evolução atual — características estruturadas, 24/09/2026
 

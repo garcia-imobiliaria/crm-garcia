@@ -15,17 +15,17 @@ docs/               # scope, backlog, delivery notes (pt-BR)
 
 ## Commands
 
-Node >= 22, npm workspaces. Install once at the root with `npm ci`.
+Bun >= 1.3 (runtime and package manager, workspaces). Install once at the root with `bun install`.
 
 | Command                                | Purpose                                    |
 | -------------------------------------- | ------------------------------------------ |
-| `npm run dev:api` / `npm run dev:web`  | Dev servers                                |
-| `npm run lint`                         | ESLint (both apps)                         |
-| `npx prettier --check .`               | Formatting                                 |
-| `npm run check`                        | API syntax check                           |
-| `npm test`                             | Unit tests                                 |
-| `npm run test:integration -w @crm/api` | Needs PostgreSQL configured in the API env |
-| `npm run db:migrate -w @crm/api`       | Apply pending migrations                   |
+| `bun run dev:api` / `bun run dev:web`  | Dev servers                                |
+| `bun run lint`                         | ESLint (both apps)                         |
+| `bunx prettier --check .`               | Formatting                                 |
+| `bun run check`                        | API syntax check                           |
+| `bun run test`                             | Unit tests                                 |
+| `bun run test:integration` | Needs PostgreSQL configured in the API env |
+| `bun run --filter @crm/api db:migrate`       | Apply pending migrations                   |
 
 Before finishing a change, run lint, the format check, and the tests that cover it.
 
