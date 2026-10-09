@@ -37,6 +37,7 @@ export const obterUsuario = cache(async () => {
 	const resposta = await buscarApi<Resposta<Usuario>>("/me");
 	return resposta?.dados as Usuario;
 });
+
 /** Redireciona para o início quando o perfil do usuário não está entre os permitidos. */
 export async function exigirPerfil(perfis: Perfil[]) {
 	const usuario = await obterUsuario();

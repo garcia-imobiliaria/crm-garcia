@@ -17,6 +17,7 @@ declare global {
 }
 
 let carregamento: Promise<typeof google.maps> | null | undefined;
+
 /** Carrega o script do Google Maps uma única vez e devolve o namespace `google.maps`. */
 export function carregarGoogle(key: string): Promise<typeof google.maps> {
 	if (typeof window.google?.maps?.importLibrary === "function")

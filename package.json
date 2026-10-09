@@ -22,6 +22,7 @@
 		"db:down": "docker compose down"
 	},
 	"devDependencies": {
+		"eslint-plugin-jsdoc": "^65.2.2",
 		"prettier": "^3.9.9"
 	}
 }

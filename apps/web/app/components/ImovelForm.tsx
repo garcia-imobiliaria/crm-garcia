@@ -18,6 +18,7 @@ import {
 import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
 import LocalizacaoImovel from "./LocalizacaoImovel";
 import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
+
 /** Estado do formulário: textos e valores monetários como string, para edição. */
 type DadosForm = {
 	titulo: string;
