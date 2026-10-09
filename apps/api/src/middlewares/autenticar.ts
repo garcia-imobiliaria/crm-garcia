@@ -33,7 +33,7 @@ async function autenticar(req: Request, res: Response, next: NextFunction) {
 			"SELECT id, nome, email, perfil, versao_sessao FROM usuarios WHERE id = $1 AND ativo = TRUE",
 			[dados.id],
 		);
-		if (dados.versao_sessao ?? 0 !== rows[0]?.versao_sessao)
+		if (!rows[0] || (dados.versao_sessao ?? 0) !== rows[0].versao_sessao)
 			return res
 				.status(401)
 				.json({ sucesso: false, mensagem: "Sessão inválida ou expirada. Entre novamente." });
