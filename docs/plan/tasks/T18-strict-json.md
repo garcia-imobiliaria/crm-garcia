@@ -1,0 +1,31 @@
+# T18 — Strict JSON columns and domain gaps
+
+Size M · Depends on: T17 · Workstream W7
+
+## Goal
+
+JSON columns have exact types, and the three places where the same fact is stored twice are reduced to one source of truth.
+
+## Decisions (made here)
+
+- `imoveis.dados_complementares` is described by a strict Zod schema `PropertyDetails` in `@crm/shared` with every known key (lists in `services/complementosImovel.ts` and `services/contatosVinculados.ts`), no catch-all/index signature. Unknown keys are rejected on write.
+- Lot area: column `imoveis.area_terreno` is the source; `dados_complementares.area_terreno` is removed.
+- Construction stage: column `imoveis.situacao` is the source, values `lancamento`, `em_construcao`, `pronto` (renamed in T20); `dados_complementares.etapa` (`projeto`, `construcao`, `pronto`) is removed with the mapping projeto→lancamento, construcao→em_construcao, pronto→pronto.
+- Owners: table `imovel_proprietarios` is the source; `dados_complementares.proprietarios` is removed; reads join the table and writes go only to the table.
+
+## Steps
+
+1. Migration `packages/database/migrations/014_property_details_cleanup.sql`: copy `dados_complementares->>'area_terreno'` into `area_terreno` where the column is null; map `etapa` into `situacao` where `situacao` is null; verify every `dados_complementares->'proprietarios'` entry exists in `imovel_proprietarios` with the same share — if any differs, `RAISE EXCEPTION` listing the property ids (do not guess); then remove the three keys. Run it on the seeded dev database and on a fresh one.
+2. `PropertyDetails` schema in `@crm/shared` (replaces `z.unknown()` values from T01); Kysely column type override for `dados_complementares` (`ColumnType<PropertyDetails, string, string>` via the codegen `--overrides` option or a typed wrapper), with Zod parsing when reading.
+3. Typed schemas for the other JSON columns: `arquivo_eventos.dados` (archive snapshot), `solicitacoes_edicao.alteracoes` and `.base` (partial property), `imovel_historico.campos`, `contato_historico.campos`; apply them in core reads and writes.
+4. Update the property form and details page to read/write lot area, construction stage and owners from their sources; contracts and builders follow. E2E and stack tests updated only where they asserted the removed keys.
+
+## Done when
+
+- `grep -rn "\[campo: string\]: unknown\|z.unknown()" packages apps --include=*.ts | grep -v node_modules` prints nothing.
+- Full gate passes; migration applied on a seeded database keeps every property's owners, lot area and stage.
+
+## Commits
+
+1. `feat(database): consolidate duplicated property details`
+2. `refactor: type JSON columns with strict schemas`
