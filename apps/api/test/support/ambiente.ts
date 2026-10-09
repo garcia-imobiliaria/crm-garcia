@@ -14,9 +14,7 @@ import app from "../../src/app";
 import pool from "../../src/db/pool";
 import { OPCOES_SENHA } from "../../src/services/senhas";
 import migrar from "../../scripts/migrar";
-
-/** Senha comum das contas de teste, uma por perfil (`<perfil>@teste.example`). */
-export const SENHA_TESTE = "Senha-visual-123";
+import { emailTeste, SENHA_TESTE } from "./contas";
 
 /** Ambiente em execução e como encerrá-lo. */
 export interface Ambiente {
@@ -111,7 +109,7 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 		for (const perfil of PERFIS)
 			await pool.query(
 				"INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES ($1, $2, $3, $4)",
-				[perfil, `${perfil}@teste.example`, hash, perfil],
+				[perfil, emailTeste(perfil), hash, perfil],
 			);
 		const ouvindo = app.listen(0, "127.0.0.1");
 		api = ouvindo;

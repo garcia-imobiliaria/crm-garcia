@@ -6,7 +6,8 @@ import { afterAll, beforeAll, test, vi } from "vitest";
 import { configLogin } from "../../src/services/configLogin";
 import email from "../../src/services/email";
 import type { Foto, Item, Resposta } from "../tipos";
-import { SENHA_TESTE, subirAmbiente, type Ambiente } from "../support/ambiente";
+import { subirAmbiente, type Ambiente } from "../support/ambiente";
+import { SENHA_TESTE } from "../support/contas";
 import { item } from "../support/afirmar";
 
 let ambiente: Ambiente;

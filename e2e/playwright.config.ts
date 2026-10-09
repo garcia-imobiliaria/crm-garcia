@@ -1,0 +1,29 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/** Porta fixa do painel no ambiente de teste. */
+const PORTA = 3201;
+
+export default defineConfig({
+	testDir: "specs",
+	// Os testes compartilham o mesmo schema; um worker mantém a ordem dos dados previsível.
+	workers: 1,
+	forbidOnly: Boolean(process.env.CI),
+	reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+	use: {
+		baseURL: `http://localhost:${String(PORTA)}`,
+		trace: "retain-on-failure",
+		screenshot: "only-on-failure",
+	},
+	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+	webServer: {
+		// Painel compilado + API + schema descartável; ver apps/api/test/support/ambiente.ts.
+		command: "bun test/support/servidor-e2e.ts",
+		cwd: "../apps/api",
+		url: `http://localhost:${String(PORTA)}/login`,
+		env: { E2E_PORTA: String(PORTA) },
+		reuseExistingServer: false,
+		timeout: 180_000,
+		gracefulShutdown: { signal: "SIGTERM", timeout: 20_000 },
+		stdout: "pipe",
+	},
+});

@@ -6,7 +6,8 @@
 	},
 	"workspaces": [
 		"apps/*",
-		"packages/shared"
+		"packages/shared",
+		"e2e"
 	],
 	"scripts": {
 		"dev:api": "bun run --filter @crm/api dev",
@@ -17,6 +18,8 @@
 		"test": "bun run --filter '*' test",
 		"test:integration": "bun run --filter @crm/api test:integration",
 		"test:smoke": "bun run build && bun run --filter @crm/api test:smoke",
+		"test:e2e": "bun run build && bun run --filter @crm/e2e test:e2e",
+		"test:ambiente": "bun run --filter @crm/api test:ambiente",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"db:up": "docker compose up -d --wait db",

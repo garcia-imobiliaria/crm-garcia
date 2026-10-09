@@ -34,3 +34,7 @@ backups/
 # Editor and tooling state.
 .specstory/
 .vscode/
+
+# Playwright output.
+e2e/test-results/
+e2e/playwright-report/
