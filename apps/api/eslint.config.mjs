@@ -3,12 +3,7 @@ import prettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
-import {
-	jsdocConfig,
-	jsdocEntryPointRules,
-	jsdocRules,
-	jsdocRulesOff,
-} from "../../eslint.jsdoc.mjs";
+import { jsdocConfig, jsdocRules, jsdocRulesOff } from "../../eslint.jsdoc.mjs";
 
 export default defineConfig([
 	globalIgnores(["uploads/**"]),
@@ -23,7 +18,7 @@ export default defineConfig([
 		languageOptions: {
 			globals: globals.node,
 			parserOptions: {
-				project: ["./tsconfig.json", "./tsconfig.test.json"],
+				project: ["./tsconfig.json"],
 				tsconfigRootDir: import.meta.dirname,
 			},
 		},
@@ -48,7 +43,7 @@ export default defineConfig([
 				"error",
 				{
 					allowForKnownSafeCalls: [
-						{ from: "package", package: "node:test", name: ["test", "describe", "it"] },
+						{ from: "package", package: "vitest", name: ["test", "describe", "it"] },
 					],
 				},
 			],
@@ -72,10 +67,6 @@ export default defineConfig([
 		files: ["**/*.mjs"],
 		languageOptions: { globals: globals.node },
 		extends: [tseslint.configs.disableTypeChecked],
-	},
-	{
-		files: ["src/controllers/**", "src/middlewares/**"],
-		rules: jsdocEntryPointRules,
 	},
 	{
 		files: ["test/**"],

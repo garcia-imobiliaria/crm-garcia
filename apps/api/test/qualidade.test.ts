@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { qualidade, documentosAplicaveis } from "../src/services/qualidadeImovel";
 import {
@@ -6,6 +6,7 @@ import {
 	enderecoObrigatorio,
 	metaDescricao,
 } from "../src/services/complementosImovel";
+import { presente } from "./support/afirmar";
 test("qualidade pondera os itens críticos e não soma suítes duas vezes", () => {
 	const i = {
 		titulo: "Apartamento completo",
@@ -41,7 +42,8 @@ test("qualidade pondera os itens críticos e não soma suítes duas vezes", () =
 		["fotos"],
 	);
 	assert.equal(qualidade({ ...i, tipo_imovel: "terreno" }).fotos_minimas, 2);
-	assert.ok(qualidade(i).pesos.valores > qualidade(i).pesos.titulo);
+	const pesos = qualidade(i).pesos;
+	assert.ok(presente(pesos.valores, "peso de valores") > presente(pesos.titulo, "peso de título"));
 });
 test("documentos aplicáveis variam por tipo, modalidade e situação", () => {
 	assert.deepEqual(

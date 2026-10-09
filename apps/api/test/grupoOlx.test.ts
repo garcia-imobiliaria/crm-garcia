@@ -1,6 +1,7 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { prepararFeed, prepararImovel } from "../src/services/grupoOlx";
+import { item } from "./support/afirmar";
 const config = { nome: "Imobiliária & Teste", email: "publico@example.com" };
 const base = {
 	id: "123",
@@ -41,7 +42,7 @@ test("VRSync mantém venda e aluguel, escapa XML e preserva todas as caracterís
 	const r = prepararFeed([base], config);
 	assert.equal(r.exportavel, true);
 	assert.ok(r.xml);
-	assert.equal(r.imoveis[0].erros.length, 0);
+	assert.equal(item(r.imoveis).erros.length, 0);
 	for (const trecho of [
 		"<TransactionType>Sale/Rent</TransactionType>",
 		'<ListPrice currency="BRL">520000</ListPrice>',
@@ -57,14 +58,14 @@ test("VRSync mantém venda e aluguel, escapa XML e preserva todas as caracterís
 	assert.ok(!r.xml.includes("SEGREDO"));
 	assert.ok(!r.xml.includes("PROPRIETARIO_SECRETO"));
 	assert.equal((r.xml.match(/primary="true"/g) ?? []).length, 1);
-	assert.equal(r.imoveis[0].mapeamento[1].destino, null);
-	assert.ok(r.imoveis[0].avisos.length);
+	assert.equal(item(item(r.imoveis).mapeamento, 1).destino, null);
+	assert.ok(item(r.imoveis).avisos.length);
 });
 test("nenhum arquivo parcial é liberado quando um selecionado tem problema", () => {
 	const r = prepararFeed([base, { ...base, id: "2", codigo_referencia: "2", cep: "123" }], config);
 	assert.equal(r.exportavel, false);
 	assert.equal(r.xml, null);
-	assert.ok(r.imoveis[1].erros.some((e) => e.includes("CEP")));
+	assert.ok(item(r.imoveis, 1).erros.some((e) => e.includes("CEP")));
 	assert.equal(prepararFeed([base], {}).xml, null);
 	assert.equal(prepararFeed([], config).xml, null);
 });
@@ -104,7 +105,7 @@ test("arquivos locais, PNG, fotos duplicadas, tipo desconhecido e texto longo bl
 		);
 	for (const mudanca of [
 		{ fotos: base.fotos.slice(0, 4) },
-		{ fotos: [...base.fotos, { ...base.fotos[0] }] },
+		{ fotos: [...base.fotos, { ...item(base.fotos) }] },
 		{ tipo_imovel: "desconhecido" },
 		{ descricao: "a".repeat(3000) },
 		{ descricao: "Descrição <b>HTML</b>" },

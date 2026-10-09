@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { regiaoPublica } from "../src/services/regiaoPublica";
 test("região pública agrupa endereços sem revelar o ponto original", () => {

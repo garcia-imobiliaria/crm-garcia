@@ -9,7 +9,7 @@
 		"start:production": "bun --bun next start",
 		"lint": "eslint",
 		"check": "tsc --noEmit",
-		"test": "bun test test/"
+		"test": "bun --bun vitest run"
 	},
 	"dependencies": {
 		"@crm/shared": "workspace:*",

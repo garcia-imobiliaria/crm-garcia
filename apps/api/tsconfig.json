@@ -14,5 +14,5 @@
         "resolveJsonModule": true,
         "allowJs": false
     },
-    "include": ["src", "scripts"]
+    "include": ["src", "scripts", "test", "vitest.config.ts"]
 }

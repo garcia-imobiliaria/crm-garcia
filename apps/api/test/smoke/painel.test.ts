@@ -1,43 +1,26 @@
-// Exercita o build real do Next + Express + PostgreSQL, sem tocar nos cadastros reais.
+// Smoke do painel compilado (next start) + API + PostgreSQL num schema descartável.
+// Requer `bun run build` antes. Cobre sessão, cookies, CSRF, páginas e permissões por HTTP.
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
-import { spawn, type ChildProcess } from "node:child_process";
-import net, { type AddressInfo } from "node:net";
-import type { Server } from "node:http";
-import path from "node:path";
-import fs from "node:fs";
-import os from "node:os";
-const pastaFotosTeste = fs.mkdtempSync(path.join(os.tmpdir(), "crm-web-fotos-"));
-process.env.UPLOAD_DIR = pastaFotosTeste;
-import { Pool } from "pg";
-import pool from "../src/db/pool";
-import migrar from "../scripts/migrar";
-import type { Foto, Item, Resposta } from "./tipos";
+import type { Perfil } from "@crm/shared";
+import { afterAll, beforeAll, test, vi } from "vitest";
+import { configLogin } from "../../src/services/configLogin";
+import email from "../../src/services/email";
+import type { Foto, Item, Resposta } from "../tipos";
+import { SENHA_TESTE, subirAmbiente, type Ambiente } from "../support/ambiente";
+import { item } from "../support/afirmar";
 
-const schema = `crm_teste_${randomBytes(8).toString("hex")}`;
-const admin = new Pool({ ...pool.options, password: pool.options.password, max: 1 });
-pool.options.options = `-c search_path=${schema}`;
-process.env.JWT_SECRET = randomBytes(48).toString("hex");
-process.env.LOGIN_TERMOS_URL = "https://teste.example/termos";
-process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
-process.env.LOGIN_LEGAL_REVISAO = "teste-1";
-import { configLogin } from "../src/services/configLogin";
-import app from "../src/app";
-import email from "../src/services/email";
-import { OPCOES_SENHA } from "../src/services/senhas";
-let api: Server | undefined;
-let web: ChildProcess | undefined;
+let ambiente: Ambiente;
 let base = "";
-let logs = "";
-const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function portaLivre() {
-	const servidor = net.createServer();
-	await new Promise<void>((resolve) => servidor.listen(0, "127.0.0.1", resolve));
-	const porta = (servidor.address() as AddressInfo).port;
-	await new Promise((resolve) => servidor.close(resolve));
-	return porta;
-}
+beforeAll(async () => {
+	ambiente = await subirAmbiente();
+	base = ambiente.base;
+}, 180_000);
+
+afterAll(async () => {
+	await ambiente.encerrar();
+});
+
 interface OpcoesChamada {
 	cookie?: string;
 	method?: string;
@@ -76,7 +59,7 @@ async function chamar(
 async function login(perfil: string) {
 	const resposta = await chamar("/api/login", {
 		method: "POST",
-		body: { email: `${perfil}@teste.example`, senha: "Senha-visual-123" },
+		body: { email: `${perfil}@teste.example`, senha: SENHA_TESTE },
 	});
 	assert.equal(resposta.status, 200);
 	const dados = await corpo(resposta);
@@ -84,7 +67,7 @@ async function login(perfil: string) {
 	const cookie = resposta.headers.get("set-cookie") ?? "";
 	assert.match(cookie, /HttpOnly/i);
 	assert.match(cookie, /SameSite=strict/i);
-	return cookie.split(";")[0];
+	return item(cookie.split(";"));
 }
 async function verificarRedirecionamento(resposta: Response, destino: string) {
 	if (resposta.status === 307) {
@@ -100,58 +83,7 @@ async function verificarRedirecionamento(resposta: Response, destino: string) {
 	);
 }
 
-async function executar() {
-	await admin.query(`CREATE SCHEMA ${schema}`);
-	assert.equal((await pool.query("SELECT current_schema() AS schema")).rows[0].schema, schema);
-	await migrar(true);
-	const hash = await Bun.password.hash("Senha-visual-123", OPCOES_SENHA);
-	for (const perfil of ["administrador", "gerente", "corretor", "financeiro", "marketing"])
-		await pool.query(
-			"INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES ($1, $2, $3, $4)",
-			[perfil, `${perfil}@teste.example`, hash, perfil],
-		);
-	api = app.listen(0, "127.0.0.1");
-	const ouvindo = api;
-	await new Promise((resolve) => ouvindo.once("listening", resolve));
-	const porta = await portaLivre();
-	base = `http://localhost:${porta}`;
-	const webDir = path.resolve(import.meta.dirname, "../../web");
-	web = spawn(
-		process.execPath,
-		[path.join(webDir, "node_modules/next/dist/bin/next"), "start", "-p", String(porta)],
-		{
-			cwd: webDir,
-			windowsHide: true,
-			stdio: ["ignore", "pipe", "pipe"],
-			env: {
-				...process.env,
-				API_URL: `http://127.0.0.1:${(ouvindo.address() as AddressInfo).port}`,
-				APP_ORIGIN: base,
-				SESSION_COOKIE_SECURE: "false",
-				NEXT_TELEMETRY_DISABLED: "1",
-			},
-		},
-	);
-	web.stdout?.on("data", (data) => {
-		logs += String(data);
-	});
-	web.stderr?.on("data", (data) => {
-		logs += String(data);
-	});
-	let pronto = false;
-	for (let i = 0; i < 60; i++) {
-		if (web.exitCode !== null) throw new Error(logs);
-		try {
-			if ((await chamar("/login")).status === 200) {
-				pronto = true;
-				break;
-			}
-		} catch {
-			/* Inicializando. */
-		}
-		await esperar(500);
-	}
-	assert.ok(pronto, `Next não iniciou: ${logs}`);
+test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão", async () => {
 	const telaLogin = await (await chamar("/login")).text();
 	for (const texto of [
 		"garcia-logo-simples.png",
@@ -192,7 +124,7 @@ async function executar() {
 		(
 			await chamar("/api/login", {
 				method: "POST",
-				body: { email: "corretor@teste.example", senha: "Senha-visual-123" },
+				body: { email: "corretor@teste.example", senha: SENHA_TESTE },
 			})
 		).status,
 		200,
@@ -211,9 +143,13 @@ async function executar() {
 		403,
 	);
 	assert.equal((await chamar("/api/imoveis")).status, 401);
-	const cookies: Record<string, string> = {};
-	for (const perfil of ["administrador", "gerente", "corretor", "financeiro", "marketing"])
-		cookies[perfil] = await login(perfil);
+	const cookies: Record<Perfil, string> = {
+		administrador: await login("administrador"),
+		gerente: await login("gerente"),
+		corretor: await login("corretor"),
+		financeiro: await login("financeiro"),
+		marketing: await login("marketing"),
+	};
 	const catalogo = await chamar("/api/caracteristicas", { cookie: cookies.financeiro });
 	assert.equal(catalogo.status, 200);
 	assert.equal((await corpo<Item[]>(catalogo)).dados.length, 85);
@@ -275,53 +211,6 @@ async function executar() {
 		await chamar("/solicitacoes-edicao", { cookie: cookies.marketing }),
 		"/?aviso=sem-permissao",
 	);
-	if (process.env.CRM_QA_VISUAL === "1") {
-		const fotosReais = (
-			await admin.query(
-				"SELECT f.url FROM imovel_fotos f JOIN imoveis i ON i.id=f.imovel_id WHERE f.is_capa=TRUE AND f.url LIKE $1 ORDER BY i.criado_em DESC LIMIT 4",
-				["https://%"],
-			)
-		).rows;
-		const exemplos = [
-			{
-				titulo: "Casa com jardim em Altiplano",
-				tipo_imovel: "casa",
-				bairro: "Altiplano",
-				valor_venda: 1250000,
-				area_util: 240,
-				quartos: 4,
-			},
-			{
-				titulo: "Apartamento iluminado em Manaíra",
-				tipo_imovel: "apartamento",
-				bairro: "Manaíra",
-				valor_venda: 490000,
-				area_util: 86,
-				quartos: 3,
-			},
-			{
-				titulo: "Terreno para construir novos planos",
-				tipo_imovel: "terreno",
-				bairro: "Portal do Sol",
-				valor_venda: 320000,
-				area_util: 360,
-				quartos: 0,
-			},
-		];
-		for (const exemplo of exemplos)
-			await chamar("/api/imoveis", {
-				method: "POST",
-				cookie: cookies.gerente,
-				body: {
-					...exemplo,
-					cidade: "João Pessoa",
-					estado: "PB",
-					finalidade: "venda",
-					visivel_corretores: true,
-					fotos: fotosReais.length ? fotosReais.slice(0, 2).map((f) => f.url) : [],
-				},
-			});
-	}
 	const png = Buffer.from(
 		"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=",
 		"base64",
@@ -347,7 +236,7 @@ async function executar() {
 		body: png,
 	});
 	assert.equal(envioFoto.status, 201);
-	const fotoLocal = (await corpo<Foto[]>(envioFoto)).dados[0];
+	const fotoLocal = item((await corpo<Foto[]>(envioFoto)).dados);
 	assert.equal((await chamar(fotoLocal.url)).status, 401);
 	const imagemLocal = await chamar(fotoLocal.url, { cookie: cookies.corretor });
 	assert.equal(imagemLocal.status, 200);
@@ -540,17 +429,6 @@ async function executar() {
 	assert.ok(formHtml.includes("Título do anúncio (100)"));
 	assert.ok(formHtml.includes("crm-publication-switches"));
 	assert.ok(!formHtml.includes("Cônjuge"));
-	if (process.env.CRM_QA_VISUAL === "1")
-		console.log(
-			`QA contatos: ${base}/contatos/${contatoId} | Arquivo: ${base}/arquivo/${arquivoId}`,
-		);
-	if (process.env.CRM_QA_VISUAL === "1") {
-		console.log(`QA de aprovações: ${base}/solicitacoes-edicao`);
-		console.log(`QA visual temporário: ${base}/imovel/${imovel.id}`);
-		console.log("Pressione Enter para continuar e limpar os dados de teste.");
-		await new Promise((resolve) => process.stdin.once("data", resolve));
-		process.stdin.pause();
-	}
 	const pendencias = await corpo<Item[]>(
 		await chamar("/api/solicitacoes-edicao?status=todos", { cookie: cookies.gerente }),
 	);
@@ -702,16 +580,13 @@ async function executar() {
 	).text();
 	assert.ok((editarTemporada.match(/type="checkbox"[^>]*checked=""/g) ?? []).length >= 3);
 	assert.ok(editarTemporada.includes('value="275,50"'));
-	const emailServico = email;
-	const configOriginal = emailServico.configurado,
-		envioOriginal = emailServico.enviarRecuperacao;
-	let tokenRecuperacao;
+	let tokenRecuperacao: string | undefined;
+	const configurado = vi.spyOn(email, "configurado").mockReturnValue(true);
+	const envio = vi.spyOn(email, "enviarRecuperacao").mockImplementation(async (endereco, token) => {
+		assert.equal(endereco, "corretor@teste.example");
+		tokenRecuperacao = token;
+	});
 	try {
-		emailServico.configurado = () => true;
-		emailServico.enviarRecuperacao = async (endereco, token) => {
-			assert.equal(endereco, "corretor@teste.example");
-			tokenRecuperacao = token;
-		};
 		const pedidoSenha = await chamar("/api/esqueci-senha", {
 			method: "POST",
 			body: { email: "corretor@teste.example" },
@@ -739,45 +614,10 @@ async function executar() {
 		assert.equal(novoLogin.status, 200);
 		assert.match(novoLogin.headers.get("set-cookie") ?? "", /HttpOnly/i);
 	} finally {
-		emailServico.configurado = configOriginal;
-		emailServico.enviarRecuperacao = envioOriginal;
+		configurado.mockRestore();
+		envio.mockRestore();
 	}
 	const sair = await chamar("/api/logout", { cookie: cookies.administrador, method: "POST" });
 	assert.equal(sair.status, 200);
 	assert.match(sair.headers.get("set-cookie") ?? "", /Max-Age=0/i);
-	console.log(
-		"Smoke web aprovado: sessão, cookies, CSRF, páginas, permissões, características, temporada/diária/combinações/filtros, solicitação, revisão e logout.",
-	);
-}
-
-executar()
-	.catch((erro: unknown) => {
-		console.error(erro);
-		if (logs) console.error(logs);
-		process.exitCode = 1;
-	})
-	.finally(async () => {
-		if (web?.exitCode === null) {
-			const processo = web;
-			const encerrado = new Promise((resolve) => processo.once("exit", resolve));
-			processo.kill();
-			await encerrado;
-		}
-		const servidorApi = api;
-		if (servidorApi) await new Promise((resolve) => servidorApi.close(resolve));
-		await pool.end();
-		try {
-			if (!/^crm_teste_[a-f0-9]{16}$/.test(schema)) throw new Error("Schema inválido");
-			await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-		} finally {
-			await admin.end();
-			if (
-				path.dirname(pastaFotosTeste) !== path.resolve(os.tmpdir()) ||
-				!path.basename(pastaFotosTeste).startsWith("crm-web-fotos-")
-			)
-				// Guard must abort before deleting anything outside the temp dir.
-				// eslint-disable-next-line no-unsafe-finally
-				throw new Error("Pasta de teste inválida");
-			fs.rmSync(pastaFotosTeste, { recursive: true, force: true });
-		}
-	});
+});

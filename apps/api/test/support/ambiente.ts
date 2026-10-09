@@ -1,0 +1,156 @@
+// Sobe o painel compilado (next start) e a API sobre um schema PostgreSQL descartável,
+// sem tocar nos cadastros reais. Usado pelo smoke (Vitest) e pelo e2e (Playwright).
+import assert from "node:assert/strict";
+import { spawn, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import type { Server } from "node:http";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { PERFIS } from "@crm/shared";
+import { Pool } from "pg";
+import app from "../../src/app";
+import pool from "../../src/db/pool";
+import { OPCOES_SENHA } from "../../src/services/senhas";
+import migrar from "../../scripts/migrar";
+
+/** Senha comum das contas de teste, uma por perfil (`<perfil>@teste.example`). */
+export const SENHA_TESTE = "Senha-visual-123";
+
+/** Ambiente em execução e como encerrá-lo. */
+export interface Ambiente {
+	/** Origem do painel, por exemplo `http://localhost:41234`. */
+	base: string;
+	/** Conexão fora do schema de teste, para consultas de apoio. */
+	admin: Pool;
+	/** Saída acumulada do processo do Next, para diagnosticar falhas. */
+	logs: () => string;
+	/** Encerra Next e API, remove o schema e a pasta de fotos temporária. */
+	encerrar: () => Promise<void>;
+}
+
+const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Porta em que um servidor TCP está escutando.
+ *
+ * @param servidor - Servidor já em escuta numa porta TCP.
+ * @returns O número da porta.
+ */
+function portaDe(servidor: net.Server): number {
+	const endereco = servidor.address();
+	if (endereco === null || typeof endereco === "string") throw new Error("Servidor sem porta TCP.");
+	return endereco.port;
+}
+
+/**
+ * Reserva e libera uma porta TCP para descobrir uma porta livre.
+ *
+ * @returns Uma porta livre no momento da chamada.
+ */
+async function portaLivre(): Promise<number> {
+	const servidor = net.createServer();
+	await new Promise<void>((resolve) => servidor.listen(0, "127.0.0.1", resolve));
+	const porta = portaDe(servidor);
+	await new Promise((resolve) => servidor.close(resolve));
+	return porta;
+}
+
+/**
+ * Cria o schema, aplica as migrações, semeia uma conta por perfil e sobe API e painel.
+ * O painel precisa estar compilado (`bun run build`).
+ *
+ * @param portaWeb - Porta fixa do painel; sem ela, usa uma porta livre.
+ * @returns O ambiente pronto para receber requisições.
+ */
+export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
+	const pastaFotos = fs.mkdtempSync(path.join(os.tmpdir(), "crm-web-fotos-"));
+	process.env.UPLOAD_DIR = pastaFotos;
+	process.env.JWT_SECRET = randomBytes(48).toString("hex");
+	process.env.LOGIN_TERMOS_URL = "https://teste.example/termos";
+	process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
+	process.env.LOGIN_LEGAL_REVISAO = "teste-1";
+	const schema = `crm_teste_${randomBytes(8).toString("hex")}`;
+	const admin = new Pool({ ...pool.options, password: pool.options.password, max: 1 });
+	pool.options.options = `-c search_path=${schema}`;
+	let api: Server | undefined;
+	let web: ChildProcess | undefined;
+	let logs = "";
+
+	const encerrar = async () => {
+		if (web?.exitCode === null) {
+			const processo = web;
+			const encerrado = new Promise((resolve) => processo.once("exit", resolve));
+			processo.kill();
+			await encerrado;
+		}
+		const servidorApi = api;
+		if (servidorApi) await new Promise((resolve) => servidorApi.close(resolve));
+		await pool.end();
+		try {
+			if (!/^crm_teste_[a-f0-9]{16}$/.test(schema)) throw new Error("Schema inválido");
+			await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+		} finally {
+			await admin.end();
+			// A verificação precisa abortar antes de apagar algo fora da pasta temporária.
+			if (
+				path.dirname(pastaFotos) === path.resolve(os.tmpdir()) &&
+				path.basename(pastaFotos).startsWith("crm-web-fotos-")
+			)
+				fs.rmSync(pastaFotos, { recursive: true, force: true });
+		}
+	};
+
+	try {
+		await admin.query(`CREATE SCHEMA ${schema}`);
+		const atual = await pool.query<{ schema: string }>("SELECT current_schema() AS schema");
+		assert.equal(atual.rows[0]?.schema, schema);
+		await migrar(true);
+		const hash = await Bun.password.hash(SENHA_TESTE, OPCOES_SENHA);
+		for (const perfil of PERFIS)
+			await pool.query(
+				"INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES ($1, $2, $3, $4)",
+				[perfil, `${perfil}@teste.example`, hash, perfil],
+			);
+		const ouvindo = app.listen(0, "127.0.0.1");
+		api = ouvindo;
+		await new Promise((resolve) => ouvindo.once("listening", resolve));
+		const porta = portaWeb ?? (await portaLivre());
+		const base = `http://localhost:${porta}`;
+		const webDir = path.resolve(import.meta.dirname, "../../../web");
+		const processo = spawn(
+			process.execPath,
+			[path.join(webDir, "node_modules/next/dist/bin/next"), "start", "-p", String(porta)],
+			{
+				cwd: webDir,
+				windowsHide: true,
+				stdio: ["ignore", "pipe", "pipe"],
+				env: {
+					...process.env,
+					API_URL: `http://127.0.0.1:${String(portaDe(ouvindo))}`,
+					APP_ORIGIN: base,
+					SESSION_COOKIE_SECURE: "false",
+					NEXT_TELEMETRY_DISABLED: "1",
+				},
+			},
+		);
+		web = processo;
+		processo.stdout.on("data", (data) => (logs += String(data)));
+		processo.stderr.on("data", (data) => (logs += String(data)));
+		for (let i = 0; i < 60; i++) {
+			if (processo.exitCode !== null) throw new Error(`Next encerrou ao iniciar:\n${logs}`);
+			try {
+				if ((await fetch(`${base}/login`)).status === 200)
+					return { base, admin, logs: () => logs, encerrar };
+			} catch {
+				/* Inicializando. */
+			}
+			await esperar(500);
+		}
+		throw new Error(`Next não iniciou:\n${logs}`);
+	} catch (erro) {
+		await encerrar();
+		throw erro;
+	}
+}

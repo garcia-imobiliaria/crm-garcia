@@ -1,4 +1,4 @@
-import { test, before, after, mock } from "node:test";
+import { afterAll, beforeAll, test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { randomBytes, createHash } from "node:crypto";
 import fs from "node:fs";
@@ -30,9 +30,20 @@ import app from "../../src/app";
 import email from "../../src/services/email";
 import * as imovelController from "../../src/controllers/imovelController";
 import { OPCOES_SENHA } from "../../src/services/senhas";
+import { item, presente } from "../support/afirmar";
 let server: Server | undefined;
 let base = "";
 const tokens: Record<string, string> = {};
+
+/**
+ * Cabeçalho Authorization do perfil, já autenticado no `beforeAll`.
+ *
+ * @param perfil - Perfil (ou chave de token especial) usado no teste.
+ * @returns O valor `Bearer <token>`.
+ */
+function bearer(perfil: string): string {
+	return "Bearer " + presente(tokens[perfil], `token de ${perfil}`);
+}
 const usuarios: Record<string, string> = {};
 const senha = "Senha-de-teste-123";
 const imovelBase = {
@@ -61,8 +72,8 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 	assert.equal(r.status, 200);
 	const j = (await r.json()) as Resposta<Item[]>;
 	assert.equal(j.total, 1);
-	assert.equal(j.dados[0].id, i.id);
-	assert.equal(j.dados[0].valor_venda, null);
+	assert.equal(item(j.dados).id, i.id);
+	assert.equal(item(j.dados).valor_venda, null);
 	for (const c of [
 		"dados_complementares",
 		"logradouro",
@@ -71,15 +82,15 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 		"longitude",
 		"criado_por",
 	])
-		assert.equal(j.dados[0][c], undefined);
-	assert.ok(j.dados[0].regiao);
+		assert.equal(item(j.dados)[c], undefined);
+	assert.ok(item(j.dados).regiao);
 	assert.ok(j.regioes.length);
 	assert.ok(j.regioes.every((g) => !("latitude" in g) && !("longitude" in g)));
 	const regional = (await (
 		await fetch(
 			base +
 				"/publico/imoveis?regiao=" +
-				encodeURIComponent(j.dados[0].regiao.codigo) +
+				encodeURIComponent(item(j.dados).regiao.codigo) +
 				"&busca=Vitrine%20exclusiva%20QA",
 		)
 	).json()) as Resposta<Item[]>;
@@ -276,7 +287,7 @@ async function request<T = Item>(
 		method,
 		headers: {
 			"Content-Type": "application/json",
-			...(perfil ? { Authorization: `Bearer ${tokens[perfil]}` } : {}),
+			...(perfil ? { Authorization: bearer(perfil) } : {}),
 		},
 		...(body !== undefined ? { body: JSON.stringify(body) } : {}),
 	});
@@ -364,7 +375,7 @@ test("contatos únicos em vários papéis, percentuais e edição de cônjuge", 
 	assert.equal(alterado.status, 200);
 	const r = (await request("/imoveis/" + i.id, "corretor")).dados.dados;
 	assert.equal(r.proprietarios.length, 1);
-	assert.equal(r.proprietarios[0].id, idB);
+	assert.equal(item(r.proprietarios).id, idB);
 	assert.equal(r.responsaveis.corretor, null);
 });
 
@@ -375,42 +386,47 @@ test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
 	const fotos = (await request("/imoveis/" + i.id, "corretor")).dados.dados.fotos;
 	const url = `/imoveis/${i.id}/fotos`;
 	assert.equal(
-		(await request(url + "/" + fotos[0].id, "financeiro", "PUT", { titulo: "Não pode" })).status,
+		(await request(url + "/" + item(fotos).id, "financeiro", "PUT", { titulo: "Não pode" })).status,
 		403,
 	);
 	assert.equal(
-		(await request(url + "/" + fotos[0].id, "corretor", "PUT", { titulo: "Sala de estar" })).status,
+		(await request(url + "/" + item(fotos).id, "corretor", "PUT", { titulo: "Sala de estar" }))
+			.status,
 		200,
 	);
 	assert.equal(
 		(
 			await request(url + "/ordem", "corretor", "PUT", {
-				ids: [fotos[2].id, fotos[0].id, fotos[1].id],
+				ids: [item(fotos, 2).id, item(fotos).id, item(fotos, 1).id],
 			})
 		).status,
 		200,
 	);
 	assert.equal(
-		(await request("/imoveis/" + i.id, "corretor")).dados.dados.fotos[1].titulo,
+		item((await request("/imoveis/" + i.id, "corretor")).dados.dados.fotos, 1).titulo,
 		"Sala de estar",
 	);
 	const outro = await criar("gerente", { fotos: ["https://example.com/outra.jpg"] });
-	const outra = (await request("/imoveis/" + outro.id, "gerente")).dados.dados.fotos[0];
+	const outra = item((await request("/imoveis/" + outro.id, "gerente")).dados.dados.fotos);
 	assert.equal(
-		(await request(url + "/remover", "corretor", "POST", { ids: [fotos[0].id, outra.id] })).status,
+		(await request(url + "/remover", "corretor", "POST", { ids: [item(fotos).id, outra.id] }))
+			.status,
 		409,
 	);
 	assert.equal(
-		(await request(url + "/remover", "corretor", "POST", { ids: [fotos[2].id, fotos[0].id] }))
-			.status,
+		(
+			await request(url + "/remover", "corretor", "POST", {
+				ids: [item(fotos, 2).id, item(fotos).id],
+			})
+		).status,
 		200,
 	);
 	const restantes = (await request("/imoveis/" + i.id, "corretor")).dados.dados.fotos;
 	assert.equal(restantes.length, 1);
-	assert.equal(restantes[0].ordem, 0);
-	assert.equal(restantes[0].is_capa, true);
+	assert.equal(item(restantes).ordem, 0);
+	assert.equal(item(restantes).is_capa, true);
 	assert.equal(
-		(await request(url + "/remover", "marketing", "POST", { ids: [fotos[1].id] })).status,
+		(await request(url + "/remover", "marketing", "POST", { ids: [item(fotos, 1).id] })).status,
 		200,
 	);
 	assert.equal((await request("/imoveis/" + i.id, "corretor")).dados.dados.fotos.length, 0);
@@ -433,14 +449,14 @@ test("comissão opcional e preço realizado têm prioridade na referência de m�
 	assert.equal((await request(url, "gerente", "POST", { ...d, comissao: 22500 })).status, 201);
 	const ficha = (await request("/imoveis/" + i.id, "gerente")).dados.dados;
 	assert.equal(Number(ficha.valor_referencia_venda), 450000);
-	assert.equal(Number(ficha.fechamentos[0].comissao), 22500);
+	assert.equal(Number(item(ficha.fechamentos).comissao), 22500);
 	await request("/imoveis/" + i.id, "gerente", "PUT", { status: "disponivel" });
 	const outro = await criar("gerente", { area_util: 100, cidade: i.cidade });
 	const ref = (await request("/imoveis/" + outro.id, "gerente")).dados.dados;
-	assert.equal(Number(ref.comparacoes.venda.cidade), 4500);
+	assert.equal(Number(presente(ref.comparacoes.venda, "comparação de venda").cidade), 4500);
 });
 
-before(async () => {
+beforeAll(async () => {
 	await admin.query(`CREATE SCHEMA ${schema}`);
 	assert.equal((await pool.query("SELECT current_schema() AS schema")).rows[0].schema, schema);
 	await migrar(true);
@@ -468,8 +484,8 @@ before(async () => {
 	}
 });
 
-after(async () => {
-	mock.restoreAll();
+afterAll(async () => {
+	vi.restoreAllMocks();
 	const ativo = server;
 	if (ativo) await new Promise((resolve) => ativo.close(resolve));
 	await pool.end();
@@ -590,20 +606,18 @@ test("login sem checkbox autentica e não fabrica aceite jurídico", async () =>
 
 test("recuperação por e-mail: uso único, expiração, falha de envio e revogação de sessões", async () => {
 	const enviados: { destinatario: string; token: string }[] = [];
-	const config = mock.method(email, "configurado", () => false);
-	const envio = mock.method(
-		email,
-		"enviarRecuperacao",
-		async (destinatario: string, token: string) => {
+	const config = vi.spyOn(email, "configurado").mockImplementation(() => false);
+	const envio = vi
+		.spyOn(email, "enviarRecuperacao")
+		.mockImplementation(async (destinatario: string, token: string) => {
 			enviados.push({ destinatario, token });
-		},
-	);
+		});
 	try {
 		assert.equal(
 			(await request("/esqueci-senha", null, "POST", { email: "gerente@example.com" })).status,
 			503,
 		);
-		config.mock.mockImplementation(() => true);
+		config.mockImplementation(() => true);
 		const inexistente = await request("/esqueci-senha", null, "POST", {
 			email: "inexistente@example.com",
 		});
@@ -612,8 +626,8 @@ test("recuperação por e-mail: uso único, expiração, falha de envio e revoga
 		});
 		assert.deepEqual(existente, inexistente);
 		assert.equal(enviados.length, 1);
-		const token = enviados[0].token;
-		assert.equal(enviados[0].destinatario, "gerente@example.com");
+		const token = item(enviados).token;
+		assert.equal(item(enviados).destinatario, "gerente@example.com");
 		const registro = (
 			await pool.query("SELECT token_hash FROM usuario_recuperacoes WHERE usuario_id=$1", [
 				usuarios.gerente,
@@ -657,13 +671,13 @@ test("recuperação por e-mail: uso único, expiração, falha de envio e revoga
 		assert.equal(
 			(
 				await request("/redefinir-senha", null, "POST", {
-					token: enviados[1].token,
+					token: item(enviados, 1).token,
 					senha: novaSenha,
 				})
 			).status,
 			400,
 		);
-		envio.mock.mockImplementation(async () => {
+		envio.mockImplementation(async () => {
 			throw new Error("Falha SMTP simulada");
 		});
 		assert.equal(
@@ -680,8 +694,8 @@ test("recuperação por e-mail: uso único, expiração, falha de envio e revoga
 			0,
 		);
 	} finally {
-		config.mock.restore();
-		envio.mock.restore();
+		config.mockRestore();
+		envio.mockRestore();
 	}
 });
 
@@ -908,9 +922,9 @@ test("rollback de cadastro com fotos e tratamento de falha de conexão", async (
 		500,
 	);
 	assert.equal((await pool.query("SELECT count(*)::int AS n FROM imoveis")).rows[0].n, antes);
-	const conectado = mock.method(pool, "connect", () =>
-		Promise.reject(new Error("Conexão de teste indisponível")),
-	);
+	const conectado = vi
+		.spyOn(pool, "connect")
+		.mockImplementation(() => Promise.reject(new Error("Conexão de teste indisponível")));
 	// Chama diretamente o controller: simula falha após autenticação.
 	const { criarImovel } = imovelController;
 	let erro: Error | undefined;
@@ -922,7 +936,7 @@ test("rollback de cadastro com fotos e tratamento de falha de conexão", async (
 		},
 	);
 	assert.equal(erro?.message, "Conexão de teste indisponível");
-	conectado.mock.restore();
+	conectado.mockRestore();
 });
 
 test("importação preserva galeria omitida e não perde fotos ao falhar", async () => {
@@ -1225,7 +1239,7 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 			method: "POST",
 			headers: {
 				"Content-Type": tipo,
-				...(perfil ? { Authorization: "Bearer " + tokens[perfil] } : {}),
+				...(perfil ? { Authorization: bearer(perfil) } : {}),
 			},
 			body,
 		});
@@ -1236,12 +1250,12 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 	const primeira = await enviar("corretor");
 	assert.equal(primeira.status, 201);
 	let fotos = ((await primeira.json()) as Resposta<Foto[]>).dados;
-	const url = fotos[0].url;
-	assert.equal(fotos[0].is_capa, true);
+	const url = item(fotos).url;
+	assert.equal(item(fotos).is_capa, true);
 	assert.ok(fs.existsSync(path.join(pastaFotosTeste, url.split("/").pop() ?? "")));
 	assert.equal((await fetch(base + url)).status, 401);
 	const leitura = await fetch(base + url, {
-		headers: { Authorization: "Bearer " + tokens.corretor },
+		headers: { Authorization: bearer("corretor") },
 	});
 	assert.equal(leitura.status, 200);
 	assert.equal(leitura.headers.get("content-type"), "image/png");
@@ -1254,8 +1268,8 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 		ids,
 	});
 	assert.equal(r.status, 200);
-	assert.equal(r.dados.dados[0].id, ids[0]);
-	assert.equal(r.dados.dados[0].is_capa, true);
+	assert.equal(item(r.dados.dados).id, item(ids));
+	assert.equal(item(r.dados.dados).is_capa, true);
 	assert.equal(
 		(
 			await request("/imoveis/" + imovel.id + "/fotos/ordem", "corretor", "PUT", {
@@ -1274,17 +1288,17 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 		(await request("/imoveis/" + outro.id + "/fotos/ordem", "corretor", "PUT", { ids: [] })).status,
 		403,
 	);
-	r = await request("/imoveis/" + imovel.id + "/fotos/" + fotos[0].id, "corretor", "DELETE");
+	r = await request("/imoveis/" + imovel.id + "/fotos/" + item(fotos).id, "corretor", "DELETE");
 	assert.equal(r.status, 200);
 	assert.equal(r.dados.dados.length, 1);
-	assert.equal(r.dados.dados[0].is_capa, true);
+	assert.equal(item(r.dados.dados).is_capa, true);
 	assert.equal(fs.existsSync(path.join(pastaFotosTeste, url.split("/").pop() ?? "")), false);
 	assert.equal(
-		(await fetch(base + url, { headers: { Authorization: "Bearer " + tokens.corretor } })).status,
+		(await fetch(base + url, { headers: { Authorization: bearer("corretor") } })).status,
 		404,
 	);
 	assert.equal(
-		(await request("/imoveis/" + outro.id + "/fotos/" + ids[0], "gerente", "DELETE")).status,
+		(await request("/imoveis/" + outro.id + "/fotos/" + item(ids), "gerente", "DELETE")).status,
 		404,
 	);
 });
@@ -1464,19 +1478,17 @@ test("Marketing acessa somente campos de divulgação e fotos; arquivos privados
 	);
 	const enviado = await fetch(base + "/api/imoveis/" + imovel.id + "/fotos", {
 		method: "POST",
-		headers: { "Authorization": "Bearer " + tokens.marketing, "Content-Type": "image/png" },
+		headers: { "Authorization": bearer("marketing"), "Content-Type": "image/png" },
 		body: png,
 	});
 	assert.equal(enviado.status, 201);
-	const foto = ((await enviado.json()) as Resposta<Foto[]>).dados[0];
+	const foto = item(((await enviado.json()) as Resposta<Foto[]>).dados);
 	assert.equal(
-		(await fetch(base + foto.url, { headers: { Authorization: "Bearer " + tokens.corretor } }))
-			.status,
+		(await fetch(base + foto.url, { headers: { Authorization: bearer("corretor") } })).status,
 		404,
 	);
 	assert.equal(
-		(await fetch(base + foto.url, { headers: { Authorization: "Bearer " + tokens.marketing } }))
-			.status,
+		(await fetch(base + foto.url, { headers: { Authorization: bearer("marketing") } })).status,
 		200,
 	);
 	assert.equal(
@@ -1605,8 +1617,8 @@ test("Arquivo aceita endereço reduzido, cria eventos independentes e mantém im
 			"corretor",
 		)
 	).dados;
-	assert.equal(anual.dados[0].id, a.dados.dados.id);
-	assert.equal(anual.dados[0].cidade, "João Pessoa");
+	assert.equal(item(anual.dados).id, a.dados.dados.id);
+	assert.equal(item(anual.dados).cidade, "João Pessoa");
 	assert.equal(anual.page, 1);
 	assert.equal(
 		(
@@ -1629,7 +1641,7 @@ test("documentos PDF: anexar, consultar, baixar e remover respeita autorização
 		return fetch(base + "/api/imoveis/" + id + "/documentos?tipo=ficha_cadastral", {
 			method: "POST",
 			headers: {
-				"Authorization": "Bearer " + tokens[perfil],
+				"Authorization": bearer(perfil),
 				"Content-Type": "application/pdf",
 				"X-File-Name": encodeURIComponent("Ficha João.pdf"),
 			},
@@ -1643,7 +1655,7 @@ test("documentos PDF: anexar, consultar, baixar e remover respeita autorização
 	assert.equal(ficha.documentos.length, 1);
 	assert.equal(ficha.qualidade_documental.percentual, 33);
 	const download = await fetch(base + "/api/documentos/" + id, {
-		headers: { Authorization: "Bearer " + tokens.corretor },
+		headers: { Authorization: bearer("corretor") },
 	});
 	assert.equal(download.status, 200);
 	assert.equal(download.headers.get("content-type"), "application/pdf");
@@ -1731,9 +1743,9 @@ test("comparáveis por m² incluem a área do terreno e preservam modalidade e p
 		visivel_corretores: false,
 	});
 	const ficha = (await request("/imoveis/" + a.id, "corretor")).dados.dados;
-	assert.equal(Number(ficha.comparacoes.venda.bairro), 2000);
-	assert.equal(ficha.comparacoes.venda.amostra_bairro, 1);
-	assert.equal(ficha.comparacoes.aluguel.amostra_cidade, 0);
+	assert.equal(Number(presente(ficha.comparacoes.venda, "comparação de venda").bairro), 2000);
+	assert.equal(presente(ficha.comparacoes.venda, "comparação de venda").amostra_bairro, 1);
+	assert.equal(presente(ficha.comparacoes.aluguel, "comparação de aluguel").amostra_cidade, 0);
 });
 
 test("download de contrato continua reservado a administrador e gerente", async () => {
@@ -1741,14 +1753,14 @@ test("download de contrato continua reservado a administrador e gerente", async 
 	const pdf = Buffer.from("%PDF-1.4\n%%EOF");
 	const r = await fetch(base + "/api/imoveis/" + i.id + "/documentos?tipo=contrato", {
 		method: "POST",
-		headers: { "Authorization": "Bearer " + tokens.corretor, "Content-Type": "application/pdf" },
+		headers: { "Authorization": bearer("corretor"), "Content-Type": "application/pdf" },
 		body: pdf,
 	});
 	assert.equal(r.status, 201);
 	const id = ((await r.json()) as Resposta).dados.id;
 	assert.equal((await request("/documentos/" + id, "corretor")).status, 403);
 	const gestor = await fetch(base + "/api/documentos/" + id, {
-		headers: { Authorization: "Bearer " + tokens.gerente },
+		headers: { Authorization: bearer("gerente") },
 	});
 	assert.equal(gestor.status, 200);
 });
@@ -1939,7 +1951,7 @@ test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () 
 	const original = (await request("/arquivo/" + a.id, "gerente")).dados.dados;
 	assert.equal(original.dados.titulo, entrada.dados.titulo);
 	assert.equal(original.reaberto_imovel_id, ficha.id);
-	assert.equal(original.dados.caracteristicas_detalhes[0].nome, "Cozinha");
+	assert.equal(item(original.dados.caracteristicas_detalhes).nome, "Cozinha");
 	assert.equal(
 		(await request("/arquivo/" + a.id + "/reabrir", "gerente", "POST", { dados: entrada.dados }))
 			.status,

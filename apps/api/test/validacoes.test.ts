@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { validarDadosImovel, validarValoresFinalidade } from "../src/validacoes/imovel";
 import { validarCredenciais } from "../src/validacoes/usuario";
