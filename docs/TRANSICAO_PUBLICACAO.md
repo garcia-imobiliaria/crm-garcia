@@ -15,7 +15,7 @@ Não é necessário comprar outro domínio. Durante a transição, usar endereç
 ## Preparação implementada
 
 - API aceita `DATABASE_URL`, mantendo as variáveis locais; `DB_SSL=true` ativa TLS com validação de certificado e `DB_SSL_CA` permite CA fornecida pelo provedor.
-- Web: `npm run build` e `npm run start:production` usam a porta de produção do ambiente. O comando local antigo permanece disponível.
+- Web: `bun run build` e `bun run start:production` usam a porta de produção do ambiente. O comando local antigo permanece disponível.
 - Feed na API: `/integracoes/grupo-olx.xml?token=SEGREDO`. Desativado enquanto `OLX_FEED_TOKEN` não tiver pelo menos 32 caracteres. Gerar um segredo aleatório exclusivo ao ativar; fornecer a URL somente ao integrador. Configurar logs da hospedagem para não registrar a query string.
 - O feed utiliza o mesmo mapeamento e validação da conferência privada do CRM. Havendo pendências, responde 503 sem publicar um catálogo parcial nem expor os detalhes internos. A conferência autenticada mostra os erros.
 

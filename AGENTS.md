@@ -7,7 +7,7 @@ Internal real-estate CRM (listings, contacts, closings, public showcase) for a s
 ## Layout
 
 ```text
-apps/api            # Express 4 + pg, CommonJS
+apps/api            # Express 5 + pg, TypeScript ESM (Bun)
 apps/web            # Next.js 16 (App Router); see apps/web/AGENTS.md
 packages/database   # SQL migrations (schema.sql, NNN_*.sql)
 docs/               # scope, backlog, delivery notes (pt-BR)
