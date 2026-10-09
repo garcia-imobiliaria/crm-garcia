@@ -1,4 +1,8 @@
-export function endereco(i) {
+import type { Imovel } from "@/lib/tipos";
+
+type DadosImovel = Partial<Imovel>;
+
+export function endereco(i: DadosImovel) {
 	const edificio = /apart|flat|studio|sala|loft|kitnet/i.test(i.tipo_imovel || "");
 	return (
 		[
@@ -10,7 +14,7 @@ export function endereco(i) {
 			.join(", ") || "Endereço não informado"
 	);
 }
-export function areaReferencia(i) {
+export function areaReferencia(i: DadosImovel) {
 	const d = i.dados_complementares || {};
 	const areas = /terreno|lote/i.test(i.tipo_imovel || "")
 		? [d.area_terreno, i.area_total, i.area_util]
@@ -18,15 +22,15 @@ export function areaReferencia(i) {
 	return areas.map(Number).find((n) => Number.isFinite(n) && n > 0) || null;
 }
 
-export function tituloImovel(i) {
+export function tituloImovel(i: DadosImovel) {
 	const titulo = i.titulo?.trim();
 	if (titulo) return titulo;
 	const tipo = (i.tipo_imovel || "Imóvel").replaceAll("_", " ");
 	const codigo = i.codigo_referencia || i.id;
 	return tipo.charAt(0).toUpperCase() + tipo.slice(1) + (codigo ? " cód. " + codigo : "");
 }
-export function enderecoCard(i) {
-	const normal = (s) =>
+export function enderecoCard(i: DadosImovel) {
+	const normal = (s?: string | null) =>
 		(s || "")
 			.normalize("NFD")
 			.replace(/[\u0300-\u036f]/g, "")

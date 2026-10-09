@@ -1,8 +1,20 @@
 import Link from "next/link";
+import type { CatalogoCaracteristicas } from "./tipos";
 import { FAIXAS, MINIMOS, BOOLEANOS, ROTULOS, STATUS, urlFiltros } from "@/lib/filtros-imoveis";
 
+const rotulosStatus: Record<string, string> = STATUS;
 const input = "mt-1 w-full min-w-0 border rounded p-2 bg-white";
-export default function FiltrosImoveis({ filtros, catalogo, publico = false, base = "/" }) {
+export default function FiltrosImoveis({
+	filtros,
+	catalogo,
+	publico = false,
+	base = "/",
+}: {
+	filtros: URLSearchParams;
+	catalogo: CatalogoCaracteristicas;
+	publico?: boolean;
+	base?: string;
+}) {
 	const selecionadas = filtros.getAll("caracteristicas");
 	const principais = [
 		"busca",
@@ -17,11 +29,11 @@ export default function FiltrosImoveis({ filtros, catalogo, publico = false, bas
 	const avancados = [...filtros.keys()].some((c) => !principais.includes(c));
 	const ativos = [...filtros.entries()].filter(([c]) => c !== "page");
 	if (!publico && !filtros.has("status")) ativos.unshift(["status", "disponivel"]);
-	const nomeValor = (chave, valor) =>
+	const nomeValor = (chave: string, valor: string) =>
 		chave === "caracteristicas"
 			? catalogo.dados.find((c) => c.codigo === valor)?.nome || valor
 			: chave === "status"
-				? STATUS[valor] || valor
+				? rotulosStatus[valor] || valor
 				: valor === "true"
 					? "Sim"
 					: valor === "false"
@@ -95,8 +107,8 @@ export default function FiltrosImoveis({ filtros, catalogo, publico = false, bas
 							<option value="aluguel">Aluguel</option>
 							<option value="temporada">Temporada</option>
 							{filtros.get("finalidade")?.includes("_") && (
-								<option value={filtros.get("finalidade")}>
-									Combinação: {filtros.get("finalidade").replaceAll("_", " + ")}
+								<option value={filtros.get("finalidade") ?? ""}>
+									Combinação: {filtros.get("finalidade")?.replaceAll("_", " + ")}
 								</option>
 							)}
 						</select>

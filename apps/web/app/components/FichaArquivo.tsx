@@ -7,24 +7,31 @@ import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
 import PrecosDetalhe from "./PrecosDetalhe";
 import LocalizacaoImovel from "./LocalizacaoImovel";
 import { enviarApi } from "@/lib/api-client";
+import type { Foto, Resposta } from "@/lib/tipos";
+import { dadosDaResposta, mensagemDeErro, type FotoGaleria, type RegistroArquivo } from "./tipos";
 import { tituloImovel, endereco } from "@/lib/apresentacao-imovel";
 import { formatarValor } from "@/lib/formatacao";
-export default function FichaArquivo({ registro }) {
+export default function FichaArquivo({ registro }: { registro: RegistroArquivo }) {
 	const router = useRouter(),
 		[busy, setBusy] = useState(false),
 		[erro, setErro] = useState(""),
 		[expandido, setExpandido] = useState(false);
 	const i = registro.dados;
-	const fotos = (i.fotos || []).map((f, n) => (typeof f === "string" ? { id: n, url: f } : f));
+	const fotos: FotoGaleria[] = ((i.fotos || []) as (Foto | string)[]).map((f, n) =>
+		typeof f === "string" ? { id: n, url: f } : f,
+	);
 	async function reabrir() {
 		setBusy(true);
 		setErro("");
 		try {
-			const r = await enviarApi(`/arquivo/${registro.id}/reabrir`, { method: "POST", body: {} });
-			router.push(`/imovel/${r.dados.id}`);
+			const r = await enviarApi<Resposta<{ id: string }>>(`/arquivo/${registro.id}/reabrir`, {
+				method: "POST",
+				body: {},
+			});
+			router.push(`/imovel/${dadosDaResposta(r).id}`);
 			router.refresh();
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setBusy(false);
 		}

@@ -1,9 +1,11 @@
+import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
+import type { Resposta } from "@/lib/tipos";
 import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
 
 export const runtime = "nodejs";
 const uuid = "[0-9a-fA-F-]{36}";
-const rotas = [
+const rotas: [string, RegExp][] = [
 	["POST", /^geocodificacao$/],
 	["GET", /^contatos$/],
 	["GET", new RegExp(`^contatos/${uuid}$`)],
@@ -25,9 +27,9 @@ const rotas = [
 	["POST", /^contatos$/],
 	["GET", /^arquivo$/],
 	["POST", /^arquivo$/],
-	...["GET", "PUT"].map((m) => [m, new RegExp(`^arquivo/${uuid}$`)]),
+	...["GET", "PUT"].map((m): [string, RegExp] => [m, new RegExp(`^arquivo/${uuid}$`)]),
 	["POST", new RegExp(`^imoveis/${uuid}/documentos$`)],
-	...["GET", "DELETE"].map((m) => [m, new RegExp(`^documentos/${uuid}$`)]),
+	...["GET", "DELETE"].map((m): [string, RegExp] => [m, new RegExp(`^documentos/${uuid}$`)]),
 	["GET", /^imoveis$/],
 	["POST", /^imoveis$/],
 	["GET", /^caracteristicas$/],
@@ -37,23 +39,26 @@ const rotas = [
 	["POST", new RegExp(`^imoveis/${uuid}/fotos$`)],
 	["PUT", new RegExp(`^imoveis/${uuid}/fotos/ordem$`)],
 	["DELETE", new RegExp(`^imoveis/${uuid}/fotos/${uuid}$`)],
-	...["GET", "PUT", "DELETE"].map((m) => [m, new RegExp(`^imoveis/${uuid}$`)]),
+	...["GET", "PUT", "DELETE"].map((m): [string, RegExp] => [m, new RegExp(`^imoveis/${uuid}$`)]),
 	["POST", new RegExp(`^imoveis/${uuid}/solicitacoes-exclusao$`)],
 	["GET", /^solicitacoes-exclusao$/],
 	["POST", new RegExp(`^solicitacoes-exclusao/${uuid}/revisao$`)],
 ];
-const json = (dados, status = 200) =>
+const json = (dados: Resposta<unknown> | Record<string, unknown>, status = 200) =>
 	Response.json(dados, { status, headers: { "Cache-Control": "no-store" } });
 const opcoesCookie = () => ({
 	httpOnly: true,
-	sameSite: "strict",
+	sameSite: "strict" as const,
 	secure:
 		process.env.SESSION_COOKIE_SECURE === "true" ||
 		(process.env.NODE_ENV === "production" && process.env.SESSION_COOKIE_SECURE !== "false"),
 	path: "/",
 });
 
-async function encaminhar(request, { params }) {
+async function encaminhar(
+	request: NextRequest,
+	{ params }: { params: Promise<{ path: string[] }> },
+) {
 	const { path } = await params;
 	const caminho = path.join("/");
 	if (!rotas.some(([metodo, regex]) => metodo === request.method && regex.test(caminho)))
@@ -99,7 +104,7 @@ async function encaminhar(request, { params }) {
 		if (Number(request.headers.get("content-length")) > limite)
 			return json({ sucesso: false, mensagem: "Requisição muito grande." }, 413);
 		// Limita durante a leitura, inclusive quando não há Content-Length.
-		const partes = [];
+		const partes: Uint8Array[] = [];
 		let tamanho = 0;
 		if (request.body) {
 			const leitor = request.body.getReader();
@@ -145,16 +150,16 @@ async function encaminhar(request, { params }) {
 			return new Response(resposta.body, {
 				status: 200,
 				headers: {
-					"Content-Type": resposta.headers.get("content-type"),
+					"Content-Type": resposta.headers.get("content-type") ?? "application/octet-stream",
 					...(resposta.headers.get("content-disposition")
-						? { "Content-Disposition": resposta.headers.get("content-disposition") }
+						? { "Content-Disposition": resposta.headers.get("content-disposition") as string }
 						: {}),
 					"Cache-Control": "no-store",
 					"X-Content-Type-Options": "nosniff",
 					"Content-Security-Policy": "default-src 'none'",
 				},
 			});
-		const dados = await resposta.json();
+		const dados: Record<string, unknown> & { token?: string } = await resposta.json();
 		if (caminho === "redefinir-senha" && resposta.ok)
 			jar.set(COOKIE_SESSAO, "", { ...opcoesCookie(), maxAge: 0 });
 		if (resposta.status === 401) jar.set(COOKIE_SESSAO, "", { ...opcoesCookie(), maxAge: 0 });
@@ -164,7 +169,7 @@ async function encaminhar(request, { params }) {
 		}
 		const retorno = json(dados, resposta.status);
 		if (resposta.headers.has("retry-after"))
-			retorno.headers.set("Retry-After", resposta.headers.get("retry-after"));
+			retorno.headers.set("Retry-After", resposta.headers.get("retry-after") as string);
 		return retorno;
 	} catch {
 		return json(

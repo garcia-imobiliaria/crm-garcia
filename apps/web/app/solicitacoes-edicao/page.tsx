@@ -2,7 +2,8 @@ import Link from "next/link";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import RevisarEdicao from "@/app/components/RevisarEdicao";
-const nomes = {
+import type { ParametrosBusca, RespostaPaginada, SolicitacaoEdicao } from "@/lib/tipos";
+const nomes: Record<string, string> = {
 	titulo: "Título",
 	descricao: "Descrição",
 	valor_venda: "Valor de venda",
@@ -20,7 +21,7 @@ const nomes = {
 	aceita_pet: "Aceita pet",
 	ano_construcao: "Ano de construção",
 };
-const formatar = (valor, campo) =>
+const formatar = (valor: unknown, campo: string) =>
 	valor === null || valor === undefined
 		? "Não informado"
 		: typeof valor === "boolean"
@@ -32,14 +33,21 @@ const formatar = (valor, campo) =>
 				: campo.startsWith("valor_")
 					? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 					: String(valor);
-export default async function SolicitacoesEdicao({ searchParams }) {
+export default async function SolicitacoesEdicao({
+	searchParams,
+}: {
+	searchParams: Promise<ParametrosBusca>;
+}) {
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const params = await searchParams;
-	const status = ["pendente", "aprovada", "negada", "todos"].includes(params.status)
-		? params.status
+	const status = ["pendente", "aprovada", "negada", "todos"].includes(String(params.status))
+		? String(params.status)
 		: "pendente";
-	const page = /^[1-9]\d{0,5}$/.test(params.page || "") ? Number(params.page) : 1;
-	const resultado = await buscarApi(`/solicitacoes-edicao?status=${status}&page=${page}`);
+	const page =
+		typeof params.page === "string" && /^[1-9]\d{0,5}$/.test(params.page) ? Number(params.page) : 1;
+	const resultado = (await buscarApi<RespostaPaginada<SolicitacaoEdicao>>(
+		`/solicitacoes-edicao?status=${status}&page=${page}`,
+	))!;
 	return (
 		<>
 			<CabecalhoPainel />
@@ -122,7 +130,7 @@ export default async function SolicitacoesEdicao({ searchParams }) {
 							{s.revisor && (
 								<p className="crm-review-by">
 									Decisão de {s.revisor} ·{" "}
-									{new Date(s.revisado_em).toLocaleString("pt-BR", {
+									{new Date(s.revisado_em as string).toLocaleString("pt-BR", {
 										timeZone: "America/Sao_Paulo",
 									})}
 								</p>

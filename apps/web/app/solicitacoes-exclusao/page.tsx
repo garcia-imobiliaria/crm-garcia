@@ -2,11 +2,16 @@ import Link from "next/link";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import RevisarExclusao from "@/app/components/RevisarExclusao";
-export default async function Solicitacoes({ searchParams }) {
+import type { ParametrosBusca, RespostaPaginada, SolicitacaoExclusao } from "@/lib/tipos";
+export default async function Solicitacoes({
+	searchParams,
+}: {
+	searchParams: Promise<ParametrosBusca>;
+}) {
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const params = await searchParams;
-	const status = ["pendente", "aprovada", "negada", "todos"].includes(params.status)
-		? params.status
+	const status = ["pendente", "aprovada", "negada", "todos"].includes(String(params.status))
+		? String(params.status)
 		: "pendente";
 	const page =
 		typeof params.page === "string" &&
@@ -15,7 +20,9 @@ export default async function Solicitacoes({ searchParams }) {
 		Number(params.page) <= 1000000
 			? Number(params.page)
 			: 1;
-	const resultado = await buscarApi(`/solicitacoes-exclusao?status=${status}&page=${page}`);
+	const resultado = (await buscarApi<RespostaPaginada<SolicitacaoExclusao>>(
+		`/solicitacoes-exclusao?status=${status}&page=${page}`,
+	))!;
 	return (
 		<>
 			<CabecalhoPainel />
@@ -64,7 +71,7 @@ export default async function Solicitacoes({ searchParams }) {
 							{s.revisor && (
 								<p className="text-sm mt-2">
 									Revisado por {s.revisor} em{" "}
-									{new Date(s.revisado_em).toLocaleString("pt-BR", {
+									{new Date(s.revisado_em as string).toLocaleString("pt-BR", {
 										timeZone: "America/Sao_Paulo",
 									})}
 								</p>

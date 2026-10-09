@@ -1,7 +1,15 @@
 "use client";
 import { useState } from "react";
 import { enviarApi } from "@/lib/api-client";
-export const papeisContato = {
+import type { Contato, Resposta } from "@/lib/tipos";
+import { mensagemDeErro } from "./tipos";
+
+type ContatoEditavel = Partial<Omit<Contato, "papeis">> & {
+	tipo_pessoa: "fisica" | "juridica";
+	papeis: string[];
+};
+type CampoTexto = "nome" | "telefone" | "email" | "cpf" | "cnpj" | "rg";
+export const papeisContato: Record<string, string> = {
 	lead: "Lead",
 	proprietario: "Proprietário",
 	inquilino: "Inquilino",
@@ -11,15 +19,25 @@ export const papeisContato = {
 	captador: "Captador",
 	outro: "Outro",
 };
-export default function ContatoEditor({ inicial = {}, compacto = false, onSalvar, onCancelar }) {
-	const [d, setD] = useState({
+export default function ContatoEditor({
+	inicial = {},
+	compacto = false,
+	onSalvar,
+	onCancelar,
+}: {
+	inicial?: Partial<Contato>;
+	compacto?: boolean;
+	onSalvar: (contato: Contato) => void;
+	onCancelar: () => void;
+}) {
+	const [d, setD] = useState<ContatoEditavel>({
 			...inicial,
 			tipo_pessoa: inicial.tipo_pessoa || "fisica",
 			papeis: inicial.papeis || [],
 		}),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
-	const campo = (k, n, t = "text", max = 160) => (
+	const campo = (k: CampoTexto, n: string, t = "text", max = 160) => (
 		<label className="crm-field" key={k}>
 			<span>{n}</span>
 			<input
@@ -41,14 +59,15 @@ export default function ContatoEditor({ inicial = {}, compacto = false, onSalvar
 				"tipo_pessoa",
 				...(!compacto ? ["cpf", "cnpj", "rg", "papeis"] : []),
 			];
-			const body = Object.fromEntries(campos.map((k) => [k, d[k] ?? null]));
-			const r = await enviarApi(d.id ? `/contatos/${d.id}` : "/contatos", {
+			const fonte: Record<string, unknown> = d;
+			const body = Object.fromEntries(campos.map((k) => [k, fonte[k] ?? null]));
+			const r = await enviarApi<Resposta<Contato>>(d.id ? `/contatos/${d.id}` : "/contatos", {
 				method: d.id ? "PUT" : "POST",
 				body,
 			});
-			onSalvar(r.dados);
+			if (r?.dados) onSalvar(r.dados);
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setBusy(false);
 		}
@@ -61,7 +80,9 @@ export default function ContatoEditor({ inicial = {}, compacto = false, onSalvar
 					<span>Pessoa</span>
 					<select
 						value={d.tipo_pessoa}
-						onChange={(e) => setD((a) => ({ ...a, tipo_pessoa: e.target.value }))}
+						onChange={(e) =>
+							setD((a) => ({ ...a, tipo_pessoa: e.target.value as ContatoEditavel["tipo_pessoa"] }))
+						}
 					>
 						<option value="fisica">Física</option>
 						<option value="juridica">Jurídica</option>

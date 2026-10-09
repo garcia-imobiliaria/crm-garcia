@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buscarVitrine, moeda, contato } from "@/lib/vitrine";
+import type { DetalheVitrine } from "@/lib/tipos";
 import Galeria from "../../Galeria";
 import MapaRegioes from "../../MapaRegioes";
-export async function generateMetadata({ params }) {
-	const r = await buscarVitrine("/" + (await params).id);
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+	const r = await buscarVitrine<DetalheVitrine>("/" + (await params).id);
 	return {
 		title: r?.dados.titulo || "Imóvel",
 		description: r
@@ -12,8 +13,8 @@ export async function generateMetadata({ params }) {
 			: "Imóvel indisponível",
 	};
 }
-export default async function Imovel({ params }) {
-	const r = await buscarVitrine("/" + (await params).id);
+export default async function Imovel({ params }: { params: Promise<{ id: string }> }) {
+	const r = await buscarVitrine<DetalheVitrine>("/" + (await params).id);
 	if (!r) notFound();
 	const i = r.dados;
 	const titulo = i.titulo || `${i.tipo_imovel} · ${i.codigo_referencia}`;
@@ -84,12 +85,12 @@ export default async function Imovel({ params }) {
 				</article>
 				<aside className="g-interest">
 					<span className="g-eyebrow">SEU PRÓXIMO ENDEREÇO</span>
-					{["venda", "aluguel"]
+					{(["venda", "aluguel"] as const)
 						.filter((c) => i.finalidade.includes(c))
 						.map((c) => (
 							<div className="g-detail-price" key={c}>
 								<span>{c === "venda" ? "Valor de venda" : "Aluguel mensal"}</span>
-								<strong>{i["valor_" + c] ? moeda(i["valor_" + c]) : "Sob consulta"}</strong>
+								<strong>{i[`valor_${c}`] ? moeda(i[`valor_${c}`]) : "Sob consulta"}</strong>
 							</div>
 						))}
 					{Number(i.valor_condominio) > 0 && (

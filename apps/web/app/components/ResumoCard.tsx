@@ -1,12 +1,13 @@
 import { finalidadesDoImovel } from "@/lib/finalidades";
-const estados = {
+import type { ImovelCompleto } from "./tipos";
+const estados: Record<string, [string, string]> = {
 	disponivel: ["Disp.", "Disponível"],
 	reservado: ["Neg.", "Em negociação"],
 	vendido: ["Vend.", "Vendido"],
 	alugado: ["Alug.", "Alugado"],
 	inativo: ["Inat.", "Inativo"],
 };
-export function TagsImovel({ imovel }) {
+export function TagsImovel({ imovel }: { imovel: ImovelCompleto }) {
 	const estado = imovel.ativo === false ? "inativo" : imovel.status;
 	const s = estados[estado] || [estado, estado];
 	return (
@@ -37,16 +38,17 @@ export function TagsImovel({ imovel }) {
 		</div>
 	);
 }
-export function PrecosCard({ imovel }) {
+export function PrecosCard({ imovel }: { imovel: ImovelCompleto }) {
+	const valores: Record<string, unknown> = imovel;
 	return finalidadesDoImovel(imovel.finalidade).map((f) => (
 		<p
 			key={f.codigo}
 			title={f.nome}
-			aria-label={`${f.nome}: ${imovel[f.campo] ? Number(imovel[f.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Valor não informado"}`}
+			aria-label={`${f.nome}: ${valores[f.campo] ? Number(valores[f.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Valor não informado"}`}
 			className={`crm-card-price price-${f.codigo}`}
 		>
-			{imovel[f.campo]
-				? Number(imovel[f.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+			{valores[f.campo]
+				? Number(valores[f.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 				: "Sob consulta"}
 			{f.codigo === "aluguel" && <small> / mês</small>}
 			{f.codigo === "temporada" && <small> / diária</small>}

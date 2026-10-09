@@ -2,12 +2,12 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 export default function MenuEmpresa() {
-	const menu = useRef(null);
+	const menu = useRef<HTMLDetailsElement>(null);
 	useEffect(() => {
-		const fora = (e) => {
-			if (menu.current && !menu.current.contains(e.target)) menu.current.open = false;
+		const fora = (e: Event) => {
+			if (menu.current && !menu.current.contains(e.target as Node)) menu.current.open = false;
 		};
-		const tecla = (e) => {
+		const tecla = (e: KeyboardEvent) => {
 			if (e.key === "Escape" && menu.current?.open) {
 				menu.current.open = false;
 				menu.current.querySelector("summary")?.focus();
@@ -27,7 +27,7 @@ export default function MenuEmpresa() {
 			ref={menu}
 			className="g-company-menu"
 			onClick={(e) => {
-				if (e.target.closest("a")) menu.current.open = false;
+				if ((e.target as Element).closest("a") && menu.current) menu.current.open = false;
 			}}
 		>
 			<summary>A empresa ⌄</summary>

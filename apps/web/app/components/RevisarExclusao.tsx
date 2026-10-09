@@ -2,11 +2,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
-export default function RevisarExclusao({ id }) {
+import { mensagemDeErro } from "./tipos";
+export default function RevisarExclusao({ id }: { id: string }) {
 	const router = useRouter();
 	const [erro, setErro] = useState("");
 	const [enviando, setEnviando] = useState(false);
-	async function revisar(decisao) {
+	async function revisar(decisao: "aprovar" | "negar") {
 		if (
 			decisao === "aprovar" &&
 			!window.confirm(
@@ -20,7 +21,7 @@ export default function RevisarExclusao({ id }) {
 			await enviarApi(`/solicitacoes-exclusao/${id}/revisao`, { body: { decisao } });
 			router.refresh();
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setEnviando(false);
 		}

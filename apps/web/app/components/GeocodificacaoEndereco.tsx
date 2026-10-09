@@ -1,8 +1,20 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { enviarApi } from "@/lib/api-client";
-import { enderecoGeocodificacao } from "@/lib/geocodificacao.mjs";
-export default function GeocodificacaoEndereco({ imovel, onChange, onBusy }) {
+import { enderecoGeocodificacao } from "@/lib/geocodificacao";
+import type { Coordenada, Resposta } from "@/lib/tipos";
+import type { PontoEndereco } from "./tipos";
+
+type PontoGeocodificado = { ponto: Coordenada; aproximado?: boolean };
+export default function GeocodificacaoEndereco({
+	imovel,
+	onChange,
+	onBusy,
+}: {
+	imovel: PontoEndereco;
+	onChange: (ponto: Coordenada) => void;
+	onBusy: (ocupado: boolean) => void;
+}) {
 	const endereco = enderecoGeocodificacao(imovel);
 	const coordenadas = `${imovel.latitude ?? ""}|${imovel.longitude ?? ""}`;
 	const temPonto =
@@ -26,7 +38,7 @@ export default function GeocodificacaoEndereco({ imovel, onChange, onBusy }) {
 		}
 		if (!chave || !endereco || anterior.current.endereco === endereco) return;
 		let cancelado = false,
-			limite;
+			limite: ReturnType<typeof setTimeout> | undefined;
 		callbacks.current.onBusy(true);
 		const timer = setTimeout(async () => {
 			anterior.current.endereco = endereco;
@@ -34,12 +46,14 @@ export default function GeocodificacaoEndereco({ imovel, onChange, onBusy }) {
 			try {
 				const consulta = async () => {
 					if (cancelado) return null;
-					const resposta = await enviarApi("/geocodificacao", { body: { endereco } });
-					return resposta.dados;
+					const resposta = await enviarApi<Resposta<PontoGeocodificado>>("/geocodificacao", {
+						body: { endereco },
+					});
+					return resposta?.dados ?? null;
 				};
 				const resultado = await Promise.race([
 					consulta(),
-					new Promise((_, reject) => {
+					new Promise<never>((_, reject) => {
 						limite = setTimeout(
 							() =>
 								reject(
@@ -58,7 +72,8 @@ export default function GeocodificacaoEndereco({ imovel, onChange, onBusy }) {
 						? "Ponto aproximado preenchido. Confira e ajuste o pino antes de salvar."
 						: "Coordenadas preenchidas pelo endereço. Confira o pino e salve o imóvel.",
 				);
-			} catch (e) {
+			} catch (erro) {
+				const e = erro as Error & { code?: string };
 				if (!cancelado)
 					setMensagem(
 						e.code === "REQUEST_DENIED"

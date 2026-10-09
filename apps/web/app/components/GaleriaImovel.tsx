@@ -1,23 +1,35 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import type { Foto } from "@/lib/tipos";
+import { mensagemDeErro } from "./tipos";
 
-export default function GaleriaImovel({ id, fotos, titulo, podeEditar }) {
+export default function GaleriaImovel({
+	id,
+	fotos,
+	titulo,
+	podeEditar,
+}: {
+	id: string;
+	fotos: Foto[];
+	titulo: string;
+	podeEditar: boolean;
+}) {
 	const router = useRouter();
-	const seletorFotos = useRef(null);
+	const seletorFotos = useRef<HTMLInputElement>(null);
 	const [enviando, setOcupado] = useState(false);
 	const [atualizando, iniciarAtualizacao] = useTransition();
 	const ocupado = enviando || atualizando;
 	const [mensagem, setMensagem] = useState("");
 	const [erro, setErro] = useState("");
-	const [excluir, setExcluir] = useState(null);
-	const [selecao, setSelecao] = useState([]),
-		[arrastada, setArrastada] = useState(null);
+	const [excluir, setExcluir] = useState<string[] | null>(null);
+	const [selecao, setSelecao] = useState<string[]>([]),
+		[arrastada, setArrastada] = useState<number | null>(null);
 	const selecionadas = selecao.filter((id) => fotos.some((f) => f.id === id));
 	const botao = "rounded border border-gray-300 bg-white px-2 py-1 text-sm disabled:opacity-40";
 
-	async function executar(acao, sucesso) {
+	async function executar(acao: () => Promise<unknown>, sucesso: string) {
 		if (ocupado) return;
 		setOcupado(true);
 		setErro("");
@@ -28,20 +40,20 @@ export default function GaleriaImovel({ id, fotos, titulo, podeEditar }) {
 			setExcluir(null);
 			setSelecao([]);
 		} catch (e) {
-			setErro(e.message || "Não foi possível concluir.");
+			setErro(mensagemDeErro(e, "Não foi possível concluir."));
 		} finally {
 			iniciarAtualizacao(() => router.refresh());
 			setOcupado(false);
 		}
 	}
-	async function chamar(url, opcoes) {
+	async function chamar(url: string, opcoes: RequestInit) {
 		const resposta = await fetch(url, { ...opcoes, signal: AbortSignal.timeout(60000) });
-		const dados = await resposta.json();
+		const dados: { mensagem?: string } = await resposta.json();
 		if (!resposta.ok) throw new Error(dados.mensagem || "Não foi possível salvar as fotos.");
 		return dados;
 	}
-	async function enviar(evento) {
-		const selecionadas = [...evento.target.files];
+	async function enviar(evento: ChangeEvent<HTMLInputElement>) {
+		const selecionadas = Array.from(evento.target.files ?? []);
 		evento.target.value = "";
 		if (!selecionadas.length) return;
 		if (
@@ -78,7 +90,7 @@ export default function GaleriaImovel({ id, fotos, titulo, podeEditar }) {
 			}
 		}, `${selecionadas.length} foto(s) adicionada(s).`);
 	}
-	function mover(indice, destino) {
+	function mover(indice: number, destino: number) {
 		if (!Number.isInteger(destino) || destino < 0 || destino >= fotos.length) {
 			setErro("Informe uma posição entre 1 e " + fotos.length + ".");
 			return;

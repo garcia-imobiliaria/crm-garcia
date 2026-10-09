@@ -1,15 +1,16 @@
 "use client";
 import { useState, useEffect } from "react";
 import Image from "next/image";
-export default function Galeria({ fotos, titulo }) {
+import type { Foto } from "@/lib/tipos";
+export default function Galeria({ fotos, titulo }: { fotos: Foto[]; titulo?: string | null }) {
 	const [indice, setIndice] = useState(0),
 		[aberta, setAberta] = useState(false);
-	const mover = (n) => setIndice((i) => (i + n + fotos.length) % fotos.length);
+	const mover = (n: number) => setIndice((i) => (i + n + fotos.length) % fotos.length);
 	useEffect(() => {
 		if (!aberta) return;
 		const anterior = document.body.style.overflow;
 		document.body.style.overflow = "hidden";
-		const key = (e) => {
+		const key = (e: KeyboardEvent) => {
 			if (e.key === "Escape") setAberta(false);
 			if (e.key === "ArrowRight") setIndice((i) => (i + 1) % fotos.length);
 			if (e.key === "ArrowLeft") setIndice((i) => (i - 1 + fotos.length) % fotos.length);
@@ -64,7 +65,7 @@ export default function Galeria({ fotos, titulo }) {
 								ultimo = itens.at(-1);
 							if (e.shiftKey && document.activeElement === primeiro) {
 								e.preventDefault();
-								ultimo.focus();
+								ultimo?.focus();
 							} else if (!e.shiftKey && document.activeElement === ultimo) {
 								e.preventDefault();
 								primeiro.focus();

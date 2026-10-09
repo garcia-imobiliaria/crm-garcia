@@ -2,10 +2,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { carregarGoogle } from "@/app/components/MapaImoveis";
-export default function MapaRegioes({ regioes = [], filtros = "", detalhe = false }) {
-	const container = useRef(null),
-		mapRef = useRef(null),
-		boundsRef = useRef(null),
+import type { RegiaoVitrine } from "@/lib/tipos";
+export default function MapaRegioes({
+	regioes = [],
+	filtros = "",
+	detalhe = false,
+}: {
+	regioes?: RegiaoVitrine[];
+	filtros?: string;
+	detalhe?: boolean;
+}) {
+	const container = useRef<HTMLDivElement>(null),
+		mapRef = useRef<google.maps.Map | null>(null),
+		boundsRef = useRef<google.maps.LatLngBounds | null>(null),
 		[erro, setErro] = useState("");
 	const router = useRouter();
 	function visaoGeral() {
@@ -20,15 +29,15 @@ export default function MapaRegioes({ regioes = [], filtros = "", detalhe = fals
 	useEffect(() => {
 		if (!regioes.length) return;
 		let disposed = false,
-			mapa;
-		const objetos = [];
+			mapa: google.maps.Map | undefined;
+		const objetos: { setMap(mapa: google.maps.Map | null): void }[] = [];
 		const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 		if (!key) return;
 		carregarGoogle(key)
 			.then(async (g) => {
 				const { Map, Circle } = await g.importLibrary("maps");
 				if (disposed) return;
-				mapa = new Map(container.current, {
+				mapa = new Map(container.current as HTMLElement, {
 					center: { lat: regioes[0].lat, lng: regioes[0].lng },
 					zoom: 13,
 					mapTypeId: "roadmap",
@@ -55,7 +64,10 @@ export default function MapaRegioes({ regioes = [], filtros = "", detalhe = fals
 						clickable: !detalhe,
 					});
 					objetos.push(circulo);
-					bounds.union(circulo.getBounds());
+					{
+						const limites = circulo.getBounds();
+						if (limites) bounds.union(limites);
+					}
 					if (!detalhe) {
 						const selecionar = () => {
 							const p = new URLSearchParams(filtros);
@@ -65,23 +77,25 @@ export default function MapaRegioes({ regioes = [], filtros = "", detalhe = fals
 						};
 						circulo.addListener("click", selecionar);
 						const overlay = new g.OverlayView();
+						let el: HTMLButtonElement | undefined;
 						overlay.onAdd = function () {
-							this.el = document.createElement("button");
-							this.el.className = "g-region-count";
-							this.el.textContent = String(r.quantidade);
-							this.el.title = `${r.quantidade} imóveis · ${r.bairros.join(", ")}`;
-							this.el.setAttribute("aria-label", this.el.title);
-							this.el.addEventListener("click", selecionar);
-							this.getPanes().overlayMouseTarget.appendChild(this.el);
-							g.OverlayView.preventMapHitsAndGesturesFrom(this.el);
+							el = document.createElement("button");
+							el.className = "g-region-count";
+							el.textContent = String(r.quantidade);
+							el.title = `${r.quantidade} imóveis · ${r.bairros.join(", ")}`;
+							el.setAttribute("aria-label", el.title);
+							el.addEventListener("click", selecionar);
+							this.getPanes()?.overlayMouseTarget.appendChild(el);
+							g.OverlayView.preventMapHitsAndGesturesFrom(el);
 						};
 						overlay.draw = function () {
-							const p = this.getProjection().fromLatLngToDivPixel(new g.LatLng(centro));
-							this.el.style.left = p.x + "px";
-							this.el.style.top = p.y + "px";
+							const p = this.getProjection()?.fromLatLngToDivPixel(new g.LatLng(centro));
+							if (!p || !el) return;
+							el.style.left = p.x + "px";
+							el.style.top = p.y + "px";
 						};
 						overlay.onRemove = function () {
-							this.el?.remove();
+							el?.remove();
 						};
 						overlay.setMap(mapa);
 						objetos.push(overlay);

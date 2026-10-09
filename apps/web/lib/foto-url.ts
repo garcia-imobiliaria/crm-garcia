@@ -1,6 +1,6 @@
 // Somente o formato de CDN efetivamente encontrado na importação.
 // URLs assinadas, outros hosts e uploads locais permanecem intactos.
-export function fotoAmpliada(url) {
+export function fotoAmpliada(url: string) {
 	try {
 		const u = new URL(url);
 		if (

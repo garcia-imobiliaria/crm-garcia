@@ -1,9 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import GaleriaVisual from "./GaleriaVisual";
 import VoltarImoveis from "./VoltarImoveis";
 import { enviarApi } from "@/lib/api-client";
+import type { Resposta, StatusImovel, Usuario } from "@/lib/tipos";
+import { mensagemDeErro, type ImovelCompleto } from "./tipos";
 import CanalIcone from "./CanalIcone";
 import PrecosDetalhe from "./PrecosDetalhe";
 import LocalizacaoImovel from "./LocalizacaoImovel";
@@ -14,15 +16,21 @@ import RegistrarFechamento from "./RegistrarFechamento";
 import LinkPublicoImovel from "./LinkPublicoImovel";
 import { formatarValor } from "@/lib/formatacao";
 import { endereco, tituloImovel } from "@/lib/apresentacao-imovel";
-const status = {
+const status: Record<StatusImovel, string> = {
 	disponivel: "Disponível",
 	reservado: "Em negociação",
 	alugado: "Alugado",
 	vendido: "Vendido",
 	inativo: "Inativo",
 };
-export default function FichaImovel({ imovel, usuario }) {
-	const [i, setImovel] = useState(imovel),
+export default function FichaImovel({
+	imovel,
+	usuario,
+}: {
+	imovel: ImovelCompleto;
+	usuario: Usuario;
+}) {
+	const [i, setImovel] = useState<ImovelCompleto>(imovel),
 		[descricao, setDescricao] = useState(false),
 		[features, setFeatures] = useState(false),
 		[salvando, setSalvando] = useState(false),
@@ -36,26 +44,31 @@ export default function FichaImovel({ imovel, usuario }) {
 	const requisitos = i.qualidade?.pendencias || [],
 		qualidade = i.qualidade?.percentual ?? 0;
 	async function atualizar() {
-		const r = await enviarApi(`/imoveis/${i.id}`, { method: "GET" });
-		setImovel(r.dados);
+		const r = await enviarApi<Resposta<ImovelCompleto>>(`/imoveis/${i.id}`, { method: "GET" });
+		if (r?.dados) setImovel(r.dados);
 	}
-	async function alterar(campo, valor) {
+	async function alterar(campo: string, valor: unknown) {
 		setSalvando(true);
 		setMensagem("");
 		setFalha(false);
 		try {
 			await enviarApi(`/imoveis/${i.id}`, { method: "PUT", body: { [campo]: valor } });
-			const atualizado = await enviarApi(`/imoveis/${i.id}`, { method: "GET" });
-			setImovel(atualizado.dados);
+			const atualizado = await enviarApi<Resposta<ImovelCompleto>>(`/imoveis/${i.id}`, {
+				method: "GET",
+			});
+			if (atualizado?.dados) setImovel(atualizado.dados);
 			setMensagem("Alteração salva.");
 		} catch (e) {
-			setMensagem(e.message);
+			setMensagem(mensagemDeErro(e));
 			setFalha(true);
 		} finally {
 			setSalvando(false);
 		}
 	}
-	function toggle(campo, nome) {
+	function toggle(
+		campo: "publicado_site" | "publicar_portais" | "tem_placa" | "visivel_corretores",
+		nome: ReactNode,
+	) {
 		return (
 			<div className="crm-toggle-row" key={campo}>
 				<span>{nome}</span>
@@ -70,7 +83,7 @@ export default function FichaImovel({ imovel, usuario }) {
 			</div>
 		);
 	}
-	function toggleExtra(campo, nome) {
+	function toggleExtra(campo: string, nome: string) {
 		return (
 			<div className="crm-toggle-row" key={campo}>
 				<span>{nome}</span>
@@ -122,7 +135,7 @@ export default function FichaImovel({ imovel, usuario }) {
 					<p className="crm-permuta">
 						{i.dados_complementares?.aceita_permuta === undefined
 							? "Permuta: não informada"
-							: i.dados_complementares.aceita_permuta
+							: i.dados_complementares?.aceita_permuta
 								? "⇄ Aceita permuta"
 								: "Permuta: não aceita"}
 					</p>
@@ -317,7 +330,9 @@ export default function FichaImovel({ imovel, usuario }) {
 				<aside className="crm-detail-secondary">
 					<section className="crm-sheet">
 						<div className="crm-quality">
-							<strong style={{ "--quality": `${qualidade}%` }}>{qualidade}%</strong>
+							<strong style={{ "--quality": `${qualidade}%` } as CSSProperties}>
+								{qualidade}%
+							</strong>
 							<div>
 								<h2>Qualidade do anúncio</h2>
 								<p>{qualidade === 100 ? "Cadastro completo" : "Há informações a completar"}</p>

@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
+import { mensagemDeErro, type ImovelCompleto } from "./tipos";
 const nomes = {
 	termo_venda: "Termo de Venda",
 	termo_locacao: "Termo de Locação",
@@ -10,12 +11,18 @@ const nomes = {
 	inteiro_teor: "Certidão de Inteiro Teor",
 	outros: "Outros",
 };
-export default function DocumentosImovel({ imovel, onRefresh }) {
+export default function DocumentosImovel({
+	imovel,
+	onRefresh,
+}: {
+	imovel: ImovelCompleto;
+	onRefresh: () => Promise<void>;
+}) {
 	const [tipo, setTipo] = useState("ficha_cadastral"),
 		[busy, setBusy] = useState(false),
 		[erro, setErro] = useState("");
-	async function anexar(e) {
-		const file = e.target.files[0];
+	async function anexar(e: ChangeEvent<HTMLInputElement>) {
+		const file = e.target.files?.[0];
 		e.target.value = "";
 		if (!file) return;
 		if (file.size > 10485760) {
@@ -37,12 +44,12 @@ export default function DocumentosImovel({ imovel, onRefresh }) {
 			if (!r.ok) throw Error(j.mensagem || "Falha ao anexar documento.");
 			await onRefresh();
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setBusy(false);
 		}
 	}
-	async function remover(id) {
+	async function remover(id: string) {
 		if (!window.confirm("Remover este documento?")) return;
 		setBusy(true);
 		setErro("");
@@ -50,7 +57,7 @@ export default function DocumentosImovel({ imovel, onRefresh }) {
 			await enviarApi(`/documentos/${id}`, { method: "DELETE" });
 			await onRefresh();
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setBusy(false);
 		}

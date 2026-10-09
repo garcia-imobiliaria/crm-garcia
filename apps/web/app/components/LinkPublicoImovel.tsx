@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-export default function LinkPublicoImovel({ imovel }) {
+import type { ImovelCompleto } from "./tipos";
+export default function LinkPublicoImovel({ imovel }: { imovel: ImovelCompleto }) {
 	const [mensagem, setMensagem] = useState("");
 	const publicado =
 		imovel.publicado_site &&

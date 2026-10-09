@@ -1,3 +1,5 @@
+import type { ParametrosBusca } from "@/lib/tipos";
+
 export const FAIXAS = [
 	["valor_venda", "Venda (R$)"],
 	["valor_aluguel", "Aluguel (R$)"],
@@ -16,7 +18,7 @@ export const BOOLEANOS = [
 	["aceita_pet", "Aceita pet"],
 	["em_condominio", "Em condomínio"],
 ];
-export const ROTULOS = {
+export const ROTULOS: Record<string, string> = {
 	busca: "Busca",
 	cidade: "Cidade",
 	bairro: "Bairro",
@@ -42,7 +44,7 @@ export const STATUS = {
 	inativo: "Inativos",
 	todos: "Todos",
 };
-export function parametrosFiltros(parametros) {
+export function parametrosFiltros(parametros: ParametrosBusca) {
 	const filtros = new URLSearchParams();
 	for (const chave of [...Object.keys(ROTULOS), "caracteristicas", "page"]) {
 		const valores = Array.isArray(parametros[chave]) ? parametros[chave] : [parametros[chave]];
@@ -51,7 +53,11 @@ export function parametrosFiltros(parametros) {
 	}
 	return filtros;
 }
-export function urlFiltros(filtros, mudar = {}, base = "/") {
+export function urlFiltros(
+	filtros: URLSearchParams | string,
+	mudar: Record<string, string | string[] | null> = {},
+	base = "/",
+) {
 	const copia = new URLSearchParams(filtros);
 	copia.delete("page");
 	for (const [chave, valor] of Object.entries(mudar)) {

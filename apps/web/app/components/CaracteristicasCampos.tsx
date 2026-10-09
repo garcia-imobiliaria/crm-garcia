@@ -1,12 +1,27 @@
 "use client";
+import type { CatalogoCaracteristicas, CaracteristicaCatalogo } from "./tipos";
 
-export const CATEGORIAS_CARACTERISTICAS = {
+/** Parte dos dados do formulário usada na validação e na seleção de características. */
+export type DadosCaracteristicas = {
+	tipo_imovel: string;
+	caracteristicas: string[];
+	nome_condominio: string;
+	mobiliado: boolean;
+	aceita_pet: boolean;
+	dados_complementares: { uso?: string };
+};
+
+export const CATEGORIAS_CARACTERISTICAS: Record<string, string> = {
 	imovel: "Características do imóvel",
 	condominio: "Área Comum",
 	gerais: "Informações gerais",
 };
 
-function motivoIncompatibilidade(item, dados, catalogo) {
+function motivoIncompatibilidade(
+	item: CaracteristicaCatalogo,
+	dados: DadosCaracteristicas,
+	catalogo: CatalogoCaracteristicas,
+) {
 	if (
 		item.categoria === "condominio" &&
 		!/apart|flat|kitnet|cobertura|condom|sala|loja|comercial/i.test(dados.tipo_imovel)
@@ -35,15 +50,26 @@ function motivoIncompatibilidade(item, dados, catalogo) {
 	return "";
 }
 
-export function incompatibilidadesCaracteristicas(catalogo, dados) {
+export function incompatibilidadesCaracteristicas(
+	catalogo: CatalogoCaracteristicas,
+	dados: DadosCaracteristicas,
+) {
 	return catalogo.dados.filter(
 		(c) => dados.caracteristicas.includes(c.codigo) && motivoIncompatibilidade(c, dados, catalogo),
 	);
 }
 
-export default function CaracteristicasCampos({ catalogo, dados, atualizarCampo }) {
+export default function CaracteristicasCampos({
+	catalogo,
+	dados,
+	atualizarCampo,
+}: {
+	catalogo: CatalogoCaracteristicas;
+	dados: DadosCaracteristicas;
+	atualizarCampo: (campo: string, valor: unknown) => void;
+}) {
 	const incompatibilidades = incompatibilidadesCaracteristicas(catalogo, dados);
-	function alternar(codigo) {
+	function alternar(codigo: string) {
 		atualizarCampo(
 			"caracteristicas",
 			dados.caracteristicas.includes(codigo)

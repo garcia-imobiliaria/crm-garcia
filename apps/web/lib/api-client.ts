@@ -1,5 +1,10 @@
 "use client";
-export async function enviarApi(caminho, { method = "POST", body } = {}) {
+import type { Resposta } from "@/lib/tipos";
+/** Envia uma requisição JSON à API; devolve null em respostas 204 e lança erro com a mensagem da API. */
+export async function enviarApi<T = Resposta<unknown>>(
+	caminho: string,
+	{ method = "POST", body }: { method?: string; body?: unknown } = {},
+): Promise<T | null> {
 	const resposta = await fetch(`/api${caminho}`, {
 		method,
 		headers: { "Content-Type": "application/json" },
@@ -12,10 +17,10 @@ export async function enviarApi(caminho, { method = "POST", body } = {}) {
 		throw new Error("Sua sessão expirou. Entre novamente.");
 	}
 	if (resposta.status === 204) return null;
-	const resultado = await resposta.json();
+	const resultado: Resposta<unknown> = await resposta.json();
 	if (!resposta.ok || !resultado.sucesso)
 		throw new Error(
 			resultado.erros?.join(" ") || resultado.mensagem || "Não foi possível concluir a operação.",
 		);
-	return resultado;
+	return resultado as T;
 }

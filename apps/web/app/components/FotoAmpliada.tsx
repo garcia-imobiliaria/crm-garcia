@@ -1,9 +1,13 @@
 "use client";
 import { useState } from "react";
-import Image from "next/image";
+import Image, { type ImageProps } from "next/image";
 import { fotoAmpliada } from "@/lib/foto-url";
-export default function FotoAmpliada({ src, alt, ...props }) {
-	const [falha, setFalha] = useState(null);
+export default function FotoAmpliada({
+	src,
+	alt,
+	...props
+}: Omit<ImageProps, "src" | "alt"> & { src: string; alt: string }) {
+	const [falha, setFalha] = useState<string | null>(null);
 	const grande = fotoAmpliada(src);
 	return (
 		<Image

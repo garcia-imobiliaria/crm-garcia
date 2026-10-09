@@ -1,10 +1,22 @@
 "use client";
 import { useState } from "react";
+import type { Contato, ContatoOpcao } from "@/lib/tipos";
 import ContatoEditor from "./ContatoEditor";
+import type { DadosComplementaresForm, OpcoesVinculos } from "./tipos";
 
-function Pesquisa({ titulo, contatos, escolher, excluir = [] }) {
+function Pesquisa({
+	titulo,
+	contatos,
+	escolher,
+	excluir = [],
+}: {
+	titulo: string;
+	contatos: ContatoOpcao[];
+	escolher: (contato: ContatoOpcao) => void;
+	excluir?: string[];
+}) {
 	const [busca, setBusca] = useState("");
-	const normal = (s) =>
+	const normal = (s: string) =>
 		s
 			.normalize("NFD")
 			.replace(/[\u0300-\u036f]/g, "")
@@ -46,18 +58,29 @@ function Pesquisa({ titulo, contatos, escolher, excluir = [] }) {
 		</div>
 	);
 }
-const dividir = (ids) =>
+const dividir = (ids: string[]) =>
 	ids.map((id, n) => ({
 		id,
 		percentual: (Math.floor(10000 / ids.length) + (n < 10000 % ids.length ? 1 : 0)) / 100,
 	}));
-export default function VinculosContatos({ dados, extra, opcoes, legados = {} }) {
-	const [contatos, setContatos] = useState(opcoes.contatos || []),
-		[editor, setEditor] = useState(null);
+export default function VinculosContatos({
+	dados,
+	extra,
+	opcoes,
+	legados = {},
+}: {
+	dados: DadosComplementaresForm;
+	extra: (campo: string, valor: unknown) => void;
+	opcoes: OpcoesVinculos;
+	legados?: { captador?: string | null; corretor?: string | null };
+}) {
+	const [contatos, setContatos] = useState<ContatoOpcao[]>(opcoes.contatos || []),
+		[editor, setEditor] = useState<Partial<Contato> | null>(null);
 	const proprietarios = dados.proprietarios || [],
 		corretores = dados.corretores || [];
-	const nome = (id) => contatos.find((c) => c.id === id)?.nome || "Contato vinculado";
-	const editar = (id) => {
+	const nome = (id?: string | null) =>
+		contatos.find((c) => c.id === id)?.nome || "Contato vinculado";
+	const editar = (id?: string | null) => {
 		const c = contatos.find((x) => x.id === id);
 		if (c) setEditor({ ...c });
 	};

@@ -1,4 +1,4 @@
-export async function GET(request, { params }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ nome: string }> }) {
 	const { nome } = await params;
 	if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(nome)) return new Response(null, { status: 404 });
 	try {

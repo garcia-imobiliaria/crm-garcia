@@ -3,22 +3,23 @@ import Image from "next/image";
 import MapaRegioes from "./MapaRegioes";
 import FatosImovel from "./FatosImovel";
 import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
-export default async function Site({ searchParams }) {
+import type { ParametrosBusca, RespostaVitrine } from "@/lib/tipos";
+export default async function Site({ searchParams }: { searchParams: Promise<ParametrosBusca> }) {
 	const s = await searchParams,
 		p = new URLSearchParams();
 	for (const k of ["busca", "finalidade", "tipo", "quartos", "max", "page", "regiao"])
 		if (typeof s[k] === "string" && s[k]) p.set(k, s[k]);
-	let r, erro;
+	let r: RespostaVitrine | null | undefined, erro: string | undefined;
 	try {
 		r = await buscarVitrine("?" + p);
 	} catch (e) {
-		erro = e.message;
+		erro = e instanceof Error ? e.message : String(e);
 	}
 	const fotos = r?.dados.flatMap((i) => i.fotos) || [],
 		capa = fotos[0]?.url;
-	const pagina = (n) => {
+	const pagina = (n: number) => {
 		const q = new URLSearchParams(p);
-		q.set("page", n);
+		q.set("page", String(n));
 		return "/site?" + q + "#imoveis";
 	};
 	return (
@@ -186,7 +187,7 @@ export default async function Site({ searchParams }) {
 								))}
 							</div>
 						)}
-						{r?.paginas > 1 && (
+						{r && r.paginas > 1 && (
 							<nav className="g-pagination" aria-label="Paginação">
 								{r.page > 1 && <Link href={pagina(r.page - 1)}>← Anterior</Link>}
 								<span>

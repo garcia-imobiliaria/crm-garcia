@@ -1,5 +1,8 @@
 import "server-only";
-export async function buscarVitrine(caminho = "") {
+import type { RespostaVitrine } from "@/lib/tipos";
+
+/** Consulta a vitrine pública; sem argumentos lista os imóveis, com "/id" traz o detalhe. */
+export async function buscarVitrine<T = RespostaVitrine>(caminho = ""): Promise<T | null> {
 	const base = (process.env.API_URL || "http://localhost:3000").replace(/\/$/, "");
 	const r = await fetch(`${base}/publico/imoveis${caminho}`, {
 		cache: "no-store",
@@ -16,7 +19,7 @@ export async function buscarVitrine(caminho = "") {
 }
 export const contato = (texto = "Olá! Gostaria de conversar sobre um imóvel da Garcia.") =>
 	`https://wa.me/5583998965113?text=${encodeURIComponent(texto)}`;
-export const moeda = (v) =>
+export const moeda = (v?: number | string | null) =>
 	Number(v).toLocaleString("pt-BR", {
 		style: "currency",
 		currency: "BRL",

@@ -1,8 +1,18 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import type { Coordenada } from "@/lib/tipos";
 import { carregarGoogle } from "./MapaImoveis";
-export default function LocalizacaoImovel({ imovel, editar = false, onChange }) {
-	const host = useRef(null),
+import type { PontoEndereco } from "./tipos";
+export default function LocalizacaoImovel({
+	imovel,
+	editar = false,
+	onChange,
+}: {
+	imovel: PontoEndereco;
+	editar?: boolean;
+	onChange?: (ponto: Coordenada) => void;
+}) {
+	const host = useRef<HTMLDivElement>(null),
 		callback = useRef(onChange),
 		[erro, setErro] = useState(""),
 		[copiado, setCopiado] = useState(false);
@@ -32,25 +42,26 @@ export default function LocalizacaoImovel({ imovel, editar = false, onChange }) 
 		.filter(Boolean)
 		.join(", ");
 	useEffect(() => {
-		if (!chave || !host.current) return;
+		const elemento = host.current;
+		if (!chave || !elemento) return;
 		let cancelado = false,
-			mapa,
-			marcador;
-		const listeners = [];
+			mapa: google.maps.Map | undefined,
+			marcador: google.maps.marker.AdvancedMarkerElement | undefined;
+		const listeners: google.maps.MapsEventListener[] = [];
 		carregarGoogle(chave)
 			.then(async () => {
 				const { Map } = await window.google.maps.importLibrary("maps");
 				const { AdvancedMarkerElement } = await window.google.maps.importLibrary("marker");
 				if (cancelado) return;
 				const pos = temPonto ? { lat: Number(lat), lng: Number(lng) } : { lat: -7.12, lng: -36.2 };
-				mapa = new Map(host.current, {
+				mapa = new Map(elemento, {
 					center: pos,
 					zoom: temPonto ? 17 : 7,
 					mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID",
 					mapTypeControl: true,
 					streetViewControl: false,
 				});
-				const definir = (p) => {
+				const definir = (p: Coordenada) => {
 					if (!marcador) {
 						marcador = new AdvancedMarkerElement({
 							map: mapa,
@@ -60,14 +71,17 @@ export default function LocalizacaoImovel({ imovel, editar = false, onChange }) 
 						});
 						if (editar)
 							listeners.push(
-								marcador.addListener("dragend", (e) => callback.current?.(e.latLng.toJSON())),
+								marcador.addListener("dragend", (e: google.maps.MapMouseEvent) => {
+									if (e.latLng) callback.current?.(e.latLng.toJSON());
+								}),
 							);
 					} else marcador.position = p;
 				};
 				if (temPonto) definir(pos);
 				if (editar) {
 					listeners.push(
-						mapa.addListener("click", (e) => {
+						mapa.addListener("click", (e: google.maps.MapMouseEvent) => {
+							if (!e.latLng) return;
 							definir(e.latLng.toJSON());
 							callback.current?.(e.latLng.toJSON());
 						}),

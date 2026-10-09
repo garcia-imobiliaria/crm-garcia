@@ -1,10 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import type { Resposta } from "@/lib/tipos";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./AutenticacaoLayout.module.css";
+import { mensagemDeErro } from "./tipos";
 
-export default function RecuperarSenhaForm({ redefinir = false }) {
+export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: boolean }) {
 	const [email, setEmail] = useState("");
 	const [senha, setSenha] = useState("");
 	const [confirmacao, setConfirmacao] = useState("");
@@ -13,7 +15,7 @@ export default function RecuperarSenhaForm({ redefinir = false }) {
 	const [erro, setErro] = useState("");
 	const [mensagem, setMensagem] = useState("");
 
-	async function enviar(evento) {
+	async function enviar(evento: FormEvent<HTMLFormElement>) {
 		evento.preventDefault();
 		if (enviando) return;
 		setErro("");
@@ -36,10 +38,10 @@ export default function RecuperarSenhaForm({ redefinir = false }) {
 				signal: AbortSignal.timeout(20000),
 				body: JSON.stringify(redefinir ? { token, senha } : { email: email.trim() }),
 			});
-			const dados = await resposta.json();
+			const dados: Resposta<unknown> = await resposta.json();
 			if (!resposta.ok)
 				throw new Error(dados.mensagem || "Não foi possível concluir. Tente novamente.");
-			setMensagem(dados.mensagem);
+			setMensagem(dados.mensagem ?? "");
 			if (redefinir) {
 				setSenha("");
 				setConfirmacao("");
@@ -47,9 +49,9 @@ export default function RecuperarSenhaForm({ redefinir = false }) {
 			}
 		} catch (e) {
 			setErro(
-				e.name === "TimeoutError"
+				e instanceof Error && e.name === "TimeoutError"
 					? "O serviço demorou a responder. Tente novamente."
-					: e.message || "Verifique sua conexão e tente novamente.",
+					: mensagemDeErro(e, "Verifique sua conexão e tente novamente."),
 			);
 		} finally {
 			setEnviando(false);

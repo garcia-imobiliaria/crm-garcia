@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
 import Image from "next/image";
 import FotoAmpliada from "./FotoAmpliada";
-export default function GaleriaVisual({ fotos, titulo }) {
+import type { FotoGaleria } from "./tipos";
+export default function GaleriaVisual({ fotos, titulo }: { fotos: FotoGaleria[]; titulo: string }) {
 	const [indice, setIndice] = useState(0),
-		dialog = useRef(null),
-		abrir = useRef(null),
-		toque = useRef(null),
+		dialog = useRef<HTMLDialogElement>(null),
+		abrir = useRef<HTMLButtonElement>(null),
+		toque = useRef<number | null>(null),
 		arrastou = useRef(false),
 		scrollAnterior = useRef("");
 	useEffect(() => {
@@ -21,7 +22,7 @@ export default function GaleriaVisual({ fotos, titulo }) {
 				.querySelector("[aria-current]")
 				?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}, [indice]);
-	const mudar = (n) => setIndice((v) => (v + n + fotos.length) % fotos.length);
+	const mudar = (n: number) => setIndice((v) => (v + n + fotos.length) % fotos.length);
 	function fechar() {
 		dialog.current?.close();
 		document.body.style.overflow = scrollAnterior.current;
@@ -29,21 +30,21 @@ export default function GaleriaVisual({ fotos, titulo }) {
 	}
 	function expandir() {
 		scrollAnterior.current = document.body.style.overflow;
-		dialog.current.showModal();
+		dialog.current?.showModal();
 		document.body.style.overflow = "hidden";
 	}
-	function inicio(e) {
+	function inicio(e: TouchEvent) {
 		toque.current = e.touches[0].clientX;
 		arrastou.current = false;
 	}
-	function fim(e) {
+	function fim(e: TouchEvent) {
 		if (toque.current != null && Math.abs(e.changedTouches[0].clientX - toque.current) > 45) {
 			arrastou.current = true;
 			mudar(e.changedTouches[0].clientX < toque.current ? 1 : -1);
 		}
 		toque.current = null;
 	}
-	function clicar(fn) {
+	function clicar(fn: () => void) {
 		if (arrastou.current) {
 			arrastou.current = false;
 			return;

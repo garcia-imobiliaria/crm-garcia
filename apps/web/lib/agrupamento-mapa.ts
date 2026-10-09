@@ -1,5 +1,19 @@
+import type { Coordenada } from "@/lib/tipos";
+
+type ComCoordenadas = {
+	id?: string | number;
+	latitude?: number | string | null;
+	longitude?: number | string | null;
+};
+type Ponto<T> = T & Coordenada & { x: number; y: number };
+export type Grupo<T> = Coordenada & { x: number; y: number; itens: Ponto<T>[] };
+
 // Grupos por distância em pixels; o mesmo conjunto divide-se ao aproximar o mapa.
-export function agruparPontos(itens, zoom, raio = 22) {
+export function agruparPontos<T extends ComCoordenadas>(
+	itens: T[],
+	zoom: number,
+	raio = 22,
+): Grupo<T>[] {
 	const escala = 256 * 2 ** zoom;
 	const pontos = itens
 		.map((i) => {
@@ -15,7 +29,7 @@ export function agruparPontos(itens, zoom, raio = 22) {
 			};
 		})
 		.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
-	const grupos = [];
+	const grupos: Grupo<T>[] = [];
 	for (const p of pontos.sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
 		const g = grupos.find((g) => Math.hypot(p.x - g.x, p.y - g.y) <= raio);
 		if (g) {
@@ -30,10 +44,10 @@ export function agruparPontos(itens, zoom, raio = 22) {
 	return grupos;
 }
 // Enquadra a concentração predominante, sem fixar o mapa em um estado ou cidade.
-export function focoInicial(itens) {
+export function focoInicial<T extends ComCoordenadas>(itens: T[]): T[] {
 	if (itens.length < 3) return itens;
-	const rad = (x) => (x * Math.PI) / 180;
-	const distancia = (a, b) => {
+	const rad = (x: number) => (x * Math.PI) / 180;
+	const distancia = (a: ComCoordenadas, b: ComCoordenadas) => {
 		const lat = rad(Number(b.latitude) - Number(a.latitude)),
 			lng = rad(Number(b.longitude) - Number(a.longitude));
 		const h =
@@ -43,22 +57,23 @@ export function focoInicial(itens) {
 				Math.sin(lng / 2) ** 2;
 		return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 	};
-	let maior = [];
+	let maior: T[] = [];
 	for (const centro of itens) {
 		const proximos = itens.filter((i) => distancia(centro, i) <= 25);
 		if (proximos.length > maior.length) maior = proximos;
 	}
 	return maior.length > itens.length / 2 ? maior : itens;
 }
-export function contornoGrupo(itens) {
+export function contornoGrupo(itens: Coordenada[]): Coordenada[] {
 	const p = [
 		...new Map(itens.map((i) => [`${i.lat},${i.lng}`, { lat: i.lat, lng: i.lng }])).values(),
 	].sort((a, b) => a.lng - b.lng || a.lat - b.lat);
-	const cruz = (a, b, c) => (b.lng - a.lng) * (c.lat - a.lat) - (b.lat - a.lat) * (c.lng - a.lng);
-	const metade = (lista) => {
-		const h = [];
+	const cruz = (a: Coordenada, b: Coordenada, c: Coordenada) =>
+		(b.lng - a.lng) * (c.lat - a.lat) - (b.lat - a.lat) * (c.lng - a.lng);
+	const metade = (lista: Coordenada[]) => {
+		const h: Coordenada[] = [];
 		for (const x of lista) {
-			while (h.length > 1 && cruz(h.at(-2), h.at(-1), x) <= 0) h.pop();
+			while (h.length > 1 && cruz(h.at(-2) as Coordenada, h.at(-1) as Coordenada, x) <= 0) h.pop();
 			h.push(x);
 		}
 		return h;

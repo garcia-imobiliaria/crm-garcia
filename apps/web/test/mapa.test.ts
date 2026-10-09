@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agruparPontos, focoInicial } from "../lib/agrupamento-mapa.mjs";
+import { agruparPontos, focoInicial } from "../lib/agrupamento-mapa";
 
 test("pinos pequenos se agrupam somente quando encostam, e se separam com zoom", () => {
 	const a = { id: "a", latitude: 0, longitude: 0 };
-	const distancia = (px) => ({ id: "b", latitude: 0, longitude: (px * 360) / (256 * 2 ** 10) });
+	const distancia = (px: number) => ({
+		id: "b",
+		latitude: 0,
+		longitude: (px * 360) / (256 * 2 ** 10),
+	});
 	assert.equal(agruparPontos([a, distancia(21)], 10).length, 1);
 	assert.equal(agruparPontos([a, distancia(23)], 10).length, 2);
 	assert.equal(agruparPontos([a, distancia(21)], 11).length, 2);

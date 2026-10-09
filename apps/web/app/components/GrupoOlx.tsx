@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-export default function GrupoOlx({ inicial }) {
-	const [dados, setDados] = useState(inicial),
+import type { Resposta } from "@/lib/tipos";
+import { mensagemDeErro, type DadosGrupoOlx } from "./tipos";
+export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
+	const [dados, setDados] = useState<DadosGrupoOlx>(inicial),
 		[ocupado, setOcupado] = useState(false),
 		[erro, setErro] = useState("");
 	async function consultar(exportar = false) {
@@ -12,12 +14,12 @@ export default function GrupoOlx({ inicial }) {
 			const r = await fetch("/api/integracoes/grupo-olx" + (exportar ? "?exportar=1" : ""), {
 				cache: "no-store",
 			});
-			const j = await r.json();
+			const j: Resposta<DadosGrupoOlx> = await r.json();
 			if (j.dados) setDados(j.dados);
 			if (!r.ok) throw Error(j.mensagem || "Não foi possível conferir os anúncios.");
 			if (exportar) {
 				const url = URL.createObjectURL(
-					new Blob([j.dados.xml], { type: "application/xml;charset=utf-8" }),
+					new Blob([j.dados?.xml ?? ""], { type: "application/xml;charset=utf-8" }),
 				);
 				const a = document.createElement("a");
 				a.href = url;
@@ -26,7 +28,7 @@ export default function GrupoOlx({ inicial }) {
 				setTimeout(() => URL.revokeObjectURL(url), 1000);
 			}
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setOcupado(false);
 		}

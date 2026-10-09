@@ -1,8 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
+import { mensagemDeErro, type ImovelCompleto } from "./tipos";
 
-export default function RegistrarFechamento({ imovel, onRefresh }) {
+export default function RegistrarFechamento({
+	imovel,
+	onRefresh,
+}: {
+	imovel: ImovelCompleto;
+	onRefresh: () => Promise<void>;
+}) {
 	const [aberto, setAberto] = useState(false),
 		[modalidade, setModalidade] = useState(
 			imovel.finalidade?.split("_").find((m) => ["venda", "aluguel"].includes(m)) || "venda",
@@ -14,7 +21,7 @@ export default function RegistrarFechamento({ imovel, onRefresh }) {
 		[erro, setErro] = useState(""),
 		[concluido, setConcluido] = useState(false);
 	const disponivel = ["disponivel", "reservado"].includes(imovel.status) && imovel.ativo !== false;
-	async function salvar(e) {
+	async function salvar(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		setOcupado(true);
 		setErro("");
@@ -36,7 +43,7 @@ export default function RegistrarFechamento({ imovel, onRefresh }) {
 				setErro("Fechamento salvo. Recarregue a página para atualizar a ficha.");
 			}
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setOcupado(false);
 		}
@@ -64,7 +71,7 @@ export default function RegistrarFechamento({ imovel, onRefresh }) {
 							onChange={(e) => setModalidade(e.target.value)}
 						>
 							{imovel.finalidade
-								.split("_")
+								?.split("_")
 								.filter((m) => ["venda", "aluguel"].includes(m))
 								.map((m) => (
 									<option key={m} value={m}>

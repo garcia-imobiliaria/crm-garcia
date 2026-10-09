@@ -4,8 +4,15 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ContatoEditor, { papeisContato } from "./ContatoEditor";
 import { enviarApi } from "@/lib/api-client";
-const data = (v) => new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
-export default function FichaContato({ contato, opcoes = [] }) {
+import { mensagemDeErro, type ContatoFicha, type ImovelOpcao } from "./tipos";
+const data = (v: string) => new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+export default function FichaContato({
+	contato,
+	opcoes = [],
+}: {
+	contato?: ContatoFicha | null;
+	opcoes?: ImovelOpcao[];
+}) {
 	const router = useRouter(),
 		[editando, setEditando] = useState(!contato),
 		[texto, setTexto] = useState(""),
@@ -13,7 +20,7 @@ export default function FichaContato({ contato, opcoes = [] }) {
 		[papel, setPapel] = useState("inquilino"),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
-	async function acao(url, body) {
+	async function acao(url: string, body: Record<string, unknown>) {
 		setBusy(true);
 		setErro("");
 		try {
@@ -21,12 +28,12 @@ export default function FichaContato({ contato, opcoes = [] }) {
 			setTexto("");
 			router.refresh();
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setBusy(false);
 		}
 	}
-	const aposSalvar = (c) => {
+	const aposSalvar = (c: { id: string }) => {
 		if (!contato) router.push(`/contatos/${c.id}`);
 		else {
 			setEditando(false);
@@ -45,7 +52,7 @@ export default function FichaContato({ contato, opcoes = [] }) {
 					</button>
 				)}
 			</nav>
-			{editando ? (
+			{editando || !contato ? (
 				<ContatoEditor
 					inicial={contato || { papeis: ["lead"] }}
 					onSalvar={aposSalvar}

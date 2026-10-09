@@ -2,14 +2,19 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { Perfil, Resposta, Usuario } from "@/lib/tipos";
 
 export const COOKIE_SESSAO = "crm_sessao";
 export const API_URL = (process.env.API_URL || "http://localhost:3000").replace(/\/$/, "");
 
-export async function buscarApi(caminho, { aceitarFiltrosInvalidos = false } = {}) {
+/** Consulta a API com a sessão do usuário; devolve null quando o recurso não existe. */
+export async function buscarApi<T = Resposta<unknown>>(
+	caminho: string,
+	{ aceitarFiltrosInvalidos = false }: { aceitarFiltrosInvalidos?: boolean } = {},
+): Promise<T | null> {
 	const token = (await cookies()).get(COOKIE_SESSAO)?.value;
 	if (!token) redirect("/login");
-	let resposta;
+	let resposta: Response;
 	try {
 		resposta = await fetch(`${API_URL}/api${caminho}`, {
 			headers: { Authorization: `Bearer ${token}` },
@@ -27,8 +32,12 @@ export async function buscarApi(caminho, { aceitarFiltrosInvalidos = false } = {
 	return resposta.json();
 }
 
-export const obterUsuario = cache(async () => (await buscarApi("/me")).dados);
-export async function exigirPerfil(perfis) {
+export const obterUsuario = cache(async () => {
+	const resposta = await buscarApi<Resposta<Usuario>>("/me");
+	return resposta?.dados as Usuario;
+});
+/** Redireciona para o início quando o perfil do usuário não está entre os permitidos. */
+export async function exigirPerfil(perfis: Perfil[]) {
 	const usuario = await obterUsuario();
 	if (!perfis.includes(usuario.perfil)) redirect("/?aviso=sem-permissao");
 	return usuario;

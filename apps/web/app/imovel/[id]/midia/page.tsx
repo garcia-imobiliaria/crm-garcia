@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { buscarApi, obterUsuario } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import GaleriaImovel from "@/app/components/GaleriaImovel";
-export default async function Midia({ params }) {
+import type { Imovel, RespostaDados } from "@/lib/tipos";
+export default async function Midia({ params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params;
 	const usuario = await obterUsuario();
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-	const r = await buscarApi(`/imoveis/${id}`);
+	const r = await buscarApi<RespostaDados<Imovel>>(`/imoveis/${id}`);
 	if (!r?.dados) notFound();
 	const i = r.dados;
 	const podeEditar =
@@ -25,7 +26,12 @@ export default async function Midia({ params }) {
 						<p>{i.titulo}</p>
 					</div>
 				</div>
-				<GaleriaImovel id={id} fotos={i.fotos || []} titulo={i.titulo} podeEditar={podeEditar} />
+				<GaleriaImovel
+					id={id}
+					fotos={i.fotos || []}
+					titulo={i.titulo ?? ""}
+					podeEditar={podeEditar}
+				/>
 			</main>
 		</>
 	);

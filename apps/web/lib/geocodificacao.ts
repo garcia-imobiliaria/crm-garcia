@@ -1,5 +1,13 @@
-export function enderecoGeocodificacao(i) {
-	const limpar = (v) => String(v ?? "").trim();
+import type { Coordenada, Imovel } from "@/lib/tipos";
+
+type ResultadoGeocodificacao = {
+	partial_match?: boolean;
+	types?: string[];
+	geometry?: { location: { toJSON(): Coordenada }; location_type?: string };
+};
+
+export function enderecoGeocodificacao(i: Partial<Imovel>) {
+	const limpar = (v: unknown) => String(v ?? "").trim();
 	if (!limpar(i.logradouro) || !limpar(i.cidade) || !/^[a-z]{2}$/i.test(limpar(i.estado)))
 		return "";
 	return [
@@ -15,9 +23,10 @@ export function enderecoGeocodificacao(i) {
 		.filter(Boolean)
 		.join(", ");
 }
-export function pontoGeocodificado(results) {
+export function pontoGeocodificado(results?: ResultadoGeocodificacao[] | null) {
 	const r = results?.[0];
 	if (
+		!results ||
 		!r ||
 		results.length !== 1 ||
 		r.partial_match ||
@@ -35,5 +44,5 @@ export function pontoGeocodificado(results) {
 		Math.abs(p.lng) > 180
 	)
 		throw Error("O Google não retornou coordenadas válidas. Ajuste o ponto no mapa.");
-	return { ponto: p, aproximado: r.geometry.location_type !== "ROOFTOP" };
+	return { ponto: p, aproximado: r.geometry?.location_type !== "ROOFTOP" };
 }

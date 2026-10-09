@@ -4,7 +4,10 @@ import MenuPainel from "./MenuPainel";
 export default async function CabecalhoPainel() {
 	const usuario = await obterUsuario();
 	const [pedidos, exclusoes] = ["administrador", "gerente", "corretor"].includes(usuario.perfil)
-		? await Promise.all([buscarApi("/solicitacoes-edicao"), buscarApi("/solicitacoes-exclusao")])
+		? await Promise.all([
+				buscarApi<{ total?: number }>("/solicitacoes-edicao"),
+				buscarApi<{ total?: number }>("/solicitacoes-exclusao"),
+			])
 		: [];
 	return (
 		<>

@@ -2,19 +2,20 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
-export default function RevisarEdicao({ id }) {
+import { mensagemDeErro } from "./tipos";
+export default function RevisarEdicao({ id }: { id: string }) {
 	const router = useRouter();
 	const [enviando, setEnviando] = useState(false),
 		[erro, setErro] = useState("");
 	const [atualizando, startTransition] = useTransition();
-	async function revisar(decisao) {
+	async function revisar(decisao: "aprovar" | "negar") {
 		setEnviando(true);
 		setErro("");
 		try {
 			await enviarApi(`/solicitacoes-edicao/${id}/revisao`, { body: { decisao } });
 			startTransition(() => router.refresh());
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setEnviando(false);
 		}

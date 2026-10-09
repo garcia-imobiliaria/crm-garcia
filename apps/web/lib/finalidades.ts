@@ -9,7 +9,7 @@ export const FINALIDADES = [
 	},
 ];
 
-export function finalidadesDoImovel(finalidade) {
+export function finalidadesDoImovel(finalidade?: string | null) {
 	const codigos = (finalidade || "").split("_");
 	return FINALIDADES.filter((item) => codigos.includes(item.codigo));
 }

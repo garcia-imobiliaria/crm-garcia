@@ -12,7 +12,7 @@ export const metadata = {
 		"Desde 1977, conectando pessoas e imóveis na Paraíba. Conheça as opções da Garcia para comprar e alugar.",
 	robots: { index: false, follow: false },
 };
-export default function Layout({ children }) {
+export default function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="garcia-site">
 			<a className="g-skip" href="#conteudo">

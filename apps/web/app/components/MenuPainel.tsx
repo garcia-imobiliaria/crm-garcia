@@ -5,7 +5,20 @@ import Sair from "./Sair";
 import { retornoCatalogo } from "./VoltarImoveis";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-export default function MenuPainel({ usuario, perfil, pendentes, exclusoes }) {
+import type { MouseEvent } from "react";
+import type { Perfil, Usuario } from "@/lib/tipos";
+type ItemMenu = [href: string, rotulo: string, desenho: string];
+export default function MenuPainel({
+	usuario,
+	perfil,
+	pendentes,
+	exclusoes,
+}: {
+	usuario: Usuario;
+	perfil: Perfil;
+	pendentes: number;
+	exclusoes: number;
+}) {
 	const pathname = usePathname();
 	const router = useRouter();
 	useEffect(() => {
@@ -15,7 +28,7 @@ export default function MenuPainel({ usuario, perfil, pendentes, exclusoes }) {
 			} catch {}
 		}
 	}, [pathname]);
-	function navegar(e, href) {
+	function navegar(e: MouseEvent<HTMLAnchorElement>, href: string) {
 		if (href !== "/") {
 			try {
 				sessionStorage.removeItem("crm-catalogo-retorno");
@@ -28,7 +41,7 @@ export default function MenuPainel({ usuario, perfil, pendentes, exclusoes }) {
 			router.push(retornoCatalogo());
 		}
 	}
-	const perfis = {
+	const perfis: Record<Perfil, string> = {
 		administrador: "Administrador",
 		gerente: "Gerente",
 		corretor: "Corretor",
@@ -36,10 +49,10 @@ export default function MenuPainel({ usuario, perfil, pendentes, exclusoes }) {
 		financeiro: "Financeiro",
 	};
 	const gestor = ["administrador", "gerente"].includes(perfil);
-	const itens = [
+	const itens: ItemMenu[] = [
 		["/", "Imóveis", "M3 10l9-7 9 7v10H3z M9 20v-7h6v7"],
 		...(["administrador", "gerente", "corretor"].includes(perfil)
-			? [
+			? ([
 					[
 						"/contatos",
 						"Contatos",
@@ -51,16 +64,16 @@ export default function MenuPainel({ usuario, perfil, pendentes, exclusoes }) {
 						gestor ? perfis[perfil] : "Minhas solicitações",
 						"M4 5h16v14H4z M8 9h8 M8 13h5",
 					],
-				]
+				] satisfies ItemMenu[])
 			: []),
 		...(gestor
-			? [
+			? ([
 					[
 						"/integracoes/grupo-olx",
 						"Grupo OLX",
 						"M4 4h6v6H4z M14 14h6v6h-6z M14 4h6v6h-6z M4 14h6v6H4z",
 					],
-				]
+				] satisfies ItemMenu[])
 			: []),
 	];
 	return (

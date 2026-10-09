@@ -1,7 +1,8 @@
 import Link from "next/link";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
-const tipos = {
+import type { Contato, ParametrosBusca, RespostaPaginada } from "@/lib/tipos";
+const tipos: Record<string, string> = {
 	lead: "Leads",
 	proprietario: "Proprietários",
 	inquilino: "Inquilinos",
@@ -12,15 +13,20 @@ const tipos = {
 	captador: "Captadores",
 	duplicados: "Dados repetidos",
 };
-export default async function Contatos({ searchParams }) {
+export default async function Contatos({
+	searchParams,
+}: {
+	searchParams: Promise<ParametrosBusca>;
+}) {
 	await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const s = await searchParams;
 	const busca = typeof s.busca === "string" ? s.busca.slice(0, 150) : "",
-		tipo = tipos[s.tipo] ? s.tipo : "",
-		page = /^\d+$/.test(s.page || "") ? Number(s.page) : 1;
+		tipo = typeof s.tipo === "string" && tipos[s.tipo] ? s.tipo : "",
+		page = typeof s.page === "string" && /^\d+$/.test(s.page) ? Number(s.page) : 1;
 	const q = new URLSearchParams({ busca, tipo, page: String(page) });
-	const r = await buscarApi("/contatos?" + q);
-	const pagina = (n) => "/contatos?" + new URLSearchParams({ busca, tipo, page: String(n) });
+	const r = (await buscarApi<RespostaPaginada<Contato>>("/contatos?" + q))!;
+	const pagina = (n: number) =>
+		"/contatos?" + new URLSearchParams({ busca, tipo, page: String(n) });
 	return (
 		<>
 			<CabecalhoPainel />
@@ -72,23 +78,25 @@ export default async function Contatos({ searchParams }) {
 							<div className="crm-contact-tags">
 								{c.papeis.map((t) => (
 									<span key={t}>
-										{{
-											lead: "Lead",
-											proprietario: "Proprietário",
-											inquilino: "Inquilino",
-											fiador: "Fiador",
-											corretor: "Corretor",
-											captador: "Captador",
-											comprador: "Comprador",
-											interessado: "Interessado",
-											outro: "Outro",
-										}[t] || t}
+										{(
+											{
+												lead: "Lead",
+												proprietario: "Proprietário",
+												inquilino: "Inquilino",
+												fiador: "Fiador",
+												corretor: "Corretor",
+												captador: "Captador",
+												comprador: "Comprador",
+												interessado: "Interessado",
+												outro: "Outro",
+											} as Record<string, string>
+										)[t] || t}
 									</span>
 								))}
 							</div>
-							{!!c.conflitos.length && (
+							{!!c.conflitos?.length && (
 								<p className="crm-conflict-label">
-									Revisar dados repetidos: {c.conflitos.join(", ")}
+									Revisar dados repetidos: {c.conflitos?.join(", ")}
 								</p>
 							)}
 							<small>Ver detalhes e imóveis ↗</small>

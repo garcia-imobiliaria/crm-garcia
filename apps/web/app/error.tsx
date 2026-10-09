@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-export default function Erro({ reset }) {
+export default function Erro({ reset }: { error: Error; reset: () => void }) {
 	return (
 		<main className="p-6 max-w-xl mx-auto">
 			<h1 className="text-xl font-bold mb-3">Não foi possível carregar esta página</h1>

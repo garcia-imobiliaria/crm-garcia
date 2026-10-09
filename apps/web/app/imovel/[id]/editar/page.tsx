@@ -4,20 +4,22 @@ import ImovelForm from "@/app/components/ImovelForm";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import { notFound } from "next/navigation";
+import type { CatalogoCaracteristicas } from "@/app/components/tipos";
+import type { Imovel, OpcoesCadastro, RespostaDados } from "@/lib/tipos";
 
-async function buscarImovel(id) {
-	const dados = await buscarApi(`/imoveis/${id}`);
+async function buscarImovel(id: string) {
+	const dados = await buscarApi<RespostaDados<Imovel>>(`/imoveis/${id}`);
 	return dados?.dados || null;
 }
 
-export default async function PaginaEditarImovel({ params }) {
+export default async function PaginaEditarImovel({ params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params;
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 	const [imovel, catalogo, opcoes] = await Promise.all([
 		buscarImovel(id),
-		buscarApi("/caracteristicas"),
-		buscarApi("/opcoes-cadastro"),
+		buscarApi<CatalogoCaracteristicas>("/caracteristicas"),
+		buscarApi<OpcoesCadastro>("/opcoes-cadastro"),
 	]);
 	if (!catalogo) throw new Error("Catálogo de características indisponível.");
 

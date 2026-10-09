@@ -1,34 +1,41 @@
 "use client";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import type { ConfigLogin, Resposta } from "@/lib/tipos";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./AutenticacaoLayout.module.css";
 
-export default function LoginForm({ config }) {
+export default function LoginForm({
+	config,
+}: {
+	config: Pick<ConfigLogin, "termos" | "privacidade">;
+}) {
 	const router = useRouter();
 	const [email, setEmail] = useState("");
 	const [senha, setSenha] = useState("");
 	const [tocados, setTocados] = useState({ email: false, senha: false });
-	const [erro, setErro] = useState(null);
+	const [erro, setErro] = useState<string | null>(null);
 	const [entrando, setEntrando] = useState(false);
 	const [mostrarSenha, setMostrarSenha] = useState(false);
-	const [documento, setDocumento] = useState(null);
+	const [documento, setDocumento] = useState<string | null>(null);
 	const erroEmail = !email.trim()
 		? "E-mail é obrigatório."
 		: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 			? "Informe um e-mail válido."
 			: "";
 	const erroSenha = !senha ? "Senha é obrigatória." : "";
-	const tocar = (campo) => setTocados((atual) => ({ ...atual, [campo]: true }));
+	const tocar = (campo: "email" | "senha") => setTocados((atual) => ({ ...atual, [campo]: true }));
 
-	async function entrar(evento) {
+	async function entrar(evento: FormEvent<HTMLFormElement>) {
 		evento.preventDefault();
 		if (entrando) return;
 		setTocados({ email: true, senha: true });
 		setErro(null);
 		if (erroEmail || erroSenha) {
-			evento.currentTarget.elements.namedItem(erroEmail ? "email" : "senha").focus();
+			(
+				evento.currentTarget.elements.namedItem(erroEmail ? "email" : "senha") as HTMLInputElement
+			).focus();
 			return;
 		}
 		setEntrando(true);
@@ -39,7 +46,7 @@ export default function LoginForm({ config }) {
 				body: JSON.stringify({ email: email.trim(), senha }),
 				signal: AbortSignal.timeout(15000),
 			});
-			const resultado = await resposta.json();
+			const resultado: Resposta<unknown> = await resposta.json();
 			if (!resposta.ok || !resultado.sucesso) {
 				setErro(resultado.erros?.join(" ") || resultado.mensagem || "Não foi possível entrar.");
 				setEntrando(false);

@@ -1,13 +1,17 @@
 import { areaReferencia } from "@/lib/apresentacao-imovel";
-const moeda = (n) => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-export default function PrecosDetalhe({ imovel: i }) {
+import type { ImovelCompleto } from "./tipos";
+const moeda = (n: unknown) =>
+	Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export default function PrecosDetalhe({ imovel: i }: { imovel: ImovelCompleto }) {
+	const valores: Record<string, unknown> = i;
+	const area = areaReferencia(i) ?? 0;
 	return (
 		<section className="crm-sheet">
 			<h2>Preços e encargos</h2>
 			<div className="crm-pricing-cards">
 				{i.finalidade?.split("_").map((f) => {
 					const c = i.comparacoes?.[f] || {},
-						valor = i[`valor_${f}`],
+						valor = valores[`valor_${f}`],
 						referencia =
 							f === "venda" && Number(i.valor_referencia_venda) > 0
 								? i.valor_referencia_venda
@@ -25,8 +29,8 @@ export default function PrecosDetalhe({ imovel: i }) {
 									<div>
 										<dt>m² imóvel</dt>
 										<dd>
-											{areaReferencia(i) > 0 && Number(referencia) > 0
-												? moeda(Number(referencia) / areaReferencia(i))
+											{area > 0 && Number(referencia) > 0
+												? moeda(Number(referencia) / area)
 												: "Não informado"}
 										</dd>
 									</div>

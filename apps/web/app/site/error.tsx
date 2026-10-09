@@ -1,5 +1,5 @@
 "use client";
-export default function Erro({ reset }) {
+export default function Erro({ reset }: { error: Error; reset: () => void }) {
 	return (
 		<main id="conteudo" className="g-empty">
 			<h1>Não foi possível carregar esta página</h1>

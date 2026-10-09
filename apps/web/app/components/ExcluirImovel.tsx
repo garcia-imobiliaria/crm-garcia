@@ -2,7 +2,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
-export default function ExcluirImovel({ id, perfil }) {
+import type { Perfil } from "@/lib/tipos";
+import { mensagemDeErro } from "./tipos";
+export default function ExcluirImovel({ id, perfil }: { id: string; perfil: Perfil }) {
 	const router = useRouter();
 	const [motivo, setMotivo] = useState("");
 	const [mensagem, setMensagem] = useState("");
@@ -30,7 +32,7 @@ export default function ExcluirImovel({ id, perfil }) {
 				router.refresh();
 			}
 		} catch (erro) {
-			setMensagem(erro.message);
+			setMensagem(mensagemDeErro(erro));
 		} finally {
 			setEnviando(false);
 		}

@@ -1,11 +1,28 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-mapa.mjs";
-let carregamento;
-export function carregarGoogle(key) {
-	if (window.google?.maps?.importLibrary) return Promise.resolve(window.google.maps);
+import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-mapa";
+import {
+	mensagemDeErro,
+	type ImovelCompleto,
+	type LimitesMapa,
+	type ResultadoCatalogo,
+} from "./tipos";
+
+declare global {
+	interface Window {
+		google: typeof google;
+		crmGoogleReady?: () => void;
+		gm_authFailure?: () => void;
+	}
+}
+
+let carregamento: Promise<typeof google.maps> | null | undefined;
+/** Carrega o script do Google Maps uma única vez e devolve o namespace `google.maps`. */
+export function carregarGoogle(key: string): Promise<typeof google.maps> {
+	if (typeof window.google?.maps?.importLibrary === "function")
+		return Promise.resolve(window.google.maps);
 	if (!carregamento)
-		carregamento = new Promise((resolve, reject) => {
+		carregamento = new Promise<typeof google.maps>((resolve, reject) => {
 			window.crmGoogleReady = () => resolve(window.google.maps);
 			const s = document.createElement("script");
 			s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=crmGoogleReady&v=weekly&language=pt-BR&region=BR`;
@@ -18,7 +35,7 @@ export function carregarGoogle(key) {
 		});
 	return carregamento;
 }
-function enquadrar(mapa, itens) {
+function enquadrar(mapa: google.maps.Map | null, itens: ImovelCompleto[]) {
 	if (!mapa || !itens.length) return;
 	const b = new window.google.maps.LatLngBounds();
 	itens.forEach((i) => b.extend({ lat: Number(i.latitude), lng: Number(i.longitude) }));
@@ -35,15 +52,23 @@ export default function MapaImoveis({
 	visaoGeral = 0,
 	endpoint = "/api/imoveis",
 	destino = "/imovel",
+}: {
+	mapsKey: string;
+	filtros: string;
+	onBounds: (limites: LimitesMapa | null) => void;
+	restrito: boolean;
+	visaoGeral?: number;
+	endpoint?: string;
+	destino?: string;
 }) {
-	const acervo = useRef([]),
+	const acervo = useRef<ImovelCompleto[]>([]),
 		enquadrado = useRef(false),
 		pedidoGeral = useRef(visaoGeral);
-	const container = useRef(null),
-		map = useRef(null),
+	const container = useRef<HTMLDivElement>(null),
+		map = useRef<google.maps.Map | null>(null),
 		callback = useRef(onBounds),
 		pontos = useRef(0),
-		[quantidade, setQuantidade] = useState(null),
+		[quantidade, setQuantidade] = useState<number | null>(null),
 		[pronto, setPronto] = useState(false),
 		[erro, setErro] = useState("");
 	useEffect(() => {
@@ -59,7 +84,7 @@ export default function MapaImoveis({
 	useEffect(() => {
 		if (!mapsKey) return;
 		let disposed = false,
-			listener;
+			listener: google.maps.MapsEventListener | undefined;
 		const anterior = window.gm_authFailure;
 		window.gm_authFailure = () => {
 			setErro(
@@ -70,7 +95,7 @@ export default function MapaImoveis({
 		carregarGoogle(mapsKey)
 			.then(async (g) => {
 				const { Map } = await g.importLibrary("maps");
-				if (disposed) return;
+				if (disposed || !container.current) return;
 				map.current = new Map(container.current, {
 					center: { lat: -7.08, lng: -34.85 },
 					zoom: 11,
@@ -81,13 +106,13 @@ export default function MapaImoveis({
 					fullscreenControl: false,
 				});
 				listener = map.current.addListener("idle", () => {
-					const b = map.current.getBounds()?.toJSON();
+					const b = map.current?.getBounds()?.toJSON();
 					if (b && pontos.current > 0) callback.current(b);
 				});
 				setPronto(true);
 			})
 			.catch((e) => {
-				if (!disposed) setErro(e.message);
+				if (!disposed) setErro(mensagemDeErro(e));
 			});
 		return () => {
 			disposed = true;
@@ -96,13 +121,16 @@ export default function MapaImoveis({
 		};
 	}, [mapsKey]);
 	useEffect(() => {
-		if (!pronto) return;
+		const mapa = map.current;
+		if (!pronto || !mapa) return;
 		pontos.current = 0;
 		callback.current(null);
 		const abort = new AbortController();
-		const markers = [];
-		const imoveis = [];
-		let idle, area, info;
+		const markers: google.maps.marker.AdvancedMarkerElement[] = [];
+		const imoveis: ImovelCompleto[] = [];
+		let idle: google.maps.MapsEventListener | undefined,
+			area: google.maps.Polygon | undefined,
+			info: google.maps.InfoWindow | undefined;
 		const limpar = () => {
 			markers.splice(0).forEach((m) => (m.map = null));
 			area?.setMap(null);
@@ -118,14 +146,16 @@ export default function MapaImoveis({
 				let page = 1,
 					pages = 1;
 				do {
-					p.set("page", page);
+					p.set("page", String(page));
 					const response = await fetch(`${endpoint}?${p}`, { signal: abort.signal });
-					const data = await response.json();
+					const data: ResultadoCatalogo = await response.json();
 					if (!response.ok || !data.sucesso)
 						throw Error(data.mensagem || "Não foi possível carregar os pontos.");
 					if (abort.signal.aborted) return;
 					pages = data.total_paginas;
-					imoveis.push(...data.dados.filter((i) => i.latitude != null && i.longitude != null));
+					imoveis.push(
+						...(data.dados ?? []).filter((i) => i.latitude != null && i.longitude != null),
+					);
 					page++;
 				} while (page <= pages);
 				if (!abort.signal.aborted) {
@@ -133,17 +163,17 @@ export default function MapaImoveis({
 					if (abort.signal.aborted) return;
 					const desenhar = () => {
 						limpar();
-						for (const grupo of agruparPontos(imoveis, map.current.getZoom() || 7)) {
+						for (const grupo of agruparPontos(imoveis, mapa.getZoom() || 7)) {
 							const varios = grupo.itens.length > 1;
 							const elemento = document.createElement(varios ? "button" : "a");
 							elemento.className = varios
 								? `crm-map-cluster ${grupo.itens.length >= 10 ? "large" : ""}`
 								: "crm-map-pin";
 							if (varios) {
-								elemento.type = "button";
+								elemento.setAttribute("type", "button");
 								elemento.textContent = String(grupo.itens.length);
 							} else {
-								elemento.href = `${destino}/${grupo.itens[0].id}`;
+								elemento.setAttribute("href", `${destino}/${grupo.itens[0].id}`);
 								elemento.appendChild(document.createElement("span"));
 							}
 							const titulo = varios
@@ -152,7 +182,7 @@ export default function MapaImoveis({
 							elemento.setAttribute("aria-label", titulo);
 							elemento.title = titulo;
 							const marcador = new AdvancedMarkerElement({
-								map: map.current,
+								map: mapa,
 								position: { lat: grupo.lat, lng: grupo.lng },
 								content: elemento,
 								title: titulo,
@@ -179,7 +209,7 @@ export default function MapaImoveis({
 									lista.appendChild(a);
 								}
 								info = new InfoWindow({ content: lista, disableAutoPan: true });
-								info.open({ map: map.current, anchor: marcador, shouldFocus: false });
+								info.open({ map: mapa, anchor: marcador, shouldFocus: false });
 							};
 							elemento.addEventListener("mouseenter", mostrar);
 							elemento.addEventListener("focus", mostrar);
@@ -187,7 +217,7 @@ export default function MapaImoveis({
 								const destacar = () => {
 									area?.setMap(null);
 									area = new Polygon({
-										map: map.current,
+										map: mapa,
 										paths: contornoGrupo(grupo.itens),
 										strokeColor: "#2477bd",
 										strokeWeight: 2,
@@ -210,12 +240,12 @@ export default function MapaImoveis({
 											Math.abs(i.lat - grupo.lat) < 0.000001 &&
 											Math.abs(i.lng - grupo.lng) < 0.000001,
 									);
-									if (mesmo || (map.current.getZoom() || 7) >= 19) {
+									if (mesmo || (mapa.getZoom() || 7) >= 19) {
 										mostrar();
 									} else {
 										const b = new window.google.maps.LatLngBounds();
 										grupo.itens.forEach((i) => b.extend({ lat: i.lat, lng: i.lng }));
-										map.current.fitBounds(b, 70);
+										mapa.fitBounds(b, 70);
 									}
 								});
 							}
@@ -225,16 +255,16 @@ export default function MapaImoveis({
 					pontos.current = imoveis.length;
 					setQuantidade(imoveis.length);
 					desenhar();
-					idle = map.current.addListener("idle", desenhar);
+					idle = mapa.addListener("idle", desenhar);
 					if (!enquadrado.current && imoveis.length) {
 						enquadrado.current = true;
-						enquadrar(map.current, pedidoGeral.current ? imoveis : focoInicial(imoveis));
+						enquadrar(mapa, pedidoGeral.current ? imoveis : focoInicial(imoveis));
 					}
-					const b = map.current.getBounds()?.toJSON();
+					const b = mapa.getBounds()?.toJSON();
 					callback.current(imoveis.length && b ? b : null);
 				}
 			} catch (e) {
-				if (e.name !== "AbortError") setErro(e.message);
+				if (!(e instanceof Error && e.name === "AbortError")) setErro(mensagemDeErro(e));
 			}
 		})();
 		return () => {

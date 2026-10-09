@@ -1,11 +1,19 @@
 "use client";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { TagsImovel, PrecosCard } from "./ResumoCard";
 import MapaImoveis from "./MapaImoveis";
 import { FAIXAS, MINIMOS, BOOLEANOS, STATUS } from "@/lib/filtros-imoveis";
 import { enderecoCard, tituloImovel, areaReferencia } from "@/lib/apresentacao-imovel";
+import type { Usuario } from "@/lib/tipos";
+import {
+	mensagemDeErro,
+	type CatalogoCaracteristicas,
+	type ImovelCompleto,
+	type LimitesMapa,
+	type ResultadoCatalogo,
+} from "./tipos";
 export default function CatalogoImoveis({
 	inicial,
 	filtrosIniciais,
@@ -13,26 +21,35 @@ export default function CatalogoImoveis({
 	usuario,
 	mapsKey,
 	arquivo = false,
+}: {
+	inicial: ResultadoCatalogo;
+	filtrosIniciais: string;
+	catalogo: CatalogoCaracteristicas;
+	usuario: Usuario;
+	mapsKey: string;
+	arquivo?: boolean;
 }) {
 	const endpoint = arquivo ? "/api/arquivo" : "/api/imoveis",
 		base = arquivo ? "/arquivo" : "/",
 		destino = arquivo ? "/arquivo" : "/imovel",
 		padrao = arquivo ? "status=todos&periodo=5anos" : "status=disponivel";
 	const [filtros, setFiltros] = useState(filtrosIniciais),
-		[bounds, setBounds] = useState(null),
+		[bounds, setBounds] = useState<LimitesMapa | null>(null),
 		[mapa, setMapa] = useState(true),
 		[avancados, setAvancados] = useState(false),
 		[visaoGeral, setVisaoGeral] = useState(0);
 	const consulta = new URLSearchParams(filtros);
 	if (mapa && bounds && consulta.get("localizacao") !== "sem")
-		Object.entries(bounds).forEach(([k, v]) => consulta.set(k, v));
+		Object.entries(bounds).forEach(([k, v]) => consulta.set(k, String(v)));
 	const query = consulta.toString();
-	const [resultado, setResultado] = useState(inicial),
+	const [resultado, setResultado] = useState<ResultadoCatalogo>(inicial),
 		[carregando, setCarregando] = useState(false),
-		[erro, setErro] = useState(inicial.sucesso ? "" : inicial.erros?.join(" ") || inicial.mensagem);
-	const sentinel = useRef(null),
-		lista = useRef(null),
-		request = useRef(null),
+		[erro, setErro] = useState(
+			inicial.sucesso ? "" : inicial.erros?.join(" ") || inicial.mensagem || "",
+		);
+	const sentinel = useRef<HTMLDivElement>(null),
+		lista = useRef<HTMLElement>(null),
+		request = useRef<AbortController | null>(null),
 		atual = useRef(filtrosIniciais),
 		busy = useRef(false);
 	const carregar = useCallback(
@@ -50,7 +67,7 @@ export default function CatalogoImoveis({
 				const res = await fetch(`${endpoint}?${query}&page=${pagina}`, {
 					signal: controller.signal,
 				});
-				const json = await res.json();
+				const json: ResultadoCatalogo = await res.json();
 				if (!res.ok || !json.sucesso) throw Error(json.erros?.join(" ") || json.mensagem);
 				if (controller.signal.aborted) return;
 				setResultado((prev) => ({
@@ -58,10 +75,14 @@ export default function CatalogoImoveis({
 					dados:
 						pagina === 1
 							? json.dados
-							: [...new Map([...prev.dados, ...json.dados].map((i) => [i.id, i])).values()],
+							: [
+									...new Map<string, ImovelCompleto>(
+										[...(prev.dados ?? []), ...(json.dados ?? [])].map((i) => [i.id, i]),
+									).values(),
+								],
 				}));
 			} catch (e) {
-				if (e.name !== "AbortError") setErro(e.message);
+				if (!(e instanceof Error && e.name === "AbortError")) setErro(mensagemDeErro(e));
 			} finally {
 				if (request.current === controller) {
 					setCarregando(false);
@@ -100,10 +121,11 @@ export default function CatalogoImoveis({
 		} catch {}
 		window.history.replaceState(null, "", base + "?" + filtros);
 	}, [filtros, base, arquivo]);
-	function aplicar(e) {
+	function aplicar(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		const p = new URLSearchParams();
-		for (const [k, v] of new FormData(e.currentTarget)) if (v) p.append(k, v);
+		for (const [k, v] of new FormData(e.currentTarget))
+			if (typeof v === "string" && v) p.append(k, v);
 		if (!p.has("status")) p.set("status", arquivo ? "todos" : "disponivel");
 		setFiltros(p.toString());
 		setAvancados(false);
@@ -210,13 +232,19 @@ export default function CatalogoImoveis({
 							<Link className="crm-property" href={`${destino}/${i.id}`} key={i.id}>
 								{arquivo && (
 									<small className="crm-archive-date">
-										{new Date(i.data_evento).toLocaleDateString("pt-BR", { timeZone: "UTC" })} ·{" "}
-										{i.origem}
+										{new Date(i.data_evento ?? "").toLocaleDateString("pt-BR", { timeZone: "UTC" })}{" "}
+										· {i.origem}
 									</small>
 								)}
 								<div className="crm-property-image">
 									{i.foto_capa ? (
-										<Image src={i.foto_capa} alt={i.titulo} width={400} height={240} unoptimized />
+										<Image
+											src={i.foto_capa}
+											alt={i.titulo ?? ""}
+											width={400}
+											height={240}
+											unoptimized
+										/>
 									) : (
 										<div className="crm-no-photo">
 											⌂<small>Sem foto</small>
@@ -333,46 +361,48 @@ export default function CatalogoImoveis({
 											<input form="filtros-catalogo" name={c} defaultValue={params.get(c) || ""} />
 										</label>
 									))}
-									{[
+									{(
 										[
-											"tipo_imovel",
-											"Tipo",
-											catalogo.tipos.map((t) => [t.valor, t.valor.replaceAll("_", " ")]),
-										],
-										["status", "Status", Object.entries(STATUS)],
-										[
-											"finalidade",
-											"Finalidade",
 											[
-												["venda", "Venda"],
-												["aluguel", "Locação"],
-												["temporada", "Temporada"],
+												"tipo_imovel",
+												"Tipo",
+												catalogo.tipos.map((t) => [t.valor, t.valor.replaceAll("_", " ")]),
 											],
-										],
-										...BOOLEANOS.map(([c, n]) => [
-											c,
-											n,
+											["status", "Status", Object.entries(STATUS)],
 											[
-												["true", "Sim"],
-												["false", "Não"],
+												"finalidade",
+												"Finalidade",
+												[
+													["venda", "Venda"],
+													["aluguel", "Locação"],
+													["temporada", "Temporada"],
+												],
 											],
-										]),
-										[
-											"localizacao",
-											"Localização",
+											...BOOLEANOS.map(([c, n]) => [
+												c,
+												n,
+												[
+													["true", "Sim"],
+													["false", "Não"],
+												],
+											]),
 											[
-												["com", "Com coordenadas"],
-												["sem", "Sem coordenadas"],
+												"localizacao",
+												"Localização",
+												[
+													["com", "Com coordenadas"],
+													["sem", "Sem coordenadas"],
+												],
 											],
-										],
-									].map(([c, n, opts]) => (
+										] as [string, string, [string, string][]][]
+									).map(([c, n, opts]) => (
 										<label key={c}>
 											{n}
 											<select form="filtros-catalogo" name={c} defaultValue={params.get(c) || ""}>
 												{c !== "status" && <option value="">Todos</option>}
 												{c === "finalidade" && params.get(c)?.includes("_") && (
-													<option value={params.get(c)}>
-														{params.get(c).replaceAll("_", " + ")}
+													<option value={params.get(c) ?? ""}>
+														{params.get(c)?.replaceAll("_", " + ")}
 													</option>
 												)}
 												{opts.map(([v, l]) => (

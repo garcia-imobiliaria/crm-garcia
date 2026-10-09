@@ -1,7 +1,7 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
+import test from "node:test";
+import assert from "node:assert/strict";
 test("cartões usam título alternativo e evitam duplicar o edifício", async () => {
-	const { tituloImovel, enderecoCard } = await import("../lib/apresentacao-imovel.js");
+	const { tituloImovel, enderecoCard } = await import("../lib/apresentacao-imovel");
 	assert.equal(
 		tituloImovel({ tipo_imovel: "apartamento", codigo_referencia: "25", titulo: " " }),
 		"Apartamento cód. 25",
@@ -20,7 +20,7 @@ test("cartões usam título alternativo e evitam duplicar o edifício", async ()
 	assert.equal(enderecoCard({ ...i, titulo: "Vista para o mar" }), "Flamboyant, 406, apt 201");
 });
 test("imagem maior preserva uploads, URLs assinadas e outros hosts", async () => {
-	const { fotoAmpliada } = await import("../lib/foto-url.js");
+	const { fotoAmpliada } = await import("../lib/foto-url");
 	assert.equal(
 		fotoAmpliada("https://lh3.googleusercontent.com/abc_DEF-1"),
 		"https://lh3.googleusercontent.com/abc_DEF-1=s1600",
@@ -36,7 +36,7 @@ test("imagem maior preserva uploads, URLs assinadas e outros hosts", async () =>
 });
 
 test("área do terreno e construída alimentam o valor por m²", async () => {
-	const { areaReferencia } = await import("../lib/apresentacao-imovel.js");
+	const { areaReferencia } = await import("../lib/apresentacao-imovel");
 	assert.equal(
 		areaReferencia({ tipo_imovel: "terreno", dados_complementares: { area_terreno: 300 } }),
 		300,

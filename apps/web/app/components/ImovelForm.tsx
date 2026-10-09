@@ -1,12 +1,54 @@
 "use client";
-import { useState } from "react";
+import { useState, type FormEvent, type InputHTMLAttributes } from "react";
 import VinculosContatos from "./VinculosContatos";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
 import { FINALIDADES } from "@/lib/finalidades";
+import type { Coordenada, Resposta } from "@/lib/tipos";
+import {
+	dadosDaResposta,
+	mensagemDeErro,
+	type CatalogoCaracteristicas,
+	type DadosComplementaresForm,
+	type ImovelCompleto,
+	type OpcoesVinculos,
+	type RegistroArquivo,
+} from "./tipos";
 import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
 import LocalizacaoImovel from "./LocalizacaoImovel";
 import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
+/** Estado do formulário: textos e valores monetários como string, para edição. */
+type DadosForm = {
+	titulo: string;
+	descricao: string;
+	logradouro: string;
+	numero: string;
+	complemento: string;
+	bairro: string;
+	cidade: string;
+	estado: string;
+	cep: string;
+	nome_condominio: string;
+	numero_apartamento: string;
+	latitude: number | string;
+	longitude: number | string;
+	mobiliado: boolean;
+	aceita_pet: boolean;
+	publicado_site: boolean;
+	publicar_portais: boolean;
+	visivel_corretores: boolean;
+	tem_placa: boolean;
+	tipo_imovel: string;
+	finalidade: string;
+	status: string;
+	em_condominio: boolean | null;
+	caracteristicas: string[];
+	dados_complementares: DadosComplementaresForm;
+};
+type Payload = Record<string, unknown> & { dados_complementares: Record<string, unknown> };
+type RespostaSalvar = Resposta<{ id: string }> & { pendente?: boolean };
+type EventoForm = { data_evento: string; origem: string; imovel_id: string };
+const ROTULOS_TIPO: Record<string, string> = { galpao: "Galpão", sala_comercial: "Sala comercial" };
 const textos = [
 	"titulo",
 	"descricao",
@@ -60,16 +102,18 @@ const numeroExtra = [
 	"area_terreno",
 	"taxas_extras",
 ];
-const monetario = (n) =>
+const monetario = (n: unknown) =>
 	n === null || n === undefined || n === ""
 		? ""
 		: Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function iniciar(v, padrao = false) {
+function iniciar(v: Partial<ImovelCompleto>, padrao = false): DadosForm {
+	const campos: Record<string, unknown> = v;
+	const proprietarioLegado = v.dados_complementares?.proprietario_id as string | undefined;
 	return {
-		...Object.fromEntries(textos.map((c) => [c, v[c] ?? ""])),
-		...Object.fromEntries(numeros.map((c) => [c, v[c] ?? ""])),
-		...Object.fromEntries(moedas.map((c) => [c, monetario(v[c])])),
-		...Object.fromEntries(bools.map((c) => [c, v[c] ?? false])),
+		...Object.fromEntries(textos.map((c) => [c, campos[c] ?? ""])),
+		...Object.fromEntries(numeros.map((c) => [c, campos[c] ?? ""])),
+		...Object.fromEntries(moedas.map((c) => [c, monetario(campos[c])])),
+		...Object.fromEntries(bools.map((c) => [c, campos[c] ?? false])),
 		tipo_imovel: v.tipo_imovel || "apartamento",
 		finalidade: v.finalidade || "venda",
 		status: v.ativo === false ? "inativo" : v.status || "disponivel",
@@ -85,24 +129,25 @@ function iniciar(v, padrao = false) {
 							percentual: p.percentual == null ? null : Number(p.percentual),
 						})),
 					}
-				: v.dados_complementares?.proprietario_id
-					? { proprietarios: [{ id: v.dados_complementares.proprietario_id, percentual: 100 }] }
+				: proprietarioLegado
+					? { proprietarios: [{ id: proprietarioLegado, percentual: 100 }] }
 					: {}),
 		},
-	};
+	} as DadosForm;
 }
-function normalizar(d) {
+function normalizar(dados: DadosForm): Payload {
+	const d: Record<string, unknown> = dados;
 	return {
-		...d,
+		...dados,
 		...Object.fromEntries(numeros.map((c) => [c, d[c] === "" ? null : Number(d[c])])),
 		...Object.fromEntries(
 			moedas.map((c) => [
 				c,
-				d[c] === "" ? null : Number(d[c].replaceAll(".", "").replace(",", ".")),
+				d[c] === "" ? null : Number(String(d[c]).replaceAll(".", "").replace(",", ".")),
 			]),
 		),
 		dados_complementares: Object.fromEntries(
-			Object.entries(d.dados_complementares).map(([k, v]) => [
+			Object.entries(dados.dados_complementares).map(([k, v]) => [
 				k,
 				v === "" ? null : numeroExtra.includes(k) ? Number(v) : v,
 			]),
@@ -118,12 +163,21 @@ export default function ImovelForm({
 	registroArquivo = null,
 	arquivoInicial = false,
 	origemArquivo = null,
+}: {
+	imovelId?: string;
+	valoresIniciais?: Partial<ImovelCompleto>;
+	catalogo: CatalogoCaracteristicas;
+	solicitarAprovacao?: boolean;
+	opcoes?: OpcoesVinculos;
+	registroArquivo?: RegistroArquivo | null;
+	arquivoInicial?: boolean;
+	origemArquivo?: string | null;
 }) {
 	const router = useRouter(),
 		[dados, setDados] = useState(() => iniciar(valoresIniciais, !imovelId && !registroArquivo)),
 		[originais] = useState(() => iniciar(valoresIniciais, !imovelId && !registroArquivo)),
 		[arquivo, setArquivo] = useState(!!registroArquivo || arquivoInicial),
-		[evento, setEvento] = useState({
+		[evento, setEvento] = useState<EventoForm>({
 			data_evento: registroArquivo?.data_evento?.slice(0, 10) || "",
 			origem: registroArquivo?.origem || "imobiliaria",
 			imovel_id: registroArquivo?.imovel_id || "",
@@ -133,16 +187,23 @@ export default function ImovelForm({
 		[proximo, setProximo] = useState(""),
 		[cepBusy, setCepBusy] = useState(false),
 		[geoBusy, setGeoBusy] = useState(false);
-	const d = dados.dados_complementares,
+	const registro: Record<string, unknown> = dados,
+		d = dados.dados_complementares,
 		terreno = /terreno|lote/i.test(dados.tipo_imovel),
 		comercial = d.uso?.includes("comercial") || /comercial|galpao|loja/.test(dados.tipo_imovel),
 		selecionadas = dados.finalidade.split("_"),
 		incomp = incompatibilidadesCaracteristicas(catalogo, dados);
-	const set = (c, v) => setDados((a) => ({ ...a, [c]: v })),
-		extra = (c, v) =>
+	const set = (c: string, v: unknown) => setDados((a) => ({ ...a, [c]: v })),
+		extra = (c: string, v: unknown) =>
 			setDados((a) => ({ ...a, dados_complementares: { ...a.dados_complementares, [c]: v } }));
-	function campo(c, n, t = "text", ext = false, props = {}) {
-		const v = (ext ? d : dados)[c];
+	function campo(
+		c: string,
+		n: string,
+		t = "text",
+		ext = false,
+		props: InputHTMLAttributes<HTMLInputElement> = {},
+	) {
+		const v = (ext ? d : registro)[c];
 		return (
 			<label className="crm-field" key={c}>
 				<span>{n}</span>
@@ -150,24 +211,24 @@ export default function ImovelForm({
 					type={t}
 					min={t === "number" ? 0 : undefined}
 					step={t === "number" ? "any" : undefined}
-					value={v ?? ""}
+					value={String(v ?? "")}
 					onChange={(e) => (ext ? extra : set)(c, e.target.value)}
 					{...props}
 				/>
 			</label>
 		);
 	}
-	function select(c, n, opts, ext = false) {
+	function select(c: string, n: string, opts: string[][], ext = false) {
 		return (
 			<label className="crm-field" key={c}>
 				<span>{n}</span>
 				<select
-					value={(ext ? d : dados)[c] ?? ""}
+					value={String((ext ? d : registro)[c] ?? "")}
 					onChange={(e) =>
 						(ext ? extra : set)(
 							c,
 							e.target.value ||
-								(["tipo_imovel", "status"].includes(c) ? (ext ? d : dados)[c] : null),
+								(["tipo_imovel", "status"].includes(c) ? (ext ? d : registro)[c] : null),
 						)
 					}
 				>
@@ -181,7 +242,7 @@ export default function ImovelForm({
 			</label>
 		);
 	}
-	function toggle(c, n, ext = false) {
+	function toggle(c: string, n: string, ext = false) {
 		return (
 			<div className="crm-toggle-row crm-compact-toggle" key={c}>
 				<span>{n}</span>
@@ -189,13 +250,13 @@ export default function ImovelForm({
 					aria-label={n}
 					type="checkbox"
 					role="switch"
-					checked={!!(ext ? d : dados)[c]}
+					checked={!!(ext ? d : registro)[c]}
 					onChange={(e) => (ext ? extra : set)(c, e.target.checked)}
 				/>
 			</div>
 		);
 	}
-	function dinheiro(c, n) {
+	function dinheiro(c: string, n: string) {
 		return (
 			<label className="crm-field" key={c}>
 				<span>{n}</span>
@@ -204,7 +265,7 @@ export default function ImovelForm({
 					<input
 						inputMode="numeric"
 						maxLength={20}
-						value={dados[c]}
+						value={String(registro[c] ?? "")}
 						onChange={(e) => {
 							const dig = e.target.value.replace(/\D/g, "");
 							set(c, dig ? monetario(Number(dig) / 100) : "");
@@ -223,7 +284,13 @@ export default function ImovelForm({
 				signal: AbortSignal.timeout(8000),
 			});
 			if (!r.ok) throw Error();
-			const v = await r.json();
+			const v: {
+				erro?: boolean;
+				logradouro?: string;
+				bairro?: string;
+				localidade?: string;
+				uf?: string;
+			} = await r.json();
 			if (v.erro) throw Error();
 			setDados((a) =>
 				a.cep.replace(/\D/g, "") !== limpo
@@ -242,7 +309,7 @@ export default function ImovelForm({
 			setCepBusy(false);
 		}
 	}
-	async function salvar(e) {
+	async function salvar(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		if (geoBusy) {
 			setErro("Aguarde a busca de coordenadas terminar.");
@@ -265,7 +332,7 @@ export default function ImovelForm({
 		try {
 			const novos = normalizar(dados),
 				antes = normalizar(originais);
-			const payload = imovelId
+			const payload: Record<string, unknown> = imovelId
 				? Object.fromEntries(
 						Object.entries(novos).filter(
 							([k, v]) => JSON.stringify(v) !== JSON.stringify(antes[k]),
@@ -274,16 +341,16 @@ export default function ImovelForm({
 				: novos;
 			if (solicitarAprovacao && payload.dados_complementares)
 				payload.dados_complementares = Object.fromEntries(
-					Object.entries(payload.dados_complementares).filter(
+					Object.entries(payload.dados_complementares as Record<string, unknown>).filter(
 						([k, v]) => JSON.stringify(v) !== JSON.stringify(antes.dados_complementares[k]),
 					),
 				);
 			if (origemArquivo) {
-				const r = await enviarApi(`/arquivo/${origemArquivo}/reabrir`, {
+				const r = await enviarApi<RespostaSalvar>(`/arquivo/${origemArquivo}/reabrir`, {
 					method: "POST",
 					body: { dados: novos },
 				});
-				router.push(`/imovel/${r.dados.id}`);
+				router.push(`/imovel/${dadosDaResposta(r).id}`);
 			} else if (arquivo) {
 				await enviarApi(registroArquivo ? `/arquivo/${registroArquivo.id}` : "/arquivo", {
 					method: registroArquivo ? "PUT" : "POST",
@@ -292,17 +359,19 @@ export default function ImovelForm({
 				router.push("/arquivo");
 			} else {
 				if (!Object.keys(payload).length) throw Error("Nenhuma alteração para salvar.");
-				const r = await enviarApi(imovelId ? `/imoveis/${imovelId}` : "/imoveis", {
+				const r = await enviarApi<RespostaSalvar>(imovelId ? `/imoveis/${imovelId}` : "/imoveis", {
 					method: imovelId ? "PUT" : "POST",
 					body: payload,
 				});
 				router.push(
-					r.pendente ? "/solicitacoes-edicao?enviado=1" : `/imovel/${imovelId || r.dados.id}`,
+					r?.pendente
+						? "/solicitacoes-edicao?enviado=1"
+						: `/imovel/${imovelId || dadosDaResposta(r).id}`,
 				);
 			}
 			router.refresh();
 		} catch (e) {
-			setErro(e.message);
+			setErro(mensagemDeErro(e));
 		} finally {
 			setEnviando(false);
 		}
@@ -487,8 +556,7 @@ export default function ImovelForm({
 						"Tipo",
 						tipos.map((t) => [
 							t,
-							{ galpao: "Galpão", sala_comercial: "Sala comercial" }[t] ||
-								t.replaceAll("_", " ").replace(/^./, (x) => x.toUpperCase()),
+							ROTULOS_TIPO[t] || t.replaceAll("_", " ").replace(/^./, (x) => x.toUpperCase()),
 						]),
 					)}
 					{select(
@@ -645,7 +713,7 @@ export default function ImovelForm({
 									onClick={() =>
 										extra(
 											"proximidades",
-											d.proximidades.filter((v) => v !== p),
+											(d.proximidades ?? []).filter((v) => v !== p),
 										)
 									}
 								>

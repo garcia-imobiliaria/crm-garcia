@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
+import { mensagemDeErro } from "./tipos";
 export default function UsuarioForm() {
 	const [enviando, setEnviando] = useState(false);
 	const [erro, setErro] = useState("");
 	const [sucesso, setSucesso] = useState("");
-	async function salvar(e) {
+	async function salvar(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		const form = e.currentTarget;
 		const dados = Object.fromEntries(new FormData(form));
@@ -17,7 +18,7 @@ export default function UsuarioForm() {
 			form.reset();
 			setSucesso("Usuário cadastrado. Ele já pode entrar no painel.");
 		} catch (err) {
-			setErro(err.message);
+			setErro(mensagemDeErro(err));
 		} finally {
 			setEnviando(false);
 		}
