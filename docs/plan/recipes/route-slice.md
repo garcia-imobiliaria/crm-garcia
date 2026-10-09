@@ -4,22 +4,25 @@ Every slice task (T08–T14) applies this recipe to the routes it lists. T06 and
 
 ## Building blocks (created by T06–T07)
 
-| Block                           | Location                                    | Purpose |
-| ------------------------------- | ------------------------------------------- | ------- |
-| `DomainError`                   | `packages/core/src/errors.ts`               | `new DomainError(status, message, errors?)`; thrown by use cases instead of writing a response |
-| `pool`, `transacao`, `unico`    | `packages/core/src/db/`                     | Same functions as the old `apps/api/src/db/*` |
-| `getConfig()`                   | `packages/core/src/config.ts`               | Typed, Zod-validated environment |
-| `loadSessionUser(token)`        | `packages/core/src/auth/session.ts`         | JWT check + active user + session version, returns `Usuario \| null` |
-| `route()`                       | `apps/web/lib/server/route.ts`              | Wraps a Route Handler: origin check, session, role check, body/params/query parsing with Zod, error → JSON envelope |
-| `requireUser(perfis?)`          | `apps/web/lib/server/session.ts`            | For server components: returns the user or redirects (`/login`, or `/?aviso=sem-permissao`) |
-| Request/response schemas        | `packages/shared/src/contracts/<module>.ts` | Created in T05 |
+| Block                        | Location                                    | Purpose                                                                                                             |
+| ---------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `DomainError`                | `packages/core/src/errors.ts`               | `new DomainError(status, message, errors?)`; thrown by use cases instead of writing a response                      |
+| `pool`, `transacao`, `unico` | `packages/core/src/db/`                     | Same functions as the old `apps/api/src/db/*`                                                                       |
+| `getConfig()`                | `packages/core/src/config.ts`               | Typed, Zod-validated environment                                                                                    |
+| `loadSessionUser(token)`     | `packages/core/src/auth/session.ts`         | JWT check + active user + session version, returns `Usuario \| null`                                                |
+| `route()`                    | `apps/web/lib/server/route.ts`              | Wraps a Route Handler: origin check, session, role check, body/params/query parsing with Zod, error → JSON envelope |
+| `requireUser(perfis?)`       | `apps/web/lib/server/session.ts`            | For server components: returns the user or redirects (`/login`, or `/?aviso=sem-permissao`)                         |
+| Request/response schemas     | `packages/shared/src/contracts/<module>.ts` | Created in T05                                                                                                      |
 
 `route()` signature (T07 defines it exactly; summary):
 
 ```ts
 export const GET = route(
 	{ auth: "user", perfis: ["administrador", "gerente"], params: IdParams, query: ListQuery },
-	async ({ user, params, query }) => ({ status: 200, body: { sucesso: true, dados: await listX(user, query) } }),
+	async ({ user, params, query }) => ({
+		status: 200,
+		body: { sucesso: true, dados: await listX(user, query) },
+	}),
 );
 ```
 

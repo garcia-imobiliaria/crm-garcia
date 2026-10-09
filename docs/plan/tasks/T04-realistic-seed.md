@@ -18,7 +18,7 @@ Tests and manual QA run on a realistic baseline (dozens of properties across typ
    - 40 properties (`buildProperty`) spread over every status, every purpose combination and every base type; 70 % with 1–4 photos (`png()` in different colors), 50 % with features, 60 % with 1–2 owners from the contacts (shares summing to 100);
    - 6 properties published on the site, 4 marked for portals;
    - 5 archive events, 1 closing (sale), 3 pending edit requests created by an agent on properties owned by another user, 2 pending deletion requests.
-   Returns a typed `SeedManifest` (ids and counts per category) for assertions.
+     Returns a typed `SeedManifest` (ids and counts per category) for assertions.
 2. Use `seedBaseline` in `global-stack.ts` after the stack starts and `provide("seed", manifest)`. Add one stack test file `seeded-listing.test.ts` that checks list filters and pagination against the manifest (counts by status, purpose, type; page sizes; ordering stability).
 3. `servidor-e2e.ts` seeds when `E2E_SEED=1`; set it in `e2e/playwright.config.ts` `webServer.env` and in `test:ambiente`, so manual QA starts with realistic data. Print the manifest summary.
 4. Development seed CLI: `packages/testing/src/cli/seed-dev.ts`, root script `db:seed` → `bun packages/testing/src/cli/seed-dev.ts`. It reads `SEED_BASE_URL` (default `http://localhost:3001`), `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`; **refuses to run** when the target already has any property (`GET /api/imoveis` total > 0) unless `--allow-non-empty` is passed, and always prints the target URL first. Document it in the README "Ambiente local" section.

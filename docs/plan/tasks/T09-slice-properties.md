@@ -8,13 +8,13 @@ Property CRUD and listing run in Next.js through core use cases, following [reci
 
 ## Routes
 
-| Method | Path               | Express handler (`imovelController` unless noted)       | Notes |
-| ------ | ------------------ | ------------------------------------------------------- | ----- |
-| GET    | /api/imoveis       | `listarImoveis`                                          | filters from `services/filtrosImoveis.ts`; keep the query parameter names and the 400 messages for invalid filters |
-| POST   | /api/imoveis       | `criarImovel`                                            | `validarImovel` middleware becomes part of the use case input parsing; 201 |
-| GET    | /api/imoveis/:id   | `buscarImovel`                                           | full details (`services/fichaCompleta.ts`); 404 when not visible |
-| PUT    | /api/imoveis/:id   | `atualizarImovel`                                        | returns 202 with `pendente: true` when it creates an edit request instead of applying |
-| DELETE | /api/imoveis/:id   | `removerImovel`                                          | 204; roles as in `imovelRoutes.ts` |
+| Method | Path             | Express handler (`imovelController` unless noted) | Notes                                                                                                              |
+| ------ | ---------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| GET    | /api/imoveis     | `listarImoveis`                                   | filters from `services/filtrosImoveis.ts`; keep the query parameter names and the 400 messages for invalid filters |
+| POST   | /api/imoveis     | `criarImovel`                                     | `validarImovel` middleware becomes part of the use case input parsing; 201                                         |
+| GET    | /api/imoveis/:id | `buscarImovel`                                    | full details (`services/fichaCompleta.ts`); 404 when not visible                                                   |
+| PUT    | /api/imoveis/:id | `atualizarImovel`                                 | returns 202 with `pendente: true` when it creates an edit request instead of applying                              |
+| DELETE | /api/imoveis/:id | `removerImovel`                                   | 204; roles as in `imovelRoutes.ts`                                                                                 |
 
 Core files under `packages/core/src/properties/`: `list-properties.ts`, `create-property.ts`, `get-property.ts`, `update-property.ts`, `delete-property.ts`. Existing services (`acessoImoveis`, `alterarImovel`, `filtrosImoveis`, `fichaCompleta`, `complementosImovel`, `caracteristicas`, `contatosVinculados`, `qualidadeImovel`) are called from these; do not rewrite them here.
 

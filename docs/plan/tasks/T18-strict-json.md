@@ -13,6 +13,11 @@ JSON columns have exact types, and the three places where the same fact is store
 - Construction stage: column `imoveis.situacao` is the source, values `lancamento`, `em_construcao`, `pronto` (renamed in T20); `dados_complementares.etapa` (`projeto`, `construcao`, `pronto`) is removed with the mapping projeto→lancamento, construcao→em_construcao, pronto→pronto.
 - Owners: table `imovel_proprietarios` is the source; `dados_complementares.proprietarios` is removed; reads join the table and writes go only to the table.
 
+## Also in scope
+
+- `edit_requests.changes` and `edit_requests.baseline` (contract `editRequestRecord`) and the archive snapshot use open records today; give them exact shapes (partial property plus the archive-only fields).
+- Remove `propertyDetailsRead` (the lenient read) in `packages/shared/src/contracts/property-details.ts` once the migration has removed legacy keys, so reads and writes share one strict schema.
+
 ## Steps
 
 1. Migration `packages/database/migrations/014_property_details_cleanup.sql`: copy `dados_complementares->>'area_terreno'` into `area_terreno` where the column is null; map `etapa` into `situacao` where `situacao` is null; verify every `dados_complementares->'proprietarios'` entry exists in `imovel_proprietarios` with the same share — if any differs, `RAISE EXCEPTION` listing the property ids (do not guess); then remove the three keys. Run it on the seeded dev database and on a fresh one.

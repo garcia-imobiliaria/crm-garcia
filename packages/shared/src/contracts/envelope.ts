@@ -35,11 +35,5 @@ export const failureEnvelope = z.object({
 	erros: z.array(z.string()).optional(),
 });
 
-/** Any envelope the API may return; used when a caller handles both outcomes. */
-export const anyEnvelope = z.union([
-	z.object({ sucesso: z.literal(true), dados: z.unknown().optional() }).loose(),
-	failureEnvelope,
-]);
-
 /** Failure envelope type returned by every API error. */
 export type FailureEnvelope = z.infer<typeof failureEnvelope>;

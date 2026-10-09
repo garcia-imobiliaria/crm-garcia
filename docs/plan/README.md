@@ -22,6 +22,9 @@ These apply to every task and override anything a task file seems to allow.
 - **Language.** Until T20 starts, keep existing identifiers as they are (pt-BR). New _infrastructure_ you create (packages, helpers, config, test utilities) is named in English. From T20 on, everything is English per [glossary.md](glossary.md). User-facing text stays pt-BR (moves into i18n catalogs in T23–T24).
 - **Contracts stay stable inside a phase.** In phases 0–2, URL paths and JSON field names do not change; tests prove behavior is preserved. They change only in T20–T22.
 - **SQL** stays parameterized. Dynamic identifiers (column names) come only from code allowlists, never from input.
+- **Edit tests by reading them, never by script.** Do not rewrite test files with regexes or heuristics that guess ("wrap every call whose next lines mention a 4xx"). A script that guesses produces plausible but wrong edits, and the suite then passes or fails for the wrong reasons. Convert one test at a time, run it, then move on. Scripts are fine for pure renames the compiler verifies.
+- **A parsed response must not hide what a test is checking.** `schema.parse` strips unknown keys, so a test that asserts a field is _absent_ (privacy, hidden prices, no `senha_hash`) must read the raw body, not the parsed object. A test that expects an error status asserts the status first and does not parse the body with a success contract.
+- **Do not weaken an assertion to make it compile.** Changing `assert.equal(x[campo], undefined)` into a substring search, or `assert.equal(a, b)` into `assert.ok(a)`, is a regression in coverage. If a type blocks the original assertion, fix the type or the contract.
 - **Moves are `git mv`.** Pure moves and renames use `git mv` so history follows the file.
 - **Dependencies.** Add only the packages a task names, at the versions it names (or the latest compatible if it says so). Run `bun install` at the root.
 - **Never** commit `.env*` (except `.env.example`), uploads, dumps or spreadsheets; never run `db:init` on a non-empty database; never run the Imobzi scripts.
@@ -86,28 +89,28 @@ tools/imobzi        Imobzi exploration/import scripts (manual, never automated)
 
 Tasks are grouped into workstreams. Each workstream is scored 1–5 on five criteria; the weighted score orders workstreams that have no hard dependency between them.
 
-| Criterion              | Weight | Meaning of a high score                                                          |
-| ---------------------- | -----: | -------------------------------------------------------------------------------- |
-| Unblocks (U)           |      3 | Later workstreams depend on it or become cheaper and safer because of it          |
-| Safe to do early (E)   |      3 | Its output survives later work; doing it now causes no rework                     |
-| Risk reduction (R)     |      2 | It catches regressions or removes uncertainty for later changes                   |
-| Direct value (V)       |      1 | Visible benefit to users or day-to-day development on its own                     |
-| Cheapness (C)          |      1 | Small effort (5 = a few hours of mechanical work)                                 |
+| Criterion            | Weight | Meaning of a high score                                                  |
+| -------------------- | -----: | ------------------------------------------------------------------------ |
+| Unblocks (U)         |      3 | Later workstreams depend on it or become cheaper and safer because of it |
+| Safe to do early (E) |      3 | Its output survives later work; doing it now causes no rework            |
+| Risk reduction (R)   |      2 | It catches regressions or removes uncertainty for later changes          |
+| Direct value (V)     |      1 | Visible benefit to users or day-to-day development on its own            |
+| Cheapness (C)        |      1 | Small effort (5 = a few hours of mechanical work)                        |
 
-| Workstream                                   | Tasks   | U | E | R | V | C | Score |
-| -------------------------------------------- | ------- | -:| -:| -:| -:| -:| ----: |
-| W1 Test data builders and seeding            | T02 T04 | 4 | 5 | 4 | 3 | 4 |    42 |
-| W2 Stack-level integration tests             | T03     | 4 | 4 | 5 | 2 | 3 |    39 |
-| W3 E2E coverage                              | T05     | 3 | 4 | 5 | 3 | 3 |    37 |
-| W4 Shared Zod contracts                      | T01     | 5 | 3 | 3 | 2 | 3 |    35 |
-| W5 Single Next.js server                     | T06–T15 | 5 | 3 | 2 | 5 | 1 |    34 |
-| W6 Typed SQL (Kysely)                        | T16–T17 | 4 | 2 | 3 | 3 | 2 |    29 |
-| W7 Strict types, no escape hatches           | T18–T19 | 2 | 2 | 3 | 4 | 3 |    25 |
-| W11 Quality gates in CI                      | T28     | 1 | 3 | 3 | 2 | 5 |    25 |
-| W8 English database and code                 | T20–T22 | 3 | 2 | 1 | 4 | 1 |    22 |
-| W9 Internationalization                      | T23–T24 | 2 | 2 | 1 | 4 | 2 |    20 |
-| W10 Lint zero and JSDoc complete             | T26–T27 | 1 | 1 | 2 | 3 | 2 |    15 |
-| W12 English documentation                    | T25     | 1 | 1 | 1 | 3 | 3 |    14 |
+| Workstream                         | Tasks   |   U |   E |   R |   V |   C | Score |
+| ---------------------------------- | ------- | --: | --: | --: | --: | --: | ----: |
+| W1 Test data builders and seeding  | T02 T04 |   4 |   5 |   4 |   3 |   4 |    42 |
+| W2 Stack-level integration tests   | T03     |   4 |   4 |   5 |   2 |   3 |    39 |
+| W3 E2E coverage                    | T05     |   3 |   4 |   5 |   3 |   3 |    37 |
+| W4 Shared Zod contracts            | T01     |   5 |   3 |   3 |   2 |   3 |    35 |
+| W5 Single Next.js server           | T06–T15 |   5 |   3 |   2 |   5 |   1 |    34 |
+| W6 Typed SQL (Kysely)              | T16–T17 |   4 |   2 |   3 |   3 |   2 |    29 |
+| W7 Strict types, no escape hatches | T18–T19 |   2 |   2 |   3 |   4 |   3 |    25 |
+| W11 Quality gates in CI            | T28     |   1 |   3 |   3 |   2 |   5 |    25 |
+| W8 English database and code       | T20–T22 |   3 |   2 |   1 |   4 |   1 |    22 |
+| W9 Internationalization            | T23–T24 |   2 |   2 |   1 |   4 |   2 |    20 |
+| W10 Lint zero and JSDoc complete   | T26–T27 |   1 |   1 |   2 |   3 |   2 |    15 |
+| W12 English documentation          | T25     |   1 |   1 |   1 |   3 |   3 |    14 |
 
 Hard dependencies (they override the score):
 
@@ -123,36 +126,36 @@ Resulting order: W4 (T01) → W1 (T02) → W2 (T03) → W1 (T04) → W3 (T05) �
 
 ## Tasks
 
-| ID  | Task                                                                    | Size | Depends on   |
-| --- | ----------------------------------------------------------------------- | ---- | ------------ |
-| T01 | [Shared Zod contracts](tasks/T01-shared-contracts.md)                   | L    | —            |
-| T02 | [Test data builders with Faker](tasks/T02-test-data-builders.md)        | M    | T01          |
-| T03 | [Stack-level integration tests](tasks/T03-stack-integration-tests.md)   | L    | T02          |
-| T04 | [Realistic seed for tests and development](tasks/T04-realistic-seed.md) | M    | T03          |
-| T05 | [E2E coverage per domain](tasks/T05-e2e-coverage.md)                    | L    | T04          |
-| T06 | [Core and database packages](tasks/T06-core-package.md)                 | M    | T05          |
-| T07 | [Auth and session in Next.js](tasks/T07-next-auth.md)                   | L    | T06          |
-| T08 | [Slice: features and form options (pilot)](tasks/T08-slice-features.md) | S    | T07          |
-| T09 | [Slice: properties](tasks/T09-slice-properties.md)                      | L    | T08          |
-| T10 | [Slice: photos, files and documents](tasks/T10-slice-files.md)          | L    | T09          |
-| T11 | [Slice: contacts](tasks/T11-slice-contacts.md)                          | M    | T09          |
-| T12 | [Slice: archive, closing and reopening](tasks/T12-slice-archive.md)     | M    | T11          |
-| T13 | [Slice: edit and deletion requests](tasks/T13-slice-requests.md)        | M    | T09          |
-| T14 | [Slice: public site, OLX feed and geocoding](tasks/T14-slice-public.md) | M    | T10          |
-| T15 | [Remove Express](tasks/T15-remove-express.md)                           | M    | T08–T14      |
-| T16 | [Kysely setup and first modules](tasks/T16-kysely-setup.md)             | L    | T15          |
-| T17 | [Kysely for the remaining modules](tasks/T17-kysely-rest.md)            | L    | T16          |
-| T18 | [Strict JSON columns and domain gaps](tasks/T18-strict-json.md)         | M    | T17          |
-| T19 | [Strict compiler and no escape hatches](tasks/T19-strictness.md)        | M    | T18          |
-| T20 | [English database](tasks/T20-english-database.md)                       | L    | T19          |
-| T21 | [English code in packages and tests](tasks/T21-english-packages.md)     | L    | T20          |
-| T22 | [English code and URLs in the web app](tasks/T22-english-web.md)        | L    | T21          |
-| T23 | [i18n setup with next-intl](tasks/T23-i18n-setup.md)                    | M    | T22          |
-| T24 | [i18n extraction of all UI text](tasks/T24-i18n-extraction.md)          | L    | T23          |
-| T25 | [Documentation in English](tasks/T25-english-docs.md)                   | M    | T24          |
-| T26 | [Lint at zero](tasks/T26-lint-zero.md)                                  | M    | T25          |
-| T27 | [JSDoc complete](tasks/T27-jsdoc-complete.md)                           | M    | T26          |
-| T28 | [Quality gates in CI](tasks/T28-quality-gates.md)                       | S    | T27          |
+| ID  | Task                                                                    | Size | Depends on |
+| --- | ----------------------------------------------------------------------- | ---- | ---------- |
+| T01 | [Shared Zod contracts](tasks/T01-shared-contracts.md)                   | L    | —          |
+| T02 | [Test data builders with Faker](tasks/T02-test-data-builders.md)        | M    | T01        |
+| T03 | [Stack-level integration tests](tasks/T03-stack-integration-tests.md)   | L    | T02        |
+| T04 | [Realistic seed for tests and development](tasks/T04-realistic-seed.md) | M    | T03        |
+| T05 | [E2E coverage per domain](tasks/T05-e2e-coverage.md)                    | L    | T04        |
+| T06 | [Core and database packages](tasks/T06-core-package.md)                 | M    | T05        |
+| T07 | [Auth and session in Next.js](tasks/T07-next-auth.md)                   | L    | T06        |
+| T08 | [Slice: features and form options (pilot)](tasks/T08-slice-features.md) | S    | T07        |
+| T09 | [Slice: properties](tasks/T09-slice-properties.md)                      | L    | T08        |
+| T10 | [Slice: photos, files and documents](tasks/T10-slice-files.md)          | L    | T09        |
+| T11 | [Slice: contacts](tasks/T11-slice-contacts.md)                          | M    | T09        |
+| T12 | [Slice: archive, closing and reopening](tasks/T12-slice-archive.md)     | M    | T11        |
+| T13 | [Slice: edit and deletion requests](tasks/T13-slice-requests.md)        | M    | T09        |
+| T14 | [Slice: public site, OLX feed and geocoding](tasks/T14-slice-public.md) | M    | T10        |
+| T15 | [Remove Express](tasks/T15-remove-express.md)                           | M    | T08–T14    |
+| T16 | [Kysely setup and first modules](tasks/T16-kysely-setup.md)             | L    | T15        |
+| T17 | [Kysely for the remaining modules](tasks/T17-kysely-rest.md)            | L    | T16        |
+| T18 | [Strict JSON columns and domain gaps](tasks/T18-strict-json.md)         | M    | T17        |
+| T19 | [Strict compiler and no escape hatches](tasks/T19-strictness.md)        | M    | T18        |
+| T20 | [English database](tasks/T20-english-database.md)                       | L    | T19        |
+| T21 | [English code in packages and tests](tasks/T21-english-packages.md)     | L    | T20        |
+| T22 | [English code and URLs in the web app](tasks/T22-english-web.md)        | L    | T21        |
+| T23 | [i18n setup with next-intl](tasks/T23-i18n-setup.md)                    | M    | T22        |
+| T24 | [i18n extraction of all UI text](tasks/T24-i18n-extraction.md)          | L    | T23        |
+| T25 | [Documentation in English](tasks/T25-english-docs.md)                   | M    | T24        |
+| T26 | [Lint at zero](tasks/T26-lint-zero.md)                                  | M    | T25        |
+| T27 | [JSDoc complete](tasks/T27-jsdoc-complete.md)                           | M    | T26        |
+| T28 | [Quality gates in CI](tasks/T28-quality-gates.md)                       | S    | T27        |
 
 Shared references: [glossary.md](glossary.md) (pt-BR → English names, used from T20) and [recipes/route-slice.md](recipes/route-slice.md) (the pattern every slice T08–T14 follows).
 

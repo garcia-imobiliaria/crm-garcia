@@ -29,6 +29,15 @@ The integration suite exercises the application only through the browser-facing 
 8. Delete `crm.test.ts` only when the number of tests in `stack/` + `internal.test.ts` is ≥ 42 and every original `test(...)` title maps to a new test (keep titles). Put the mapping old title → new file in the commit body.
 9. Scripts: `apps/api` → `"test:stack": "bun --bun vitest run --project stack"`; root `test:integration` → `bun run build && bun run --filter @crm/api test:stack && bun run --filter @crm/api test:integration`. Update the CI `integration` job: build once, then stack, internal, smoke, e2e.
 
+## Contracts are verified here
+
+T01 wrote the contracts from the controllers; this task proves them against real responses. For every endpoint a test calls, the success body is parsed with the contract from `@crm/shared`; a failure means the contract (or the server) is wrong, and you fix the contract. Rules that came out of the T01 review:
+
+- Use `StackClient` helpers that return the **raw** body next to the parsed one. Tests that assert a field is absent (public showcase privacy, hidden prices, no `senha_hash`, marketing never sees address fields) assert on the raw body; parsing strips unknown keys and would make them pass vacuously.
+- A test that expects an error status asserts the status first and does not parse with a success contract.
+- Remove `apps/api/test/tipos.ts` (the `Item`/`Resposta` bags) and every `as` cast in the tests, including `as unknown as Request/Response` (use small typed fakes).
+- Convert one test at a time and run it; do not script the conversion.
+
 ## Constraints
 
 - No production code change other than step 2.

@@ -8,10 +8,10 @@ First slice through [recipes/route-slice.md](../recipes/route-slice.md), on two 
 
 ## Routes
 
-| Method | Path                    | Express handler                                        | Access |
-| ------ | ----------------------- | ------------------------------------------------------ | ------ |
-| GET    | /api/caracteristicas    | `caracteristicaController.listarCaracteristicas`       | logged-in user |
-| GET    | /api/opcoes-cadastro    | `cadastroAvancadoController.opcoes`                    | as in `imovelRoutes.ts` |
+| Method | Path                 | Express handler                                  | Access                  |
+| ------ | -------------------- | ------------------------------------------------ | ----------------------- |
+| GET    | /api/caracteristicas | `caracteristicaController.listarCaracteristicas` | logged-in user          |
+| GET    | /api/opcoes-cadastro | `cadastroAvancadoController.opcoes`              | as in `imovelRoutes.ts` |
 
 Core files: `packages/core/src/features/list-features.ts`, `packages/core/src/form-options/get-form-options.ts`.
 

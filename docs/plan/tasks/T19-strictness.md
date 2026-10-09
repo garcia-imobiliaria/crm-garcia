@@ -13,6 +13,7 @@ Every workspace compiles under the strictest settings, every lint rule that was 
 3. Remove every disable comment and cast. Inventory at plan time:
    - `eslint-disable-next-line no-control-regex` in the OLX XML sanitizer → replace the regex with a function that filters code points (allowed XML 1.0 ranges) explicitly.
    - `eslint-disable-next-line @next/next/no-location-assign-relative-destination` in `apps/web/lib/api-client.ts` → use an absolute URL built with `new URL(path, window.location.origin)` or the router.
+   - `apps/web/app/components/ImovelForm.tsx` casts `payload.dados_complementares as Record<string, unknown>` before filtering its entries: type the payload with `PropertyDetails` instead.
    - `as unknown as` and other `as` casts in tests and source: `grep -rnE "\bas (unknown|any|[A-Z][A-Za-z<>]*)" --include=*.ts --include=*.tsx . | grep -v node_modules | grep -v "as const" | grep -v generated` must print nothing. Replace with Zod parsing, type guards, `satisfies`, typed mocks (`vi.fn<typeof fetch>()`), or narrowing.
 4. Boundaries:
    - `apps/web`: enable `typedRoutes: true` in `next.config.ts`; fix every link/redirect.
