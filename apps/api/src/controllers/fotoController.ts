@@ -7,6 +7,7 @@ import pool from "../db/pool";
 import transacao from "../db/transacao";
 import { podeVer } from "../services/acessoImoveis";
 import * as arquivos from "../services/arquivosLocais";
+import { parametro } from "../validacoes/parametros";
 const PREFIXO = "/api/arquivos/";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -71,7 +72,7 @@ async function enviar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	const extensao = arquivos.extensaoImagem(
 		req.body,
-		req.get("content-type")?.split(";")[0].toLowerCase() ?? "",
+		(req.get("content-type") ?? "").split(";")[0]?.toLowerCase() ?? "",
 	);
 	if (!extensao)
 		return res.status(400).json({
@@ -82,22 +83,22 @@ async function enviar(req: Request, res: Response, next: NextFunction) {
 		concluido = false;
 	try {
 		const resultado = await transacao(async (client): Promise<Resultado> => {
-			const negado = await autorizarEdicao(client, usuario, req.params.id);
+			const negado = await autorizarEdicao(client, usuario, parametro(req, "id"));
 			if (negado) return negado;
-			const fotos = await galeria(client, req.params.id);
+			const fotos = await galeria(client, parametro(req, "id"));
 			if (fotos.length >= 60)
 				return { status: 409, mensagem: "O limite é de 60 fotos por imóvel." };
 			nome = await arquivos.salvar(req.body, extensao);
 			await client.query(
 				"INSERT INTO imovel_fotos (imovel_id,url,ordem,is_capa) VALUES ($1,$2,$3,$4)",
 				[
-					req.params.id,
+					parametro(req, "id"),
 					PREFIXO + nome,
 					Math.max(-1, ...fotos.map((f) => f.ordem)) + 1,
 					fotos.length === 0,
 				],
 			);
-			return { dados: await galeria(client, req.params.id) };
+			return { dados: await galeria(client, parametro(req, "id")) };
 		});
 		concluido = !resultado.status;
 		return responder(res, resultado, 201);
@@ -129,20 +130,20 @@ async function ordenar(req: Request, res: Response, next: NextFunction) {
 			.json({ sucesso: false, mensagem: "Informe a lista de fotos sem repetições." });
 	try {
 		const resultado = await transacao(async (client): Promise<Resultado> => {
-			const negado = await autorizarEdicao(client, usuario, req.params.id);
+			const negado = await autorizarEdicao(client, usuario, parametro(req, "id"));
 			if (negado) return negado;
-			const atuais = await galeria(client, req.params.id);
+			const atuais = await galeria(client, parametro(req, "id"));
 			if (atuais.length !== ids.length || atuais.some((f) => !ids.includes(f.id)))
 				return { status: 409, mensagem: "A galeria mudou. Atualize a página e tente novamente." };
 			await client.query("UPDATE imovel_fotos SET is_capa=FALSE WHERE imovel_id=$1", [
-				req.params.id,
+				parametro(req, "id"),
 			]);
 			for (let ordem = 0; ordem < ids.length; ordem++)
 				await client.query(
 					"UPDATE imovel_fotos SET ordem=$1,is_capa=$2 WHERE id=$3 AND imovel_id=$4",
-					[ordem, ordem === 0, ids[ordem], req.params.id],
+					[ordem, ordem === 0, ids[ordem], parametro(req, "id")],
 				);
-			return { dados: await galeria(client, req.params.id) };
+			return { dados: await galeria(client, parametro(req, "id")) };
 		});
 		return responder(res, resultado);
 	} catch (erro) {
@@ -156,30 +157,30 @@ async function ordenar(req: Request, res: Response, next: NextFunction) {
  */
 async function remover(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
-	if (!UUID.test(req.params.fotoId))
+	if (!UUID.test(parametro(req, "fotoId")))
 		return res.status(400).json({ sucesso: false, mensagem: "Foto inválida." });
 	try {
 		const resultado = await transacao(async (client): Promise<Resultado> => {
-			const negado = await autorizarEdicao(client, usuario, req.params.id);
+			const negado = await autorizarEdicao(client, usuario, parametro(req, "id"));
 			if (negado) return negado;
-			const fotos = await galeria(client, req.params.id);
-			const foto = fotos.find((f) => f.id === req.params.fotoId);
+			const fotos = await galeria(client, parametro(req, "id"));
+			const foto = fotos.find((f) => f.id === parametro(req, "fotoId"));
 			if (!foto) return { status: 404, mensagem: "Foto não encontrada." };
 			await client.query("DELETE FROM imovel_fotos WHERE id=$1 AND imovel_id=$2", [
 				foto.id,
-				req.params.id,
+				parametro(req, "id"),
 			]);
 			const restantes = fotos.filter((f) => f.id !== foto.id);
 			await client.query("UPDATE imovel_fotos SET is_capa=FALSE WHERE imovel_id=$1", [
-				req.params.id,
+				parametro(req, "id"),
 			]);
-			for (let ordem = 0; ordem < restantes.length; ordem++)
+			for (const [ordem, foto] of restantes.entries())
 				await client.query("UPDATE imovel_fotos SET ordem=$1,is_capa=$2 WHERE id=$3", [
 					ordem,
 					ordem === 0,
-					restantes[ordem].id,
+					foto.id,
 				]);
-			return { dados: await galeria(client, req.params.id), removida: foto.url };
+			return { dados: await galeria(client, parametro(req, "id")), removida: foto.url };
 		});
 		if (resultado.removida?.startsWith(PREFIXO))
 			await arquivos
@@ -197,24 +198,28 @@ async function remover(req: Request, res: Response, next: NextFunction) {
  */
 async function ler(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
-	if (!arquivos.nomeValido(req.params.nome))
+	if (!arquivos.nomeValido(parametro(req, "nome")))
 		return res.status(404).json({ sucesso: false, mensagem: "Arquivo não encontrado." });
 	try {
 		// Só serve arquivos ainda vinculados a uma foto. Nunca expõe a pasta inteira.
 		const { rows } = await pool.query(
 			"SELECT i.criado_por,i.visivel_corretores FROM imovel_fotos f JOIN imoveis i ON i.id=f.imovel_id WHERE f.url=$1 LIMIT 1",
-			[PREFIXO + req.params.nome],
+			[PREFIXO + parametro(req, "nome")],
 		);
 		if (!rows[0] || !podeVer(usuario, rows[0]))
 			return res.status(404).json({ sucesso: false, mensagem: "Arquivo não encontrado." });
 		res.set("X-Content-Type-Options", "nosniff");
 		res.set("Content-Security-Policy", "default-src 'none'");
-		res.sendFile(path.join(arquivos.raiz(), req.params.nome), { cacheControl: false }, (erro) => {
-			if (!erro) return;
-			if (comoErro(erro).code === "ENOENT")
-				return res.status(404).json({ sucesso: false, mensagem: "Arquivo não encontrado." });
-			next(erro);
-		});
+		res.sendFile(
+			path.join(arquivos.raiz(), parametro(req, "nome")),
+			{ cacheControl: false },
+			(erro) => {
+				if (!erro) return;
+				if (comoErro(erro).code === "ENOENT")
+					return res.status(404).json({ sucesso: false, mensagem: "Arquivo não encontrado." });
+				next(erro);
+			},
+		);
 	} catch (erro) {
 		next(erro);
 		return;
@@ -227,7 +232,7 @@ async function ler(req: Request, res: Response, next: NextFunction) {
 async function renomear(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	if (
-		!UUID.test(req.params.fotoId) ||
+		!UUID.test(parametro(req, "fotoId")) ||
 		typeof req.body?.titulo !== "string" ||
 		req.body.titulo.length > 160
 	)
@@ -236,14 +241,14 @@ async function renomear(req: Request, res: Response, next: NextFunction) {
 			.json({ sucesso: false, mensagem: "Informe um título de até 160 caracteres." });
 	try {
 		const resultado = await transacao(async (client): Promise<Resultado> => {
-			const negado = await autorizarEdicao(client, usuario, req.params.id);
+			const negado = await autorizarEdicao(client, usuario, parametro(req, "id"));
 			if (negado) return negado;
 			const r = await client.query(
 				"UPDATE imovel_fotos SET titulo=$1 WHERE id=$2 AND imovel_id=$3 RETURNING id",
-				[req.body.titulo.trim() || null, req.params.fotoId, req.params.id],
+				[req.body.titulo.trim() || null, parametro(req, "fotoId"), parametro(req, "id")],
 			);
 			return r.rows.length
-				? { dados: await galeria(client, req.params.id) }
+				? { dados: await galeria(client, parametro(req, "id")) }
 				: { status: 404, mensagem: "Foto não encontrada." };
 		});
 		return responder(res, resultado);
@@ -268,27 +273,27 @@ async function removerLote(req: Request, res: Response, next: NextFunction) {
 		return res.status(400).json({ sucesso: false, mensagem: "Selecione as fotos sem repetições." });
 	try {
 		const resultado = await transacao(async (client): Promise<Resultado> => {
-			const negado = await autorizarEdicao(client, usuario, req.params.id);
+			const negado = await autorizarEdicao(client, usuario, parametro(req, "id"));
 			if (negado) return negado;
-			const atuais = await galeria(client, req.params.id);
+			const atuais = await galeria(client, parametro(req, "id"));
 			if (ids.some((id) => !atuais.some((f) => f.id === id)))
 				return { status: 409, mensagem: "A galeria mudou. Atualize antes de remover." };
 			await client.query("DELETE FROM imovel_fotos WHERE imovel_id=$1 AND id=ANY($2::uuid[])", [
-				req.params.id,
+				parametro(req, "id"),
 				ids,
 			]);
 			const restantes = atuais.filter((f) => !ids.includes(f.id));
 			await client.query("UPDATE imovel_fotos SET is_capa=FALSE WHERE imovel_id=$1", [
-				req.params.id,
+				parametro(req, "id"),
 			]);
-			for (let n = 0; n < restantes.length; n++)
+			for (const [n, foto] of restantes.entries())
 				await client.query("UPDATE imovel_fotos SET ordem=$1,is_capa=$2 WHERE id=$3", [
 					n,
 					n === 0,
-					restantes[n].id,
+					foto.id,
 				]);
 			return {
-				dados: await galeria(client, req.params.id),
+				dados: await galeria(client, parametro(req, "id")),
 				urls: atuais.filter((f) => ids.includes(f.id)).map((f) => f.url),
 			};
 		});

@@ -152,7 +152,7 @@ const ESCAPES: Record<string, string> = {
 	'"': "&quot;",
 	"'": "&apos;",
 };
-const xml = (v: unknown): string => String(v ?? "").replace(/[&<>"']/g, (c) => ESCAPES[c]);
+const xml = (v: unknown): string => String(v ?? "").replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
 const tag = (nome: string, valor: unknown, attrs = ""): string =>
 	`<${nome}${attrs}>${xml(valor)}</${nome}>`;
 const preenchido = (v: unknown): boolean => v !== null && v !== undefined && v !== "";
@@ -421,7 +421,7 @@ function prepararImovel(i: ImovelPortal) {
 	let video = "";
 	if (videos.length === 1) {
 		try {
-			const u = new URL(videos[0].url);
+			const u = new URL(videos[0]?.url ?? "");
 			const codigo =
 				["youtube.com", "www.youtube.com"].includes(u.hostname) && u.pathname === "/watch"
 					? u.searchParams.get("v")

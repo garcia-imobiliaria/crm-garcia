@@ -7,6 +7,7 @@ import {
 	validarCaracteristicas,
 	salvarCaracteristicas,
 } from "./caracteristicas";
+import { unico } from "../db/unico";
 
 /** Valida alterações parciais contra o imóvel atual e devolve os códigos de características anteriores. */
 async function validar(
@@ -85,6 +86,6 @@ async function aplicar(
 	);
 	if (caracteristicas !== undefined) await salvarCaracteristicas(client, atual.id, caracteristicas);
 	await contatosVinculados.salvar(client, atual.id, dados.dados_complementares);
-	return { dados: { ...rows[0], caracteristicas: caracteristicas ?? anteriores } };
+	return { dados: { ...unico({ rows }), caracteristicas: caracteristicas ?? anteriores } };
 }
 export { validar, aplicar };

@@ -11,6 +11,7 @@ import * as acessoContatos from "../services/acessoContatos";
 import * as arquivoSnapshot from "../services/arquivoSnapshot";
 import * as filtrosImoveis from "../services/filtrosImoveis";
 import type { Imovel, Usuario } from "../tipos";
+import { parametro, parametroOpcional } from "../validacoes/parametros";
 interface EventoListado {
 	id: string;
 	dados: {
@@ -64,12 +65,11 @@ async function contatosDisponiveis(usuario: Usuario) {
  *
  */
 async function salvarArquivo(req: Request, res: Response, next: NextFunction) {
+	const id = parametroOpcional(req, "id");
 	const usuario = usuarioDe(req);
 	try {
-		if (req.params.id) {
-			const r = await pool.query("SELECT criado_por FROM arquivo_eventos WHERE id=$1", [
-				req.params.id,
-			]);
+		if (id) {
+			const r = await pool.query("SELECT criado_por FROM arquivo_eventos WHERE id=$1", [id]);
 			if (!r.rows[0] || (!gestao(usuario) && r.rows[0].criado_por !== usuario.id))
 				return res.status(404).json({ sucesso: false, mensagem: "Registro não encontrado." });
 			return res.status(409).json({
@@ -116,7 +116,7 @@ async function salvarArquivo(req: Request, res: Response, next: NextFunction) {
 		if (resultado?.erros) return res.status(400).json({ sucesso: false, erros: resultado.erros });
 		if (!resultado)
 			return res.status(404).json({ sucesso: false, mensagem: "Registro não encontrado." });
-		res.status(req.params.id ? 200 : 201).json({ sucesso: true, dados: resultado });
+		res.status(id ? 200 : 201).json({ sucesso: true, dados: resultado });
 	} catch (e) {
 		next(e);
 	}
@@ -192,7 +192,7 @@ async function listarArquivo(req: Request, res: Response, next: NextFunction) {
 async function buscarArquivo(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
-		const r = await pool.query("SELECT * FROM arquivo_eventos WHERE id=$1", [req.params.id]);
+		const r = await pool.query("SELECT * FROM arquivo_eventos WHERE id=$1", [parametro(req, "id")]);
 		if (!r.rows[0] || (!gestao(usuario) && r.rows[0].criado_por !== usuario.id))
 			return res.status(404).json({ sucesso: false, mensagem: "Registro não encontrado." });
 		res.json({ sucesso: true, dados: r.rows[0] });
@@ -227,17 +227,19 @@ async function anexar(req: Request, res: Response, next: NextFunction) {
 		}
 		const nomeLimpo = decodificado.replace(/[\r\n\\/]/g, "_").slice(0, 160);
 		const id = await transacao(async (client) => {
-			const r = await client.query("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [req.params.id]);
+			const r = await client.query("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
+				parametro(req, "id"),
+			]);
 			if (!r.rows[0] || !podeDocumentos(usuario, r.rows[0])) return null;
 			const qtd = await client.query(
 				"SELECT count(*)::int n FROM imovel_documentos WHERE imovel_id=$1",
-				[req.params.id],
+				[parametro(req, "id")],
 			);
 			if (qtd.rows[0].n >= 50) return "limite";
 			return (
 				await client.query(
 					"INSERT INTO imovel_documentos(imovel_id,tipo,nome,conteudo,criado_por) VALUES($1,$2,$3,$4,$5) RETURNING id",
-					[req.params.id, tipo, nomeLimpo, req.body, usuario.id],
+					[parametro(req, "id"), tipo, nomeLimpo, req.body, usuario.id],
 				)
 			).rows[0].id;
 		});
@@ -263,7 +265,7 @@ async function lerDocumento(req: Request, res: Response, next: NextFunction) {
 	try {
 		const r = await pool.query(
 			"SELECT d.*,i.criado_por AS dono FROM imovel_documentos d JOIN imoveis i ON i.id=d.imovel_id WHERE d.id=$1",
-			[req.params.id],
+			[parametro(req, "id")],
 		);
 		const d = r.rows[0];
 		if (!d || !podeDocumentos(usuario, { criado_por: d.dono }))
@@ -293,10 +295,10 @@ async function removerDocumento(req: Request, res: Response, next: NextFunction)
 		const n = await transacao(async (client) => {
 			const r = await client.query(
 				"SELECT d.id,i.criado_por FROM imovel_documentos d JOIN imoveis i ON i.id=d.imovel_id WHERE d.id=$1 FOR UPDATE OF i",
-				[req.params.id],
+				[parametro(req, "id")],
 			);
 			if (!r.rows[0] || !podeDocumentos(usuario, r.rows[0])) return false;
-			await client.query("DELETE FROM imovel_documentos WHERE id=$1", [req.params.id]);
+			await client.query("DELETE FROM imovel_documentos WHERE id=$1", [parametro(req, "id")]);
 			return true;
 		});
 		res

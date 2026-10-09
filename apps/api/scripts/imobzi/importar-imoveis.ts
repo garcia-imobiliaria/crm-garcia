@@ -5,6 +5,7 @@
 
 import type { PoolClient } from "pg";
 import pool from "../../src/db/pool";
+import { unico } from "../../src/db/unico";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 const BASE_URL = "https://api.imobzi.app/v1";
@@ -258,7 +259,7 @@ async function gravarImovel(
 		throw new Error(
 			"Imóvel com temporada no CRM: importação ignorada; revise o conflito manualmente.",
 		);
-	const imovelId = rows[0].id;
+	const imovelId = unico({ rows }).id;
 
 	// Galeria completa de fotos: apaga as antigas e grava a lista atual,
 	// marcando como capa a que bater com o db_id do cover_photo.

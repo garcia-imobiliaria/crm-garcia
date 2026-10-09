@@ -6,6 +6,7 @@ import pool from "../src/db/pool";
 import transacao from "../src/db/transacao";
 import type { Perfil } from "../src/tipos";
 import { validarCredenciais } from "../src/validacoes/usuario";
+import { unico } from "../src/db/unico";
 
 async function criar() {
 	if (!process.stdin.isTTY)
@@ -38,7 +39,7 @@ async function criar() {
 		const { rows } = await client.query<{ total: number }>(
 			"SELECT count(*)::int AS total FROM usuarios",
 		);
-		if (rows[0].total)
+		if (unico({ rows }).total)
 			throw new Error(
 				"Já há usuários cadastrados. Entre com um administrador para criar novas contas.",
 			);

@@ -8,6 +8,8 @@ import * as alterar from "../services/alterarImovel";
 import { validarDadosImovel } from "../validacoes/imovel";
 import { buscarCaracteristicas } from "../services/caracteristicas";
 import * as complementosImovel from "../services/complementosImovel";
+import { parametro } from "../validacoes/parametros";
+import { unico } from "../db/unico";
 
 /** Desfecho de uma operação de edição: sucesso com `dados` ou falha com `status` HTTP. */
 export interface Resultado {
@@ -115,12 +117,12 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 			condicoes.push(`s.status=$${valores.length}`);
 		}
 		const where = condicoes.length ? "WHERE " + condicoes.join(" AND ") : "";
-		const total = (
+		const total = unico(
 			await pool.query<{ n: number }>(
 				`SELECT count(*)::int AS n FROM solicitacoes_edicao s ${where}`,
 				valores,
-			)
-		).rows[0].n;
+			),
+		).n;
 		const { rows } = await pool.query(
 			`SELECT s.*,u.nome AS solicitante,r.nome AS revisor FROM solicitacoes_edicao s JOIN usuarios u ON u.id=s.solicitado_por LEFT JOIN usuarios r ON r.id=s.revisado_por ${where} ORDER BY s.criado_em DESC,s.id DESC LIMIT 20 OFFSET $${valores.length + 1}`,
 			[...valores, (page - 1) * 20],
@@ -143,7 +145,7 @@ async function revisar(req: Request, res: Response, next: NextFunction) {
 			const inicial = (
 				await client.query<{ imovel_id: string | null }>(
 					"SELECT imovel_id FROM solicitacoes_edicao WHERE id=$1",
-					[req.params.id],
+					[parametro(req, "id")],
 				)
 			).rows[0];
 			if (!inicial) return { status: 404, mensagem: "Pedido não encontrado." };
@@ -154,12 +156,12 @@ async function revisar(req: Request, res: Response, next: NextFunction) {
 						])
 					).rows[0]
 				: null;
-			const pedido = (
+			const pedido = unico(
 				await client.query<SolicitacaoEdicao>(
 					"SELECT * FROM solicitacoes_edicao WHERE id=$1 FOR UPDATE",
-					[req.params.id],
-				)
-			).rows[0];
+					[parametro(req, "id")],
+				),
+			);
 			if (pedido.status !== "pendente")
 				return { status: 409, mensagem: "Este pedido já foi resolvido." };
 			if (req.body.decisao === "aprovar") {
@@ -201,7 +203,7 @@ async function revisar(req: Request, res: Response, next: NextFunction) {
 			const status = req.body.decisao === "aprovar" ? "aprovada" : "negada";
 			await client.query(
 				"UPDATE solicitacoes_edicao SET status=$2,revisado_por=$3,revisado_em=now() WHERE id=$1",
-				[req.params.id, status, usuario.id],
+				[parametro(req, "id"), status, usuario.id],
 			);
 			return { dados: { status } };
 		});

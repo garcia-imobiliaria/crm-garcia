@@ -8,6 +8,7 @@
 
 import type { PoolClient } from "pg";
 import pool from "../../src/db/pool";
+import { unico } from "../../src/db/unico";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 const BASE_URL = "https://api.imobzi.app/v1";
@@ -122,7 +123,7 @@ async function gravarContato(client: PoolClient, detalhe: ContatoImobzi) {
 		[String(detalhe.db_id), nome, tipoPessoa, extrairTelefone(detalhe), extrairEmail(detalhe)],
 	);
 
-	return rows[0].id;
+	return unico({ rows }).id;
 }
 
 // 5) Liga o contato a um imóvel, se o imóvel já existir na nossa base
@@ -147,7 +148,7 @@ async function vincularImovel(
 		`INSERT INTO imovel_proprietarios (imovel_id, contato_id)
      VALUES ($1, $2)
      ON CONFLICT (imovel_id, contato_id) DO NOTHING`,
-		[rows[0].id, contatoId],
+		[unico({ rows }).id, contatoId],
 	);
 	return true;
 }

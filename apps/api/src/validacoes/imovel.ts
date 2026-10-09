@@ -80,8 +80,8 @@ function validarDadosImovel(
 			erros.push(...complementosImovel.validarComplementos(valor));
 		} else if (campo in TEXTOS) {
 			if (valor === null || valor === "") valor = null;
-			else if (typeof valor !== "string" || valor.trim().length > TEXTOS[campo]) {
-				erros.push(`${campo}: texto inválido (máximo ${TEXTOS[campo]} caracteres).`);
+			else if (typeof valor !== "string" || valor.trim().length > (TEXTOS[campo] ?? Infinity)) {
+				erros.push(`${campo}: texto inválido (máximo ${TEXTOS[campo] ?? 0} caracteres).`);
 				continue;
 			} else valor = valor.trim() || null;
 			if (campo === "estado" && typeof valor === "string") {

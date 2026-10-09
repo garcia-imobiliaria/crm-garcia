@@ -17,7 +17,10 @@ export default defineConfig([
 		],
 		languageOptions: {
 			globals: globals.node,
-			parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+			parserOptions: {
+				project: ["./tsconfig.json", "./tsconfig.test.json"],
+				tsconfigRootDir: import.meta.dirname,
+			},
 		},
 		rules: {
 			"no-unused-vars": "off",

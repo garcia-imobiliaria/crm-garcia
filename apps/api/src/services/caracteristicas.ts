@@ -30,7 +30,7 @@ function grupoTipo(tipo: unknown): string | null {
 		.replace(/[_/]/g, " ")
 		.replace(/\s+/g, " ")
 		.trim();
-	return Object.keys(GRUPOS).find((grupo) => GRUPOS[grupo].includes(chave)) || null;
+	return Object.keys(GRUPOS).find((grupo) => GRUPOS[grupo]?.includes(chave)) || null;
 }
 
 /**

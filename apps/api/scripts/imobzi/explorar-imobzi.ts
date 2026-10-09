@@ -3,7 +3,6 @@
 // o formato que a resposta vem, ANTES de escrevermos a lógica de
 // importação de verdade. Isso evita "adivinhar" a estrutura.
 
-
 async function explorar() {
 	const chave = process.env.IMOBZI_SECRET_KEY;
 
@@ -37,3 +36,5 @@ async function explorar() {
 }
 
 void explorar();
+
+export {};

@@ -110,18 +110,19 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 	const limites = ["south", "north", "west", "east"];
 	if (limites.some((c) => query[c] !== undefined)) {
 		if (!localizacaoExata) erros.push("Seu perfil não pode filtrar por localização exata.");
-		const b = limites.map((c) => {
+		const [sul = NaN, norte = NaN, oeste = NaN, leste = NaN] = limites.map((c) => {
 			const valor = query[c];
 			return typeof valor === "string" && /^-?\d+(\.\d+)?$/.test(valor) ? Number(valor) : NaN;
 		});
-		if (b.some((n, i) => !Number.isFinite(n) || Math.abs(n) > (i < 2 ? 90 : 180)) || b[0] > b[1])
+		const b = [sul, norte, oeste, leste];
+		if (b.some((n, i) => !Number.isFinite(n) || Math.abs(n) > (i < 2 ? 90 : 180)) || sul > norte)
 			erros.push("Limites do mapa inválidos.");
 		else {
-			adicionar("i.latitude >= ?", b[0]);
-			adicionar("i.latitude <= ?", b[1]);
-			valores.push(b[2], b[3]);
+			adicionar("i.latitude >= ?", sul);
+			adicionar("i.latitude <= ?", norte);
+			valores.push(oeste, leste);
 			condicoes.push(
-				`(i.longitude >= $${valores.length - 1}${b[2] > b[3] ? " OR " : " AND "}i.longitude <= $${valores.length})`,
+				`(i.longitude >= $${valores.length - 1}${oeste > leste ? " OR " : " AND "}i.longitude <= $${valores.length})`,
 			);
 		}
 	}

@@ -4,6 +4,7 @@ import pool from "../db/pool";
 import transacao from "../db/transacao";
 import { podeVer } from "../services/acessoImoveis";
 import type { Imovel } from "../tipos";
+import { parametro } from "../validacoes/parametros";
 
 interface Resultado {
 	status?: number;
@@ -37,13 +38,13 @@ async function solicitarExclusao(req: Request, res: Response, next: NextFunction
 				>
 			>(
 				"SELECT id, titulo, tipo_imovel, codigo_referencia, criado_por, visivel_corretores FROM imoveis WHERE id = $1 FOR UPDATE",
-				[req.params.id],
+				[parametro(req, "id")],
 			);
 			if (!rows[0] || !podeVer(usuario, rows[0]))
 				return { status: 404, mensagem: "Imóvel não encontrado." };
 			const existente = await client.query(
 				"SELECT id FROM solicitacoes_exclusao WHERE imovel_id = $1 AND status = 'pendente'",
-				[req.params.id],
+				[parametro(req, "id")],
 			);
 			if (existente.rows.length)
 				return { status: 409, mensagem: "Este imóvel já possui uma solicitação pendente." };
@@ -131,7 +132,7 @@ async function revisarSolicitacao(req: Request, res: Response, next: NextFunctio
 		const resultado = await transacao(async (client): Promise<Resultado> => {
 			const { rows: inicial } = await client.query(
 				"SELECT imovel_id FROM solicitacoes_exclusao WHERE id = $1",
-				[req.params.id],
+				[parametro(req, "id")],
 			);
 			if (!inicial[0]) return { status: 404, mensagem: "Solicitação não encontrada." };
 			// Mesma ordem de locks usada pela exclusão direta: imóvel, depois solicitação.
@@ -141,7 +142,7 @@ async function revisarSolicitacao(req: Request, res: Response, next: NextFunctio
 				]);
 			const { rows } = await client.query(
 				"SELECT * FROM solicitacoes_exclusao WHERE id = $1 FOR UPDATE",
-				[req.params.id],
+				[parametro(req, "id")],
 			);
 			const solicitacao = rows[0];
 			if (solicitacao.status !== "pendente" || !solicitacao.imovel_id)
@@ -149,7 +150,7 @@ async function revisarSolicitacao(req: Request, res: Response, next: NextFunctio
 			const status = req.body.decisao === "aprovar" ? "aprovada" : "negada";
 			await client.query(
 				"UPDATE solicitacoes_exclusao SET status = $2, revisado_por = $3, revisado_em = now() WHERE id = $1",
-				[req.params.id, status, usuario.id],
+				[parametro(req, "id"), status, usuario.id],
 			);
 			if (status === "aprovada")
 				await client.query("DELETE FROM imoveis WHERE id = $1", [solicitacao.imovel_id]);

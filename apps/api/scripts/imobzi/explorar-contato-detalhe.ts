@@ -3,7 +3,6 @@
 // se é aí que aparece o vínculo com os imóveis, e qual o formato real
 // do telefone nesse nível.
 
-
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 
 // Troque este valor pelo código do proprietário (o número que aparece
@@ -35,3 +34,5 @@ async function explorar() {
 }
 
 void explorar();
+
+export {};

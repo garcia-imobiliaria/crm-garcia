@@ -13,7 +13,7 @@ async function autenticar(req: Request, res: Response, next: NextFunction) {
 	}
 	let dados: { id: string; versao_sessao?: number };
 	try {
-		const decodificado = jwt.verify(cabecalho.split(" ")[1], process.env.JWT_SECRET!, {
+		const decodificado = jwt.verify(cabecalho.split(" ")[1] ?? "", process.env.JWT_SECRET!, {
 			algorithms: ["HS256"],
 		});
 		if (
@@ -33,11 +33,12 @@ async function autenticar(req: Request, res: Response, next: NextFunction) {
 			"SELECT id, nome, email, perfil, versao_sessao FROM usuarios WHERE id = $1 AND ativo = TRUE",
 			[dados.id],
 		);
-		if (!rows[0] || (dados.versao_sessao ?? 0) !== rows[0].versao_sessao)
+		const [registro] = rows;
+		if (registro?.versao_sessao !== (dados.versao_sessao ?? 0) || !registro)
 			return res
 				.status(401)
 				.json({ sucesso: false, mensagem: "Sessão inválida ou expirada. Entre novamente." });
-		const { versao_sessao, ...usuario } = rows[0];
+		const { versao_sessao, ...usuario } = registro;
 		req.usuario = usuario;
 		next();
 		return;

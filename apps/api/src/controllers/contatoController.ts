@@ -5,6 +5,7 @@ import pool from "../db/pool";
 import transacao from "../db/transacao";
 import { gestao, podeVer } from "../services/acessoImoveis";
 import { filtro } from "../services/acessoContatos";
+import { parametro, parametroOpcional } from "../validacoes/parametros";
 const PAPEIS = [
 	"lead",
 	"proprietario",
@@ -121,7 +122,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 async function detalhe(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
-		const c = await acessivel(pool, usuario, req.params.id);
+		const c = await acessivel(pool, usuario, parametro(req, "id"));
 		if (!c) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
 		const meta = (
 			await pool.query(
@@ -197,14 +198,15 @@ async function salvar(req: Request, res: Response, next: NextFunction) {
 			return res
 				.status(400)
 				.json({ sucesso: false, mensagem: "Tipo de pessoa ou perfil inválido." });
+		const id = parametroOpcional(req, "id");
 		const r = await transacao(async (client): Promise<Contato | null | undefined> => {
-			if (req.params.id && !(await acessivel(client, usuario, req.params.id))) return null;
+			if (id && !(await acessivel(client, usuario, id))) return null;
 			const colunas = Object.keys(d);
-			if (req.params.id)
+			if (id)
 				return (
 					await client.query(
 						`UPDATE contatos SET ${colunas.map((k, n) => `${k}=$${n + 1}`).join(",")} WHERE id=$${colunas.length + 1} RETURNING *`,
-						[...Object.values(d), req.params.id],
+						[...Object.values(d), id],
 					)
 				).rows[0];
 			return (
@@ -215,7 +217,7 @@ async function salvar(req: Request, res: Response, next: NextFunction) {
 			).rows[0];
 		});
 		if (!r) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
-		res.status(req.params.id ? 200 : 201).json({ sucesso: true, dados: r });
+		res.status(id ? 200 : 201).json({ sucesso: true, dados: r });
 	} catch (e) {
 		const { code, constraint } = comoErro(e);
 		if (code === "23505" && constraint?.startsWith("contatos_duplicado_"))
@@ -238,11 +240,11 @@ async function historico(req: Request, res: Response, next: NextFunction) {
 			return res
 				.status(400)
 				.json({ sucesso: false, mensagem: "Escreva uma atividade com até 2.000 caracteres." });
-		if (!(await acessivel(pool, usuario, req.params.id)))
+		if (!(await acessivel(pool, usuario, parametro(req, "id"))))
 			return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
 		await pool.query(
 			"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
-			[req.params.id, texto.trim(), usuario.id],
+			[parametro(req, "id"), texto.trim(), usuario.id],
 		);
 		res.status(201).json({ sucesso: true });
 	} catch (e) {
@@ -263,23 +265,23 @@ async function vincular(req: Request, res: Response, next: NextFunction) {
 		)
 			return res.status(400).json({ sucesso: false, mensagem: "Vínculo inválido." });
 		const ok = await transacao(async (client) => {
-			if (!(await acessivel(client, usuario, req.params.id))) return false;
+			if (!(await acessivel(client, usuario, parametro(req, "id")))) return false;
 			const i = (await client.query("SELECT * FROM imoveis WHERE id=$1", [imovel_id])).rows[0];
 			if (!i || (!gestao(usuario) && i.criado_por !== usuario.id)) return false;
 			if (req.body.remover === true)
 				await client.query(
 					"DELETE FROM contato_imoveis WHERE contato_id=$1 AND imovel_id=$2 AND papel=$3",
-					[req.params.id, imovel_id, papel],
+					[parametro(req, "id"), imovel_id, papel],
 				);
 			else
 				await client.query(
 					"INSERT INTO contato_imoveis(contato_id,imovel_id,papel) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
-					[req.params.id, imovel_id, papel],
+					[parametro(req, "id"), imovel_id, papel],
 				);
 			await client.query(
 				"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
 				[
-					req.params.id,
+					parametro(req, "id"),
 					`${req.body.remover === true ? "Remoção" : "Inclusão"} de vínculo ${papel} · imóvel ${i.codigo_referencia}`,
 					usuario.id,
 				],

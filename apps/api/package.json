@@ -10,7 +10,7 @@
 		"test": "bun test test/*.test.ts",
 		"test:integration": "bun test test/integration/*.test.ts",
 		"test:web": "bun test/web-smoke.ts",
-		"check": "tsc --noEmit",
+		"check": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
 		"db:init": "bun scripts/migrar.ts --init",
 		"db:migrate": "bun scripts/migrar.ts",
 		"usuario:inicial": "bun scripts/criar-admin.ts",

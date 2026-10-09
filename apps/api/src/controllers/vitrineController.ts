@@ -4,6 +4,8 @@ import type { Imovel } from "../tipos";
 import path from "node:path";
 import * as arquivos from "../services/arquivosLocais";
 import { regiaoPublica } from "../services/regiaoPublica";
+import { parametro } from "../validacoes/parametros";
+import { unico } from "../db/unico";
 const elegivel =
 	"i.publicado_site=TRUE AND i.ativo IS DISTINCT FROM FALSE AND i.status IN ('disponivel','reservado')";
 const campos = [
@@ -141,8 +143,9 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 		}
 		const filtro = " WHERE " + where.join(" AND "),
 			total = Number(
-				(await pool.query<{ count: string }>("SELECT count(*) FROM imoveis i" + filtro, params))
-					.rows[0].count,
+				unico(
+					await pool.query<{ count: string }>("SELECT count(*) FROM imoveis i" + filtro, params),
+				).count,
 			);
 		const r = await pool.query<ImovelPublico>(
 			select + filtro + ` ORDER BY i.criado_em DESC,i.id LIMIT 12 OFFSET $${params.length + 1}`,
@@ -171,9 +174,9 @@ async function listar(req: Request, res: Response, next: NextFunction) {
  */
 async function buscar(req: Request, res: Response, next: NextFunction) {
 	try {
-		if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(404).end();
+		if (!/^[0-9a-f-]{36}$/i.test(parametro(req, "id"))) return res.status(404).end();
 		const r = await pool.query<ImovelPublico>(select + ` WHERE ${elegivel} AND i.id=$1`, [
-			req.params.id,
+			parametro(req, "id"),
 		]);
 		if (!r.rows[0]) return res.status(404).end();
 		res.json({ dados: publico(r.rows[0]) });
@@ -187,14 +190,14 @@ async function buscar(req: Request, res: Response, next: NextFunction) {
  */
 async function foto(req: Request, res: Response, next: NextFunction) {
 	try {
-		if (!arquivos.nomeValido(req.params.nome)) return res.status(404).end();
+		if (!arquivos.nomeValido(parametro(req, "nome"))) return res.status(404).end();
 		const r = await pool.query(
 			`SELECT 1 FROM imovel_fotos f JOIN imoveis i ON i.id=f.imovel_id WHERE ${elegivel} AND f.url=$1 LIMIT 1`,
-			["/api/arquivos/" + req.params.nome],
+			["/api/arquivos/" + parametro(req, "nome")],
 		);
 		if (!r.rowCount) return res.status(404).end();
 		res.set("Cache-Control", "no-store");
-		res.sendFile(path.join(arquivos.raiz(), req.params.nome), (e) => {
+		res.sendFile(path.join(arquivos.raiz(), parametro(req, "nome")), (e) => {
 			if (e && !res.headersSent) res.status(404).end();
 		});
 	} catch (e) {

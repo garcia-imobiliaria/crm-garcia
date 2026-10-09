@@ -9,6 +9,8 @@ import { randomBytes } from "node:crypto";
 import * as contatosVinculados from "../services/contatosVinculados";
 import * as complementosImovel from "../services/complementosImovel";
 import type { DadosImovel, Imovel } from "../tipos";
+import { parametro } from "../validacoes/parametros";
+import { unico } from "../db/unico";
 
 interface EventoArquivo {
 	id: string;
@@ -34,7 +36,7 @@ async function reabrir(req: Request, res: Response, next: NextFunction) {
 		const resultado = await transacao(async (client): Promise<Resultado> => {
 			const evento = (
 				await client.query<EventoArquivo>("SELECT * FROM arquivo_eventos WHERE id=$1 FOR UPDATE", [
-					req.params.id,
+					parametro(req, "id"),
 				])
 			).rows[0];
 			if (!evento || (!gestao(usuario) && evento.criado_por !== usuario.id))
@@ -87,12 +89,12 @@ async function reabrir(req: Request, res: Response, next: NextFunction) {
 				codigo_referencia: `IMV-${randomBytes(8).toString("hex").toUpperCase()}`,
 			});
 			const colunas = Object.keys(campos);
-			const i = (
+			const i = unico(
 				await client.query<{ id: string }>(
 					`INSERT INTO imoveis(${colunas.join(",")}) VALUES(${colunas.map((_, n) => `$${n + 1}`).join(",")}) RETURNING id`,
 					Object.values(campos),
-				)
-			).rows[0];
+				),
+			);
 			for (let n = 0; n < fotos.length; n++)
 				await client.query(
 					"INSERT INTO imovel_fotos(imovel_id,url,ordem,is_capa) VALUES($1,$2,$3,$4)",

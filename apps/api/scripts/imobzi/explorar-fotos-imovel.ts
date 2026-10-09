@@ -2,7 +2,6 @@
 // Testa se o parâmetro "dependencies_on_edit=true" faz a API devolver
 // a galeria completa de fotos (que normalmente não vem).
 
-
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 
 // Um imóvel real que já vimos ter dono (pode trocar por qualquer
@@ -54,3 +53,5 @@ async function explorar() {
 }
 
 void explorar();
+
+export {};

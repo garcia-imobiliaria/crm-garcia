@@ -6,7 +6,7 @@
         "lib": ["ESNext"],
         "types": ["bun"],
         "strict": true,
-        "noUncheckedIndexedAccess": false,
+        "noUncheckedIndexedAccess": true,
         "noEmit": true,
         "skipLibCheck": true,
         "esModuleInterop": true,
@@ -14,5 +14,5 @@
         "resolveJsonModule": true,
         "allowJs": false
     },
-    "include": ["src", "scripts", "test", "test-api.ts"]
+    "include": ["src", "scripts"]
 }

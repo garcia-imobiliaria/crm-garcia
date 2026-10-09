@@ -64,7 +64,7 @@ function validarComplementos(d: unknown): string[] {
 			if (!contatosVinculados.validarCampo(k, v))
 				erros.push(`${k}: contatos inválidos ou percentuais diferentes de 100%.`);
 		} else if (k in ENUMS) {
-			if (v !== null && !ENUMS[k].includes(v as string)) erros.push(`${k}: opção inválida.`);
+			if (v !== null && !ENUMS[k]?.includes(v as string)) erros.push(`${k}: opção inválida.`);
 		} else if (BOOLEANOS.includes(k)) {
 			if (typeof v !== "boolean") erros.push(`${k}: informe sim ou não.`);
 		} else if (NUMEROS.includes(k)) {
@@ -79,7 +79,7 @@ function validarComplementos(d: unknown): string[] {
 			)
 				erros.push(`${k}: número inválido.`);
 		} else if (k in TEXTOS) {
-			if (v !== null && (typeof v !== "string" || v.length > TEXTOS[k]))
+			if (v !== null && (typeof v !== "string" || v.length > (TEXTOS[k] ?? Infinity)))
 				erros.push(`${k}: texto inválido.`);
 		} else if (IDS.includes(k)) {
 			if (

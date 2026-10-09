@@ -4,6 +4,7 @@ import transacao from "../db/transacao";
 import { CAMPOS } from "../validacoes/imovel";
 import * as arquivoSnapshot from "../services/arquivoSnapshot";
 import type { Imovel } from "../tipos";
+import { parametro } from "../validacoes/parametros";
 
 interface Resultado {
 	status?: number;
@@ -57,7 +58,7 @@ async function fechar(req: Request, res: Response, next: NextFunction) {
 		}
 		const resultado = await transacao(async (client): Promise<Resultado> => {
 			const { rows } = await client.query<Imovel>("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
-				req.params.id,
+				parametro(req, "id"),
 			]);
 			const i = rows[0];
 			if (!i) return { status: 404, mensagem: "Imóvel não encontrado." };

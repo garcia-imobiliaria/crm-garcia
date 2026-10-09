@@ -1,6 +1,7 @@
 import type { Executor, Imovel, Usuario } from "../tipos";
 import * as acesso from "./acessoImoveis";
 import { qualidade, documentosAplicaveis } from "./qualidadeImovel";
+import { unico } from "../db/unico";
 interface Nomeado {
 	id: string;
 	nome: string;
@@ -77,7 +78,7 @@ async function completar(
 	);
 	i.qualidade = qualidade({
 		...i,
-		proprietarios: vinculo.rows[0].tem ? [{}] : i.proprietarios,
+		proprietarios: unico(vinculo).tem ? [{}] : i.proprietarios,
 		fotos,
 		caracteristicas,
 	});
@@ -121,7 +122,7 @@ async function completar(
 			`SELECT count(*)::int AS amostra_cidade, avg(${preco}/${area}) AS cidade, count(*) FILTER(WHERE lower(i.bairro)=lower($${bairroIndex}))::int AS amostra_bairro, avg(${preco}/${area}) FILTER(WHERE lower(i.bairro)=lower($${bairroIndex})) AS bairro FROM imoveis i ${where} AND ${preco}>0 AND '${modalidade}'=ANY(string_to_array(i.finalidade,'_'))`,
 			valores,
 		);
-		comparacoes[modalidade] = r.rows[0];
+		comparacoes[modalidade] = unico(r);
 	}
 }
 export { completar };

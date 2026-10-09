@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import pool from "../src/db/pool";
 import transacao from "../src/db/transacao";
+import { unico } from "../src/db/unico";
 const pasta = path.resolve(import.meta.dirname, "../../../packages/database/migrations");
 
 /**
@@ -16,7 +17,7 @@ async function migrar(inicializar = false) {
 			const { rows } = await client.query<{ tabela: string | null }>(
 				"SELECT to_regclass('imoveis') AS tabela",
 			);
-			if (rows[0].tabela)
+			if (unico({ rows }).tabela)
 				throw new Error(
 					"Banco já inicializado. Use db:migrate; db:init é somente para um banco vazio.",
 				);
@@ -35,7 +36,7 @@ async function migrar(inicializar = false) {
 				"SELECT to_regclass($1) AS tabela",
 				[tabela],
 			);
-			if (!rows[0].tabela)
+			if (!unico({ rows }).tabela)
 				throw new Error(
 					`Tabela ${tabela} ausente. Em banco vazio use db:init; em banco parcial revise as migrações 001–003.`,
 				);
