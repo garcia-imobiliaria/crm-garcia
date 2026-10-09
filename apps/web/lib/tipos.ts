@@ -8,7 +8,7 @@ import type {
 	PhotoRecord,
 	PropertyDetails,
 	PropertyStatus,
-	PropertySnapshot,
+	PropertySnapshotJson,
 	Purpose,
 	ContactRole,
 	RequestStatus,
@@ -29,7 +29,7 @@ export type Foto = PhotoRecord;
 export type DadosComplementares = PropertyDetails;
 
 /** Property as lists and forms receive it. */
-export type Imovel = PropertySnapshot;
+export type Imovel = PropertySnapshotJson;
 
 export type PapelContato = ContactRole;
 

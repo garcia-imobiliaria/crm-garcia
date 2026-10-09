@@ -15,8 +15,8 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 				cache: "no-store",
 			});
 			const j = olxFeedAnswer.parse(await r.json());
-			setDados(j.dados);
-			if (!r.ok)
+			if ("dados" in j) setDados(j.dados);
+			if (!r.ok || !j.sucesso)
 				throw Error(("mensagem" in j && j.mensagem) || "Não foi possível conferir os anúncios.");
 			if (exportar) {
 				const url = URL.createObjectURL(

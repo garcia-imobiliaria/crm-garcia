@@ -190,6 +190,7 @@ export type PropertyListQuery = z.infer<typeof propertyListQuery>;
  * Property as seen in lists and snapshots: every field optional, because the API
  * omits fields by profile and archived snapshots keep only the fields that existed then.
  */
+
 export const propertySnapshot = propertyRecord.partial().extend({
 	fotos: z.array(photoRecord).optional(),
 	caracteristicas: z.array(z.string()).optional(),
@@ -206,6 +207,23 @@ export const propertySnapshot = propertyRecord.partial().extend({
 	foto_capa: z.string().nullable().optional(),
 });
 
+/** Numeric value inside a stored snapshot: JSON keeps the number the client sent. */
+const numericJson = z.union([z.string(), z.number()]).nullable();
+
+/** Snapshot of a property as stored in an archive event: numbers are JSON numbers, not `numeric` text. */
+export const propertySnapshotJson = propertySnapshot.extend({
+	valor_venda: numericJson.optional(),
+	valor_aluguel: numericJson.optional(),
+	valor_temporada: numericJson.optional(),
+	valor_condominio: numericJson.optional(),
+	valor_iptu: numericJson.optional(),
+	area_util: numericJson.optional(),
+	area_total: numericJson.optional(),
+	area_terreno: numericJson.optional(),
+	latitude: numericJson.optional(),
+	longitude: numericJson.optional(),
+});
+
 /** Type of a property as lists and archived snapshots carry it. */
 export type PropertySnapshot = z.infer<typeof propertySnapshot>;
 
@@ -214,3 +232,6 @@ export type FeatureRecord = z.infer<typeof featureRecord>;
 
 /** Type of a gallery photo row (`imovel_fotos`). */
 export type PhotoRecord = z.infer<typeof photoRecord>;
+
+/** Type of a property snapshot whose numeric fields may be JSON numbers or `numeric` text. */
+export type PropertySnapshotJson = z.infer<typeof propertySnapshotJson>;

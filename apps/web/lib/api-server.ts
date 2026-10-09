@@ -49,6 +49,17 @@ export async function buscarApi<S extends z.ZodType>(
 	return schema.parse(json);
 }
 
+/** The API could not be reached (network failure or timeout), as opposed to answering with an error. */
+export class ErroConexaoApi extends Error {
+	/**
+	 * @param opcoes - Standard error options; `cause` keeps the original failure.
+	 */
+	constructor(opcoes?: ErrorOptions) {
+		super("Não foi possível conectar à API.", opcoes);
+		this.name = "ErroConexaoApi";
+	}
+}
+
 /**
  * Reads a public API endpoint (no session) and parses the body with `schema`.
  *
@@ -61,10 +72,15 @@ export async function buscarApiPublica<S extends z.ZodType>(
 	caminho: string,
 	schema: S,
 ): Promise<z.output<S>> {
-	const resposta = await fetch(`${API_URL}/api${caminho}`, {
-		cache: "no-store",
-		signal: AbortSignal.timeout(8000),
-	});
+	let resposta: Response;
+	try {
+		resposta = await fetch(`${API_URL}/api${caminho}`, {
+			cache: "no-store",
+			signal: AbortSignal.timeout(8000),
+		});
+	} catch (erro) {
+		throw new ErroConexaoApi({ cause: erro });
+	}
 	if (!resposta.ok) throw new Error(`A API respondeu com status ${String(resposta.status)}.`);
 	const json: unknown = await resposta.json();
 	return schema.parse(json);

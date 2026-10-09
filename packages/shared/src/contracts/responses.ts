@@ -39,11 +39,15 @@ export const propertyDetailResponse = successEnvelope(propertyFile);
  * `PUT /api/imoveis/:id` (200 with the applied property, or 202 with `pendente` when the
  * change became an edit request).
  */
-export const propertyWriteResponse = z.object({
-	sucesso: z.literal(true),
-	dados: propertyRecord.partial().optional(),
-	pendente: z.literal(true).optional(),
-});
+export const propertyWriteResponse = z.union([
+	successEnvelope(propertyRecord.partial()),
+	z.object({
+		sucesso: z.literal(true),
+		pendente: z.literal(true),
+		solicitacao_id: z.uuid(),
+		mensagem: z.string(),
+	}),
+]);
 
 /** `GET /api/caracteristicas`: feature catalog and its categories. */
 export const featureCatalogResponse = z.object({
@@ -110,3 +114,8 @@ export const galleryResponse = successEnvelope(z.array(photoRecord));
 
 /** Gallery endpoints answer with the gallery or with a failure message. */
 export const galleryAnswer = z.union([galleryResponse, failureEnvelope]);
+
+/** `POST /api/imoveis` (201): the created property, always with its id. */
+export const propertyCreatedResponse = successEnvelope(
+	propertyRecord.partial().extend({ id: z.uuid() }),
+);

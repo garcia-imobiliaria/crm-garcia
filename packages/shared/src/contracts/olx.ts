@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { successEnvelope } from "./envelope";
+import { failureEnvelope, successEnvelope } from "./envelope";
 
 /** Feature mapping row sent to the portal: the internal code and the portal's label (null when unmapped). */
 export const olxFeatureMapping = z.object({
@@ -45,5 +45,5 @@ export const olxBlockedResponse = z.object({
 	dados: olxFeedData,
 });
 
-/** Either the feed check or the blocked export; the page reads `dados` in both cases. */
-export const olxFeedAnswer = z.union([olxFeedResponse, olxBlockedResponse]);
+/** Every answer the feed endpoint gives: the check, the blocked export (with data), or a plain failure. */
+export const olxFeedAnswer = z.union([olxFeedResponse, olxBlockedResponse, failureEnvelope]);

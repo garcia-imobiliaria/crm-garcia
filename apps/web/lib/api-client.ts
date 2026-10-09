@@ -2,6 +2,39 @@
 import type * as z from "zod";
 import { failureEnvelope } from "@crm/shared";
 
+const MENSAGEM_PADRAO = "Não foi possível concluir a operação.";
+const MENSAGEM_INESPERADA = "O servidor respondeu de forma inesperada. Tente novamente.";
+const MENSAGEM_TIMEOUT = "O serviço demorou a responder. Tente novamente.";
+const MENSAGEM_REDE = "Não foi possível conectar. Verifique sua conexão e tente novamente.";
+
+/**
+ * Validates a response body against its contract. A mismatch is a server/contract
+ * problem, so it becomes a plain message for the user and keeps the details in `cause`.
+ *
+ * @param schema - Contract of the success body.
+ * @param json - Parsed JSON body of the response.
+ *
+ * @returns The validated body.
+ */
+function interpretar<S extends z.ZodType>(schema: S, json: unknown): z.output<S> {
+	const resultado = schema.safeParse(json);
+	if (!resultado.success) throw new Error(MENSAGEM_INESPERADA, { cause: resultado.error });
+	return resultado.data;
+}
+
+/**
+ * Message of an error body, or undefined when the body is not a failure envelope.
+ *
+ * @param json - Parsed JSON body of the response.
+ *
+ * @returns The joined validation errors or the message the API sent.
+ */
+function mensagemDaFalha(json: unknown): string | undefined {
+	const falha = failureEnvelope.safeParse(json);
+	if (!falha.success) return undefined;
+	return falha.data.erros?.join(" ") || falha.data.mensagem;
+}
+
 /**
  * Sends a JSON request to the API and parses the body with `schema`.
  * Throws with the API message on failure, and redirects to login when the session expired.
@@ -25,19 +58,15 @@ export async function enviarApi<S extends z.ZodType>(
 		...(body !== undefined ? { body: JSON.stringify(body) } : {}),
 	});
 	if (resposta.status === 401) {
-		window.location.href = "/login";
+		// Full navigation on purpose: it also clears the router cache of the expired session.
+		window.location.assign(new URL("/login", window.location.origin).href);
 		throw new Error("Sua sessão expirou. Entre novamente.");
 	}
 	if (resposta.status === 204) return null;
 	const json: unknown = await resposta.json();
-	const falha = failureEnvelope.safeParse(json);
-	if (!resposta.ok || falha.success) {
-		const erro = falha.success ? falha.data : undefined;
-		throw new Error(
-			erro?.erros?.join(" ") || erro?.mensagem || "Não foi possível concluir a operação.",
-		);
-	}
-	return schema.parse(json);
+	const mensagem = mensagemDaFalha(json);
+	if (!resposta.ok || mensagem !== undefined) throw new Error(mensagem ?? MENSAGEM_PADRAO);
+	return interpretar(schema, json);
 }
 
 /** Result of a request whose failure is shown inline instead of thrown. */
@@ -47,6 +76,7 @@ export type ResultadoApi<T> =
 /**
  * Sends a JSON request and returns the outcome instead of throwing, for forms that
  * show the API message next to the field. The body is validated with `schema` on success.
+ * Timeouts, network failures and bodies outside the contract each get their own message.
  *
  * @param caminho - Path below `/api`, starting with `/`.
  * @param schema - Contract of the success body.
@@ -55,7 +85,7 @@ export type ResultadoApi<T> =
  * @param opcoes.body - JSON body to send.
  * @param opcoes.timeoutMs - Timeout in milliseconds.
  *
- * @returns The validated body, or the API message and status.
+ * @returns The validated body, or the message and status of the failure.
  */
 export async function chamarApi<S extends z.ZodType>(
 	caminho: string,
@@ -66,30 +96,24 @@ export async function chamarApi<S extends z.ZodType>(
 		timeoutMs = 20000,
 	}: { method?: string; body?: unknown; timeoutMs?: number } = {},
 ): Promise<ResultadoApi<z.output<S>>> {
+	let resposta: Response;
+	let json: unknown;
 	try {
-		const resposta = await fetch(`/api${caminho}`, {
+		resposta = await fetch(`/api${caminho}`, {
 			method,
 			headers: { "Content-Type": "application/json" },
 			signal: AbortSignal.timeout(timeoutMs),
 			...(body !== undefined ? { body: JSON.stringify(body) } : {}),
 		});
-		const json: unknown = await resposta.json();
-		const falha = failureEnvelope.safeParse(json);
-		if (!resposta.ok || falha.success) {
-			const erro = falha.success ? falha.data : undefined;
-			return {
-				ok: false,
-				status: resposta.status,
-				mensagem:
-					erro?.erros?.join(" ") || erro?.mensagem || "Não foi possível concluir a operação.",
-			};
-		}
-		return { ok: true, dados: schema.parse(json) };
-	} catch {
-		return {
-			ok: false,
-			status: 0,
-			mensagem: "Não foi possível conectar. Verifique sua conexão e tente novamente.",
-		};
+		json = await resposta.json();
+	} catch (erro) {
+		const expirou = erro instanceof DOMException && erro.name === "TimeoutError";
+		return { ok: false, status: 0, mensagem: expirou ? MENSAGEM_TIMEOUT : MENSAGEM_REDE };
 	}
+	const mensagem = mensagemDaFalha(json);
+	if (!resposta.ok || mensagem !== undefined)
+		return { ok: false, status: resposta.status, mensagem: mensagem ?? MENSAGEM_PADRAO };
+	const dados = schema.safeParse(json);
+	if (!dados.success) return { ok: false, status: resposta.status, mensagem: MENSAGEM_INESPERADA };
+	return { ok: true, dados: dados.data };
 }

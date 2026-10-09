@@ -1,5 +1,4 @@
 "use client";
-import type { PropertyWriteResponse } from "@crm/shared";
 import type { ImovelCompleto } from "./tipos";
 import {
 	CatalogoCaracteristicas,
@@ -17,7 +16,12 @@ import { FINALIDADES } from "@/lib/finalidades";
 import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
 import LocalizacaoImovel from "./LocalizacaoImovel";
 import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
-import { archiveWriteResponse, createdIdResponse, propertyWriteResponse } from "@crm/shared";
+import {
+	archiveWriteResponse,
+	createdIdResponse,
+	propertyCreatedResponse,
+	propertyWriteResponse,
+} from "@crm/shared";
 
 /** Estado do formulário: textos e valores monetários como string, para edição. */
 type DadosForm = {
@@ -48,7 +52,6 @@ type DadosForm = {
 	dados_complementares: DadosComplementaresForm;
 };
 type Payload = Record<string, unknown> & { dados_complementares: Record<string, unknown> };
-type RespostaSalvar = PropertyWriteResponse;
 type EventoForm = { data_evento: string; origem: string; imovel_id: string };
 const ROTULOS_TIPO: Record<string, string> = { galpao: "Galpão", sala_comercial: "Sala comercial" };
 const textos = [
@@ -365,19 +368,18 @@ export default function ImovelForm({
 				router.push("/arquivo");
 			} else {
 				if (!Object.keys(payload).length) throw Error("Nenhuma alteração para salvar.");
-				const r = await enviarApi(
-					imovelId ? `/imoveis/${imovelId}` : "/imoveis",
-					propertyWriteResponse,
-					{
-						method: imovelId ? "PUT" : "POST",
+				if (imovelId) {
+					const r = await enviarApi(`/imoveis/${imovelId}`, propertyWriteResponse, {
+						method: "PUT",
 						body: payload,
-					},
-				);
-				router.push(
-					r?.pendente
-						? "/solicitacoes-edicao?enviado=1"
-						: `/imovel/${imovelId || dadosDaResposta(r).id}`,
-				);
+					});
+					router.push(
+						r && "pendente" in r ? "/solicitacoes-edicao?enviado=1" : `/imovel/${imovelId}`,
+					);
+				} else {
+					const r = await enviarApi("/imoveis", propertyCreatedResponse, { body: payload });
+					router.push(`/imovel/${dadosDaResposta(r).id}`);
+				}
 			}
 			router.refresh();
 		} catch (e) {

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
-import { Perfil, acknowledgement, noContent } from "@crm/shared";
+import { acknowledgement, noContent, type Perfil } from "@crm/shared";
 import { mensagemDeErro } from "./tipos";
 export default function ExcluirImovel({ id, perfil }: { id: string; perfil: Perfil }) {
 	const router = useRouter();

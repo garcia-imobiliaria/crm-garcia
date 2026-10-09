@@ -10,7 +10,7 @@ import type {
 	OlxListing,
 	PropertyClosing,
 	PropertyFile,
-	PropertySnapshot,
+	PropertySnapshotJson,
 } from "@crm/shared";
 import type { ContatoOpcao, Foto } from "@/lib/tipos";
 import type { EnderecoGeocodificacao } from "@/lib/geocodificacao";
@@ -66,8 +66,8 @@ export type ImovelCompleto = PropertyFile;
 
 /** Address and coordinate fields used by the map and by geocoding. */
 export type PontoEndereco = EnderecoGeocodificacao & {
-	latitude?: string | null;
-	longitude?: string | null;
+	latitude?: string | number | null;
+	longitude?: string | number | null;
 	complemento?: string | null;
 	numero_apartamento?: string | null;
 	nome_condominio?: string | null;
@@ -89,7 +89,7 @@ export type RegistroArquivo = ArchiveEventRecord;
  * Item of the property or archive catalog: a property snapshot, plus the archive event
  * fields when the item comes from the archive.
  */
-export type ItemCatalogo = PropertySnapshot & {
+export type ItemCatalogo = PropertySnapshotJson & {
 	id: string;
 	data_evento?: string | null;
 	origem?: string | null;

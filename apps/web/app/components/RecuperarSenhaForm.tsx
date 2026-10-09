@@ -38,20 +38,16 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 				messageResponse,
 				{ body: redefinir ? { token, senha } : { email: email.trim() } },
 			);
-			if (!resultado.ok)
-				throw new Error(resultado.mensagem || "Não foi possível concluir. Tente novamente.");
+			if (!resultado.ok) {
+				setErro(resultado.mensagem);
+				return;
+			}
 			setMensagem(resultado.dados.mensagem);
 			if (redefinir) {
 				setSenha("");
 				setConfirmacao("");
 				window.history.replaceState(null, "", "/redefinir-senha");
 			}
-		} catch (e) {
-			setErro(
-				e instanceof Error && e.name === "TimeoutError"
-					? "O serviço demorou a responder. Tente novamente."
-					: mensagemDeErro(e, "Verifique sua conexão e tente novamente."),
-			);
 		} finally {
 			setEnviando(false);
 		}

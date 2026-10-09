@@ -4,7 +4,7 @@ import { requestStatusSchema } from "./enums";
 /** Edit request row (`solicitacoes_edicao`). `changes` and `baseline` are property field snapshots. */
 export const editRequestRecord = z.object({
 	id: z.uuid(),
-	imovel_id: z.uuid(),
+	imovel_id: z.uuid().nullable(),
 	titulo_imovel: z.string(),
 	solicitado_por: z.uuid(),
 	solicitante: z.string().nullable(),
@@ -23,7 +23,7 @@ export type EditRequestRecord = z.infer<typeof editRequestRecord>;
 /** Deletion request row (`solicitacoes_exclusao`). */
 export const deletionRequestRecord = z.object({
 	id: z.uuid(),
-	imovel_id: z.uuid(),
+	imovel_id: z.uuid().nullable(),
 	codigo_referencia: z.string(),
 	titulo_imovel: z.string(),
 	solicitado_por: z.uuid(),
