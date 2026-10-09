@@ -44,3 +44,6 @@ export const reviewInput = z.object({ decisao: z.enum(["aprovar", "negar"]) });
 
 /** Body of a deletion request (`POST /api/imoveis/:id/solicitacoes-exclusao`). */
 export const deletionRequestInput = z.object({ motivo: z.string().max(2000).optional() });
+
+/** Approval state of an edit or deletion request. */
+export type RequestStatus = z.infer<typeof requestStatusSchema>;

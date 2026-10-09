@@ -2,8 +2,8 @@ import Link from "next/link";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import RevisarEdicao from "@/app/components/RevisarEdicao";
-import type { ParametrosBusca, SolicitacaoEdicao } from "@/lib/tipos";
-import type { RespostaPaginada } from "@crm/shared";
+import type { ParametrosBusca } from "@/lib/tipos";
+import { editRequestListResponse } from "@crm/shared";
 const nomes: Record<string, string> = {
 	titulo: "Título",
 	descricao: "Descrição",
@@ -46,8 +46,9 @@ export default async function SolicitacoesEdicao({
 		: "pendente";
 	const page =
 		typeof params.page === "string" && /^[1-9]\d{0,5}$/.test(params.page) ? Number(params.page) : 1;
-	const resultado = (await buscarApi<RespostaPaginada<SolicitacaoEdicao>>(
+	const resultado = (await buscarApi(
 		`/solicitacoes-edicao?status=${status}&page=${page}`,
+		editRequestListResponse,
 	))!;
 	return (
 		<>

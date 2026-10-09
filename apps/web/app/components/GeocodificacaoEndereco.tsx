@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { enviarApi } from "@/lib/api-client";
 import { enderecoGeocodificacao } from "@/lib/geocodificacao";
 import type { Coordenada } from "@/lib/tipos";
-import type { Resposta } from "@crm/shared";
 import type { PontoEndereco } from "./tipos";
+import { geocodingResponse } from "@crm/shared";
 
 type PontoGeocodificado = { ponto: Coordenada; aproximado?: boolean };
 export default function GeocodificacaoEndereco({
@@ -47,7 +47,7 @@ export default function GeocodificacaoEndereco({
 			try {
 				const consulta = async () => {
 					if (cancelado) return null;
-					const resposta = await enviarApi<Resposta<PontoGeocodificado>>("/geocodificacao", {
+					const resposta = await enviarApi("/geocodificacao", geocodingResponse, {
 						body: { endereco },
 					});
 					return resposta?.dados ?? null;

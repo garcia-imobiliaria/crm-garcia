@@ -73,7 +73,8 @@ export function contornoGrupo(itens: Coordenada[]): Coordenada[] {
 	const metade = (lista: Coordenada[]) => {
 		const h: Coordenada[] = [];
 		for (const x of lista) {
-			while (h.length > 1 && cruz(h.at(-2) as Coordenada, h.at(-1) as Coordenada, x) <= 0) h.pop();
+			for (let a = h.at(-2), b = h.at(-1); a && b && cruz(a, b, x) <= 0; a = h.at(-2), b = h.at(-1))
+				h.pop();
 			h.push(x);
 		}
 		return h;

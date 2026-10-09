@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
 import { mensagemDeErro } from "./tipos";
+import { createUserResponse } from "@crm/shared";
 export default function UsuarioForm() {
 	const [enviando, setEnviando] = useState(false);
 	const [erro, setErro] = useState("");
@@ -14,7 +15,7 @@ export default function UsuarioForm() {
 		setErro("");
 		setSucesso("");
 		try {
-			await enviarApi("/usuarios", { body: dados });
+			await enviarApi("/usuarios", createUserResponse, { body: dados });
 			form.reset();
 			setSucesso("Usuário cadastrado. Ele já pode entrar no painel.");
 		} catch (err) {

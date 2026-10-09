@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import type { Resposta } from "@crm/shared";
+import { olxFeedAnswer } from "@crm/shared";
 import { mensagemDeErro, type DadosGrupoOlx } from "./tipos";
 export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 	const [dados, setDados] = useState<DadosGrupoOlx>(inicial),
@@ -14,9 +14,10 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 			const r = await fetch("/api/integracoes/grupo-olx" + (exportar ? "?exportar=1" : ""), {
 				cache: "no-store",
 			});
-			const j: Resposta<DadosGrupoOlx> = await r.json();
-			if (j.dados) setDados(j.dados);
-			if (!r.ok) throw Error(j.mensagem || "Não foi possível conferir os anúncios.");
+			const j = olxFeedAnswer.parse(await r.json());
+			setDados(j.dados);
+			if (!r.ok)
+				throw Error(("mensagem" in j && j.mensagem) || "Não foi possível conferir os anúncios.");
 			if (exportar) {
 				const url = URL.createObjectURL(
 					new Blob([j.dados?.xml ?? ""], { type: "application/xml;charset=utf-8" }),

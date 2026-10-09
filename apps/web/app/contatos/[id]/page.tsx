@@ -2,15 +2,14 @@ import { notFound } from "next/navigation";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import FichaContato from "@/app/components/FichaContato";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
-import type { ContatoFicha } from "@/app/components/tipos";
-import type { OpcoesCadastro, RespostaDados } from "@/lib/tipos";
+import { contactDetailResponse, formOptionsResponse } from "@crm/shared";
 export default async function Contato({ params }: { params: Promise<{ id: string }> }) {
 	await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const { id } = await params;
 	if (!/^[a-f0-9-]{36}$/i.test(id)) notFound();
 	const [r, opcoes] = await Promise.all([
-		buscarApi<RespostaDados<ContatoFicha>>(`/contatos/${id}`),
-		buscarApi<OpcoesCadastro>("/opcoes-cadastro"),
+		buscarApi(`/contatos/${id}`, contactDetailResponse),
+		buscarApi("/opcoes-cadastro", formOptionsResponse),
 	]);
 	if (!r) notFound();
 	return (

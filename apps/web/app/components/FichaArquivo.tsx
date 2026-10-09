@@ -8,10 +8,10 @@ import PrecosDetalhe from "./PrecosDetalhe";
 import LocalizacaoImovel from "./LocalizacaoImovel";
 import { enviarApi } from "@/lib/api-client";
 import type { Foto } from "@/lib/tipos";
-import type { Resposta } from "@crm/shared";
 import { dadosDaResposta, mensagemDeErro, type FotoGaleria, type RegistroArquivo } from "./tipos";
 import { tituloImovel, endereco } from "@/lib/apresentacao-imovel";
 import { formatarValor } from "@/lib/formatacao";
+import { createdIdResponse } from "@crm/shared";
 export default function FichaArquivo({ registro }: { registro: RegistroArquivo }) {
 	const router = useRouter(),
 		[busy, setBusy] = useState(false),
@@ -25,7 +25,7 @@ export default function FichaArquivo({ registro }: { registro: RegistroArquivo }
 		setBusy(true);
 		setErro("");
 		try {
-			const r = await enviarApi<Resposta<{ id: string }>>(`/arquivo/${registro.id}/reabrir`, {
+			const r = await enviarApi(`/arquivo/${registro.id}/reabrir`, createdIdResponse, {
 				method: "POST",
 				body: {},
 			});

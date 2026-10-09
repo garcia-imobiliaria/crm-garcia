@@ -1,5 +1,5 @@
+import type { Imovel } from "@/lib/tipos";
 import { finalidadesDoImovel } from "@/lib/finalidades";
-import type { ImovelCompleto } from "./tipos";
 const estados: Record<string, [string, string]> = {
 	disponivel: ["Disp.", "Disponível"],
 	reservado: ["Neg.", "Em negociação"],
@@ -7,9 +7,9 @@ const estados: Record<string, [string, string]> = {
 	alugado: ["Alug.", "Alugado"],
 	inativo: ["Inat.", "Inativo"],
 };
-export function TagsImovel({ imovel }: { imovel: ImovelCompleto }) {
+export function TagsImovel({ imovel }: { imovel: Imovel }) {
 	const estado = imovel.ativo === false ? "inativo" : imovel.status;
-	const s = estados[estado] || [estado, estado];
+	const s = (estado && estados[estado]) || [estado ?? "", estado ?? ""];
 	return (
 		<div className="crm-card-tags">
 			{[
@@ -38,7 +38,7 @@ export function TagsImovel({ imovel }: { imovel: ImovelCompleto }) {
 		</div>
 	);
 }
-export function PrecosCard({ imovel }: { imovel: ImovelCompleto }) {
+export function PrecosCard({ imovel }: { imovel: Imovel }) {
 	const valores: Record<string, unknown> = imovel;
 	return finalidadesDoImovel(imovel.finalidade).map((f) => (
 		<p

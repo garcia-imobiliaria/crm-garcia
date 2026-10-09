@@ -1,8 +1,8 @@
 import Link from "next/link";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
-import type { Contato, ParametrosBusca } from "@/lib/tipos";
-import type { RespostaPaginada } from "@crm/shared";
+import type { ParametrosBusca } from "@/lib/tipos";
+import { contactListResponse } from "@crm/shared";
 const tipos: Record<string, string> = {
 	lead: "Leads",
 	proprietario: "Proprietários",
@@ -25,7 +25,7 @@ export default async function Contatos({
 		tipo = typeof s.tipo === "string" && tipos[s.tipo] ? s.tipo : "",
 		page = typeof s.page === "string" && /^\d+$/.test(s.page) ? Number(s.page) : 1;
 	const q = new URLSearchParams({ busca, tipo, page: String(page) });
-	const r = (await buscarApi<RespostaPaginada<Contato>>("/contatos?" + q))!;
+	const r = (await buscarApi("/contatos?" + q, contactListResponse))!;
 	const pagina = (n: number) =>
 		"/contatos?" + new URLSearchParams({ busca, tipo, page: String(n) });
 	return (

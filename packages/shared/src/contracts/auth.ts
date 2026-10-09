@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { perfilSchema } from "./enums";
+import { successEnvelope } from "./envelope";
 
 /** Login body. The password is limited to 72 bytes (bcrypt), checked by the server rules. */
 export const loginInput = z.object({
@@ -24,15 +25,21 @@ export type SessionUser = z.infer<typeof sessionUser>;
 /** Response of a successful `POST /api/login`. */
 export const loginResponse = z.object({ sucesso: z.literal(true), usuario: sessionUser });
 
-/** Public login configuration: legal document links and the accepted revision. */
+/** Public login configuration: legal links, the accepted revision and whether password reset is available. */
 export const loginConfig = z.object({
 	termos: z.string().nullable(),
 	privacidade: z.string().nullable(),
 	versao: z.string(),
+	pronto: z.boolean(),
+	recuperacao: z.string(),
+	erro: z.string().optional(),
 });
 
-/** Public login settings: legal document links and the accepted revision. */
+/** Public login configuration: legal links, accepted revision and availability of password reset. */
 export type LoginConfig = z.infer<typeof loginConfig>;
+
+/** `GET /api/login/config`. */
+export const loginConfigResponse = successEnvelope(loginConfig);
 
 /** Forgot-password body. */
 export const forgotPasswordInput = z.object({

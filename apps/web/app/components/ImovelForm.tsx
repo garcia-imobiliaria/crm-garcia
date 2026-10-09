@@ -1,23 +1,23 @@
 "use client";
+import type { PropertyWriteResponse } from "@crm/shared";
+import type { ImovelCompleto } from "./tipos";
+import {
+	CatalogoCaracteristicas,
+	DadosComplementaresForm,
+	OpcoesVinculos,
+	RegistroArquivo,
+	dadosDaResposta,
+	mensagemDeErro,
+} from "./tipos";
 import { useState, type FormEvent, type InputHTMLAttributes } from "react";
 import VinculosContatos from "./VinculosContatos";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
 import { FINALIDADES } from "@/lib/finalidades";
-import type { Coordenada } from "@/lib/tipos";
-import type { Resposta } from "@crm/shared";
-import {
-	dadosDaResposta,
-	mensagemDeErro,
-	type CatalogoCaracteristicas,
-	type DadosComplementaresForm,
-	type ImovelCompleto,
-	type OpcoesVinculos,
-	type RegistroArquivo,
-} from "./tipos";
 import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
 import LocalizacaoImovel from "./LocalizacaoImovel";
 import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
+import { archiveWriteResponse, createdIdResponse, propertyWriteResponse } from "@crm/shared";
 
 /** Estado do formulário: textos e valores monetários como string, para edição. */
 type DadosForm = {
@@ -32,8 +32,8 @@ type DadosForm = {
 	cep: string;
 	nome_condominio: string;
 	numero_apartamento: string;
-	latitude: number | string;
-	longitude: number | string;
+	latitude: string;
+	longitude: string;
 	mobiliado: boolean;
 	aceita_pet: boolean;
 	publicado_site: boolean;
@@ -48,7 +48,7 @@ type DadosForm = {
 	dados_complementares: DadosComplementaresForm;
 };
 type Payload = Record<string, unknown> & { dados_complementares: Record<string, unknown> };
-type RespostaSalvar = Resposta<{ id: string }> & { pendente?: boolean };
+type RespostaSalvar = PropertyWriteResponse;
 type EventoForm = { data_evento: string; origem: string; imovel_id: string };
 const ROTULOS_TIPO: Record<string, string> = { galpao: "Galpão", sala_comercial: "Sala comercial" };
 const textos = [
@@ -348,23 +348,31 @@ export default function ImovelForm({
 					),
 				);
 			if (origemArquivo) {
-				const r = await enviarApi<RespostaSalvar>(`/arquivo/${origemArquivo}/reabrir`, {
+				const r = await enviarApi(`/arquivo/${origemArquivo}/reabrir`, createdIdResponse, {
 					method: "POST",
 					body: { dados: novos },
 				});
 				router.push(`/imovel/${dadosDaResposta(r).id}`);
 			} else if (arquivo) {
-				await enviarApi(registroArquivo ? `/arquivo/${registroArquivo.id}` : "/arquivo", {
-					method: registroArquivo ? "PUT" : "POST",
-					body: { dados: novos, ...evento },
-				});
+				await enviarApi(
+					registroArquivo ? `/arquivo/${registroArquivo.id}` : "/arquivo",
+					archiveWriteResponse,
+					{
+						method: registroArquivo ? "PUT" : "POST",
+						body: { dados: novos, ...evento },
+					},
+				);
 				router.push("/arquivo");
 			} else {
 				if (!Object.keys(payload).length) throw Error("Nenhuma alteração para salvar.");
-				const r = await enviarApi<RespostaSalvar>(imovelId ? `/imoveis/${imovelId}` : "/imoveis", {
-					method: imovelId ? "PUT" : "POST",
-					body: payload,
-				});
+				const r = await enviarApi(
+					imovelId ? `/imoveis/${imovelId}` : "/imoveis",
+					propertyWriteResponse,
+					{
+						method: imovelId ? "PUT" : "POST",
+						body: payload,
+					},
+				);
 				router.push(
 					r?.pendente
 						? "/solicitacoes-edicao?enviado=1"

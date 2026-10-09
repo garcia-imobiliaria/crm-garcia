@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
 import { mensagemDeErro } from "./tipos";
+import { acknowledgement } from "@crm/shared";
 export default function RevisarEdicao({ id }: { id: string }) {
 	const router = useRouter();
 	const [enviando, setEnviando] = useState(false),
@@ -12,7 +13,7 @@ export default function RevisarEdicao({ id }: { id: string }) {
 		setEnviando(true);
 		setErro("");
 		try {
-			await enviarApi(`/solicitacoes-edicao/${id}/revisao`, { body: { decisao } });
+			await enviarApi(`/solicitacoes-edicao/${id}/revisao`, acknowledgement, { body: { decisao } });
 			startTransition(() => router.refresh());
 		} catch (e) {
 			setErro(mensagemDeErro(e));

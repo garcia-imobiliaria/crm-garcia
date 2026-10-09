@@ -4,8 +4,8 @@ Update this file at the end of every task (see [README.md](README.md#how-to-exec
 
 | ID  | Status | Commits | Notes |
 | --- | ------ | ------- | ----- |
-| T01 | in progress | 1 commit (see git log `packages/shared`) | Contracts written and verified against controllers; shared lint at zero warnings; 10 contract tests; integration 42/42 still green. **Not done:** step 6 (web helpers `buscarApi`/`enviarApi` still type responses with `as`, and `lib/tipos.ts` / `app/components/tipos.ts` still hand-write types; the legacy `Resposta`/`RespostaPaginada` types in `packages/shared/src/index.ts` exist only so the web keeps compiling) and step 7 (`apps/api/test/tipos.ts` and `as` casts in `apps/api/test/**`). Next executor: start with the web helpers taking a schema, then migrate the 72 call sites (grep `buscarApi(` / `enviarApi(`), delete the legacy types, then the api tests. |
-| T02 | todo (after T01)   |         |       |
+| T01 | in progress (step 7 pending) | a4092e5 and the commits that follow it on dev | **Done:** steps 1–5, 8 and 9; step 6 (web app): every panel call site parses its response with a shared contract (`buscarApi`, `buscarApiPublica`, `enviarApi`, `chamarApi`); `lib/tipos.ts` and `components/tipos.ts` are inferred from the contracts; the legacy `Resposta`/`RespostaPaginada` types are removed; no `as` on API JSON remains in the web app. Gates green: shared check, lint and tests (10), web check and unit tests (5), smoke, e2e (8), API integration (42). **Pending (step 7):** `apps/api/test/tipos.ts` (local `Item`/`Resposta` bags) and the 235 `request(...)` calls in `apps/api/test/integration/crm.test.ts` (155 `.dados` reads), plus `smoke/painel.test.ts`: give `request` a response-schema argument and parse with the contracts. The `as unknown as Request/Response` casts in `geocodificacao.test.ts` and `validacoes.test.ts` become typed fakes. **Lint:** web lint went from 155 errors / 89 warnings to 210 errors / 11 warnings. The new findings come from stricter types (`prefer-nullish-coalescing`, `no-unnecessary-condition`, `consistent-type-definitions`, `require-jsdoc` on new exports) and belong to T26/T27. |
+| T02 | todo (after T01 step 7) |         |       |
 | T03 | todo   |         |       |
 | T04 | todo   |         |       |
 | T05 | todo   |         |       |
@@ -50,3 +50,11 @@ Status values: `todo`, `in progress`, `done`, `blocked` (write the reason in Not
 - **Role-dependent fields:** property responses omit fields by profile (marketing never receives exact address fields; non-owners never receive private owner data). The contracts mark those fields optional on purpose; do not "fix" them into required.
 - **Known inconsistencies to fix in T22, not now:** the vitrine response has no `sucesso` and uses `paginas`; `/caracteristicas` returns `tipos`; the detail and list use different pagination keys.
 - **Lint for the shared package:** `jsdoc/lines-before-block` requires a blank line before each JSDoc block; `consistent-type-definitions` requires `interface` for object types; `require-param`/`require-returns` apply to exported functions.
+
+## Lessons from the web migration
+
+- Keep a pre-existing `"use client"` directive as the first statement. A late or parenthesized directive silently becomes an expression.
+- Schemas describe what the server sends, not what the component would like: list items are partial by role; closings only accept sale or rental; the archive list spreads the property snapshot and the event row into one item; a contact write returns `RETURNING *`, which has no `papeis`.
+- Numeric columns stay strings in the UI: `DadosForm` latitude and longitude are text, and comparisons must parse them.
+- Do not rewrite imports with a regex over whole directories: removing every import line that mentions a name also removes unrelated names. Restore from the compiler's "Cannot find name" list instead.
+- Lenient reads, strict writes: stored complementary data uses `propertyDetailsRead` (tolerates legacy keys); writes use the strict `propertyDetailsSchema`. T18 removes the lenient read once legacy keys are migrated.

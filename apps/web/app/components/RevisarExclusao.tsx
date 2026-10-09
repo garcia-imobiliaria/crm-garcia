@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
 import { mensagemDeErro } from "./tipos";
+import { acknowledgement } from "@crm/shared";
 export default function RevisarExclusao({ id }: { id: string }) {
 	const router = useRouter();
 	const [erro, setErro] = useState("");
@@ -18,7 +19,9 @@ export default function RevisarExclusao({ id }: { id: string }) {
 		setEnviando(true);
 		setErro("");
 		try {
-			await enviarApi(`/solicitacoes-exclusao/${id}/revisao`, { body: { decisao } });
+			await enviarApi(`/solicitacoes-exclusao/${id}/revisao`, acknowledgement, {
+				body: { decisao },
+			});
 			router.refresh();
 		} catch (e) {
 			setErro(mensagemDeErro(e));

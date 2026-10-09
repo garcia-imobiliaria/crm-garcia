@@ -4,11 +4,10 @@ import ImovelForm from "@/app/components/ImovelForm";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import { notFound } from "next/navigation";
-import type { CatalogoCaracteristicas } from "@/app/components/tipos";
-import type { Imovel, OpcoesCadastro, RespostaDados } from "@/lib/tipos";
+import { featureCatalogResponse, formOptionsResponse, propertyDetailResponse } from "@crm/shared";
 
 async function buscarImovel(id: string) {
-	const dados = await buscarApi<RespostaDados<Imovel>>(`/imoveis/${id}`);
+	const dados = await buscarApi(`/imoveis/${id}`, propertyDetailResponse);
 	return dados?.dados || null;
 }
 
@@ -18,8 +17,8 @@ export default async function PaginaEditarImovel({ params }: { params: Promise<{
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 	const [imovel, catalogo, opcoes] = await Promise.all([
 		buscarImovel(id),
-		buscarApi<CatalogoCaracteristicas>("/caracteristicas"),
-		buscarApi<OpcoesCadastro>("/opcoes-cadastro"),
+		buscarApi("/caracteristicas", featureCatalogResponse),
+		buscarApi("/opcoes-cadastro", formOptionsResponse),
 	]);
 	if (!catalogo) throw new Error("Catálogo de características indisponível.");
 

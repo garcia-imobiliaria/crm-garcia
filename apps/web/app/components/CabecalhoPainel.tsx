@@ -1,12 +1,13 @@
 import { obterUsuario, buscarApi } from "@/lib/api-server";
 
 import MenuPainel from "./MenuPainel";
+import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
 export default async function CabecalhoPainel() {
 	const usuario = await obterUsuario();
 	const [pedidos, exclusoes] = ["administrador", "gerente", "corretor"].includes(usuario.perfil)
 		? await Promise.all([
-				buscarApi<{ total?: number }>("/solicitacoes-edicao"),
-				buscarApi<{ total?: number }>("/solicitacoes-exclusao"),
+				buscarApi("/solicitacoes-edicao", editRequestListResponse),
+				buscarApi("/solicitacoes-exclusao", deletionRequestListResponse),
 			])
 		: [];
 	return (

@@ -10,7 +10,7 @@ import type { Usuario } from "@/lib/tipos";
 import {
 	mensagemDeErro,
 	type CatalogoCaracteristicas,
-	type ImovelCompleto,
+	type ItemCatalogo,
 	type LimitesMapa,
 	type ResultadoCatalogo,
 } from "./tipos";
@@ -76,8 +76,10 @@ export default function CatalogoImoveis({
 						pagina === 1
 							? json.dados
 							: [
-									...new Map<string, ImovelCompleto>(
-										[...(prev.dados ?? []), ...(json.dados ?? [])].map((i) => [i.id, i]),
+									...new Map<string, ItemCatalogo>(
+										[...(prev.dados ?? []), ...(json.dados ?? [])].map(
+											(i): [string, ItemCatalogo] => [i.id, i],
+										),
 									).values(),
 								],
 				}));

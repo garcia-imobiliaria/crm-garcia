@@ -2,8 +2,8 @@ import { buscarApi, obterUsuario } from "@/lib/api-server";
 import CabecalhoPainel from "./components/CabecalhoPainel";
 import CatalogoImoveis from "./components/CatalogoImoveis";
 import { parametrosFiltros } from "@/lib/filtros-imoveis";
-import type { CatalogoCaracteristicas, ResultadoCatalogo } from "@/app/components/tipos";
 import type { ParametrosBusca } from "@/lib/tipos";
+import { featureCatalogResponse, propertyListResponse } from "@crm/shared";
 export default async function PaginaInicial({
 	searchParams,
 }: {
@@ -14,8 +14,8 @@ export default async function PaginaInicial({
 	if (!filtros.has("status")) filtros.set("status", "disponivel");
 	const usuario = await obterUsuario();
 	const [resultado, catalogo] = await Promise.all([
-		buscarApi<ResultadoCatalogo>(`/imoveis?${filtros}`, { aceitarFiltrosInvalidos: true }),
-		buscarApi<CatalogoCaracteristicas>("/caracteristicas"),
+		buscarApi(`/imoveis?${filtros}`, propertyListResponse, { aceitarFiltrosInvalidos: true }),
+		buscarApi("/caracteristicas", featureCatalogResponse),
 	]);
 	return (
 		<>

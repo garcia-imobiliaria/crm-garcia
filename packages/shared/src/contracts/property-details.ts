@@ -58,4 +58,16 @@ export const propertyDetailsSchema = z
 	.strict();
 
 /** Strict shape of the complementary data stored in `imoveis.dados_complementares`. */
-export type PropertyDetails = z.infer<typeof propertyDetailsSchema>;
+
+/** Validated complementary data for writes (strict: unknown keys are rejected). */
+export type PropertyDetailsInput = z.infer<typeof propertyDetailsSchema>;
+
+/**
+ * Read-side shape of `dados_complementares`. Stored rows and archive snapshots can
+ * carry legacy keys that the strict write schema rejects; reads must still succeed.
+ * Remove this once T18 migrates the legacy keys.
+ */
+export const propertyDetailsRead = propertyDetailsSchema.loose();
+
+/** Type of the complementary data as read from storage (lenient about legacy keys). */
+export type PropertyDetails = z.infer<typeof propertyDetailsRead>;

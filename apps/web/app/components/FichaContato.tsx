@@ -1,4 +1,5 @@
 "use client";
+import { acknowledgement } from "@crm/shared";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -24,7 +25,7 @@ export default function FichaContato({
 		setBusy(true);
 		setErro("");
 		try {
-			await enviarApi(url, { method: "POST", body });
+			await enviarApi(url, acknowledgement, { method: "POST", body });
 			setTexto("");
 			router.refresh();
 		} catch (e) {

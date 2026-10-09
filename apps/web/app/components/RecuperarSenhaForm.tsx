@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import type { Resposta } from "@crm/shared";
+import { messageResponse } from "@crm/shared";
+import { chamarApi } from "@/lib/api-client";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./AutenticacaoLayout.module.css";
@@ -32,16 +33,14 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 		}
 		setEnviando(true);
 		try {
-			const resposta = await fetch(redefinir ? "/api/redefinir-senha" : "/api/esqueci-senha", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				signal: AbortSignal.timeout(20000),
-				body: JSON.stringify(redefinir ? { token, senha } : { email: email.trim() }),
-			});
-			const dados: Resposta<unknown> = await resposta.json();
-			if (!resposta.ok)
-				throw new Error(dados.mensagem || "Não foi possível concluir. Tente novamente.");
-			setMensagem(dados.mensagem ?? "");
+			const resultado = await chamarApi(
+				redefinir ? "/redefinir-senha" : "/esqueci-senha",
+				messageResponse,
+				{ body: redefinir ? { token, senha } : { email: email.trim() } },
+			);
+			if (!resultado.ok)
+				throw new Error(resultado.mensagem || "Não foi possível concluir. Tente novamente.");
+			setMensagem(resultado.dados.mensagem);
 			if (redefinir) {
 				setSenha("");
 				setConfirmacao("");

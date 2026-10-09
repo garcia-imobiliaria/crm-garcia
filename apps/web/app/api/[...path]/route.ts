@@ -1,6 +1,5 @@
 import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
-import type { Resposta } from "@crm/shared";
 import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
 
 export const runtime = "nodejs";
@@ -44,7 +43,7 @@ const rotas: [string, RegExp][] = [
 	["GET", /^solicitacoes-exclusao$/],
 	["POST", new RegExp(`^solicitacoes-exclusao/${uuid}/revisao$`)],
 ];
-const json = (dados: Resposta<unknown> | Record<string, unknown>, status = 200) =>
+const json = (dados: Record<string, unknown>, status = 200) =>
 	Response.json(dados, { status, headers: { "Cache-Control": "no-store" } });
 const opcoesCookie = () => ({
 	httpOnly: true,

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
+import { acknowledgement } from "@crm/shared";
 export default function Sair() {
 	const router = useRouter();
 	const [erro, setErro] = useState("");
@@ -9,7 +10,7 @@ export default function Sair() {
 	async function sair() {
 		setSaindo(true);
 		try {
-			await enviarApi("/logout");
+			await enviarApi("/logout", acknowledgement);
 			localStorage.removeItem("token");
 			sessionStorage.removeItem("crm-catalogo-retorno");
 			localStorage.removeItem("usuario");

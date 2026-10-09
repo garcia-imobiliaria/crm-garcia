@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { archiveOriginSchema } from "./enums";
-import { propertyInput } from "./properties";
+import { propertyInput, propertySnapshot } from "./properties";
 
 const numericText = z.string().nullable();
 
@@ -8,7 +8,7 @@ const numericText = z.string().nullable();
 export const archiveEventRecord = z.object({
 	id: z.uuid(),
 	imovel_id: z.uuid().nullable(),
-	dados: z.record(z.string(), z.unknown()),
+	dados: propertySnapshot,
 	data_evento: z.string(),
 	origem: archiveOriginSchema,
 	criado_por: z.uuid().nullable(),
@@ -41,4 +41,14 @@ export type ArchiveEventInput = z.infer<typeof archiveEventInput>;
 /** Body to reopen an archive event (`POST /api/arquivo/:id/reabrir`). `dados` replaces the stored snapshot when present. */
 export const reopenArchiveEventInput = z.object({
 	dados: propertyInput.optional(),
+});
+
+/**
+ * One archive event in the list. The API spreads the stored property snapshot and the
+ * event row into the item, and adds the cover photo, so the item carries both sets of fields.
+ */
+export const archiveListItem = propertySnapshot.extend({
+	...archiveEventRecord.omit({ dados: true }).shape,
+	dados: propertySnapshot.optional(),
+	foto_capa: z.string().nullable().optional(),
 });

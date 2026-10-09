@@ -1,12 +1,12 @@
 "use client";
+import type { ImovelCompleto } from "./tipos";
+import { mensagemDeErro } from "./tipos";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import GaleriaVisual from "./GaleriaVisual";
 import VoltarImoveis from "./VoltarImoveis";
 import { enviarApi } from "@/lib/api-client";
 import type { StatusImovel, Usuario } from "@/lib/tipos";
-import type { Resposta } from "@crm/shared";
-import { mensagemDeErro, type ImovelCompleto } from "./tipos";
 import CanalIcone from "./CanalIcone";
 import PrecosDetalhe from "./PrecosDetalhe";
 import LocalizacaoImovel from "./LocalizacaoImovel";
@@ -17,6 +17,7 @@ import RegistrarFechamento from "./RegistrarFechamento";
 import LinkPublicoImovel from "./LinkPublicoImovel";
 import { formatarValor } from "@/lib/formatacao";
 import { endereco, tituloImovel } from "@/lib/apresentacao-imovel";
+import { propertyDetailResponse, propertyWriteResponse } from "@crm/shared";
 const status: Record<StatusImovel, string> = {
 	disponivel: "Disponível",
 	reservado: "Em negociação",
@@ -45,7 +46,7 @@ export default function FichaImovel({
 	const requisitos = i.qualidade?.pendencias || [],
 		qualidade = i.qualidade?.percentual ?? 0;
 	async function atualizar() {
-		const r = await enviarApi<Resposta<ImovelCompleto>>(`/imoveis/${i.id}`, { method: "GET" });
+		const r = await enviarApi(`/imoveis/${i.id}`, propertyDetailResponse, { method: "GET" });
 		if (r?.dados) setImovel(r.dados);
 	}
 	async function alterar(campo: string, valor: unknown) {
@@ -53,8 +54,11 @@ export default function FichaImovel({
 		setMensagem("");
 		setFalha(false);
 		try {
-			await enviarApi(`/imoveis/${i.id}`, { method: "PUT", body: { [campo]: valor } });
-			const atualizado = await enviarApi<Resposta<ImovelCompleto>>(`/imoveis/${i.id}`, {
+			await enviarApi(`/imoveis/${i.id}`, propertyWriteResponse, {
+				method: "PUT",
+				body: { [campo]: valor },
+			});
+			const atualizado = await enviarApi(`/imoveis/${i.id}`, propertyDetailResponse, {
 				method: "GET",
 			});
 			if (atualizado?.dados) setImovel(atualizado.dados);
@@ -99,6 +103,7 @@ export default function FichaImovel({
 			</div>
 		);
 	}
+	const statusAtual = i.ativo === false ? "inativo" : i.status;
 	return (
 		<div className="crm-detail">
 			<nav className="crm-detail-nav">
@@ -124,9 +129,7 @@ export default function FichaImovel({
 					</p>
 					<div className="crm-title-tags">
 						<h1>{tituloImovel(i)}</h1>
-						<span className="crm-status-tag">
-							{status[i.ativo === false ? "inativo" : i.status]}
-						</span>
+						<span className="crm-status-tag">{statusAtual ? status[statusAtual] : null}</span>
 						{i.finalidade?.split("_").map((f) => (
 							<span className={`crm-business-tag is-${f}`} key={f}>
 								{f === "venda" ? "Venda" : f === "aluguel" ? "Aluguel" : "Temporada"}
@@ -236,7 +239,7 @@ export default function FichaImovel({
 												type="checkbox"
 												role="switch"
 												disabled
-												checked={!!i.destaque && i.publicar_portais}
+												checked={!!i.destaque && !!i.publicar_portais}
 												readOnly
 											/>
 										</div>

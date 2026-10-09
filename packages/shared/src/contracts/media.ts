@@ -23,3 +23,16 @@ export const DOCUMENT_MIME_TYPES = ["application/pdf"] as const;
 
 /** Largest accepted document, in bytes (10 MB). */
 export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Document listed on a property file (`imovel_documentos` without the file content). */
+
+/** Document listed on a property file (`imovel_documentos` without the file content). */
+export const documentRecord = z.object({
+	id: z.uuid(),
+	tipo: z.string(),
+	nome: z.string(),
+	criado_em: z.string(),
+});
+
+/** Type of a document listed on a property file. */
+export type DocumentRecord = z.infer<typeof documentRecord>;

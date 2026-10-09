@@ -1,8 +1,13 @@
+import type { Imovel } from "@/lib/tipos";
+import type { ComparacaoMercado, ImovelCompleto } from "./tipos";
 import { areaReferencia } from "@/lib/apresentacao-imovel";
-import type { ImovelCompleto } from "./tipos";
 const moeda = (n: unknown) =>
 	Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-export default function PrecosDetalhe({ imovel: i }: { imovel: ImovelCompleto }) {
+export default function PrecosDetalhe({
+	imovel: i,
+}: {
+	imovel: Imovel & Partial<Pick<ImovelCompleto, "comparacoes" | "valor_referencia_venda">>;
+}) {
 	const valores: Record<string, unknown> = i;
 	const area = areaReferencia(i) ?? 0;
 	return (
@@ -10,7 +15,7 @@ export default function PrecosDetalhe({ imovel: i }: { imovel: ImovelCompleto })
 			<h2>Preços e encargos</h2>
 			<div className="crm-pricing-cards">
 				{i.finalidade?.split("_").map((f) => {
-					const c = i.comparacoes?.[f] || {},
+					const c: Partial<ComparacaoMercado> = i.comparacoes?.[f] ?? {},
 						valor = valores[`valor_${f}`],
 						referencia =
 							f === "venda" && Number(i.valor_referencia_venda) > 0
@@ -34,16 +39,18 @@ export default function PrecosDetalhe({ imovel: i }: { imovel: ImovelCompleto })
 												: "Não informado"}
 										</dd>
 									</div>
-									{[
-										["bairro", "Bairro"],
-										["cidade", "Cidade"],
-									].map(([k, n]) => (
+									{(
+										[
+											["bairro", "Bairro"],
+											["cidade", "Cidade"],
+										] as const
+									).map(([k, n]) => (
 										<div key={k}>
 											<dt>
 												m² {n}
-												<small>{c[`amostra_${k}`] || 0} anúncios comparáveis</small>
+												<small>{c?.[`amostra_${k}`] ?? 0} anúncios comparáveis</small>
 											</dt>
-											<dd>{Number(c[k]) > 0 ? moeda(c[k]) : "Sem amostra"}</dd>
+											<dd>{Number(c?.[k]) > 0 ? moeda(c?.[k]) : "Sem amostra"}</dd>
 										</div>
 									))}
 								</dl>

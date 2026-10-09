@@ -1,12 +1,28 @@
-import type { Coordenada, Imovel } from "@/lib/tipos";
-
-type ResultadoGeocodificacao = {
+import type { Coordenada } from "@/lib/tipos";
+interface ResultadoGeocodificacao {
 	partial_match?: boolean;
 	types?: string[];
 	geometry?: { location: { toJSON(): Coordenada }; location_type?: string };
-};
+}
 
-export function enderecoGeocodificacao(i: Partial<Imovel>) {
+/** Address fields used to build a geocoding query; `estado` is free text until validated. */
+export interface EnderecoGeocodificacao {
+	logradouro?: string | null;
+	numero?: string | null;
+	bairro?: string | null;
+	cidade?: string | null;
+	estado?: string | null;
+	cep?: string | null;
+}
+
+/**
+ * Builds the geocoding query for an address, or an empty string when it is incomplete.
+ *
+ * @param i - Address fields; street, city and a two-letter state are required.
+ *
+ * @returns The query text, or "" when the address cannot be geocoded.
+ */
+export function enderecoGeocodificacao(i: EnderecoGeocodificacao) {
 	const limpar = (v: unknown) => String(v ?? "").trim();
 	if (!limpar(i.logradouro) || !limpar(i.cidade) || !/^[a-z]{2}$/i.test(limpar(i.estado)))
 		return "";

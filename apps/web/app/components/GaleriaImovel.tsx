@@ -1,4 +1,5 @@
 "use client";
+import { galleryAnswer } from "@crm/shared";
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -48,9 +49,12 @@ export default function GaleriaImovel({
 	}
 	async function chamar(url: string, opcoes: RequestInit) {
 		const resposta = await fetch(url, { ...opcoes, signal: AbortSignal.timeout(60000) });
-		const dados: { mensagem?: string } = await resposta.json();
-		if (!resposta.ok) throw new Error(dados.mensagem || "Não foi possível salvar as fotos.");
-		return dados;
+		const corpo = galleryAnswer.parse(await resposta.json());
+		if (!resposta.ok || !corpo.sucesso)
+			throw new Error(
+				("mensagem" in corpo && corpo.mensagem) || "Não foi possível salvar as fotos.",
+			);
+		return corpo;
 	}
 	async function enviar(evento: ChangeEvent<HTMLInputElement>) {
 		const selecionadas = Array.from(evento.target.files ?? []);

@@ -2,8 +2,8 @@ import Link from "next/link";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import RevisarExclusao from "@/app/components/RevisarExclusao";
-import type { ParametrosBusca, SolicitacaoExclusao } from "@/lib/tipos";
-import type { RespostaPaginada } from "@crm/shared";
+import type { ParametrosBusca } from "@/lib/tipos";
+import { deletionRequestListResponse } from "@crm/shared";
 export default async function Solicitacoes({
 	searchParams,
 }: {
@@ -21,8 +21,9 @@ export default async function Solicitacoes({
 		Number(params.page) <= 1000000
 			? Number(params.page)
 			: 1;
-	const resultado = (await buscarApi<RespostaPaginada<SolicitacaoExclusao>>(
+	const resultado = (await buscarApi(
 		`/solicitacoes-exclusao?status=${status}&page=${page}`,
+		deletionRequestListResponse,
 	))!;
 	return (
 		<>

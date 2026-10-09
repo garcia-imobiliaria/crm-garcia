@@ -1,9 +1,10 @@
 "use client";
+import type { ContactSaved } from "@crm/shared";
 import { useState } from "react";
 import { enviarApi } from "@/lib/api-client";
 import type { Contato } from "@/lib/tipos";
-import type { Resposta } from "@crm/shared";
 import { mensagemDeErro } from "./tipos";
+import { contactWriteResponse } from "@crm/shared";
 
 type ContatoEditavel = Partial<Omit<Contato, "papeis">> & {
 	tipo_pessoa: "fisica" | "juridica";
@@ -28,7 +29,7 @@ export default function ContatoEditor({
 }: {
 	inicial?: Partial<Contato>;
 	compacto?: boolean;
-	onSalvar: (contato: Contato) => void;
+	onSalvar: (contato: ContactSaved) => void;
 	onCancelar: () => void;
 }) {
 	const [d, setD] = useState<ContatoEditavel>({
@@ -44,7 +45,7 @@ export default function ContatoEditor({
 			<input
 				type={t}
 				maxLength={max}
-				value={d[k] || ""}
+				value={String(d[k] ?? "")}
 				onChange={(e) => setD((a) => ({ ...a, [k]: e.target.value }))}
 			/>
 		</label>
@@ -62,7 +63,7 @@ export default function ContatoEditor({
 			];
 			const fonte: Record<string, unknown> = d;
 			const body = Object.fromEntries(campos.map((k) => [k, fonte[k] ?? null]));
-			const r = await enviarApi<Resposta<Contato>>(d.id ? `/contatos/${d.id}` : "/contatos", {
+			const r = await enviarApi(d.id ? `/contatos/${d.id}` : "/contatos", contactWriteResponse, {
 				method: d.id ? "PUT" : "POST",
 				body,
 			});

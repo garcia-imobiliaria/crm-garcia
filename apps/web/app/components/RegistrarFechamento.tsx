@@ -1,13 +1,15 @@
 "use client";
+import { mensagemDeErro } from "./tipos";
+import type { Imovel } from "@/lib/tipos";
 import { useState, type FormEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
-import { mensagemDeErro, type ImovelCompleto } from "./tipos";
+import { acknowledgement } from "@crm/shared";
 
 export default function RegistrarFechamento({
 	imovel,
 	onRefresh,
 }: {
-	imovel: ImovelCompleto;
+	imovel: Imovel;
 	onRefresh: () => Promise<void>;
 }) {
 	const [aberto, setAberto] = useState(false),
@@ -20,13 +22,14 @@ export default function RegistrarFechamento({
 		[ocupado, setOcupado] = useState(false),
 		[erro, setErro] = useState(""),
 		[concluido, setConcluido] = useState(false);
-	const disponivel = ["disponivel", "reservado"].includes(imovel.status) && imovel.ativo !== false;
+	const disponivel =
+		(imovel.status === "disponivel" || imovel.status === "reservado") && imovel.ativo !== false;
 	async function salvar(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		setOcupado(true);
 		setErro("");
 		try {
-			await enviarApi(`/imoveis/${imovel.id}/fechamento`, {
+			await enviarApi(`/imoveis/${imovel.id}/fechamento`, acknowledgement, {
 				body: {
 					modalidade,
 					data_evento: data,

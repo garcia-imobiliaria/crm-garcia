@@ -1,7 +1,8 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import type { ConfigLogin } from "@/lib/tipos";
-import type { Resposta } from "@crm/shared";
+
+import { loginResponse, type LoginConfig } from "@crm/shared";
+import { chamarApi } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import styles from "./AutenticacaoLayout.module.css";
 export default function LoginForm({
 	config,
 }: {
-	config: Pick<ConfigLogin, "termos" | "privacidade">;
+	config: Pick<LoginConfig, "termos" | "privacidade">;
 }) {
 	const router = useRouter();
 	const [email, setEmail] = useState("");
@@ -34,22 +35,18 @@ export default function LoginForm({
 		setTocados({ email: true, senha: true });
 		setErro(null);
 		if (erroEmail || erroSenha) {
-			(
-				evento.currentTarget.elements.namedItem(erroEmail ? "email" : "senha") as HTMLInputElement
-			).focus();
+			const alvo = evento.currentTarget.elements.namedItem(erroEmail ? "email" : "senha");
+			if (alvo instanceof HTMLInputElement) alvo.focus();
 			return;
 		}
 		setEntrando(true);
 		try {
-			const resposta = await fetch("/api/login", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ email: email.trim(), senha }),
-				signal: AbortSignal.timeout(15000),
+			const resultado = await chamarApi("/login", loginResponse, {
+				body: { email: email.trim(), senha },
+				timeoutMs: 15000,
 			});
-			const resultado: Resposta<unknown> = await resposta.json();
-			if (!resposta.ok || !resultado.sucesso) {
-				setErro(resultado.erros?.join(" ") || resultado.mensagem || "Não foi possível entrar.");
+			if (!resultado.ok) {
+				setErro(resultado.mensagem || "Não foi possível entrar.");
 				setEntrando(false);
 				return;
 			}

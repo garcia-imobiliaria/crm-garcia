@@ -1,12 +1,8 @@
 "use client";
+import { LimitesMapa, ResultadoCatalogo, mensagemDeErro } from "./tipos";
+import type { Imovel } from "@/lib/tipos";
 import { useEffect, useRef, useState } from "react";
 import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-mapa";
-import {
-	mensagemDeErro,
-	type ImovelCompleto,
-	type LimitesMapa,
-	type ResultadoCatalogo,
-} from "./tipos";
 
 declare global {
 	interface Window {
@@ -36,7 +32,7 @@ export function carregarGoogle(key: string): Promise<typeof google.maps> {
 		});
 	return carregamento;
 }
-function enquadrar(mapa: google.maps.Map | null, itens: ImovelCompleto[]) {
+function enquadrar(mapa: google.maps.Map | null, itens: Imovel[]) {
 	if (!mapa || !itens.length) return;
 	const b = new window.google.maps.LatLngBounds();
 	itens.forEach((i) => b.extend({ lat: Number(i.latitude), lng: Number(i.longitude) }));
@@ -62,7 +58,7 @@ export default function MapaImoveis({
 	endpoint?: string;
 	destino?: string;
 }) {
-	const acervo = useRef<ImovelCompleto[]>([]),
+	const acervo = useRef<Imovel[]>([]),
 		enquadrado = useRef(false),
 		pedidoGeral = useRef(visaoGeral);
 	const container = useRef<HTMLDivElement>(null),
@@ -128,7 +124,7 @@ export default function MapaImoveis({
 		callback.current(null);
 		const abort = new AbortController();
 		const markers: google.maps.marker.AdvancedMarkerElement[] = [];
-		const imoveis: ImovelCompleto[] = [];
+		const imoveis: Imovel[] = [];
 		let idle: google.maps.MapsEventListener | undefined,
 			area: google.maps.Polygon | undefined,
 			info: google.maps.InfoWindow | undefined;

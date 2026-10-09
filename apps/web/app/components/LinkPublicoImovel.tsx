@@ -1,12 +1,12 @@
 "use client";
+import type { Imovel } from "@/lib/tipos";
 import { useState } from "react";
-import type { ImovelCompleto } from "./tipos";
-export default function LinkPublicoImovel({ imovel }: { imovel: ImovelCompleto }) {
+export default function LinkPublicoImovel({ imovel }: { imovel: Imovel }) {
 	const [mensagem, setMensagem] = useState("");
 	const publicado =
 		imovel.publicado_site &&
 		imovel.ativo !== false &&
-		["disponivel", "reservado"].includes(imovel.status);
+		(imovel.status === "disponivel" || imovel.status === "reservado");
 	const base = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
 	const caminho = `${base}/site/imovel/${imovel.id}`;
 	async function copiar() {

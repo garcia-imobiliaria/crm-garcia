@@ -12,10 +12,20 @@ export const featureCatalogRecord = z.object({
 	ativo: z.boolean(),
 });
 
+/** Contact option in the link pickers: identity and the fields the pickers display. */
+export const formOptionContact = z.object({
+	id: z.uuid(),
+	nome: z.string(),
+	telefone: z.string().nullable().optional(),
+	email: z.string().nullable().optional(),
+	conjuge_nome: z.string().nullable().optional(),
+	tipo_pessoa: z.enum(["fisica", "juridica"]).optional(),
+});
+
 /** Options for the property and contact forms (`GET /api/opcoes-cadastro`). */
 export const formOptions = z.object({
 	sucesso: z.literal(true),
-	contatos: z.array(z.object({ id: z.uuid(), nome: z.string() }).loose()),
+	contatos: z.array(formOptionContact),
 	usuarios: z.array(z.object({ id: z.uuid(), nome: z.string() })),
 	imoveis: z.array(
 		z.object({
@@ -30,3 +40,6 @@ export const formOptions = z.object({
 
 /** Options for the property and contact forms, as returned by the API. */
 export type FormOptions = z.infer<typeof formOptions>;
+
+/** Type of one imovel option in the forms. */
+export type FormOptionProperty = FormOptions["imoveis"][number];

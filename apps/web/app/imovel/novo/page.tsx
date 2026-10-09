@@ -3,8 +3,8 @@ import Link from "next/link";
 import ImovelForm from "@/app/components/ImovelForm";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
-import type { CatalogoCaracteristicas } from "@/app/components/tipos";
-import type { OpcoesCadastro, ParametrosBusca, RespostaDados } from "@/lib/tipos";
+import type { ParametrosBusca } from "@/lib/tipos";
+import { archiveDetailResponse, featureCatalogResponse, formOptionsResponse } from "@crm/shared";
 
 export default async function PaginaNovoImovel({
 	searchParams,
@@ -17,9 +17,7 @@ export default async function PaginaNovoImovel({
 		typeof consulta.origem_arquivo === "string" && /^[a-f0-9-]{36}$/i.test(consulta.origem_arquivo)
 			? consulta.origem_arquivo
 			: null;
-	const registro = origem
-		? await buscarApi<RespostaDados<{ dados: Record<string, unknown> }>>(`/arquivo/${origem}`)
-		: null;
+	const registro = origem ? await buscarApi(`/arquivo/${origem}`, archiveDetailResponse) : null;
 	if (origem && !registro) throw Error("Registro de origem não encontrado.");
 	const iniciais = registro
 		? {
@@ -30,8 +28,8 @@ export default async function PaginaNovoImovel({
 			}
 		: {};
 	const [catalogo, opcoes] = await Promise.all([
-		buscarApi<CatalogoCaracteristicas>("/caracteristicas"),
-		buscarApi<OpcoesCadastro>("/opcoes-cadastro"),
+		buscarApi("/caracteristicas", featureCatalogResponse),
+		buscarApi("/opcoes-cadastro", formOptionsResponse),
 	]);
 	if (!catalogo) throw new Error("Catálogo de características indisponível.");
 	return (

@@ -1,20 +1,24 @@
 import * as z from "zod";
 import { formOptions } from "./catalog";
-import { contactRecord } from "./contacts";
-import { archiveEventRecord } from "./archive";
+import { contactDetail, contactListItem } from "./contacts";
+import { archiveEventRecord, archiveListItem } from "./archive";
 import { deletionRequestRecord, editRequestRecord } from "./requests";
-import { featureRecord, propertyDetail, propertyRecord } from "./properties";
+import { featureRecord, photoRecord, propertyRecord } from "./properties";
+import { propertyFile } from "./property-file";
 import { sessionUser } from "./auth";
 import { createdUser } from "./users";
 import { geocodingResult } from "./public";
-import { paginatedEnvelope, successEnvelope } from "./envelope";
+import { failureEnvelope, paginatedEnvelope, successEnvelope } from "./envelope";
 
 /**
  * Role-dependent presentation: the API omits some property fields for certain
  * profiles (marketing never sees exact addresses; private owner data is removed
  * for non-owners). Those fields are therefore optional here, not missing by mistake.
  */
-export const propertyListItem = propertyRecord.partial().loose();
+export const propertyListItem = propertyRecord.partial().extend({
+	id: z.uuid(),
+	foto_capa: z.string().nullable().optional(),
+});
 
 /** `GET /api/imoveis`: paginated list plus the location summary. */
 export const propertyListResponse = z.object({
@@ -28,17 +32,7 @@ export const propertyListResponse = z.object({
 });
 
 /** `GET /api/imoveis/:id`. */
-export const propertyDetailResponse = successEnvelope(
-	propertyDetail
-		.partial()
-		.loose()
-		.extend({
-			id: z.uuid(),
-			fotos: propertyDetail.shape.fotos,
-			caracteristicas: z.array(z.string()),
-			caracteristicas_detalhes: z.array(featureRecord).optional(),
-		}),
-);
+export const propertyDetailResponse = successEnvelope(propertyFile);
 
 /**
  * Success body of `POST /api/imoveis` (201, `dados` is the created property) and
@@ -47,7 +41,7 @@ export const propertyDetailResponse = successEnvelope(
  */
 export const propertyWriteResponse = z.object({
 	sucesso: z.literal(true),
-	dados: propertyRecord.partial().loose().optional(),
+	dados: propertyRecord.partial().optional(),
 	pendente: z.literal(true).optional(),
 });
 
@@ -55,7 +49,7 @@ export const propertyWriteResponse = z.object({
 export const featureCatalogResponse = z.object({
 	sucesso: z.literal(true),
 	dados: z.array(featureRecord),
-	tipos: z.record(z.string(), z.array(z.string())),
+	tipos: z.array(z.object({ valor: z.string(), grupo: z.string().nullable() })),
 });
 
 /** `GET /api/opcoes-cadastro`. */
@@ -68,7 +62,7 @@ export const meResponse = successEnvelope(sessionUser);
 export const createUserResponse = successEnvelope(createdUser);
 
 /** Paginated lists of contacts, requests and archive events. */
-export const contactListResponse = paginatedEnvelope(contactRecord.partial().loose());
+export const contactListResponse = paginatedEnvelope(contactListItem);
 
 /** Paginated list of edit requests. */
 export const editRequestListResponse = paginatedEnvelope(editRequestRecord);
@@ -77,12 +71,10 @@ export const editRequestListResponse = paginatedEnvelope(editRequestRecord);
 export const deletionRequestListResponse = paginatedEnvelope(deletionRequestRecord);
 
 /** Paginated list of archive events, summarized for the list view. */
-export const archiveListResponse = paginatedEnvelope(
-	archiveEventRecord.pick({ id: true, imovel_id: true, data_evento: true, origem: true }).loose(),
-);
+export const archiveListResponse = paginatedEnvelope(archiveListItem);
 
 /** `GET /api/contatos/:id`. */
-export const contactDetailResponse = successEnvelope(contactRecord.partial().loose());
+export const contactDetailResponse = successEnvelope(contactDetail);
 
 /** `GET /api/arquivo/:id`. */
 export const archiveDetailResponse = successEnvelope(archiveEventRecord);
@@ -94,3 +86,27 @@ export const geocodingResponse = geocodingResult;
 export const countResponse = z
 	.object({ sucesso: z.literal(true), total: z.number().int().nonnegative().optional() })
 	.loose();
+
+/** Type of the property list response (`GET /api/imoveis`). */
+export type PropertyListResponse = z.infer<typeof propertyListResponse>;
+
+/** Type of the archive list response (`GET /api/arquivo`). */
+export type ArchiveListResponse = z.infer<typeof archiveListResponse>;
+
+/** Type of the feature catalog response (`GET /api/caracteristicas`). */
+export type FeatureCatalogResponse = z.infer<typeof featureCatalogResponse>;
+
+/** Type of the edit request list response. */
+export type EditRequestListResponse = z.infer<typeof editRequestListResponse>;
+
+/** Type of the deletion request list response. */
+export type DeletionRequestListResponse = z.infer<typeof deletionRequestListResponse>;
+
+/** Type of the body returned when a property is created or updated. */
+export type PropertyWriteResponse = z.infer<typeof propertyWriteResponse>;
+
+/** Success body of the gallery endpoints (upload, reorder, rename, remove): the full gallery, cover first. */
+export const galleryResponse = successEnvelope(z.array(photoRecord));
+
+/** Gallery endpoints answer with the gallery or with a failure message. */
+export const galleryAnswer = z.union([galleryResponse, failureEnvelope]);

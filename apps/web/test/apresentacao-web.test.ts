@@ -45,5 +45,8 @@ test("área do terreno e construída alimentam o valor por m²", async () => {
 		areaReferencia({ tipo_imovel: "casa", dados_complementares: { area_construida: 120 } }),
 		120,
 	);
-	assert.equal(areaReferencia({ tipo_imovel: "apartamento", area_util: 90, area_total: 120 }), 90);
+	assert.equal(
+		areaReferencia({ tipo_imovel: "apartamento", area_util: "90", area_total: "120" }),
+		90,
+	);
 });

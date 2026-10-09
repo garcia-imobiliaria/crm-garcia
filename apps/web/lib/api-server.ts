@@ -2,17 +2,29 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { Usuario } from "@/lib/tipos";
-import type { Perfil, Resposta } from "@crm/shared";
+import type * as z from "zod";
+import { meResponse, type Perfil, type SessionUser } from "@crm/shared";
 
 export const COOKIE_SESSAO = "crm_sessao";
 export const API_URL = (process.env.API_URL || "http://localhost:3000").replace(/\/$/, "");
 
-/** Consulta a API com a sessão do usuário; devolve null quando o recurso não existe. */
-export async function buscarApi<T = Resposta<unknown>>(
+/**
+ * Reads the API with the user's session and parses the body with `schema`.
+ * Returns null for 404. A body that does not match the contract throws, so
+ * contract drift surfaces as an error page rather than as wrong data.
+ *
+ * @param caminho - Path below `/api`, starting with `/`.
+ * @param schema - Contract of the success body. Pass `z.union([schema, failureEnvelope])` to accept 400 bodies too.
+ * @param opcoes - Options object.
+ * @param opcoes.aceitarFiltrosInvalidos - Return the 400 body instead of throwing.
+ *
+ * @returns The parsed body, or null when the resource does not exist.
+ */
+export async function buscarApi<S extends z.ZodType>(
 	caminho: string,
+	schema: S,
 	{ aceitarFiltrosInvalidos = false }: { aceitarFiltrosInvalidos?: boolean } = {},
-): Promise<T | null> {
+): Promise<z.output<S> | null> {
 	const token = (await cookies()).get(COOKIE_SESSAO)?.value;
 	if (!token) redirect("/login");
 	let resposta: Response;
@@ -27,19 +39,52 @@ export async function buscarApi<T = Resposta<unknown>>(
 	}
 	if (resposta.status === 401) redirect("/login");
 	if (resposta.status === 404) return null;
-	if (resposta.status === 400 && aceitarFiltrosInvalidos) return resposta.json();
+	if (resposta.status === 400 && aceitarFiltrosInvalidos) {
+		const falha: unknown = await resposta.json();
+		return schema.parse(falha);
+	}
 	if (!resposta.ok)
 		throw new Error("Não foi possível carregar os dados. Tente novamente em instantes.");
-	return resposta.json();
+	const json: unknown = await resposta.json();
+	return schema.parse(json);
 }
 
-export const obterUsuario = cache(async () => {
-	const resposta = await buscarApi<Resposta<Usuario>>("/me");
-	return resposta?.dados as Usuario;
+/**
+ * Reads a public API endpoint (no session) and parses the body with `schema`.
+ *
+ * @param caminho - Path below `/api`, starting with `/`.
+ * @param schema - Contract of the success body.
+ *
+ * @returns The parsed body. Throws when the API is unreachable or answers with an error.
+ */
+export async function buscarApiPublica<S extends z.ZodType>(
+	caminho: string,
+	schema: S,
+): Promise<z.output<S>> {
+	const resposta = await fetch(`${API_URL}/api${caminho}`, {
+		cache: "no-store",
+		signal: AbortSignal.timeout(8000),
+	});
+	if (!resposta.ok) throw new Error(`A API respondeu com status ${String(resposta.status)}.`);
+	const json: unknown = await resposta.json();
+	return schema.parse(json);
+}
+
+/** Current user from the session, or redirects to login. */
+export const obterUsuario = cache(async (): Promise<SessionUser> => {
+	const resposta = await buscarApi("/me", meResponse);
+	if (!resposta) redirect("/login");
+	return resposta.dados;
 });
 
-/** Redireciona para o início quando o perfil do usuário não está entre os permitidos. */
-export async function exigirPerfil(perfis: Perfil[]) {
+/**
+ * Redirects to the home page when the user's role is not allowed.
+ *
+ * @param perfis - Roles allowed to see the page.
+ *
+ * @returns The authenticated user.
+ */
+export async function exigirPerfil(perfis: Perfil[]): Promise<SessionUser> {
 	const usuario = await obterUsuario();
 	if (!perfis.includes(usuario.perfil)) redirect("/?aviso=sem-permissao");
 	return usuario;

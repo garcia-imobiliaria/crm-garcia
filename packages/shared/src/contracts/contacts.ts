@@ -1,11 +1,13 @@
 import * as z from "zod";
 import { contactRoleSchema, personTypeSchema, linkRoleSchema } from "./enums";
+import { propertySnapshot } from "./properties";
 
 const nullableText = z.string().nullable();
 
 /** Contact row as sent by the contact endpoints. */
 export const contactRecord = z.object({
 	id: z.uuid(),
+	imobzi_id: nullableText.optional(),
 	nome: z.string(),
 	tipo_pessoa: personTypeSchema,
 	telefone: nullableText,
@@ -53,3 +55,58 @@ export const contactLinkInput = z.object({
 
 /** Validated body that links or unlinks a contact to a property. */
 export type ContactLinkInput = z.infer<typeof contactLinkInput>;
+
+/** Contact row in the search list: identity, roles and duplicate-conflict fields. */
+export const contactListItem = z.object({
+	id: z.uuid(),
+	nome: z.string(),
+	email: nullableText,
+	telefone: nullableText,
+	tipo_pessoa: personTypeSchema,
+	criado_em: z.string(),
+	papeis: z.array(contactRoleSchema),
+	conflitos: z.array(z.string()),
+});
+
+/** Property linked to a contact, with the contact's roles on it. */
+export const contactLinkedProperty = propertySnapshot.extend({
+	papeis: z.array(linkRoleSchema),
+});
+
+/** One entry of a contact's history. `id` is a `bigint` column, so the API sends it as text. */
+export const contactHistoryEntry = z.object({
+	id: z.string(),
+	campos: z.array(z.string()),
+	texto: nullableText,
+	criado_em: z.string(),
+});
+
+/** `GET /api/contatos/:id`: the contact with its effective roles, conflicts, linked properties and history. */
+export const contactDetail = contactRecord.partial().extend({
+	id: z.uuid(),
+	nome: z.string(),
+	criado_em: z.string(),
+	atualizado_em: z.string(),
+	papeis_efetivos: z.array(contactRoleSchema),
+	conflitos: z.array(z.string()),
+	imoveis: z.array(contactLinkedProperty),
+	historico: z.array(contactHistoryEntry),
+});
+
+/** Type of a contact detail, as returned by `GET /api/contatos/:id`. */
+export type ContactDetail = z.infer<typeof contactDetail>;
+
+/** Contact as the forms and cards receive it: every column, optional where the API may omit it by profile. */
+export const contactSnapshot = contactRecord.partial();
+
+/** Type of a contact as forms and cards receive it. */
+export type ContactSnapshot = z.infer<typeof contactSnapshot>;
+
+/** Contact row after a create or update: the saved identity and the columns the write returns. */
+export const contactSaved = contactRecord.partial().extend({
+	id: z.uuid(),
+	nome: z.string(),
+});
+
+/** Type of a contact as returned after a create or update. */
+export type ContactSaved = z.infer<typeof contactSaved>;

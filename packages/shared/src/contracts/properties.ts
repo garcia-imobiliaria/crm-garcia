@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { propertyStatusSchema, purposeSchema, stateSchema } from "./enums";
-import { propertyDetailsSchema } from "./property-details";
+import { propertyDetailsRead, propertyDetailsSchema } from "./property-details";
 
 /**
  * Numeric columns: `pg` returns `numeric` values as strings (no type parser is
@@ -77,7 +77,7 @@ export const propertyRecord = z.object({
 	criado_por: z.uuid().nullable(),
 	criado_em: z.string(),
 	atualizado_em: z.string(),
-	dados_complementares: propertyDetailsSchema,
+	dados_complementares: propertyDetailsRead,
 });
 
 /** Property row as returned by the API. */
@@ -185,3 +185,32 @@ export const propertyListQuery = z.object({
 
 /** Validated query string of the property list. */
 export type PropertyListQuery = z.infer<typeof propertyListQuery>;
+
+/**
+ * Property as seen in lists and snapshots: every field optional, because the API
+ * omits fields by profile and archived snapshots keep only the fields that existed then.
+ */
+export const propertySnapshot = propertyRecord.partial().extend({
+	fotos: z.array(photoRecord).optional(),
+	caracteristicas: z.array(z.string()).optional(),
+	caracteristicas_detalhes: z
+		.array(
+			z.object({
+				codigo: z.string(),
+				nome: z.string(),
+				categoria: z.string(),
+				grupo: z.string().nullable(),
+			}),
+		)
+		.optional(),
+	foto_capa: z.string().nullable().optional(),
+});
+
+/** Type of a property as lists and archived snapshots carry it. */
+export type PropertySnapshot = z.infer<typeof propertySnapshot>;
+
+/** Type of a feature entry in the catalog or on a property file. */
+export type FeatureRecord = z.infer<typeof featureRecord>;
+
+/** Type of a gallery photo row (`imovel_fotos`). */
+export type PhotoRecord = z.infer<typeof photoRecord>;

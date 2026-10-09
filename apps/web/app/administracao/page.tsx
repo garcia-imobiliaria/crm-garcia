@@ -1,13 +1,12 @@
 import Link from "next/link";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import { exigirPerfil, buscarApi } from "@/lib/api-server";
-import type { SolicitacaoEdicao, SolicitacaoExclusao } from "@/lib/tipos";
-import type { RespostaPaginada } from "@crm/shared";
+import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
 export default async function Gestao() {
 	const u = await exigirPerfil(["administrador", "gerente"]);
 	const [a, e] = await Promise.all([
-		buscarApi<RespostaPaginada<SolicitacaoEdicao>>("/solicitacoes-edicao"),
-		buscarApi<RespostaPaginada<SolicitacaoExclusao>>("/solicitacoes-exclusao"),
+		buscarApi("/solicitacoes-edicao", editRequestListResponse),
+		buscarApi("/solicitacoes-exclusao", deletionRequestListResponse),
 	]);
 	return (
 		<>

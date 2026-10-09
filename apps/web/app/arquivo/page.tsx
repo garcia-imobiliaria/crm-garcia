@@ -2,8 +2,8 @@ import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import CatalogoImoveis from "@/app/components/CatalogoImoveis";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import { parametrosFiltros } from "@/lib/filtros-imoveis";
-import type { CatalogoCaracteristicas, ResultadoCatalogo } from "@/app/components/tipos";
 import type { ParametrosBusca } from "@/lib/tipos";
+import { archiveListResponse, featureCatalogResponse } from "@crm/shared";
 export default async function Arquivo({
 	searchParams,
 }: {
@@ -18,8 +18,8 @@ export default async function Arquivo({
 	if (!filtros.has("status")) filtros.set("status", "todos");
 	if (!filtros.has("periodo")) filtros.set("periodo", "5anos");
 	const [resultado, catalogo] = await Promise.all([
-		buscarApi<ResultadoCatalogo>(`/arquivo?${filtros}`, { aceitarFiltrosInvalidos: true }),
-		buscarApi<CatalogoCaracteristicas>("/caracteristicas"),
+		buscarApi(`/arquivo?${filtros}`, archiveListResponse, { aceitarFiltrosInvalidos: true }),
+		buscarApi("/caracteristicas", featureCatalogResponse),
 	]);
 	return (
 		<>

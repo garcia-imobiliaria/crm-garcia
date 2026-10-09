@@ -1,12 +1,19 @@
 import type {
-	Contato,
-	ContatoOpcao,
-	DadosComplementares,
-	EventoArquivo,
-	Foto,
-	Imovel,
-} from "@/lib/tipos";
-import type { RespostaPaginada } from "@crm/shared";
+	ArchiveEventRecord,
+	ContactDetail,
+	DocumentRecord,
+	FeatureCatalogResponse,
+	FormOptionProperty,
+	ListingQuality,
+	MarketComparison,
+	OlxFeedData,
+	OlxListing,
+	PropertyClosing,
+	PropertyFile,
+	PropertySnapshot,
+} from "@crm/shared";
+import type { ContatoOpcao, Foto } from "@/lib/tipos";
+import type { EnderecoGeocodificacao } from "@/lib/geocodificacao";
 
 /** Mensagem legível de um erro capturado, com texto padrão quando não for um `Error`. */
 export function mensagemDeErro(erro: unknown, padrao = "Não foi possível concluir a operação.") {
@@ -16,145 +23,108 @@ export function mensagemDeErro(erro: unknown, padrao = "Não foi possível concl
 /** Foto exibida na galeria; fotos do Arquivo podem vir só como URL. */
 export type FotoGaleria = Pick<Foto, "url"> & { id?: string | number };
 
+/** Bounds of the map, as Google Maps expects them. */
 export type LimitesMapa = google.maps.LatLngBoundsLiteral;
 
-export type CaracteristicaDetalhe = { codigo: string; nome: string; categoria: string };
-
-export type ComparacaoMercado = Record<string, number | string | null | undefined>;
-
-export type DocumentoImovel = { id: string; nome: string; tipo: string; criado_em: string };
-
-export type QualidadeDocumental = { percentual: number; aplicaveis: string[] };
-
-export type Proprietario = { id: string; nome: string; percentual: number | string | null };
-
-export type FechamentoImovel = {
-	id: string;
-	data_evento: string;
-	modalidade: "venda" | "aluguel";
-	valor_venda?: number | string | null;
-	valor_aluguel?: number | string | null;
-	comissao?: number | string | null;
-};
-
-export type DadosComplementaresDetalhe = DadosComplementares & {
-	aceita_permuta?: boolean;
-	orientacao_solar?: string;
-	proximidades?: string[];
-	taxas_extras?: number | string | null;
-};
-
-/** Imóvel como a API o devolve na ficha, no catálogo e no Arquivo. */
-export type ImovelCompleto = Imovel & {
-	dados_complementares?: DadosComplementaresDetalhe | null;
-	fotos?: Foto[];
-	foto_capa?: string | null;
-	data_evento?: string;
-	origem?: string;
-	tem_placa?: boolean;
-	valor_referencia_venda?: number | string | null;
-	comparacoes?: Record<string, ComparacaoMercado>;
-	caracteristicas_detalhes?: CaracteristicaDetalhe[];
-	qualidade?: { percentual: number; pendencias: { codigo: string; nome: string }[] };
-	historico?: { criado_em: string; campos: string[] }[];
-	fechamentos?: FechamentoImovel[];
-	documentos?: DocumentoImovel[];
-	qualidade_documental?: QualidadeDocumental;
-	acesso_documentos?: boolean;
-	pode_baixar_contrato?: boolean;
-	responsaveis?: { corretor?: string | null; captador?: string | null };
-	proprietarios?: Proprietario[];
-};
-
-/** Campos de endereço e coordenadas usados pelo mapa e pela geocodificação. */
-export type PontoEndereco = {
-	latitude?: number | string | null;
-	longitude?: number | string | null;
-	logradouro?: string | null;
-	numero?: string | null;
-	complemento?: string | null;
-	numero_apartamento?: string | null;
-	nome_condominio?: string | null;
-	bairro?: string | null;
-	cidade?: string | null;
-	estado?: string | null;
-	cep?: string | null;
-};
-
-export type CaracteristicaCatalogo = {
+/** Feature shown on a property file. */
+export interface CaracteristicaDetalhe {
 	codigo: string;
 	nome: string;
 	categoria: string;
-	grupo: string;
-	grupos_tipo: string[];
-	ativo: boolean;
+}
+
+/** Market comparison for one modality. */
+export type ComparacaoMercado = MarketComparison;
+
+/** Document listed on a property file. */
+export type DocumentoImovel = DocumentRecord;
+
+/** Documentary completeness of a property. */
+export interface QualidadeDocumental {
+	percentual: number;
+	aplicaveis: string[];
+}
+
+/** Owner shown on a property file. */
+export interface Proprietario {
+	id: string;
+	nome: string;
+	percentual?: number | string | null;
+}
+
+/** Closing shown on a property file. */
+export type FechamentoImovel = PropertyClosing;
+
+/** Quality score of a property file. */
+export type QualidadeImovel = ListingQuality;
+
+/** Complementary data of a property file. */
+export type DadosComplementaresDetalhe = NonNullable<PropertyFile["dados_complementares"]>;
+
+/** Property as the file, catalog and archive views receive it. */
+export type ImovelCompleto = PropertyFile;
+
+/** Address and coordinate fields used by the map and by geocoding. */
+export type PontoEndereco = EnderecoGeocodificacao & {
+	latitude?: string | null;
+	longitude?: string | null;
+	complemento?: string | null;
+	numero_apartamento?: string | null;
+	nome_condominio?: string | null;
 };
 
-export type TipoImovelCatalogo = { valor: string; grupo?: string };
+/** Feature in the catalog. */
+export type CaracteristicaCatalogo = FeatureCatalogResponse["dados"][number];
 
-export type CatalogoCaracteristicas = {
-	tipos: TipoImovelCatalogo[];
-	dados: CaracteristicaCatalogo[];
+/** Property type in the catalog with its feature group. */
+export type TipoImovelCatalogo = FeatureCatalogResponse["tipos"][number];
+
+/** Feature catalog with its property-type groups. */
+export type CatalogoCaracteristicas = Pick<FeatureCatalogResponse, "dados" | "tipos">;
+
+/** Archive event as the archive views receive it. */
+export type RegistroArquivo = ArchiveEventRecord;
+
+/**
+ * Item of the property or archive catalog: a property snapshot, plus the archive event
+ * fields when the item comes from the archive.
+ */
+export type ItemCatalogo = PropertySnapshot & {
+	id: string;
+	data_evento?: string | null;
+	origem?: string | null;
 };
 
-export type RegistroArquivo = Omit<EventoArquivo, "dados" | "criado_em"> & {
-	criado_em: string;
-	dados: ImovelCompleto;
-	reaberto_imovel_id?: string | null;
-	reaberto_em?: string | null;
-};
-
-export type ResultadoCatalogo = Partial<RespostaPaginada<ImovelCompleto>> & {
+/** One page of the property or archive catalog, as the catalog component keeps it. */
+export interface ResultadoCatalogo {
 	sucesso: boolean;
+	dados: ItemCatalogo[];
 	page: number;
+	total: number;
 	total_paginas: number;
+	limit?: number;
+	localizacao?: { com: number; sem: number };
 	erros?: string[];
 	mensagem?: string;
-};
+}
 
-export type ContatoFicha = Contato & {
-	papeis_efetivos: string[];
-	conflitos: string[];
-	imoveis: {
-		id: string;
-		titulo?: string | null;
-		tipo_imovel?: string | null;
-		codigo_referencia?: string | null;
-		bairro?: string | null;
-		cidade?: string | null;
-		papeis: string[];
-	}[];
-	historico: { id: string; criado_em: string; texto?: string | null; campos: string[] }[];
-	criado_em: string;
-	atualizado_em: string;
-};
+/** Contact file as the contact page receives it. */
+export type ContatoFicha = ContactDetail;
 
-export type ImovelOpcao = {
+/** Property option in the forms. */
+export type ImovelOpcao = FormOptionProperty;
+
+/** Listing checked for the OLX feed. */
+export type ImovelGrupoOlx = OlxListing;
+
+/** Result of the OLX feed check. */
+export type DadosGrupoOlx = OlxFeedData;
+
+/** Vínculo de proprietário no formulário do imóvel. */
+export interface VinculoProprietario {
 	id: string;
-	titulo?: string | null;
-	tipo_imovel?: string | null;
-	codigo_referencia?: string | null;
-};
-
-export type ImovelGrupoOlx = {
-	id: string;
-	codigo: string;
-	titulo?: string | null;
-	transacao: "Sale/Rent" | "For Sale" | "For Rent";
-	erros: string[];
-	avisos: string[];
-	mapeamento: { codigo: string; nome: string; categoria: string; destino?: string | null }[];
-};
-
-export type DadosGrupoOlx = {
-	imoveis: ImovelGrupoOlx[];
-	ignorados: number;
-	erros: string[];
-	exportavel: boolean;
-	xml?: string;
-};
-
-export type VinculoProprietario = { id: string; percentual: number | null };
+	percentual: number | null;
+}
 
 /** Dados complementares em edição no formulário do imóvel. */
 export type DadosComplementaresForm = Record<string, unknown> & {
@@ -168,7 +138,11 @@ export type DadosComplementaresForm = Record<string, unknown> & {
 	observacoes_internas?: string;
 };
 
-export type OpcoesVinculos = { contatos?: ContatoOpcao[]; imoveis?: ImovelOpcao[] };
+/** Options for the contact and property link pickers. */
+export interface OpcoesVinculos {
+	contatos?: ContatoOpcao[];
+	imoveis?: ImovelOpcao[];
+}
 
 /** Dados da resposta de uma gravação; falha quando a API não os devolve. */
 export function dadosDaResposta<T>(resposta: { dados?: T } | null | undefined): T {

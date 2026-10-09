@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
-import type { Perfil } from "@crm/shared";
+import { Perfil, acknowledgement, noContent } from "@crm/shared";
 import { mensagemDeErro } from "./tipos";
 export default function ExcluirImovel({ id, perfil }: { id: string; perfil: Perfil }) {
 	const router = useRouter();
@@ -23,11 +23,13 @@ export default function ExcluirImovel({ id, perfil }: { id: string; perfil: Perf
 		setMensagem("");
 		try {
 			if (solicitar) {
-				await enviarApi(`/imoveis/${id}/solicitacoes-exclusao`, { body: { motivo } });
+				await enviarApi(`/imoveis/${id}/solicitacoes-exclusao`, acknowledgement, {
+					body: { motivo },
+				});
 				setMensagem("Exclusão pendente de aprovação do administrador ou gerente.");
 				setSolicitado(true);
 			} else {
-				await enviarApi(`/imoveis/${id}`, { method: "DELETE" });
+				await enviarApi(`/imoveis/${id}`, noContent, { method: "DELETE" });
 				router.replace("/");
 				router.refresh();
 			}
