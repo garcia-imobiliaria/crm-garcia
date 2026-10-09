@@ -1,16 +1,42 @@
 import nodemailer from "nodemailer";
 
-/** Indica se o SMTP e a URL do painel permitem enviar e-mails de recuperação. */
-function configurado() {
+const HOSTS_LOCAIS = ["localhost", "127.0.0.1"];
+
+/**
+ * SMTP sem TLS nem autenticação, para um servidor de e-mail de desenvolvimento (Mailpit).
+ * Só vale quando `SMTP_INSECURE_LOCAL=true` e o servidor está na própria máquina, de modo
+ * que nenhuma credencial ou mensagem trafega sem proteção por rede.
+ *
+ * @returns Verdadeiro quando o modo local está ativo.
+ */
+function smtpLocal(): boolean {
+	return (
+		process.env.SMTP_INSECURE_LOCAL === "true" &&
+		HOSTS_LOCAIS.includes(process.env.SMTP_HOST ?? "") &&
+		Number.isInteger(Number(process.env.SMTP_PORT))
+	);
+}
+
+/**
+ * Indica se o SMTP e a URL do painel permitem enviar e-mails de recuperação.
+ *
+ * @returns Verdadeiro quando o envio está configurado de forma segura.
+ */
+function configurado(): boolean {
 	try {
 		const url = new URL(process.env.WEB_APP_URL!);
-		const local = ["localhost", "127.0.0.1"].includes(url.hostname);
+		const local = HOSTS_LOCAIS.includes(url.hostname);
+		const servidorValido = smtpLocal()
+			? true
+			: Boolean(
+					process.env.SMTP_HOST &&
+					process.env.SMTP_USER &&
+					process.env.SMTP_PASS &&
+					["465", "587"].includes(process.env.SMTP_PORT || "587"),
+				);
 		return Boolean(
-			process.env.SMTP_HOST &&
-			process.env.SMTP_USER &&
-			process.env.SMTP_PASS &&
+			servidorValido &&
 			/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.SMTP_FROM || "") &&
-			["465", "587"].includes(process.env.SMTP_PORT || "587") &&
 			!url.username &&
 			!url.password &&
 			(url.protocol === "https:" || (local && url.protocol === "http:")),
@@ -20,16 +46,25 @@ function configurado() {
 	}
 }
 
-/** Envia o e-mail com o link de redefinição de senha. */
+/**
+ * Envia o e-mail com o link de redefinição de senha.
+ *
+ * @param destinatario - Endereço de e-mail do usuário.
+ * @param token - Token de redefinição incluído no link.
+ */
 async function enviarRecuperacao(destinatario: string, token: string): Promise<void> {
 	if (!configurado()) throw new Error("SMTP não configurado");
 	const port = Number(process.env.SMTP_PORT || 587);
 	const transporte = nodemailer.createTransport({
 		host: process.env.SMTP_HOST,
 		port,
-		secure: port === 465,
-		requireTLS: port !== 465,
-		auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+		...(smtpLocal()
+			? { secure: false, ignoreTLS: true }
+			: {
+					secure: port === 465,
+					requireTLS: port !== 465,
+					auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+				}),
 		connectionTimeout: 8000,
 		greetingTimeout: 8000,
 		socketTimeout: 10000,

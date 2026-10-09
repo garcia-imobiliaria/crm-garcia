@@ -23,7 +23,7 @@
 		"test:ambiente": "bun run --filter @crm/api test:ambiente",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"db:up": "docker compose up -d --wait db",
+		"db:up": "docker compose up -d --wait db mail",
 		"db:down": "docker compose down"
 	},
 	"devDependencies": {
