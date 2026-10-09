@@ -65,9 +65,7 @@ const responder = (res: Response, resultado: Resultado, status = 200) =>
 				: { sucesso: true, dados: resultado.dados },
 		);
 
-/**
- *
- */
+/** POST /imoveis/:id/fotos: grava uma foto enviada como corpo binário e devolve a galeria. */
 async function enviar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	const extensao = arquivos.extensaoImagem(
@@ -113,9 +111,7 @@ async function enviar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** PUT /imoveis/:id/fotos/ordem: reordena a galeria; a primeira foto vira a capa. */
 async function ordenar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	const ids = req.body?.ids;
@@ -152,9 +148,7 @@ async function ordenar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** DELETE /imoveis/:id/fotos/:fotoId: remove uma foto e reordena as restantes. */
 async function remover(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	if (!UUID.test(parametro(req, "fotoId")))
@@ -193,9 +187,7 @@ async function remover(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** GET /arquivos/:nome: serve uma foto local a quem pode ver o imóvel dono dela. */
 async function ler(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	if (!arquivos.nomeValido(parametro(req, "nome")))
@@ -226,9 +218,7 @@ async function ler(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** PUT /imoveis/:id/fotos/:fotoId: altera o título de uma foto. */
 async function renomear(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	if (
@@ -257,9 +247,7 @@ async function renomear(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** POST /imoveis/:id/fotos/remover: remove várias fotos de uma vez e reordena as restantes. */
 async function removerLote(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	const ids = req.body?.ids;

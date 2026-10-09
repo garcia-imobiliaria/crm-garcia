@@ -4,9 +4,7 @@ const uuid = (v: unknown): v is string =>
 	typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 const campos: string[] = ["proprietarios", "corretores", "captador_contato_id"];
 
-/**
- *
- */
+/** Valida o formato de um campo de contatos vinculados; proprietários precisam somar 100%. */
 function validarCampo(k: string, valor: unknown): boolean {
 	if (k === "captador_contato_id") return valor === null || uuid(valor);
 	if (!Array.isArray(valor) || valor.length > 30) return false;
@@ -28,9 +26,7 @@ function validarCampo(k: string, valor: unknown): boolean {
 	);
 }
 
-/**
- *
- */
+/** Confere se os contatos vinculados existem e, para corretores, se estão acessíveis. */
 async function validar(
 	client: Executor,
 	d: Partial<DadosComplementares> | null | undefined,
@@ -51,9 +47,7 @@ async function validar(
 		: [];
 }
 
-/**
- *
- */
+/** Regrava os proprietários do imóvel quando o campo foi enviado. */
 async function salvar(
 	client: Executor,
 	id: string,

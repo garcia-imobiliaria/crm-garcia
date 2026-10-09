@@ -3,9 +3,7 @@ import type { Imovel } from "../tipos";
 // Grade fixa de ~1 km: a mesma área em todas as consultas, sem deslocamentos
 // aleatórios que permitiriam recuperar o endereço pela média de várias respostas.
 
-/**
- *
- */
+/** Região aproximada (célula de ~1 km) usada no mapa público no lugar das coordenadas exatas. */
 function regiaoPublica(i: Pick<Imovel, "latitude" | "longitude">) {
 	if (i.latitude == null || i.longitude == null) return null;
 	const lat = Number(i.latitude),

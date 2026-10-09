@@ -10,9 +10,7 @@ interface OpcoesFeed {
 	feedPublico?: boolean;
 }
 
-/**
- *
- */
+/** GET /integracoes/grupo-olx.xml: feed VRSync público, protegido por token comparado em tempo constante. */
 async function feed(req: Request, res: Response, next: NextFunction) {
 	const esperado = process.env.OLX_FEED_TOKEN || "",
 		recebido = String(req.query.token || "");
@@ -25,9 +23,7 @@ async function feed(req: Request, res: Response, next: NextFunction) {
 	return enviarFeed(req, res, next, { exportar: true, feedPublico: true });
 }
 
-/**
- *
- */
+/** GET /api/integracoes/grupo-olx: relatório de conferência do feed, com exportação opcional do XML. */
 async function conferir(req: Request, res: Response, next: NextFunction) {
 	return enviarFeed(req, res, next, { exportar: req.query.exportar === "1" });
 }

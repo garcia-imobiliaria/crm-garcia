@@ -7,9 +7,7 @@ import transacao from "../src/db/transacao";
 import { unico } from "../src/db/unico";
 const pasta = path.resolve(import.meta.dirname, "../../../packages/database/migrations");
 
-/**
- *
- */
+/** Aplica as migrações pendentes numa transação com trava; com `inicializar`, cria antes o schema base num banco vazio. */
 async function migrar(inicializar = false) {
 	await transacao(async (client: PoolClient) => {
 		await client.query("SELECT pg_advisory_xact_lock(74192004)");

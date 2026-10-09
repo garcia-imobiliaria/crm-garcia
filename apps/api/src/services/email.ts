@@ -1,8 +1,6 @@
 import nodemailer from "nodemailer";
 
-/**
- *
- */
+/** Indica se o SMTP e a URL do painel permitem enviar e-mails de recuperação. */
 function configurado() {
 	try {
 		const url = new URL(process.env.WEB_APP_URL!);
@@ -22,9 +20,7 @@ function configurado() {
 	}
 }
 
-/**
- *
- */
+/** Envia o e-mail com o link de redefinição de senha. */
 async function enviarRecuperacao(destinatario: string, token: string): Promise<void> {
 	if (!configurado()) throw new Error("SMTP não configurado");
 	const port = Number(process.env.SMTP_PORT || 587);

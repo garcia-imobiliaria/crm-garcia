@@ -99,9 +99,7 @@ function validarComplementos(d: unknown): string[] {
 	return erros;
 }
 
-/**
- *
- */
+/** Confere se proprietário e responsáveis informados existem e estão ativos. */
 async function validarVinculos(
 	client: Executor,
 	d: Partial<DadosComplementares> | null | undefined,
@@ -129,9 +127,7 @@ function enderecoObrigatorio(d: Endereco, arquivo = false): string[] {
 		.map((c) => `Informe ${c}.`);
 }
 
-/**
- *
- */
+/** Gera a metadescrição (até 160 caracteres) a partir da descrição ou do título, sem HTML. */
 function metaDescricao(d: Partial<Pick<Imovel, "descricao" | "titulo">>): string {
 	return String(d.descricao || d.titulo || "")
 		.replace(/<[^>]*>/g, " ")

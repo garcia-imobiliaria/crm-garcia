@@ -73,9 +73,7 @@ async function acessivel(
 	).rows[0];
 }
 
-/**
- *
- */
+/** GET /contatos: busca paginada de contatos acessíveis ao usuário. */
 async function listar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -116,9 +114,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** GET /contatos/:id: ficha do contato com vínculos e histórico. */
 async function detalhe(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -154,9 +150,7 @@ async function detalhe(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** POST /contatos e PUT /contatos/:id: cria ou edita um contato, rejeitando duplicidades normalizadas. */
 async function salvar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -229,9 +223,7 @@ async function salvar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** POST /contatos/:id/historico: registra uma anotação no histórico do contato. */
 async function historico(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -252,9 +244,7 @@ async function historico(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** POST /contatos/:id/vinculos: vincula ou desvincula o contato de um imóvel num papel. */
 async function vincular(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {

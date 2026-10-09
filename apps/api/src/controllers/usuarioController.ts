@@ -9,9 +9,7 @@ const HASH_INEXISTENTE = await Bun.password.hash("conta-inexistente", OPCOES_SEN
 
 // POST /api/usuarios — cria um usuário novo (senha nunca é salva em texto puro)
 
-/**
- *
- */
+/** POST /usuarios: cadastra um usuário (somente administradores). */
 async function criarUsuario(req: Request, res: Response) {
 	try {
 		const erros = validarCredenciais(req.body, true);
@@ -49,9 +47,7 @@ async function criarUsuario(req: Request, res: Response) {
 
 // POST /api/login — verifica e-mail/senha e devolve um token
 
-/**
- *
- */
+/** POST /login: autentica e emite o JWT com a versão atual da sessão. */
 async function login(req: Request, res: Response) {
 	try {
 		const erros = validarCredenciais(req.body);

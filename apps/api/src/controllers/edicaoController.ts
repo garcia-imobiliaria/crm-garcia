@@ -90,9 +90,7 @@ async function solicitar(
 	};
 }
 
-/**
- *
- */
+/** GET /solicitacoes-edicao: pedidos de edição de imóveis, filtrados por status. */
 async function listar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -133,9 +131,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** POST /solicitacoes-edicao/:id/revisao: aprova ou recusa um pedido de edição; recusa a aprovação se o imóvel mudou desde o pedido. */
 async function revisar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	if (!["aprovar", "negar"].includes(req.body?.decisao))

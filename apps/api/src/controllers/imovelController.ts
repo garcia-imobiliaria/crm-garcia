@@ -21,9 +21,7 @@ import {
 import { parametro } from "../validacoes/parametros";
 import { unico } from "../db/unico";
 
-/**
- *
- */
+/** POST /imoveis: cadastra um imóvel com fotos, características e contatos vinculados. */
 async function criarImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -66,9 +64,7 @@ async function criarImovel(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** GET /imoveis: listagem paginada e filtrada dos imóveis visíveis ao usuário. */
 async function listarImoveis(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -122,9 +118,7 @@ async function listarImoveis(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** GET /imoveis/:id: ficha completa do imóvel. */
 async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -176,9 +170,7 @@ async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** PUT /imoveis/:id: edita o imóvel ou, sem permissão direta, registra um pedido de edição. */
 async function atualizarImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -202,9 +194,7 @@ async function atualizarImovel(req: Request, res: Response, next: NextFunction) 
 	}
 }
 
-/**
- *
- */
+/** DELETE /imoveis/:id: exclui o imóvel e aprova os pedidos de exclusão pendentes dele. */
 async function removerImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {

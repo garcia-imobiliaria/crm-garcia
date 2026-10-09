@@ -2,9 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import pool from "../db/pool";
 import { TIPOS_BASE, grupoTipo } from "../services/caracteristicas";
 
-/**
- *
- */
+/** GET /caracteristicas: catálogo de características ativas. */
 async function listarCaracteristicas(req: Request, res: Response, next: NextFunction) {
 	try {
 		const { rows } = await pool.query("SELECT * FROM caracteristicas ORDER BY ordem, codigo");

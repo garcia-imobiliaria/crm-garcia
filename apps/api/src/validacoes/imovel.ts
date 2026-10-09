@@ -223,9 +223,7 @@ function validarValoresFinalidade(dados: DadosImovel): string[] {
 	return erros;
 }
 
-/**
- *
- */
+/** Exige latitude e longitude juntas, ou nenhuma das duas. */
 function validarCoordenadas(dados: DadosImovel): string[] {
 	const temLatitude = dados.latitude !== null && dados.latitude !== undefined;
 	const temLongitude = dados.longitude !== null && dados.longitude !== undefined;

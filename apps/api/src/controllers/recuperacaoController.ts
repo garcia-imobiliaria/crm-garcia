@@ -11,9 +11,7 @@ const respostaGenerica = {
 		"Se o e-mail estiver vinculado a uma conta ativa, você receberá um link para redefinir a senha. Confira também a caixa de spam.",
 };
 
-/**
- *
- */
+/** POST /esqueci-senha: envia um link de recuperação sem revelar se o e-mail tem conta. */
 async function solicitar(req: Request, res: Response, next: NextFunction) {
 	const endereco = req.body?.email;
 	if (
@@ -58,9 +56,7 @@ async function solicitar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** POST /redefinir-senha: troca a senha com um token de uso único e invalida as sessões anteriores. */
 async function redefinir(req: Request, res: Response, next: NextFunction) {
 	const { token, senha } = req.body || {};
 	if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token))

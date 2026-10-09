@@ -13,9 +13,7 @@ interface Resultado {
 	statusFinal?: string;
 }
 
-/**
- *
- */
+/** POST /imoveis/:id/solicitacoes-exclusao: pede a exclusão de um imóvel à gestão. */
 async function solicitarExclusao(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	const motivo = req.body?.motivo;
@@ -69,9 +67,7 @@ async function solicitarExclusao(req: Request, res: Response, next: NextFunction
 	}
 }
 
-/**
- *
- */
+/** GET /solicitacoes-exclusao: pedidos de exclusão, filtrados por status. */
 async function listarSolicitacoes(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -121,9 +117,7 @@ async function listarSolicitacoes(req: Request, res: Response, next: NextFunctio
 	}
 }
 
-/**
- *
- */
+/** POST /solicitacoes-exclusao/:id/revisao: aprova (excluindo o imóvel) ou recusa um pedido de exclusão. */
 async function revisarSolicitacao(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	if (!["aprovar", "negar"].includes(req.body?.decisao))

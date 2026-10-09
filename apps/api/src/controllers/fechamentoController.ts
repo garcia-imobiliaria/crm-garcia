@@ -13,9 +13,7 @@ interface Resultado {
 	status_imovel?: string;
 }
 
-/**
- *
- */
+/** POST /imoveis/:id/fechamento: registra a venda ou locação no Arquivo, atualiza o status e tira o imóvel do site e dos portais. */
 async function fechar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {

@@ -38,9 +38,7 @@ function extensaoImagem(buffer: unknown, mime: string): "jpg" | "png" | "webp" |
 	return null;
 }
 
-/**
- *
- */
+/** Grava a imagem na pasta de uploads com nome aleatório e devolve o nome gerado. */
 async function salvar(buffer: Buffer, extensao: string): Promise<string> {
 	if (!["jpg", "png", "webp"].includes(extensao)) throw new Error("Formato inválido");
 	const nome = `${randomUUID()}.${extensao}`;
@@ -49,9 +47,7 @@ async function salvar(buffer: Buffer, extensao: string): Promise<string> {
 	return nome;
 }
 
-/**
- *
- */
+/** Apaga um arquivo da pasta de uploads; arquivo inexistente não é erro. */
 async function remover(nome: string): Promise<void> {
 	if (!nomeValido(nome)) throw new Error("Nome de arquivo inválido");
 	await fs.unlink(path.join(raiz(), nome)).catch((erro: unknown) => {

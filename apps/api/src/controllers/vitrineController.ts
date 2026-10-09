@@ -57,9 +57,7 @@ function publico(i: ImovelPublico) {
 }
 const select = `SELECT i.*, COALESCE((SELECT jsonb_agg(jsonb_build_object('url',f.url) ORDER BY f.is_capa DESC,f.ordem,f.id) FROM imovel_fotos f WHERE f.imovel_id=i.id),'[]') fotos, COALESCE((SELECT jsonb_agg(jsonb_build_object('nome',c.nome)) FROM caracteristicas c JOIN imovel_caracteristicas ic ON ic.caracteristica_codigo=c.codigo WHERE ic.imovel_id=i.id),'[]') caracteristicas FROM imoveis i`;
 
-/**
- *
- */
+/** GET /publico/imoveis: busca pública dos imóveis publicados, sem dados privados nem endereço exato. */
 async function listar(req: Request, res: Response, next: NextFunction) {
 	try {
 		// Os filtros abaixo rejeitam qualquer valor que não seja texto antes de usá-los.
@@ -169,9 +167,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** GET /publico/imoveis/:id: ficha pública de um imóvel publicado. */
 async function buscar(req: Request, res: Response, next: NextFunction) {
 	try {
 		if (!/^[0-9a-f-]{36}$/i.test(parametro(req, "id"))) return res.status(404).end();
@@ -185,9 +181,7 @@ async function buscar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** GET /publico/fotos/:nome: serve uma foto de imóvel publicado. */
 async function foto(req: Request, res: Response, next: NextFunction) {
 	try {
 		if (!arquivos.nomeValido(parametro(req, "nome"))) return res.status(404).end();

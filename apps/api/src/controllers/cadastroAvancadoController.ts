@@ -25,9 +25,7 @@ interface EventoListado {
 const podeDocumentos = (u: Usuario, i: Pick<Imovel, "criado_por">) =>
 	gestao(u) || (u.perfil === "corretor" && u.id === i.criado_por);
 
-/**
- *
- */
+/** GET /opcoes-cadastro: opções dos seletores do cadastro (responsáveis ativos e imóveis acessíveis). */
 async function opcoes(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -61,9 +59,7 @@ async function contatosDisponiveis(usuario: Usuario) {
 	).rows;
 }
 
-/**
- *
- */
+/** POST /arquivo e PUT /arquivo/:id: cria ou edita um evento do Arquivo. */
 async function salvarArquivo(req: Request, res: Response, next: NextFunction) {
 	const id = parametroOpcional(req, "id");
 	const usuario = usuarioDe(req);
@@ -122,9 +118,7 @@ async function salvarArquivo(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** GET /arquivo: lista paginada dos eventos do Arquivo visíveis ao usuário. */
 async function listarArquivo(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -186,9 +180,7 @@ async function listarArquivo(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** GET /arquivo/:id: detalhe de um evento do Arquivo. */
 async function buscarArquivo(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -201,9 +193,7 @@ async function buscarArquivo(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** POST /imoveis/:id/documentos: anexa um documento ao imóvel. */
 async function anexar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -257,9 +247,7 @@ async function anexar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** GET /documentos/:id: entrega o conteúdo de um documento; contratos só para a gestão. */
 async function lerDocumento(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -286,9 +274,7 @@ async function lerDocumento(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/**
- *
- */
+/** DELETE /documentos/:id: remove um documento do imóvel. */
 async function removerDocumento(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {

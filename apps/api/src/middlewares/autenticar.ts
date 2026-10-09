@@ -3,9 +3,7 @@ import jwt from "jsonwebtoken";
 import pool from "../db/pool";
 import type { Usuario } from "../tipos";
 
-/**
- *
- */
+/** Valida o Bearer JWT e anexa `req.usuario`; rejeita contas inativas e sessões revogadas pela versão da sessão. */
 async function autenticar(req: Request, res: Response, next: NextFunction) {
 	const cabecalho = req.headers.authorization;
 	if (typeof cabecalho !== "string" || !/^Bearer \S+$/i.test(cabecalho)) {

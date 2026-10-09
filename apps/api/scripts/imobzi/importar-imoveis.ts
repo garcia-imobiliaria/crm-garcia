@@ -179,9 +179,7 @@ function traduzirStatus(statusOriginal?: string) {
 
 // 2) Converte um imóvel do formato Imobzi para o formato da nossa tabela
 
-/**
- *
- */
+/** Converte um imóvel da API do Imobzi para as colunas da tabela `imoveis`. */
 function mapearImovel(p: ImovelImobzi) {
 	return {
 		imobzi_id: String(p.db_id),
@@ -229,9 +227,7 @@ function mapearImovel(p: ImovelImobzi) {
 
 // 3) Grava (ou atualiza) um imóvel no banco, usando imobzi_id como chave
 
-/**
- *
- */
+/** Insere ou atualiza o imóvel pelo `imobzi_id` e sincroniza suas fotos; imóveis com Temporada no CRM não são sobrescritos. */
 async function gravarImovel(
 	client: PoolClient,
 	imovel: Record<string, unknown>,

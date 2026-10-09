@@ -33,9 +33,7 @@ function grupoTipo(tipo: unknown): string | null {
 	return Object.keys(GRUPOS).find((grupo) => GRUPOS[grupo]?.includes(chave)) || null;
 }
 
-/**
- *
- */
+/** Características associadas ao imóvel, na ordem do catálogo. */
 async function buscarCaracteristicas(client: Executor, imovelId: string) {
 	const { rows } = await client.query<Caracteristica>(
 		`SELECT c.* FROM caracteristicas c JOIN imovel_caracteristicas ic ON ic.caracteristica_codigo = c.codigo WHERE ic.imovel_id = $1 ORDER BY c.ordem, c.codigo`,
@@ -92,9 +90,7 @@ async function validarCaracteristicas(
 	return erros;
 }
 
-/**
- *
- */
+/** Substitui as características do imóvel pelo conjunto informado. */
 async function salvarCaracteristicas(
 	client: Executor,
 	imovelId: string,
@@ -112,9 +108,7 @@ async function salvarCaracteristicas(
 		);
 }
 
-/**
- *
- */
+/** Indica se o tipo de imóvel costuma ter áreas comuns de condomínio. */
 function areaComum(tipo: unknown): boolean {
 	return /apart|flat|kitnet|cobertura|condom|sala|loja|comercial/i.test(String(tipo || ""));
 }

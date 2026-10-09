@@ -27,9 +27,7 @@ interface Resultado {
 	dados?: { id: string };
 }
 
-/**
- *
- */
+/** POST /arquivo/:id/reabrir: recria um imóvel a partir de um evento do Arquivo, com os dados revisados enviados. */
 async function reabrir(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {

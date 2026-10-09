@@ -14,9 +14,7 @@ interface RespostaGeocodificacao {
 }
 const limites = new Map<string, Limite>();
 
-/**
- *
- */
+/** POST /geocodificacao: converte um endereço em coordenadas pelo Google Geocoding. */
 async function localizar(req: Request, res: Response) {
 	const usuario = usuarioDe(req);
 	const endereco = req.body?.endereco;

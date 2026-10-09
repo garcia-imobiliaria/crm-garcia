@@ -7,9 +7,7 @@ interface OpcoesLimitador {
 	agora?: () => number;
 }
 
-/**
- *
- */
+/** Cria um middleware que limita tentativas de login por IP numa janela de tempo, respondendo 429. */
 function criarLimitador({
 	max = 20,
 	janela = 15 * 60 * 1000,

@@ -12,9 +12,7 @@ function linkSeguro(valor: string | undefined, permitirEmail = false): string | 
 	}
 }
 
-/**
- *
- */
+/** Links legais do login e a versão a aceitar; `pendente` enquanto termos, privacidade ou revisão não estão configurados. */
 function configLogin() {
 	const termos = linkSeguro(process.env.LOGIN_TERMOS_URL);
 	const privacidade = linkSeguro(process.env.LOGIN_PRIVACIDADE_URL);
