@@ -10,6 +10,6 @@
         "noEmit": true,
         "skipLibCheck": true
     },
-    "include": ["**/*.ts", "../apps/api/test/support/contas.ts"],
+    "include": ["**/*.ts"],
     "exclude": ["node_modules", "test-results", "playwright-report"]
 }

@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
-import { emailTeste, SENHA_TESTE } from "../apps/api/test/support/contas";
+import { emailTeste, SENHA_TESTE } from "@crm/testing";
 
 /** Hosts servidos pelo ambiente de teste; o resto da rede é bloqueado. */
 const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1"]);

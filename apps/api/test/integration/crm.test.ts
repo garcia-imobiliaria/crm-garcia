@@ -30,7 +30,7 @@ import app from "../../src/app";
 import email from "../../src/services/email";
 import * as imovelController from "../../src/controllers/imovelController";
 import { OPCOES_SENHA } from "../../src/services/senhas";
-import { item, presente } from "../support/afirmar";
+import { item, presente } from "@crm/testing";
 let server: Server | undefined;
 let base = "";
 const tokens: Record<string, string> = {};

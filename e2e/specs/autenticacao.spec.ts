@@ -1,4 +1,4 @@
-import { emailTeste } from "../../apps/api/test/support/contas";
+import { emailTeste } from "@crm/testing";
 import { entrar, expect, test } from "../fixtures";
 
 test("sem sessão, o painel redireciona para o login", async ({ page }) => {

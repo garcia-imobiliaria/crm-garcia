@@ -7,6 +7,7 @@
 	"workspaces": [
 		"apps/*",
 		"packages/shared",
+		"packages/testing",
 		"e2e"
 	],
 	"scripts": {

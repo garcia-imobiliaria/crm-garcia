@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
  *
  * @param lista - Lista a consultar.
  * @param indice - Posição esperada.
+ *
  * @returns O item, garantidamente presente.
  */
 export function item<T>(lista: readonly T[], indice = 0): T {
@@ -21,6 +22,7 @@ export function item<T>(lista: readonly T[], indice = 0): T {
  *
  * @param valor - Valor a conferir.
  * @param descricao - O que deveria estar presente, para a mensagem de falha.
+ *
  * @returns O valor, garantidamente definido.
  */
 export function presente<T>(valor: T | undefined, descricao = "valor"): T {

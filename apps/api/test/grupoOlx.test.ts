@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { prepararFeed, prepararImovel } from "../src/services/grupoOlx";
-import { item } from "./support/afirmar";
+import { item } from "@crm/testing";
 const config = { nome: "Imobiliária & Teste", email: "publico@example.com" };
 const base = {
 	id: "123",

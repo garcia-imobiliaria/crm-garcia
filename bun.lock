@@ -22,6 +22,7 @@
         "pg": "^8.12.0",
       },
       "devDependencies": {
+        "@crm/testing": "workspace:*",
         "@eslint/js": "^9.39.5",
         "@types/bun": "^1.4.2",
         "@types/cors": "^2.8.19",
@@ -64,6 +65,7 @@
       "name": "@crm/e2e",
       "version": "1.0.0",
       "devDependencies": {
+        "@crm/testing": "workspace:*",
         "@eslint/js": "^9.39.5",
         "@playwright/test": "^1.64.0",
         "@types/node": "^26.6.5",
@@ -82,6 +84,25 @@
       },
       "devDependencies": {
         "@eslint/js": "^9.39.5",
+        "eslint": "^9.39.5",
+        "eslint-config-prettier": "^10.1.8",
+        "eslint-plugin-jsdoc": "^65.2.2",
+        "globals": "^14.0.0",
+        "typescript": "^5.9",
+        "typescript-eslint": "^8.71.1",
+        "vitest": "^3.2.4",
+      },
+    },
+    "packages/testing": {
+      "name": "@crm/testing",
+      "version": "1.0.0",
+      "dependencies": {
+        "@crm/shared": "workspace:*",
+        "@faker-js/faker": "^10.6.0",
+      },
+      "devDependencies": {
+        "@eslint/js": "^9.39.5",
+        "@types/node": "^26.6.5",
         "eslint": "^9.39.5",
         "eslint-config-prettier": "^10.1.8",
         "eslint-plugin-jsdoc": "^65.2.2",
@@ -132,6 +153,8 @@
     "@crm/e2e": ["@crm/e2e@workspace:e2e"],
 
     "@crm/shared": ["@crm/shared@workspace:packages/shared"],
+
+    "@crm/testing": ["@crm/testing@workspace:packages/testing"],
 
     "@crm/web": ["@crm/web@workspace:apps/web"],
 
@@ -214,6 +237,8 @@
     "@eslint/object-schema": ["@eslint/object-schema@2.1.7", "", {}, "sha512-VtAOaymWVfZcmZbp6E2mympDIHvyjXs/12LqWYjVw6qjrfF+VK+fyG33kChz3nnK+SU5/NeHOqrTEHS8sXO3OA=="],
 
     "@eslint/plugin-kit": ["@eslint/plugin-kit@0.4.1", "", { "dependencies": { "@eslint/core": "^0.17.0", "levn": "^0.4.1" } }, "sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA=="],
+
+    "@faker-js/faker": ["@faker-js/faker@10.6.0", "", {}, "sha512-3RQHgEtvL1Frl/d1cSreo7qhJ3Gk1OdNUai/CtZ8G+wYeRQnJih3s9xJ9/kgYekPQRdwgh0HXRPqMlzWGwivIQ=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 

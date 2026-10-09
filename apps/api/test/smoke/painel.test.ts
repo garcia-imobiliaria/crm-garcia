@@ -1,5 +1,6 @@
 // Smoke do painel compilado (next start) + API + PostgreSQL num schema descartável.
 // Requer `bun run build` antes. Cobre sessão, cookies, CSRF, páginas e permissões por HTTP.
+import { SENHA_TESTE, item } from "@crm/testing";
 import assert from "node:assert/strict";
 import type { Perfil } from "@crm/shared";
 import { afterAll, beforeAll, test, vi } from "vitest";
@@ -7,8 +8,6 @@ import { configLogin } from "../../src/services/configLogin";
 import email from "../../src/services/email";
 import type { Foto, Item, Resposta } from "../tipos";
 import { subirAmbiente, type Ambiente } from "../support/ambiente";
-import { SENHA_TESTE } from "../support/contas";
-import { item } from "../support/afirmar";
 
 let ambiente: Ambiente;
 let base = "";

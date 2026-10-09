@@ -6,7 +6,7 @@ import {
 	enderecoObrigatorio,
 	metaDescricao,
 } from "../src/services/complementosImovel";
-import { presente } from "./support/afirmar";
+import { presente } from "@crm/testing";
 test("qualidade pondera os itens críticos e não soma suítes duas vezes", () => {
 	const i = {
 		titulo: "Apartamento completo",

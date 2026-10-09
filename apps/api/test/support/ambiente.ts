@@ -14,7 +14,7 @@ import app from "../../src/app";
 import pool from "../../src/db/pool";
 import { OPCOES_SENHA } from "../../src/services/senhas";
 import migrar from "../../scripts/migrar";
-import { emailTeste, SENHA_TESTE } from "./contas";
+import { emailTeste, SENHA_TESTE } from "@crm/testing";
 
 /** Ambiente em execução e como encerrá-lo. */
 export interface Ambiente {
