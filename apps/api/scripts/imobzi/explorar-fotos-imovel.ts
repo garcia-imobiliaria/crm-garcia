@@ -2,7 +2,6 @@
 // Testa se o parâmetro "dependencies_on_edit=true" faz a API devolver
 // a galeria completa de fotos (que normalmente não vem).
 
-import "dotenv/config";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 

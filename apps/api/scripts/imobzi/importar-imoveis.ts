@@ -3,7 +3,6 @@
 // no nosso banco de dados. Pode ser rodado várias vezes sem duplicar
 // (usa o imobzi_id para saber se já existe).
 
-import "dotenv/config";
 import type { PoolClient } from "pg";
 import pool from "../../src/db/pool";
 

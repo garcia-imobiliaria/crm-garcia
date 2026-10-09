@@ -1,4 +1,3 @@
-import "dotenv/config";
 if (Buffer.byteLength(process.env.JWT_SECRET || "") < 32) {
 	throw new Error("Configure JWT_SECRET com pelo menos 32 bytes antes de iniciar a API.");
 }

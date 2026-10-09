@@ -6,7 +6,6 @@
 //    `imovel_proprietarios`, usando o imobzi_id que já está nos
 //    imóveis importados anteriormente.
 
-import "dotenv/config";
 import type { PoolClient } from "pg";
 import pool from "../../src/db/pool";
 

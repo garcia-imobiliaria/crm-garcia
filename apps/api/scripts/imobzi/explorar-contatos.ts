@@ -3,7 +3,6 @@
 // antes de escrever a importação de verdade — principalmente pra
 // confirmar como vem o vínculo entre contato e imóvel (proprietário).
 
-import "dotenv/config";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 

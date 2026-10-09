@@ -3,7 +3,6 @@
 // se é aí que aparece o vínculo com os imóveis, e qual o formato real
 // do telefone nesse nível.
 
-import "dotenv/config";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 
