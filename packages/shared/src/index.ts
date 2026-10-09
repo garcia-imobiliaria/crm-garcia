@@ -1,22 +1,23 @@
-// Contratos compartilhados entre a API e o painel. Somente tipos e constantes; sem código de runtime específico de um app.
+// Shared contracts between the browser and the server: Zod schemas and their inferred types.
+// Only schemas and constants; no Node, Bun or DOM APIs.
+export * from "./contracts";
 
-export const PERFIS = ["administrador", "gerente", "corretor", "marketing", "financeiro"] as const;
-
-export type Perfil = (typeof PERFIS)[number];
-
-/** Indica se o valor é um dos perfis de usuário. */
-export function ehPerfil(valor: unknown): valor is Perfil {
-	return PERFIS.some((perfil) => perfil === valor);
+/**
+ * Legacy envelope types still used by the web app and the test helpers. Removed in
+ * the T01 follow-up, once every caller parses responses with the contracts above.
+ */
+export interface Resposta<T> {
+	sucesso: boolean;
+	dados?: T;
+	mensagem?: string;
+	erros?: string[];
 }
 
-/** Envelope das respostas da API. */
-export type Resposta<T> = { sucesso: boolean; dados?: T; mensagem?: string; erros?: string[] };
-
-/** Resposta paginada da API. */
-export type RespostaPaginada<T> = {
+/** Legacy paginated envelope type; see `Resposta`. */
+export interface RespostaPaginada<T> {
 	sucesso: boolean;
 	dados: T[];
 	total: number;
 	page: number;
 	total_paginas: number;
-};
+}
