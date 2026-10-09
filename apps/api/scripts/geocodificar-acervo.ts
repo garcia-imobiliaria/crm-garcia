@@ -1,7 +1,50 @@
-const fs = require("node:fs"),
-	path = require("node:path");
-const pool = require("../src/db/pool");
-const normal = (v) =>
+import fs from "node:fs";
+import path from "node:path";
+import pool from "../src/db/pool";
+interface Imovel {
+	id: number;
+	codigo_referencia: string;
+	logradouro: string | null;
+	numero: string | null;
+	bairro: string | null;
+	cidade: string | null;
+	estado: string | null;
+	cep: string | null;
+	latitude: number | null;
+	longitude: number | null;
+	atualizado_em: Date;
+}
+
+interface ItemRelatorio {
+	id: number;
+	codigo: string;
+	status?: "preservado" | "pendente" | "atualizado";
+	motivo?: string;
+	precisao?: string;
+	latitude?: number;
+	longitude?: number;
+}
+
+interface ComponenteEndereco {
+	types?: string[];
+	shortText?: string;
+	longText?: string;
+}
+
+interface ResultadoGoogle {
+	partialMatch?: boolean;
+	types?: string[];
+	granularity?: string;
+	location?: { latitude: number; longitude: number };
+	addressComponents?: ComponenteEndereco[];
+	postalAddress?: { locality?: string; regionCode?: string };
+}
+
+interface RespostaGoogle {
+	results?: ResultadoGoogle[];
+}
+
+const normal = (v: unknown) =>
 	String(v || "")
 		.normalize("NFD")
 		.replace(/[\u0300-\u036f]/g, "")
@@ -17,18 +60,18 @@ async function executar() {
 	const chave = process.env.GOOGLE_GEOCODING_API_KEY;
 	if (!chave) throw Error("Chave ausente.");
 	const rows = (
-		await pool.query(
+		await pool.query<Imovel>(
 			"SELECT id,codigo_referencia,logradouro,numero,bairro,cidade,estado,cep,latitude,longitude,atualizado_em FROM imoveis ORDER BY id",
 		)
 	).rows;
 	fs.writeFileSync(backup, JSON.stringify(rows, null, 2));
-	const relatorio = [];
-	const cache = new Map();
+	const relatorio: ItemRelatorio[] = [];
+	const cache = new Map<string, RespostaGoogle>();
 	let bloqueado = false;
 	const salvar = () =>
 		fs.writeFileSync(path.join(destino, "resultado.json"), JSON.stringify(relatorio, null, 2));
 	for (const i of rows) {
-		const item = { id: i.id, codigo: i.codigo_referencia };
+		const item: ItemRelatorio = { id: i.id, codigo: i.codigo_referencia };
 		relatorio.push(item);
 		if (i.latitude != null || i.longitude != null) {
 			item.status = "preservado";
@@ -61,17 +104,18 @@ async function executar() {
 					if ([401, 403, 429].includes(r.status)) bloqueado = true;
 					throw Error(`Google HTTP ${r.status}`);
 				}
-				d = await r.json();
+				d = (await r.json()) as RespostaGoogle;
 				cache.set(endereco, d);
 				await new Promise((r) => setTimeout(r, 250));
 			}
 			const r = d.results?.[0],
 				p = r?.location;
 			if (
+				!r ||
 				d.results?.length !== 1 ||
 				r.partialMatch ||
 				!r.types?.some((t) => ["street_address", "premise", "subpremise"].includes(t)) ||
-				!["ROOFTOP", "RANGE_INTERPOLATED"].includes(r.granularity)
+				!["ROOFTOP", "RANGE_INTERPOLATED"].includes(r.granularity ?? "")
 			) {
 				item.status = "pendente";
 				item.motivo = "Resultado genérico, ambíguo ou sem precisão de endereço";
@@ -96,7 +140,8 @@ async function executar() {
 				continue;
 			}
 			if (
-				!Number.isFinite(p?.latitude) ||
+				!p ||
+				!Number.isFinite(p.latitude) ||
 				!Number.isFinite(p?.longitude) ||
 				Math.abs(p.latitude) > 90 ||
 				Math.abs(p.longitude) > 180
@@ -121,12 +166,17 @@ async function executar() {
 			item.latitude = p.latitude;
 			item.longitude = p.longitude;
 		} catch (e) {
+			const erro = e as Error;
 			item.status = "pendente";
-			item.motivo = e.name === "TimeoutError" ? "Tempo de consulta excedido" : e.message;
+			item.motivo = erro.name === "TimeoutError" ? "Tempo de consulta excedido" : erro.message;
 		}
 		salvar();
 	}
-	const resumo = relatorio.reduce((a, i) => ((a[i.status] = (a[i.status] || 0) + 1), a), {});
+	const resumo = relatorio.reduce<Record<string, number>>((a, i) => {
+		const chave = i.status ?? "";
+		a[chave] = (a[chave] || 0) + 1;
+		return a;
+	}, {});
 	console.log(
 		JSON.stringify({
 			total: rows.length,
@@ -136,8 +186,8 @@ async function executar() {
 	);
 }
 executar()
-	.catch((e) => {
-		console.error(e.message);
+	.catch((e: unknown) => {
+		console.error(e instanceof Error ? e.message : e);
 		process.exitCode = 1;
 	})
 	.finally(() => pool.end());

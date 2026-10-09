@@ -3,43 +3,100 @@
 // no nosso banco de dados. Pode ser rodado várias vezes sem duplicar
 // (usa o imobzi_id para saber se já existe).
 
-require("dotenv").config();
-const pool = require("../../src/db/pool");
+import "dotenv/config";
+import type { PoolClient } from "pg";
+import pool from "../../src/db/pool";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 const BASE_URL = "https://api.imobzi.app/v1";
 
-function pausa(ms) {
+interface ResumoImobzi {
+	db_id: string | number;
+}
+
+interface ListaImobzi {
+	properties?: ResumoImobzi[];
+	count: number;
+	cursor?: string;
+}
+
+interface FotoImobzi {
+	db_id?: string | number;
+	url: string;
+	position?: number;
+}
+
+/** Detalhe de imóvel do Imobzi; apenas os campos usados na importação. */
+interface ImovelImobzi {
+	db_id: string | number;
+	code?: string;
+	alternative_code?: string;
+	building_name?: string;
+	description?: string;
+	property_type?: string;
+	rental_value?: number;
+	sale_value?: number;
+	status?: string;
+	property_situation?: string;
+	active?: boolean;
+	zipcode?: string;
+	address?: string;
+	address_complement?: string;
+	neighborhood?: string;
+	city?: string;
+	state?: string;
+	area?: number;
+	useful_area?: number;
+	lot_area?: number;
+	bedroom?: number;
+	suite?: number;
+	bathroom?: number;
+	garage?: number;
+	site_publish?: boolean;
+	site_publish_price?: boolean;
+	property_block?: string;
+	floors?: number;
+	elevators?: number;
+	iptu_installments?: number;
+	site_title?: string;
+	site_meta_description?: string;
+	platform_listing_url?: string;
+	photos?: { photos?: FotoImobzi[] };
+	cover_photo?: { db_id: string | number };
+}
+
+function pausa(ms: number) {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function chamarImobzi(caminho, tentativas = 3) {
+async function chamarImobzi<T>(caminho: string, tentativas = 3): Promise<T> {
 	for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
 		try {
 			const resposta = await fetch(`${BASE_URL}${caminho}`, {
-				headers: { "X-Imobzi-Secret": CHAVE },
+				headers: { "X-Imobzi-Secret": CHAVE ?? "" },
 			});
 			if (!resposta.ok) {
 				throw new Error(`Erro ${resposta.status} ao chamar ${caminho}: ${await resposta.text()}`);
 			}
-			return resposta.json();
+			return (await resposta.json()) as T;
 		} catch (erro) {
 			const ultimaTentativa = tentativa === tentativas;
 			console.warn(
-				`   ⚠ Tentativa ${tentativa}/${tentativas} falhou para ${caminho}: ${erro.message}`,
+				`   ⚠ Tentativa ${tentativa}/${tentativas} falhou para ${caminho}: ${(erro as Error).message}`,
 			);
 			if (ultimaTentativa) throw erro;
 			await pausa(2000 * tentativa); // espera um pouco mais a cada nova tentativa
 		}
 	}
+	throw new Error(`Sem tentativas para ${caminho}`);
 }
 
 // 1) Busca a lista resumida de TODOS os imóveis, combinando várias
 // "smart lists" do Imobzi (porque nenhuma sozinha traz tudo) e
 // removendo duplicados pelo db_id.
-async function buscarIdsDeUmaLista(smartList) {
-	const ids = [];
-	let cursor = null;
+async function buscarIdsDeUmaLista(smartList: string) {
+	const ids: (string | number)[] = [];
+	let cursor: string | null = null;
 	let pagina = 1;
 
 	while (true) {
@@ -47,8 +104,8 @@ async function buscarIdsDeUmaLista(smartList) {
 			? `/properties?smart_list=${smartList}&cursor=${encodeURIComponent(cursor)}`
 			: `/properties?smart_list=${smartList}`;
 
-		const resp = await chamarImobzi(caminho);
-		const pagAtual = resp.properties || [];
+		const resp: ListaImobzi = await chamarImobzi<ListaImobzi>(caminho);
+		const pagAtual = resp.properties ?? [];
 
 		console.log(
 			`  [${smartList}] Página ${pagina}: ${pagAtual.length} imóveis (total dessa lista: ${resp.count})`,
@@ -70,7 +127,7 @@ async function buscarIdsDeUmaLista(smartList) {
 async function buscarTodosOsIds() {
 	// Cada uma dessas listas cobre um pedaço diferente do total.
 	const listas = ["all", "inactives", "unavailable_properties", "reserved"];
-	const idsUnicos = new Set();
+	const idsUnicos = new Set<string | number>();
 
 	for (const lista of listas) {
 		console.log(`Buscando lista "${lista}"...`);
@@ -78,7 +135,9 @@ async function buscarTodosOsIds() {
 			const ids = await buscarIdsDeUmaLista(lista);
 			ids.forEach((id) => idsUnicos.add(id));
 		} catch (erro) {
-			console.error(`❌ Não foi possível buscar a lista "${lista}" (pulando): ${erro.message}`);
+			console.error(
+				`❌ Não foi possível buscar a lista "${lista}" (pulando): ${(erro as Error).message}`,
+			);
 		}
 		await pausa(150);
 	}
@@ -90,7 +149,7 @@ async function buscarTodosOsIds() {
 // status dele com palavras próprias — este "tradutor" faz a ponte.
 // Conforme formos vendo os valores reais (avisos no terminal), vamos
 // completando esta lista junto.
-const MAPA_STATUS = {
+const MAPA_STATUS: Record<string, string> = {
 	disponivel: "disponivel",
 	disponível: "disponivel",
 	available: "disponivel",
@@ -105,7 +164,7 @@ const MAPA_STATUS = {
 	inactive: "inativo",
 };
 
-function traduzirStatus(statusOriginal) {
+function traduzirStatus(statusOriginal?: string) {
 	if (!statusOriginal) return "disponivel";
 	const chave = statusOriginal.toString().trim().toLowerCase();
 	const traduzido = MAPA_STATUS[chave];
@@ -119,7 +178,11 @@ function traduzirStatus(statusOriginal) {
 }
 
 // 2) Converte um imóvel do formato Imobzi para o formato da nossa tabela
-function mapearImovel(p) {
+
+/**
+ *
+ */
+function mapearImovel(p: ImovelImobzi) {
 	return {
 		imobzi_id: String(p.db_id),
 		codigo_referencia: p.code || `IMV-${p.db_id}`,
@@ -128,9 +191,9 @@ function mapearImovel(p) {
 		descricao: p.description || null,
 		tipo_imovel: p.property_type || "apartamento",
 		finalidade:
-			p.rental_value > 0 && p.sale_value > 0
+			(p.rental_value ?? 0) > 0 && (p.sale_value ?? 0) > 0
 				? "venda_aluguel"
-				: p.rental_value > 0
+				: (p.rental_value ?? 0) > 0
 					? "aluguel"
 					: "venda",
 		status: traduzirStatus(p.status),
@@ -165,7 +228,15 @@ function mapearImovel(p) {
 }
 
 // 3) Grava (ou atualiza) um imóvel no banco, usando imobzi_id como chave
-async function gravarImovel(client, imovel, detalhe) {
+
+/**
+ *
+ */
+async function gravarImovel(
+	client: PoolClient,
+	imovel: Record<string, unknown>,
+	detalhe: Pick<ImovelImobzi, "photos" | "cover_photo">,
+) {
 	const colunas = Object.keys(imovel);
 	const valores = Object.values(imovel);
 	const placeholders = colunas.map((_, i) => `$${i + 1}`).join(", ");
@@ -182,7 +253,7 @@ async function gravarImovel(client, imovel, detalhe) {
     RETURNING id;
   `;
 
-	const { rows } = await client.query(query, valores);
+	const { rows } = await client.query<{ id: number }>(query, valores);
 	// O mapeamento atual não conhece temporada. Exige revisão em vez de apagá-la.
 	if (!rows.length)
 		throw new Error(
@@ -229,7 +300,7 @@ async function importar() {
 	try {
 		for (const id of ids) {
 			try {
-				const detalhe = await chamarImobzi(`/property/${id}`);
+				const detalhe = await chamarImobzi<ImovelImobzi>(`/property/${id}`);
 				const imovel = mapearImovel(detalhe);
 
 				await client.query("BEGIN");
@@ -237,12 +308,12 @@ async function importar() {
 				await client.query("COMMIT");
 				sucesso++;
 				console.log(
-					`✔ Importado: ${imovel.codigo_referencia} — ${imovel.titulo} (${((detalhe.photos && detalhe.photos.photos) || []).length} fotos)`,
+					`✔ Importado: ${imovel.codigo_referencia} — ${imovel.titulo} (${(detalhe.photos?.photos ?? []).length} fotos)`,
 				);
 			} catch (erro) {
 				await client.query("ROLLBACK");
 				falhas++;
-				console.error(`✘ Falha no imóvel ${id}:`, erro.message);
+				console.error(`✘ Falha no imóvel ${id}:`, (erro as Error).message);
 			}
 			await pausa(150);
 		}
@@ -253,11 +324,11 @@ async function importar() {
 	console.log(`\n🏁 Concluído: ${sucesso} importados, ${falhas} com falha.`);
 }
 
-if (require.main === module)
+if (import.meta.main)
 	importar()
-		.catch((erro) => {
-			console.error(erro.message);
+		.catch((erro: unknown) => {
+			console.error(erro instanceof Error ? erro.message : erro);
 			process.exitCode = 1;
 		})
 		.finally(() => pool.end());
-module.exports = { gravarImovel, mapearImovel };
+export { gravarImovel, mapearImovel };

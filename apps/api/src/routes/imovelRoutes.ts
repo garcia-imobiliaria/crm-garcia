@@ -1,47 +1,47 @@
 // src/routes/imovelRoutes.js
 // Endpoints usados tanto pelo Web (site/painel) quanto pelo App Mobile.
 
-const express = require("express");
+import express from "express";
 const router = express.Router();
 
-const {
+import {
 	criarImovel,
 	listarImoveis,
 	buscarImovel,
 	atualizarImovel,
 	removerImovel,
-} = require("../controllers/imovelController");
+} from "../controllers/imovelController";
 
-const validarImovel = require("../middlewares/validarImovel");
-const autenticar = require("../middlewares/autenticar");
-const autorizar = require("../middlewares/autorizar");
-const validarId = require("../middlewares/validarId");
-const {
+import validarImovel from "../middlewares/validarImovel";
+import autenticar from "../middlewares/autenticar";
+import autorizar from "../middlewares/autorizar";
+import validarId from "../middlewares/validarId";
+import {
 	solicitarExclusao,
 	listarSolicitacoes,
 	revisarSolicitacao,
-} = require("../controllers/exclusaoController");
-const { listarCaracteristicas } = require("../controllers/caracteristicaController");
+} from "../controllers/exclusaoController";
+import { listarCaracteristicas } from "../controllers/caracteristicaController";
 
 router.use(autenticar);
 router.post(
 	"/geocodificacao",
 	autorizar("administrador", "gerente", "corretor"),
-	require("../controllers/geocodificacaoController").localizar,
+	geocodificacaoController.localizar,
 );
 router.get(
 	"/integracoes/grupo-olx",
 	autorizar("administrador", "gerente"),
-	require("../controllers/grupoOlxController").conferir,
+	grupoOlxController.conferir,
 );
 router.post(
 	"/imoveis/:id/fechamento",
 	autorizar("administrador", "gerente"),
 	validarId,
-	require("../controllers/fechamentoController").fechar,
+	fechamentoController.fechar,
 );
-const avancado = require("../controllers/cadastroAvancadoController");
-const contatos = require("../controllers/contatoController");
+import * as avancado from "../controllers/cadastroAvancadoController";
+import * as contatos from "../controllers/contatoController";
 router.get("/contatos", autorizar("administrador", "gerente", "corretor"), contatos.listar);
 router.get(
 	"/contatos/:id",
@@ -74,7 +74,7 @@ router.post(
 	"/arquivo/:id/reabrir",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
-	require("../controllers/arquivoReaberturaController").reabrir,
+	arquivoReaberturaController.reabrir,
 );
 router.get("/arquivo", autorizar("administrador", "gerente", "corretor"), avancado.listarArquivo);
 router.post("/arquivo", autorizar("administrador", "gerente", "corretor"), avancado.salvarArquivo);
@@ -99,7 +99,7 @@ router.post(
 );
 router.get("/documentos/:id", validarId, avancado.lerDocumento);
 router.delete("/documentos/:id", validarId, avancado.removerDocumento);
-const edicoes = require("../controllers/edicaoController");
+import * as edicoes from "../controllers/edicaoController";
 router.get(
 	"/solicitacoes-edicao",
 	autorizar("administrador", "gerente", "corretor"),
@@ -111,14 +111,18 @@ router.post(
 	validarId,
 	edicoes.revisar,
 );
-const fotos = require("../controllers/fotoController");
+import * as fotos from "../controllers/fotoController";
 router.post(
 	"/imoveis/:id/fotos/remover",
 	autorizar("administrador", "gerente", "corretor", "marketing"),
 	validarId,
 	fotos.removerLote,
 );
-const { LIMITE_FOTO } = require("../services/arquivosLocais");
+import { LIMITE_FOTO } from "../services/arquivosLocais";
+import * as geocodificacaoController from "../controllers/geocodificacaoController";
+import * as grupoOlxController from "../controllers/grupoOlxController";
+import * as fechamentoController from "../controllers/fechamentoController";
+import * as arquivoReaberturaController from "../controllers/arquivoReaberturaController";
 router.get("/arquivos/:nome", fotos.ler);
 router.post(
 	"/imoveis/:id/fotos",
@@ -180,4 +184,4 @@ router.post(
 	revisarSolicitacao,
 );
 
-module.exports = router;
+export default router;

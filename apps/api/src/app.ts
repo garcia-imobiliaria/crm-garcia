@@ -1,7 +1,9 @@
-const express = require("express");
-const cors = require("cors");
-const imovelRoutes = require("./routes/imovelRoutes");
-const usuarioRoutes = require("./routes/usuarioRoutes");
+import express from "express";
+import type { NextFunction, Request, Response } from "express";
+import cors from "cors";
+import imovelRoutes from "./routes/imovelRoutes";
+import usuarioRoutes from "./routes/usuarioRoutes";
+import type { ErroComCodigo } from "./controllers/erros";
 
 const app = express();
 app.disable("x-powered-by");
@@ -17,16 +19,20 @@ app.use("/api", (req, res, next) => {
 	next();
 });
 app.get("/health", (req, res) => res.json({ status: "ok" }));
-const vitrine = require("./controllers/vitrineController");
+import * as vitrine from "./controllers/vitrineController";
+import * as grupoOlxController from "./controllers/grupoOlxController";
 app.get("/publico/imoveis", vitrine.listar);
 app.get("/publico/imoveis/:id", vitrine.buscar);
 app.get("/publico/fotos/:nome", vitrine.foto);
-app.get("/integracoes/grupo-olx.xml", require("./controllers/grupoOlxController").feed);
+app.get("/integracoes/grupo-olx.xml", grupoOlxController.feed);
 app.use("/api", usuarioRoutes);
 app.use("/api", imovelRoutes);
 app.use((req, res) => res.status(404).json({ sucesso: false, mensagem: "Rota não encontrada." }));
-app.use((erro, req, res, next) => {
-	if (res.headersSent) return next(erro);
+app.use((erro: ErroComCodigo, req: Request, res: Response, next: NextFunction) => {
+	if (res.headersSent) {
+		next(erro);
+		return;
+	}
 	if (erro.type === "entity.parse.failed")
 		return res.status(400).json({ sucesso: false, mensagem: "JSON inválido." });
 	if (erro.type === "entity.too.large")
@@ -36,4 +42,4 @@ app.use((erro, req, res, next) => {
 		.status(500)
 		.json({ sucesso: false, mensagem: "Não foi possível concluir a operação." });
 });
-module.exports = app;
+export default app;

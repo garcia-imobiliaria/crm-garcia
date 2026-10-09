@@ -1,8 +1,22 @@
-const pool = require("../db/pool");
-const transacao = require("../db/transacao");
-const { podeVer } = require("../services/acessoImoveis");
+import type { Request, Response, NextFunction } from "express";
+import { usuarioDe } from "./erros";
+import pool from "../db/pool";
+import transacao from "../db/transacao";
+import { podeVer } from "../services/acessoImoveis";
+import type { Imovel } from "../tipos";
 
-async function solicitarExclusao(req, res, next) {
+interface Resultado {
+	status?: number;
+	mensagem?: string;
+	dados?: unknown;
+	statusFinal?: string;
+}
+
+/**
+ *
+ */
+async function solicitarExclusao(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	const motivo = req.body?.motivo;
 	if (motivo !== undefined && (typeof motivo !== "string" || motivo.length > 2000)) {
 		return res
@@ -10,12 +24,22 @@ async function solicitarExclusao(req, res, next) {
 			.json({ sucesso: false, mensagem: "Motivo deve ser um texto de até 2.000 caracteres." });
 	}
 	try {
-		const resultado = await transacao(async (client) => {
-			const { rows } = await client.query(
+		const resultado = await transacao(async (client): Promise<Resultado> => {
+			const { rows } = await client.query<
+				Pick<
+					Imovel,
+					| "id"
+					| "titulo"
+					| "tipo_imovel"
+					| "codigo_referencia"
+					| "criado_por"
+					| "visivel_corretores"
+				>
+			>(
 				"SELECT id, titulo, tipo_imovel, codigo_referencia, criado_por, visivel_corretores FROM imoveis WHERE id = $1 FOR UPDATE",
 				[req.params.id],
 			);
-			if (!rows[0] || !podeVer(req.usuario, rows[0]))
+			if (!rows[0] || !podeVer(usuario, rows[0]))
 				return { status: 404, mensagem: "Imóvel não encontrado." };
 			const existente = await client.query(
 				"SELECT id FROM solicitacoes_exclusao WHERE imovel_id = $1 AND status = 'pendente'",
@@ -29,7 +53,7 @@ async function solicitarExclusao(req, res, next) {
 					rows[0].id,
 					rows[0].codigo_referencia,
 					rows[0].titulo || `${rows[0].tipo_imovel} cód. ${rows[0].codigo_referencia}`,
-					req.usuario.id,
+					usuario.id,
 					motivo?.trim() || null,
 				],
 			);
@@ -39,14 +63,20 @@ async function solicitarExclusao(req, res, next) {
 			return res.status(resultado.status).json({ sucesso: false, mensagem: resultado.mensagem });
 		return res.status(201).json({ sucesso: true, dados: resultado.dados });
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
 
-async function listarSolicitacoes(req, res, next) {
+/**
+ *
+ */
+async function listarSolicitacoes(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const { status = "pendente", page = "1" } = req.query;
 		if (
+			typeof status !== "string" ||
 			!["pendente", "aprovada", "negada", "todos"].includes(status) ||
 			typeof page !== "string" ||
 			!/^\d+$/.test(page) ||
@@ -55,10 +85,10 @@ async function listarSolicitacoes(req, res, next) {
 		) {
 			return res.status(400).json({ sucesso: false, mensagem: "Filtros inválidos." });
 		}
-		const valores = [];
-		const condicoes = [];
-		if (req.usuario.perfil === "corretor") {
-			valores.push(req.usuario.id);
+		const valores: string[] = [];
+		const condicoes: string[] = [];
+		if (usuario.perfil === "corretor") {
+			valores.push(usuario.id);
 			condicoes.push(`s.solicitado_por = $${valores.length}`);
 		}
 		if (status !== "todos") {
@@ -85,15 +115,20 @@ async function listarSolicitacoes(req, res, next) {
 			total_paginas: Math.ceil(contagem[0].total / 20),
 		});
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
 
-async function revisarSolicitacao(req, res, next) {
+/**
+ *
+ */
+async function revisarSolicitacao(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	if (!["aprovar", "negar"].includes(req.body?.decisao))
 		return res.status(400).json({ sucesso: false, mensagem: "Decisão deve ser aprovar ou negar." });
 	try {
-		const resultado = await transacao(async (client) => {
+		const resultado = await transacao(async (client): Promise<Resultado> => {
 			const { rows: inicial } = await client.query(
 				"SELECT imovel_id FROM solicitacoes_exclusao WHERE id = $1",
 				[req.params.id],
@@ -114,7 +149,7 @@ async function revisarSolicitacao(req, res, next) {
 			const status = req.body.decisao === "aprovar" ? "aprovada" : "negada";
 			await client.query(
 				"UPDATE solicitacoes_exclusao SET status = $2, revisado_por = $3, revisado_em = now() WHERE id = $1",
-				[req.params.id, status, req.usuario.id],
+				[req.params.id, status, usuario.id],
 			);
 			if (status === "aprovada")
 				await client.query("DELETE FROM imoveis WHERE id = $1", [solicitacao.imovel_id]);
@@ -124,7 +159,8 @@ async function revisarSolicitacao(req, res, next) {
 			return res.status(resultado.status).json({ sucesso: false, mensagem: resultado.mensagem });
 		return res.json({ sucesso: true, dados: { status: resultado.statusFinal } });
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
-module.exports = { solicitarExclusao, listarSolicitacoes, revisarSolicitacao };
+export { solicitarExclusao, listarSolicitacoes, revisarSolicitacao };

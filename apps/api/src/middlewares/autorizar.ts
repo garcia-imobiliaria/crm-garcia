@@ -1,6 +1,8 @@
-module.exports =
-	(...perfis) =>
-	(req, res, next) => {
+import type { NextFunction, Request, Response } from "express";
+import type { Perfil } from "../tipos";
+
+export default (...perfis: Perfil[]) =>
+	(req: Request, res: Response, next: NextFunction) => {
 		if (!req.usuario || !perfis.includes(req.usuario.perfil)) {
 			return res
 				.status(403)

@@ -1,16 +1,20 @@
-const { randomBytes, createHash } = require("node:crypto");
-const bcrypt = require("bcryptjs");
-const pool = require("../db/pool");
-const transacao = require("../db/transacao");
-const email = require("../services/email");
-const hash = (token) => createHash("sha256").update(token).digest("hex");
+import type { Request, Response, NextFunction } from "express";
+import { randomBytes, createHash } from "node:crypto";
+import bcrypt from "bcryptjs";
+import pool from "../db/pool";
+import transacao from "../db/transacao";
+import * as email from "../services/email";
+const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 const respostaGenerica = {
 	sucesso: true,
 	mensagem:
 		"Se o e-mail estiver vinculado a uma conta ativa, você receberá um link para redefinir a senha. Confira também a caixa de spam.",
 };
 
-async function solicitar(req, res, next) {
+/**
+ *
+ */
+async function solicitar(req: Request, res: Response, next: NextFunction) {
 	const endereco = req.body?.email;
 	if (
 		typeof endereco !== "string" ||
@@ -49,11 +53,15 @@ async function solicitar(req, res, next) {
 		}
 		return res.json(respostaGenerica);
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
 
-async function redefinir(req, res, next) {
+/**
+ *
+ */
+async function redefinir(req: Request, res: Response, next: NextFunction) {
 	const { token, senha } = req.body || {};
 	if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token))
 		return res
@@ -99,7 +107,8 @@ async function redefinir(req, res, next) {
 				.json({ sucesso: false, mensagem: "Link inválido ou expirado. Solicite um novo link." });
 		return res.json({ sucesso: true, mensagem: "Senha alterada. Entre com sua nova senha." });
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
-module.exports = { solicitar, redefinir };
+export { solicitar, redefinir };

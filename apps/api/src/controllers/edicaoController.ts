@@ -1,45 +1,73 @@
-const pool = require("../db/pool");
-const transacao = require("../db/transacao");
-const alterar = require("../services/alterarImovel");
-const { validarDadosImovel } = require("../validacoes/imovel");
-const { buscarCaracteristicas } = require("../services/caracteristicas");
+import type { Request, Response, NextFunction } from "express";
+import type { PoolClient } from "pg";
+import { usuarioDe } from "./erros";
+import type { DadosImovel, Imovel, Usuario } from "../tipos";
+import pool from "../db/pool";
+import transacao from "../db/transacao";
+import * as alterar from "../services/alterarImovel";
+import { validarDadosImovel } from "../validacoes/imovel";
+import { buscarCaracteristicas } from "../services/caracteristicas";
+import * as complementosImovel from "../services/complementosImovel";
 
-async function solicitar(client, atual, req) {
+/** Desfecho de uma operação de edição: sucesso com `dados` ou falha com `status` HTTP. */
+export interface Resultado {
+	status?: number;
+	mensagem?: string;
+	erros?: string[];
+	dados?: unknown;
+	pendente?: boolean;
+	solicitacao_id?: string;
+}
+
+interface SolicitacaoEdicao {
+	status: string;
+	base: Record<string, unknown>;
+	alteracoes: DadosImovel;
+}
+
+/** Registra uma proposta de alteração para aprovação da gestão. */
+async function solicitar(
+	client: PoolClient,
+	atual: Imovel,
+	body: DadosImovel,
+	usuario: Usuario,
+): Promise<Resultado> {
+	const { dados_complementares } = body;
 	if (
-		"visivel_corretores" in req.body ||
-		"publicado_site" in req.body ||
-		"publicar_portais" in req.body ||
-		"mostrar_valor_site" in req.body
+		"visivel_corretores" in body ||
+		"publicado_site" in body ||
+		"publicar_portais" in body ||
+		"mostrar_valor_site" in body
 	)
 		return {
 			status: 403,
 			mensagem: "A visibilidade só pode ser definida pelo criador ou pela gestão.",
 		};
-	if (
-		req.body.dados_complementares &&
-		require("../services/complementosImovel").PRIVADOS.some(
-			(k) => k in req.body.dados_complementares,
-		)
-	)
+	if (dados_complementares && complementosImovel.PRIVADOS.some((k) => k in dados_complementares))
 		return {
 			status: 403,
 			mensagem: "Dados operacionais privados só podem ser alterados pelo criador ou pela gestão.",
 		};
-	const { erros, anteriores } = await alterar.validar(client, atual, req.body);
+	const { erros, anteriores } = await alterar.validar(client, atual, body, usuario);
 	if (erros.length) return { status: 400, erros, mensagem: erros.join(" ") };
 	const existente = await client.query(
 		"SELECT id FROM solicitacoes_edicao WHERE imovel_id=$1 AND solicitado_por=$2 AND status='pendente'",
-		[atual.id, req.usuario.id],
+		[atual.id, usuario.id],
 	);
 	if (existente.rows.length)
 		return { status: 409, mensagem: "Você já tem uma alteração pendente para este imóvel." };
 	const base = Object.fromEntries(
-		Object.keys(req.body).map((c) => [
+		Object.keys(body).map((c) => [
 			c,
 			c === "caracteristicas"
 				? anteriores
 				: c === "dados_complementares"
-					? Object.fromEntries(Object.keys(req.body[c]).map((k) => [k, atual[c]?.[k] ?? null]))
+					? Object.fromEntries(
+							Object.keys(dados_complementares ?? {}).map((k) => [
+								k,
+								atual.dados_complementares?.[k] ?? null,
+							]),
+						)
 					: atual[c],
 		]),
 	);
@@ -48,8 +76,8 @@ async function solicitar(client, atual, req) {
 		[
 			atual.id,
 			atual.titulo || `${atual.tipo_imovel} cód. ${atual.codigo_referencia}`,
-			req.usuario.id,
-			req.body,
+			usuario.id,
+			body,
 			base,
 		],
 	);
@@ -59,21 +87,27 @@ async function solicitar(client, atual, req) {
 		mensagem: "Alterações enviadas para aprovação. O cadastro ainda não foi modificado.",
 	};
 }
-async function listar(req, res, next) {
+
+/**
+ *
+ */
+async function listar(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const status = req.query.status || "pendente";
 		const page = Number(req.query.page || 1);
 		if (
+			typeof status !== "string" ||
 			!["pendente", "aprovada", "negada", "todos"].includes(status) ||
 			!Number.isInteger(page) ||
 			page < 1 ||
 			page > 1000000
 		)
 			return res.status(400).json({ sucesso: false, mensagem: "Filtros inválidos." });
-		const valores = [],
-			condicoes = [];
-		if (req.usuario.perfil === "corretor") {
-			valores.push(req.usuario.id);
+		const valores: string[] = [],
+			condicoes: string[] = [];
+		if (usuario.perfil === "corretor") {
+			valores.push(usuario.id);
 			condicoes.push(`s.solicitado_por=$${valores.length}`);
 		}
 		if (status !== "todos") {
@@ -82,7 +116,10 @@ async function listar(req, res, next) {
 		}
 		const where = condicoes.length ? "WHERE " + condicoes.join(" AND ") : "";
 		const total = (
-			await pool.query(`SELECT count(*)::int AS n FROM solicitacoes_edicao s ${where}`, valores)
+			await pool.query<{ n: number }>(
+				`SELECT count(*)::int AS n FROM solicitacoes_edicao s ${where}`,
+				valores,
+			)
 		).rows[0].n;
 		const { rows } = await pool.query(
 			`SELECT s.*,u.nome AS solicitante,r.nome AS revisor FROM solicitacoes_edicao s JOIN usuarios u ON u.id=s.solicitado_por LEFT JOIN usuarios r ON r.id=s.revisado_por ${where} ORDER BY s.criado_em DESC,s.id DESC LIMIT 20 OFFSET $${valores.length + 1}`,
@@ -93,23 +130,35 @@ async function listar(req, res, next) {
 		next(e);
 	}
 }
-async function revisar(req, res, next) {
+
+/**
+ *
+ */
+async function revisar(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	if (!["aprovar", "negar"].includes(req.body?.decisao))
 		return res.status(400).json({ sucesso: false, mensagem: "Decisão inválida." });
 	try {
-		const resultado = await transacao(async (client) => {
+		const resultado = await transacao(async (client): Promise<Resultado> => {
 			const inicial = (
-				await client.query("SELECT imovel_id FROM solicitacoes_edicao WHERE id=$1", [req.params.id])
+				await client.query<{ imovel_id: string | null }>(
+					"SELECT imovel_id FROM solicitacoes_edicao WHERE id=$1",
+					[req.params.id],
+				)
 			).rows[0];
 			if (!inicial) return { status: 404, mensagem: "Pedido não encontrado." };
 			const atual = inicial.imovel_id
-				? (await client.query("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [inicial.imovel_id]))
-						.rows[0]
+				? (
+						await client.query<Imovel>("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
+							inicial.imovel_id,
+						])
+					).rows[0]
 				: null;
 			const pedido = (
-				await client.query("SELECT * FROM solicitacoes_edicao WHERE id=$1 FOR UPDATE", [
-					req.params.id,
-				])
+				await client.query<SolicitacaoEdicao>(
+					"SELECT * FROM solicitacoes_edicao WHERE id=$1 FOR UPDATE",
+					[req.params.id],
+				)
 			).rows[0];
 			if (pedido.status !== "pendente")
 				return { status: 409, mensagem: "Este pedido já foi resolvido." };
@@ -118,7 +167,7 @@ async function revisar(req, res, next) {
 				const caracteristicas = (await buscarCaracteristicas(client, atual.id)).map(
 					(c) => c.codigo,
 				);
-				const igual = (a, b) =>
+				const igual = (a: unknown, b: unknown) =>
 					JSON.stringify(Array.isArray(a) ? [...a].sort() : a) ===
 					JSON.stringify(Array.isArray(b) ? [...b].sort() : b);
 				if (
@@ -130,7 +179,10 @@ async function revisar(req, res, next) {
 									? caracteristicas
 									: campo === "dados_complementares"
 										? Object.fromEntries(
-												Object.keys(valor).map((k) => [k, atual[campo]?.[k] ?? null]),
+												Object.keys(valor as object).map((k) => [
+													k,
+													atual.dados_complementares?.[k] ?? null,
+												]),
 											)
 										: atual[campo],
 							),
@@ -143,13 +195,13 @@ async function revisar(req, res, next) {
 					};
 				const validado = validarDadosImovel(pedido.alteracoes, true);
 				if (validado.erros.length) return { status: 400, mensagem: validado.erros.join(" ") };
-				const aplicado = await alterar.aplicar(client, atual, validado.dados, req.usuario);
+				const aplicado = await alterar.aplicar(client, atual, validado.dados, usuario);
 				if (aplicado.status) return aplicado;
 			}
 			const status = req.body.decisao === "aprovar" ? "aprovada" : "negada";
 			await client.query(
 				"UPDATE solicitacoes_edicao SET status=$2,revisado_por=$3,revisado_em=now() WHERE id=$1",
-				[req.params.id, status, req.usuario.id],
+				[req.params.id, status, usuario.id],
 			);
 			return { dados: { status } };
 		});
@@ -158,4 +210,4 @@ async function revisar(req, res, next) {
 		next(e);
 	}
 }
-module.exports = { solicitar, listar, revisar };
+export { solicitar, listar, revisar };

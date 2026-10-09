@@ -1,12 +1,18 @@
+import type { Request, Response } from "express";
 // src/controllers/usuarioController.js
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const pool = require("../db/pool");
-const { validarCredenciais } = require("../validacoes/usuario");
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import pool from "../db/pool";
+import { comoErro } from "./erros";
+import { validarCredenciais } from "../validacoes/usuario";
 const HASH_INEXISTENTE = bcrypt.hashSync("conta-inexistente", 10);
 
 // POST /api/usuarios — cria um usuário novo (senha nunca é salva em texto puro)
-async function criarUsuario(req, res) {
+
+/**
+ *
+ */
+async function criarUsuario(req: Request, res: Response) {
 	try {
 		const erros = validarCredenciais(req.body, true);
 		if (erros.length) return res.status(400).json({ sucesso: false, erros });
@@ -30,19 +36,24 @@ async function criarUsuario(req, res) {
 
 		return res.status(201).json({ sucesso: true, dados: rows[0] });
 	} catch (erro) {
-		if (erro.code === "23505") {
+		const { code, name } = comoErro(erro);
+		if (code === "23505") {
 			// violação de e-mail único
 			return res
 				.status(409)
 				.json({ sucesso: false, mensagem: "Já existe um usuário com esse e-mail." });
 		}
-		console.error("Erro ao criar usuário:", erro.code || erro.name);
+		console.error("Erro ao criar usuário:", code || name);
 		return res.status(500).json({ sucesso: false, mensagem: "Erro ao criar usuário." });
 	}
 }
 
 // POST /api/login — verifica e-mail/senha e devolve um token
-async function login(req, res) {
+
+/**
+ *
+ */
+async function login(req: Request, res: Response) {
 	try {
 		const erros = validarCredenciais(req.body);
 		if (erros.length) return res.status(400).json({ sucesso: false, erros });
@@ -71,7 +82,7 @@ async function login(req, res) {
 
 		const token = jwt.sign(
 			{ id: usuario.id, perfil: usuario.perfil, versao_sessao: usuario.versao_sessao },
-			process.env.JWT_SECRET,
+			process.env.JWT_SECRET!,
 			{ expiresIn: "8h" }, // token expira depois de um turno de trabalho
 		);
 
@@ -81,9 +92,10 @@ async function login(req, res) {
 			usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, perfil: usuario.perfil },
 		});
 	} catch (erro) {
-		console.error("Erro ao fazer login:", erro.code || erro.name);
+		const { code, name } = comoErro(erro);
+		console.error("Erro ao fazer login:", code || name);
 		return res.status(500).json({ sucesso: false, mensagem: "Erro ao fazer login." });
 	}
 }
 
-module.exports = { criarUsuario, login };
+export { criarUsuario, login };

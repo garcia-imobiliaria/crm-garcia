@@ -1,17 +1,21 @@
-const { test, before, after, mock } = require("node:test");
-const assert = require("node:assert/strict");
-const { randomBytes, createHash } = require("node:crypto");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
+import { test, before, after, mock } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes, createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 const pastaFotosTeste = fs.mkdtempSync(path.join(os.tmpdir(), "crm-fotos-teste-"));
 process.env.UPLOAD_DIR = pastaFotosTeste;
-const { Pool } = require("pg");
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const pool = require("../../src/db/pool");
-const migrar = require("../../scripts/migrar");
-const { gravarImovel } = require("../../importar-imoveis");
+import type { Request, Response } from "express";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Pool } from "pg";
+import type { Foto, Item, Registro, Resposta } from "../tipos";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import pool from "../../src/db/pool";
+import migrar from "../../scripts/migrar";
+import { gravarImovel } from "../../scripts/imobzi/importar-imoveis";
 
 // Todas as escritas são restritas a um schema criado exclusivamente por este teste.
 const schema = `crm_teste_${randomBytes(8).toString("hex")}`;
@@ -21,12 +25,15 @@ process.env.JWT_SECRET = randomBytes(48).toString("hex");
 process.env.LOGIN_TERMOS_URL = "https://teste.example/termos";
 process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
 process.env.LOGIN_LEGAL_REVISAO = "teste-1";
-const { configLogin } = require("../../src/services/configLogin");
+import { configLogin } from "../../src/services/configLogin";
 const aceiteLogin = () => ({ aceite_legal: true, versao_legal: configLogin().versao });
-const app = require("../../src/app");
-let server, base;
-const tokens = {},
-	usuarios = {};
+import app from "../../src/app";
+import * as email from "../../src/services/email";
+import * as imovelController from "../../src/controllers/imovelController";
+let server: Server | undefined;
+let base = "";
+const tokens: Record<string, string> = {};
+const usuarios: Record<string, string> = {};
 const senha = "Senha-de-teste-123";
 const imovelBase = {
 	logradouro: "Rua de Teste",
@@ -52,7 +59,7 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 	const privado = await criar("gerente", { titulo: "Vitrine exclusiva QA", publicado_site: false });
 	const r = await fetch(base + "/publico/imoveis?busca=Vitrine%20exclusiva%20QA");
 	assert.equal(r.status, 200);
-	const j = await r.json();
+	const j = (await r.json()) as Resposta<Item[]>;
 	assert.equal(j.total, 1);
 	assert.equal(j.dados[0].id, i.id);
 	assert.equal(j.dados[0].valor_venda, null);
@@ -68,29 +75,29 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 	assert.ok(j.dados[0].regiao);
 	assert.ok(j.regioes.length);
 	assert.ok(j.regioes.every((g) => !("latitude" in g) && !("longitude" in g)));
-	const regional = await (
+	const regional = (await (
 		await fetch(
 			base +
 				"/publico/imoveis?regiao=" +
 				encodeURIComponent(j.dados[0].regiao.codigo) +
 				"&busca=Vitrine%20exclusiva%20QA",
 		)
-	).json();
+	).json()) as Resposta<Item[]>;
 	assert.equal(regional.total, 1);
-	const porCidade = await (
+	const porCidade = (await (
 		await fetch(base + "/publico/imoveis?busca=Joao%20Pessoa&tipo=casa")
-	).json();
+	).json()) as Resposta<Item[]>;
 	assert.ok(porCidade.dados.some((d) => d.id === i.id));
 	assert.equal((await fetch(base + "/publico/imoveis/" + privado.id)).status, 404);
 	assert.equal((await fetch(base + "/publico/imoveis?page=-1")).status, 400);
 	assert.equal((await fetch(base + "/publico/imoveis?finalidade=invalido")).status, 400);
 	assert.equal(
 		(
-			await (
+			(await (
 				await fetch(
 					base + "/publico/imoveis?busca=Vitrine%20exclusiva%20QA&finalidade=venda&max=999999",
 				)
-			).json()
+			).json()) as Resposta
 		).total,
 		0,
 	);
@@ -124,7 +131,7 @@ test("busca unificada, limites do mapa e sigilo de localização", async () => {
 		longitude: -34.85,
 	});
 	const query = "/imoveis?status=todos&busca=cartografica&south=-7.2&north=-7&west=-35&east=-34";
-	const r = await request(query, "corretor");
+	const r = await request<Item[]>(query, "corretor");
 	assert.equal(r.status, 200);
 	assert.deepEqual(
 		r.dados.dados.map((i) => i.id),
@@ -132,7 +139,7 @@ test("busca unificada, limites do mapa e sigilo de localização", async () => {
 	);
 	assert.ok(!r.dados.dados.some((i) => [fora.id, privado.id].includes(i.id)));
 	for (const busca of ["Joao Pessoa venda", "Boulevard Tambau 201"]) {
-		const res = await request(
+		const res = await request<Item[]>(
 			"/imoveis?status=todos&busca=" + encodeURIComponent(busca),
 			"gerente",
 		);
@@ -259,7 +266,12 @@ test("ficha: campos da unidade, preferências e histórico persistem sem publica
 	);
 });
 
-async function request(caminho, perfil, method = "GET", body) {
+async function request<T = Item>(
+	caminho: string,
+	perfil?: string | null,
+	method = "GET",
+	body?: unknown,
+) {
 	const resposta = await fetch(`${base}/api${caminho}`, {
 		method,
 		headers: {
@@ -268,9 +280,12 @@ async function request(caminho, perfil, method = "GET", body) {
 		},
 		...(body !== undefined ? { body: JSON.stringify(body) } : {}),
 	});
-	return { status: resposta.status, dados: resposta.status === 204 ? null : await resposta.json() };
+	return {
+		status: resposta.status,
+		dados: (resposta.status === 204 ? null : await resposta.json()) as Resposta<T>,
+	};
 }
-async function criar(perfil = "corretor", extra = {}) {
+async function criar(perfil = "corretor", extra: Registro = {}) {
 	const r = await request("/imoveis", perfil, "POST", { ...imovelBase, ...extra });
 	assert.equal(r.status, 201, JSON.stringify(r));
 	return r.dados.dados;
@@ -336,7 +351,7 @@ test("contatos únicos em vários papéis, percentuais e edição de cônjuge", 
 	);
 	assert.equal(
 		(await request("/opcoes-cadastro", "corretor")).dados.contatos.find((c) => c.id === idA)
-			.conjuge_nome,
+			?.conjuge_nome,
 		"Novo cônjuge",
 	);
 	const alterado = await request("/imoveis/" + i.id, "corretor", "PUT", {
@@ -439,8 +454,9 @@ before(async () => {
 		usuarios[perfil] = rows[0].id;
 	}
 	server = app.listen(0, "127.0.0.1");
-	await new Promise((resolve) => server.once("listening", resolve));
-	base = `http://127.0.0.1:${server.address().port}`;
+	const ouvindo = server;
+	await new Promise((resolve) => ouvindo.once("listening", resolve));
+	base = `http://127.0.0.1:${(ouvindo.address() as AddressInfo).port}`;
 	for (const perfil of Object.keys(usuarios)) {
 		const r = await request("/login", null, "POST", {
 			email: ` ${perfil.toUpperCase()}@EXAMPLE.COM `,
@@ -454,7 +470,8 @@ before(async () => {
 
 after(async () => {
 	mock.restoreAll();
-	if (server) await new Promise((resolve) => server.close(resolve));
+	const ativo = server;
+	if (ativo) await new Promise((resolve) => ativo.close(resolve));
 	await pool.end();
 	if (!/^crm_teste_[a-f0-9]{16}$/.test(schema)) throw new Error("Schema de teste inválido");
 	await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
@@ -481,13 +498,16 @@ test("migração repetível e índice de e-mail sem distinção de caixa", async
 });
 
 test("exige sessão, verifica expiração e estado atual do usuário", async () => {
-	for (const [caminho, metodo, body] of [
+	const casos: [string, string, Registro?][] = [
 		["/imoveis", "GET"],
 		["/imoveis", "POST", imovelBase],
 		["/usuarios", "POST", {}],
-	])
+	];
+	for (const [caminho, metodo, body] of casos)
 		assert.equal((await request(caminho, null, metodo, body)).status, 401);
-	tokens.expirado = jwt.sign({ id: usuarios.corretor }, process.env.JWT_SECRET, { expiresIn: -1 });
+	tokens.expirado = jwt.sign({ id: usuarios.corretor }, process.env.JWT_SECRET!, {
+		expiresIn: -1,
+	});
 	assert.equal((await request("/me", "expirado")).status, 401);
 	await pool.query("UPDATE usuarios SET ativo = FALSE WHERE id = $1", [usuarios.corretor]);
 	assert.equal((await request("/imoveis", "corretor")).status, 401);
@@ -540,7 +560,10 @@ test("login sem checkbox autentica e não fabrica aceite jurídico", async () =>
 	}
 	const r = await request("/login", null, "POST", { ...credenciais, ...aceiteLogin() });
 	assert.equal(r.status, 200);
-	assert.equal(jwt.verify(r.dados.token, process.env.JWT_SECRET).id, usuarios.corretor);
+	assert.equal(
+		(jwt.verify(r.dados.token, process.env.JWT_SECRET!) as { id: string }).id,
+		usuarios.corretor,
+	);
 	const historico = await pool.query("SELECT * FROM usuario_aceites WHERE usuario_id=$1", [
 		usuarios.corretor,
 	]);
@@ -566,12 +589,15 @@ test("login sem checkbox autentica e não fabrica aceite jurídico", async () =>
 });
 
 test("recuperação por e-mail: uso único, expiração, falha de envio e revogação de sessões", async () => {
-	const email = require("../../src/services/email");
-	const enviados = [];
+	const enviados: { destinatario: string; token: string }[] = [];
 	const config = mock.method(email, "configurado", () => false);
-	const envio = mock.method(email, "enviarRecuperacao", async (destinatario, token) => {
-		enviados.push({ destinatario, token });
-	});
+	const envio = mock.method(
+		email,
+		"enviarRecuperacao",
+		async (destinatario: string, token: string) => {
+			enviados.push({ destinatario, token });
+		},
+	);
 	try {
 		assert.equal(
 			(await request("/esqueci-senha", null, "POST", { email: "gerente@example.com" })).status,
@@ -752,11 +778,14 @@ test("filtros, dupla finalidade, ordem estável, totais e paginação limitada",
 		cidade: "Cidade teste",
 	});
 	await criar("corretor", { status: "vendido", titulo: "Exclusivo vendido" });
-	const disponiveis = await request("/imoveis?limit=1", "financeiro");
+	const disponiveis = await request<Item[]>("/imoveis?limit=1", "financeiro");
 	assert.equal(disponiveis.dados.dados.length, 1);
 	assert.ok(disponiveis.dados.total > 1);
 	assert.ok(disponiveis.dados.dados.every((i) => i.status === "disponivel"));
-	const aluguel = await request("/imoveis?finalidade=aluguel&cidade=Cidade%20teste", "financeiro");
+	const aluguel = await request<Item[]>(
+		"/imoveis?finalidade=aluguel&cidade=Cidade%20teste",
+		"financeiro",
+	);
 	assert.ok(aluguel.dados.dados.some((i) => i.id === dupla.id));
 	const vendido = await request("/imoveis?status=vendido&busca=Exclusivo", "financeiro");
 	assert.equal(vendido.dados.total, 1);
@@ -834,8 +863,9 @@ test("corretor solicita; gerente nega ou aprova; histórico sobrevive à exclus�
 		0,
 	);
 	const historico = (
-		await request("/solicitacoes-exclusao?status=aprovada", "corretor")
+		await request<Item[]>("/solicitacoes-exclusao?status=aprovada", "corretor")
 	).dados.dados.find((s) => s.id === segunda);
+	assert.ok(historico);
 	assert.equal(historico.imovel_id, null);
 	assert.equal(historico.titulo_imovel, imovel.titulo);
 	assert.ok(historico.revisor);
@@ -882,12 +912,16 @@ test("rollback de cadastro com fotos e tratamento de falha de conexão", async (
 		Promise.reject(new Error("Conexão de teste indisponível")),
 	);
 	// Chama diretamente o controller: simula falha após autenticação.
-	const { criarImovel } = require("../../src/controllers/imovelController");
-	let erro;
-	await criarImovel({ body: imovelBase, usuario: { id: usuarios.corretor } }, {}, (e) => {
-		erro = e;
-	});
-	assert.equal(erro.message, "Conexão de teste indisponível");
+	const { criarImovel } = imovelController;
+	let erro: Error | undefined;
+	await criarImovel(
+		{ body: imovelBase, usuario: { id: usuarios.corretor } } as unknown as Request,
+		{} as Response,
+		(e) => {
+			erro = e as Error;
+		},
+	);
+	assert.equal(erro?.message, "Conexão de teste indisponível");
 	conectado.mock.restore();
 });
 
@@ -926,15 +960,15 @@ test("importação preserva galeria omitida e não perde fotos ao falhar", async
 
 test("catálogo autenticado, categorias distintas e cadastro persistido", async () => {
 	assert.equal((await request("/caracteristicas")).status, 401);
-	const catalogo = await request("/caracteristicas", "financeiro");
+	const catalogo = await request<Item[]>("/caracteristicas", "financeiro");
 	assert.equal(catalogo.status, 200);
 	assert.equal(catalogo.dados.dados.length, 85);
 	assert.equal(
-		catalogo.dados.dados.find((c) => c.codigo === "churrasqueira_privativa").categoria,
+		catalogo.dados.dados.find((c) => c.codigo === "churrasqueira_privativa")?.categoria,
 		"imovel",
 	);
 	assert.equal(
-		catalogo.dados.dados.find((c) => c.codigo === "churrasqueira_condominio").categoria,
+		catalogo.dados.dados.find((c) => c.codigo === "churrasqueira_condominio")?.categoria,
 		"condominio",
 	);
 	const selecionadas = [
@@ -1099,7 +1133,7 @@ test("sete combinações persistem e filtros individuais incluem todas as combin
 		assert.equal(Number(salvo.valor_temporada), 275.5);
 	}
 	for (const finalidade of ["venda", "aluguel", "temporada"]) {
-		const resposta = await request(
+		const resposta = await request<Item[]>(
 			"/imoveis?cidade=Teste%20finalidades&finalidade=" + finalidade + "&limit=2",
 			"financeiro",
 		);
@@ -1186,7 +1220,7 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 		"base64",
 	);
 	const imovel = await criar();
-	async function enviar(perfil, body = png, tipo = "image/png") {
+	async function enviar(perfil: string | null, body = png, tipo = "image/png") {
 		return fetch(base + "/api/imoveis/" + imovel.id + "/fotos", {
 			method: "POST",
 			headers: {
@@ -1201,10 +1235,10 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 	assert.equal((await enviar("corretor", Buffer.from("não é imagem"))).status, 400);
 	const primeira = await enviar("corretor");
 	assert.equal(primeira.status, 201);
-	let fotos = (await primeira.json()).dados;
+	let fotos = ((await primeira.json()) as Resposta<Foto[]>).dados;
 	const url = fotos[0].url;
 	assert.equal(fotos[0].is_capa, true);
-	assert.ok(fs.existsSync(path.join(pastaFotosTeste, url.split("/").pop())));
+	assert.ok(fs.existsSync(path.join(pastaFotosTeste, url.split("/").pop() ?? "")));
 	assert.equal((await fetch(base + url)).status, 401);
 	const leitura = await fetch(base + url, {
 		headers: { Authorization: "Bearer " + tokens.corretor },
@@ -1214,9 +1248,11 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 	assert.deepEqual(Buffer.from(await leitura.arrayBuffer()), png);
 	const segunda = await enviar("gerente");
 	assert.equal(segunda.status, 201);
-	fotos = (await segunda.json()).dados;
+	fotos = ((await segunda.json()) as Resposta<Foto[]>).dados;
 	const ids = fotos.map((f) => f.id).reverse();
-	let r = await request("/imoveis/" + imovel.id + "/fotos/ordem", "corretor", "PUT", { ids });
+	let r = await request<Foto[]>("/imoveis/" + imovel.id + "/fotos/ordem", "corretor", "PUT", {
+		ids,
+	});
 	assert.equal(r.status, 200);
 	assert.equal(r.dados.dados[0].id, ids[0]);
 	assert.equal(r.dados.dados[0].is_capa, true);
@@ -1242,7 +1278,7 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 	assert.equal(r.status, 200);
 	assert.equal(r.dados.dados.length, 1);
 	assert.equal(r.dados.dados[0].is_capa, true);
-	assert.equal(fs.existsSync(path.join(pastaFotosTeste, url.split("/").pop())), false);
+	assert.equal(fs.existsSync(path.join(pastaFotosTeste, url.split("/").pop() ?? "")), false);
 	assert.equal(
 		(await fetch(base + url, { headers: { Authorization: "Bearer " + tokens.corretor } })).status,
 		404,
@@ -1356,7 +1392,7 @@ test("edições de terceiros aguardam aprovação; decisão única e recusa pres
 		Number((await request("/imoveis/" + imovel.id, "gerente")).dados.dados.valor_venda),
 		250000,
 	);
-	const lista = await request("/solicitacoes-edicao?status=todos", "corretor");
+	const lista = await request<Item[]>("/solicitacoes-edicao?status=todos", "corretor");
 	assert.ok(lista.dados.dados.every((s) => s.solicitado_por === usuarios.corretor));
 	assert.ok(lista.dados.dados.some((s) => s.id === id && s.revisado_por === usuarios.gerente));
 });
@@ -1432,7 +1468,7 @@ test("Marketing acessa somente campos de divulgação e fotos; arquivos privados
 		body: png,
 	});
 	assert.equal(enviado.status, 201);
-	const foto = (await enviado.json()).dados[0];
+	const foto = ((await enviado.json()) as Resposta<Foto[]>).dados[0];
 	assert.equal(
 		(await fetch(base + foto.url, { headers: { Authorization: "Bearer " + tokens.corretor } }))
 			.status,
@@ -1558,13 +1594,13 @@ test("Arquivo aceita endereço reduzido, cria eventos independentes e mantém im
 	const c = await request("/arquivo", "gerente", "POST", entrada);
 	assert.equal(c.status, 201);
 	assert.equal((await request("/arquivo/" + c.dados.dados.id, "corretor")).status, 404);
-	const historico = (await request("/arquivo?periodo=todos", "corretor")).dados;
+	const historico = (await request<Item[]>("/arquivo?periodo=todos", "corretor")).dados;
 	assert.ok(historico.dados.some((e) => e.id === a.dados.dados.id));
 	assert.ok(!historico.dados.some((e) => e.id === c.dados.dados.id));
-	const recente = (await request("/arquivo", "corretor")).dados;
+	const recente = (await request<Item[]>("/arquivo", "corretor")).dados;
 	assert.ok(!recente.dados.some((e) => e.id === a.dados.dados.id));
 	const anual = (
-		await request(
+		await request<Item[]>(
 			"/arquivo?periodo=personalizado&data_inicio=2016-01-01&data_fim=2016-12-31&limit=1",
 			"corretor",
 		)
@@ -1589,7 +1625,7 @@ test("Arquivo aceita endereço reduzido, cria eventos independentes e mantém im
 test("documentos PDF: anexar, consultar, baixar e remover respeita autorização", async () => {
 	const i = await criar("corretor");
 	const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF");
-	async function upload(id, perfil, conteudo) {
+	async function upload(id: string, perfil: string, conteudo: Buffer) {
 		return fetch(base + "/api/imoveis/" + id + "/documentos?tipo=ficha_cadastral", {
 			method: "POST",
 			headers: {
@@ -1602,7 +1638,7 @@ test("documentos PDF: anexar, consultar, baixar e remover respeita autorização
 	}
 	const r = await upload(i.id, "corretor", pdf);
 	assert.equal(r.status, 201);
-	const id = (await r.json()).dados.id;
+	const id = ((await r.json()) as Resposta).dados.id;
 	const ficha = (await request("/imoveis/" + i.id, "corretor")).dados.dados;
 	assert.equal(ficha.documentos.length, 1);
 	assert.equal(ficha.qualidade_documental.percentual, 33);
@@ -1611,7 +1647,7 @@ test("documentos PDF: anexar, consultar, baixar e remover respeita autorização
 	});
 	assert.equal(download.status, 200);
 	assert.equal(download.headers.get("content-type"), "application/pdf");
-	assert.ok(download.headers.get("content-disposition").includes("attachment"));
+	assert.ok(download.headers.get("content-disposition")?.includes("attachment"));
 	assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
 	assert.equal((await request("/documentos/" + id, "marketing")).status, 404);
 	assert.equal((await request("/documentos/" + id, "financeiro")).status, 404);
@@ -1632,8 +1668,9 @@ test("pedido de campo complementar não expõe dados privados no snapshot e apro
 		dados_complementares: { aceita_permuta: true },
 	});
 	assert.equal(pedido.status, 202, JSON.stringify(pedido));
-	const lista = (await request("/solicitacoes-edicao", "corretor")).dados.dados;
+	const lista = (await request<Item[]>("/solicitacoes-edicao", "corretor")).dados.dados;
 	const salvo = lista.find((s) => s.id === pedido.dados.solicitacao_id);
+	assert.ok(salvo);
 	assert.deepEqual(salvo.base.dados_complementares, { aceita_permuta: false });
 	assert.ok(!JSON.stringify(salvo).includes("Privado da gestão"));
 	const r = await request(
@@ -1708,7 +1745,7 @@ test("download de contrato continua reservado a administrador e gerente", async 
 		body: pdf,
 	});
 	assert.equal(r.status, 201);
-	const id = (await r.json()).dados.id;
+	const id = ((await r.json()) as Resposta).dados.id;
 	assert.equal((await request("/documentos/" + id, "corretor")).status, 403);
 	const gestor = await fetch(base + "/api/documentos/" + id, {
 		headers: { Authorization: "Bearer " + tokens.gerente },
@@ -1761,6 +1798,7 @@ test("Grupo OLX: conferência privada, seleção e download bloqueado sem requis
 		const arquivo = await request(caminho + "?exportar=1", "gerente");
 		assert.equal(arquivo.status, 200);
 		assert.equal(arquivo.dados.dados.exportavel, true);
+		assert.ok(arquivo.dados.dados.xml);
 		assert.match(arquivo.dados.dados.xml, /<TransactionType>Sale\/Rent<\/TransactionType>/);
 		assert.ok(arquivo.dados.dados.xml.includes(pronto.codigo_referencia));
 		assert.ok(!arquivo.dados.dados.xml.includes("SEGREDO_OLX_TESTE"));
@@ -1769,8 +1807,8 @@ test("Grupo OLX: conferência privada, seleção e download bloqueado sem requis
 			["OLX_CONTATO_NOME", configAnterior.nome],
 			["OLX_CONTATO_EMAIL", configAnterior.email],
 		])
-			if (valor === undefined) delete process.env[chave];
-			else process.env[chave] = valor;
+			if (valor === undefined) Reflect.deleteProperty(process.env, chave!);
+			else process.env[chave!] = valor;
 		await pool.query("UPDATE imoveis SET publicar_portais=FALSE WHERE publicar_portais");
 		if (preferencias.length)
 			await pool.query("UPDATE imoveis SET publicar_portais=TRUE WHERE id=ANY($1::uuid[])", [
@@ -1804,7 +1842,7 @@ test("contatos: duplicidade normalizada, concorrência, edição parcial e dados
 	const simultaneos = await Promise.all(
 		[1, 2].map((n) =>
 			request("/contatos", "gerente", "POST", {
-				nome: "Concorrente " + n,
+				nome: `Concorrente ${n}`,
 				email: "concorrencia@exemplo.test",
 			}),
 		),
@@ -1821,12 +1859,14 @@ test("contatos: duplicidade normalizada, concorrência, edição parcial e dados
 	assert.equal((await request("/contatos/" + c.id, "corretor")).status, 404);
 	assert.equal((await request("/contatos", "marketing")).status, 403);
 	assert.ok(
-		(await request("/contatos?tipo=lead&busca=Nome", "gerente")).dados.dados.some(
+		(await request<Item[]>("/contatos?tipo=lead&busca=Nome", "gerente")).dados.dados.some(
 			(x) => x.id === c.id,
 		),
 	);
 	assert.ok(
-		(await request("/contatos?tipo=recentes", "gerente")).dados.dados.some((x) => x.id === c.id),
+		(await request<Item[]>("/contatos?tipo=recentes", "gerente")).dados.dados.some(
+			(x) => x.id === c.id,
+		),
 	);
 	assert.equal(
 		(
@@ -1847,7 +1887,9 @@ test("contatos: duplicidade normalizada, concorrência, edição parcial e dados
 		200,
 	);
 	assert.ok(
-		(await request("/contatos?tipo=inquilino", "gerente")).dados.dados.some((x) => x.id === c.id),
+		(await request<Item[]>("/contatos?tipo=inquilino", "gerente")).dados.dados.some(
+			(x) => x.id === c.id,
+		),
 	);
 	const ficha = (await request("/contatos/" + c.id, "gerente")).dados.dados;
 	assert.ok(ficha.imoveis.some((x) => x.id === im.id && x.papeis.includes("inquilino")));
@@ -1909,7 +1951,7 @@ test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () 
 	);
 	await assert.rejects(
 		pool.query("UPDATE arquivo_eventos SET dados='{}' WHERE id=$1", [a.id]),
-		(e) => e.code === "23514",
+		(e: { code?: string }) => e.code === "23514",
 	);
 	assert.equal(
 		(

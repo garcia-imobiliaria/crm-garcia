@@ -1,9 +1,14 @@
-const pool = require("../db/pool");
-const { TIPOS_BASE, grupoTipo } = require("../services/caracteristicas");
-async function listarCaracteristicas(req, res, next) {
+import type { Request, Response, NextFunction } from "express";
+import pool from "../db/pool";
+import { TIPOS_BASE, grupoTipo } from "../services/caracteristicas";
+
+/**
+ *
+ */
+async function listarCaracteristicas(req: Request, res: Response, next: NextFunction) {
 	try {
 		const { rows } = await pool.query("SELECT * FROM caracteristicas ORDER BY ordem, codigo");
-		const { rows: tiposExistentes } = await pool.query(
+		const { rows: tiposExistentes } = await pool.query<{ tipo_imovel: string }>(
 			"SELECT DISTINCT tipo_imovel FROM imoveis ORDER BY tipo_imovel",
 		);
 		const tipos = [...new Set([...TIPOS_BASE, ...tiposExistentes.map((t) => t.tipo_imovel)])].map(
@@ -11,7 +16,8 @@ async function listarCaracteristicas(req, res, next) {
 		);
 		return res.json({ sucesso: true, dados: rows, tipos });
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
-module.exports = { listarCaracteristicas };
+export { listarCaracteristicas };

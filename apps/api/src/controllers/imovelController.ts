@@ -1,62 +1,72 @@
-﻿const { randomBytes } = require("node:crypto");
-const pool = require("../db/pool");
-const transacao = require("../db/transacao");
-const acesso = require("../services/acessoImoveis");
-const { construirFiltros } = require("../services/filtrosImoveis");
-const {
+import type { Request, Response, NextFunction } from "express";
+import { usuarioDe } from "./erros";
+import { randomBytes } from "node:crypto";
+import pool from "../db/pool";
+import transacao from "../db/transacao";
+import * as acesso from "../services/acessoImoveis";
+import { construirFiltros } from "../services/filtrosImoveis";
+import * as complementosImovel from "../services/complementosImovel";
+import * as contatosVinculados from "../services/contatosVinculados";
+import * as fichaCompleta from "../services/fichaCompleta";
+import * as edicaoController from "./edicaoController";
+import type { Resultado } from "./edicaoController";
+import type { DadosImovel, Imovel } from "../tipos";
+import type { FichaImovel } from "../services/fichaCompleta";
+import * as alterarImovel from "../services/alterarImovel";
+import {
 	buscarCaracteristicas,
 	validarCaracteristicas,
 	salvarCaracteristicas,
-} = require("../services/caracteristicas");
+} from "../services/caracteristicas";
 
-async function criarImovel(req, res, next) {
+/**
+ *
+ */
+async function criarImovel(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
-		const imovel = await transacao(async (client) => {
-			const { fotos = [], caracteristicas = [], ...dados } = req.body;
-			const erros = [
-				...(await validarCaracteristicas(client, caracteristicas, dados)),
-				...(await require("../services/complementosImovel").validarVinculos(
-					client,
-					dados.dados_complementares,
-				)),
-				...(await require("../services/contatosVinculados").validar(
-					client,
-					dados.dados_complementares,
-					req.usuario,
-				)),
-			];
-			dados.meta_descricao_site = require("../services/complementosImovel").metaDescricao(dados);
-			if (erros.length) return { erros };
-			dados.codigo_referencia = `IMV-${randomBytes(8).toString("hex").toUpperCase()}`;
-			dados.criado_por = req.usuario.id;
-			dados.ativo = dados.status !== "inativo";
-			const colunas = Object.keys(dados);
-			const { rows } = await client.query(
-				`INSERT INTO imoveis (${colunas.join(", ")}) VALUES (${colunas.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING *`,
-				Object.values(dados),
-			);
-			for (let i = 0; i < fotos.length; i++) {
-				await client.query(
-					"INSERT INTO imovel_fotos (imovel_id, url, ordem, is_capa) VALUES ($1, $2, $3, $4)",
-					[rows[0].id, fotos[i], i, i === 0],
+		const criado = await transacao(
+			async (client): Promise<{ erros: string[] } | { imovel: Imovel }> => {
+				const { fotos = [], caracteristicas = [], ...dados }: DadosImovel = req.body;
+				const erros = [
+					...(await validarCaracteristicas(client, caracteristicas, dados)),
+					...(await complementosImovel.validarVinculos(client, dados.dados_complementares)),
+					...(await contatosVinculados.validar(client, dados.dados_complementares, usuario)),
+				];
+				dados.meta_descricao_site = complementosImovel.metaDescricao(dados);
+				if (erros.length) return { erros };
+				dados.codigo_referencia = `IMV-${randomBytes(8).toString("hex").toUpperCase()}`;
+				dados.criado_por = usuario.id;
+				dados.ativo = dados.status !== "inativo";
+				const colunas = Object.keys(dados);
+				const { rows } = await client.query<Imovel>(
+					`INSERT INTO imoveis (${colunas.join(", ")}) VALUES (${colunas.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING *`,
+					Object.values(dados),
 				);
-			}
-			await salvarCaracteristicas(client, rows[0].id, caracteristicas);
-			await require("../services/contatosVinculados").salvar(
-				client,
-				rows[0].id,
-				dados.dados_complementares,
-			);
-			return { ...rows[0], caracteristicas };
-		});
-		if (imovel.erros) return res.status(400).json({ sucesso: false, erros: imovel.erros });
-		return res.status(201).json({ sucesso: true, dados: imovel });
+				for (let i = 0; i < fotos.length; i++) {
+					await client.query(
+						"INSERT INTO imovel_fotos (imovel_id, url, ordem, is_capa) VALUES ($1, $2, $3, $4)",
+						[rows[0].id, fotos[i], i, i === 0],
+					);
+				}
+				await salvarCaracteristicas(client, rows[0].id, caracteristicas);
+				await contatosVinculados.salvar(client, rows[0].id, dados.dados_complementares);
+				return { imovel: { ...rows[0], caracteristicas } };
+			},
+		);
+		if ("erros" in criado) return res.status(400).json({ sucesso: false, erros: criado.erros });
+		return res.status(201).json({ sucesso: true, dados: criado.imovel });
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
 
-async function listarImoveis(req, res, next) {
+/**
+ *
+ */
+async function listarImoveis(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const {
 			where: filtro,
@@ -66,8 +76,8 @@ async function listarImoveis(req, res, next) {
 			limit,
 			caracteristicas,
 			localizado,
-		} = construirFiltros(req.query, req.usuario.perfil !== "marketing");
-		const where = acesso.filtrarConsulta(filtro, valores, req.usuario);
+		} = construirFiltros(req.query, usuario.perfil !== "marketing");
+		const where = acesso.filtrarConsulta(filtro, valores, usuario);
 		if (erros.length) return res.status(400).json({ sucesso: false, erros });
 		if (caracteristicas.length) {
 			const catalogo = await pool.query(
@@ -92,7 +102,7 @@ async function listarImoveis(req, res, next) {
 		);
 		return res.json({
 			sucesso: true,
-			dados: rows.map((i) => acesso.apresentar(i, req.usuario)),
+			dados: rows.map((i) => acesso.apresentar(i, usuario)),
 			page,
 			limit,
 			total: contagem[0].total,
@@ -103,15 +113,20 @@ async function listarImoveis(req, res, next) {
 			},
 		});
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
 
-async function buscarImovel(req, res, next) {
+/**
+ *
+ */
+async function buscarImovel(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const { id } = req.params;
-		const { rows } = await pool.query("SELECT * FROM imoveis WHERE id = $1", [id]);
-		if (!rows[0] || !acesso.podeVer(req.usuario, rows[0]))
+		const { rows } = await pool.query<Imovel>("SELECT * FROM imoveis WHERE id = $1", [id]);
+		if (!rows[0] || !acesso.podeVer(usuario, rows[0]))
 			return res.status(404).json({ sucesso: false, mensagem: "Imóvel não encontrado." });
 		const { rows: fotos } = await pool.query(
 			"SELECT id, url, ordem, is_capa, titulo FROM imovel_fotos WHERE imovel_id = $1 ORDER BY is_capa DESC, ordem, id",
@@ -123,20 +138,19 @@ async function buscarImovel(req, res, next) {
 			[id],
 		);
 		const proprietarios =
-			acesso.gestao(req.usuario) || rows[0].criado_por === req.usuario.id
+			acesso.gestao(usuario) || rows[0].criado_por === usuario.id
 				? (
-						await pool.query(
+						await pool.query<{ id: string; nome: string; percentual: number }>(
 							"SELECT c.id, c.nome, ip.percentual FROM imovel_proprietarios ip JOIN contatos c ON c.id=ip.contato_id WHERE ip.imovel_id=$1",
 							[id],
 						)
 					).rows
 				: [];
-		rows[0].historico = historico.rows;
-		rows[0].proprietarios = proprietarios;
-		await require("../services/fichaCompleta").completar(
+		const ficha: FichaImovel = { ...rows[0], historico: historico.rows, proprietarios };
+		await fichaCompleta.completar(
 			pool,
-			rows[0],
-			req.usuario,
+			ficha,
+			usuario,
 			fotos,
 			caracteristicas.map((c) => c.codigo),
 		);
@@ -144,41 +158,51 @@ async function buscarImovel(req, res, next) {
 			sucesso: true,
 			dados: acesso.apresentar(
 				{
-					...rows[0],
+					...ficha,
 					fotos,
 					caracteristicas: caracteristicas.map((c) => c.codigo),
 					caracteristicas_detalhes: caracteristicas,
 				},
-				req.usuario,
+				usuario,
 			),
 		});
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
 
-async function atualizarImovel(req, res, next) {
+/**
+ *
+ */
+async function atualizarImovel(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
-		const resultado = await transacao(async (client) => {
-			const { rows } = await client.query("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
+		const resultado = await transacao(async (client): Promise<Resultado> => {
+			const { rows } = await client.query<Imovel>("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
 				req.params.id,
 			]);
 			const atual = rows[0];
-			if (!atual || !acesso.podeVer(req.usuario, atual))
+			if (!atual || !acesso.podeVer(usuario, atual))
 				return { status: 404, mensagem: "Imóvel não encontrado." };
-			if (req.usuario.perfil === "corretor" && atual.criado_por !== req.usuario.id)
-				return require("./edicaoController").solicitar(client, atual, req);
-			return require("../services/alterarImovel").aplicar(client, atual, req.body, req.usuario);
+			if (usuario.perfil === "corretor" && atual.criado_por !== usuario.id)
+				return edicaoController.solicitar(client, atual, req.body, usuario);
+			return alterarImovel.aplicar(client, atual, req.body, usuario);
 		});
 		return res
 			.status(resultado.status || (resultado.pendente ? 202 : 200))
 			.json({ sucesso: !resultado.status, ...resultado });
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
 
-async function removerImovel(req, res, next) {
+/**
+ *
+ */
+async function removerImovel(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const removido = await transacao(async (client) => {
 			const { rows } = await client.query("SELECT id FROM imoveis WHERE id = $1 FOR UPDATE", [
@@ -187,7 +211,7 @@ async function removerImovel(req, res, next) {
 			if (!rows[0]) return false;
 			await client.query(
 				"UPDATE solicitacoes_exclusao SET status = 'aprovada', revisado_por = $2, revisado_em = now() WHERE imovel_id = $1 AND status = 'pendente'",
-				[req.params.id, req.usuario.id],
+				[req.params.id, usuario.id],
 			);
 			await client.query("DELETE FROM imoveis WHERE id = $1", [req.params.id]);
 			return true;
@@ -196,7 +220,8 @@ async function removerImovel(req, res, next) {
 			return res.status(404).json({ sucesso: false, mensagem: "Imóvel não encontrado." });
 		return res.status(204).send();
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
-module.exports = { criarImovel, listarImoveis, buscarImovel, atualizarImovel, removerImovel };
+export { criarImovel, listarImoveis, buscarImovel, atualizarImovel, removerImovel };

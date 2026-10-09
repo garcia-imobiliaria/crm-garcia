@@ -1,7 +1,10 @@
-const pool = require("../db/pool");
-const transacao = require("../db/transacao");
-const { gestao, podeVer } = require("../services/acessoImoveis");
-const { filtro } = require("../services/acessoContatos");
+import type { Request, Response, NextFunction } from "express";
+import { comoErro, usuarioDe } from "./erros";
+import type { Executor, Usuario } from "../tipos";
+import pool from "../db/pool";
+import transacao from "../db/transacao";
+import { gestao, podeVer } from "../services/acessoImoveis";
+import { filtro } from "../services/acessoContatos";
 const PAPEIS = [
 	"lead",
 	"proprietario",
@@ -12,6 +15,33 @@ const PAPEIS = [
 	"captador",
 	"outro",
 ];
+
+/** Linha de `contatos`; só `id` é lida pelo controller, o restante segue para a resposta. */
+interface Contato {
+	id: string;
+	[campo: string]: unknown;
+}
+
+/** Campos de contato aceitos no corpo da requisição, já com os tipos que a validação garante. */
+interface DadosContato {
+	nome?: string;
+	telefone?: string | null;
+	email?: string | null;
+	cpf?: string | null;
+	cnpj?: string | null;
+	rg?: string | null;
+	conjuge_nome?: string | null;
+	tipo_pessoa?: string;
+	papeis?: string[];
+}
+const TAMANHO_MAXIMO = {
+	telefone: 30,
+	email: 150,
+	cpf: 20,
+	cnpj: 20,
+	rg: 30,
+	conjuge_nome: 160,
+} as const;
 const CAMPOS = [
 	"nome",
 	"telefone",
@@ -29,15 +59,24 @@ const papeisSql = `ARRAY(SELECT DISTINCT papel FROM (
  UNION ALL SELECT 'corretor' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->'corretores' ? c.id::text)
  UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.contato_id=c.id) p ORDER BY papel)`;
 const conflitosSql = `ARRAY(SELECT k FROM unnest(ARRAY['telefone','email','cpf','cnpj','rg']) k WHERE contato_chave(k,to_jsonb(c)->>k) IS NOT NULL AND EXISTS(SELECT 1 FROM contatos outro WHERE outro.id<>c.id AND contato_chave(k,to_jsonb(outro)->>k)=contato_chave(k,to_jsonb(c)->>k)))`;
-async function acessivel(client, usuario, id) {
+async function acessivel(
+	client: Executor,
+	usuario: Usuario,
+	id: string,
+): Promise<Contato | undefined> {
 	return (
-		await client.query(
+		await client.query<Contato>(
 			`SELECT c.* FROM contatos c WHERE c.id=$1 AND ${filtro(usuario, "c", "$2")}`,
 			gestao(usuario) ? [id] : [id, usuario.id],
 		)
 	).rows[0];
 }
-async function listar(req, res, next) {
+
+/**
+ *
+ */
+async function listar(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const tipo = String(req.query.tipo || ""),
 			busca = String(req.query.busca || "").trim(),
@@ -50,8 +89,8 @@ async function listar(req, res, next) {
 			(tipo && !["recentes", "duplicados", ...PAPEIS].includes(tipo))
 		)
 			return res.status(400).json({ sucesso: false, mensagem: "Filtro de contatos inválido." });
-		const valores = gestao(req.usuario) ? [] : [req.usuario.id];
-		let where = filtro(req.usuario);
+		const valores = gestao(usuario) ? [] : [usuario.id];
+		let where = filtro(usuario);
 		if (busca) {
 			valores.push("%" + busca + "%");
 			const n = valores.length;
@@ -75,9 +114,14 @@ async function listar(req, res, next) {
 		next(e);
 	}
 }
-async function detalhe(req, res, next) {
+
+/**
+ *
+ */
+async function detalhe(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
-		const c = await acessivel(pool, req.usuario, req.params.id);
+		const c = await acessivel(pool, usuario, req.params.id);
 		if (!c) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
 		const meta = (
 			await pool.query(
@@ -95,7 +139,7 @@ async function detalhe(req, res, next) {
 			[c.id],
 		);
 		const imoveis = relacionados.rows
-			.filter((i) => podeVer(req.usuario, i))
+			.filter((i) => podeVer(usuario, i))
 			.map(({ criado_por, visivel_corretores, ...i }) => i);
 		const historico = (
 			await pool.query(
@@ -108,27 +152,29 @@ async function detalhe(req, res, next) {
 		next(e);
 	}
 }
-async function salvar(req, res, next) {
+
+/**
+ *
+ */
+async function salvar(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const b = req.body || {};
 		if (!b || Array.isArray(b))
 			return res.status(400).json({ sucesso: false, mensagem: "Dados inválidos." });
-		const d = {};
-		for (const k of CAMPOS) if (Object.hasOwn(b, k)) d[k] = b[k];
+		const d: DadosContato = {};
+		for (const k of CAMPOS) if (Object.hasOwn(b, k)) (d as Record<string, unknown>)[k] = b[k];
 		if (typeof d.nome !== "string" || d.nome.trim().length < 2 || d.nome.length > 160)
 			return res
 				.status(400)
 				.json({ sucesso: false, mensagem: "Informe um nome entre 2 e 160 caracteres." });
 		d.nome = d.nome.trim();
-		for (const k of ["telefone", "email", "cpf", "cnpj", "rg", "conjuge_nome"])
+		for (const k of Object.keys(TAMANHO_MAXIMO) as (keyof typeof TAMANHO_MAXIMO)[])
 			if (Object.hasOwn(d, k)) {
 				if (d[k] != null && typeof d[k] !== "string")
 					return res.status(400).json({ sucesso: false, mensagem: `${k}: texto inválido.` });
 				d[k] = d[k]?.trim() || null;
-				if (
-					d[k]?.length >
-					{ telefone: 30, email: 150, cpf: 20, cnpj: 20, rg: 30, conjuge_nome: 160 }[k]
-				)
+				if ((d[k]?.length ?? 0) > TAMANHO_MAXIMO[k])
 					return res.status(400).json({ sucesso: false, mensagem: `${k}: texto muito longo.` });
 			}
 		if (
@@ -151,8 +197,8 @@ async function salvar(req, res, next) {
 			return res
 				.status(400)
 				.json({ sucesso: false, mensagem: "Tipo de pessoa ou perfil inválido." });
-		const r = await transacao(async (client) => {
-			if (req.params.id && !(await acessivel(client, req.usuario, req.params.id))) return null;
+		const r = await transacao(async (client): Promise<Contato | null | undefined> => {
+			if (req.params.id && !(await acessivel(client, usuario, req.params.id))) return null;
 			const colunas = Object.keys(d);
 			if (req.params.id)
 				return (
@@ -163,41 +209,52 @@ async function salvar(req, res, next) {
 				).rows[0];
 			return (
 				await client.query(
-					`INSERT INTO contatos(${colunas.join(",")},criado_por) VALUES(${colunas.map((_, n) => "$" + (n + 1)).join(",")},$${colunas.length + 1}) RETURNING *`,
-					[...Object.values(d), req.usuario.id],
+					`INSERT INTO contatos(${colunas.join(",")},criado_por) VALUES(${colunas.map((_, n) => `$${n + 1}`).join(",")},$${colunas.length + 1}) RETURNING *`,
+					[...Object.values(d), usuario.id],
 				)
 			).rows[0];
 		});
 		if (!r) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
 		res.status(req.params.id ? 200 : 201).json({ sucesso: true, dados: r });
 	} catch (e) {
-		if (e.code === "23505" && e.constraint?.startsWith("contatos_duplicado_"))
+		const { code, constraint } = comoErro(e);
+		if (code === "23505" && constraint?.startsWith("contatos_duplicado_"))
 			return res.status(409).json({
 				sucesso: false,
-				mensagem: `Já existe um contato com este ${e.constraint.replace("contatos_duplicado_", "")}. Revise o contato existente com a gestão.`,
+				mensagem: `Já existe um contato com este ${constraint.replace("contatos_duplicado_", "")}. Revise o contato existente com a gestão.`,
 			});
 		next(e);
 	}
 }
-async function historico(req, res, next) {
+
+/**
+ *
+ */
+async function historico(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const texto = req.body?.texto;
 		if (typeof texto !== "string" || !texto.trim() || texto.length > 2000)
 			return res
 				.status(400)
 				.json({ sucesso: false, mensagem: "Escreva uma atividade com até 2.000 caracteres." });
-		if (!(await acessivel(pool, req.usuario, req.params.id)))
+		if (!(await acessivel(pool, usuario, req.params.id)))
 			return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
 		await pool.query(
 			"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
-			[req.params.id, texto.trim(), req.usuario.id],
+			[req.params.id, texto.trim(), usuario.id],
 		);
 		res.status(201).json({ sucesso: true });
 	} catch (e) {
 		next(e);
 	}
 }
-async function vincular(req, res, next) {
+
+/**
+ *
+ */
+async function vincular(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const { imovel_id, papel } = req.body || {};
 		if (
@@ -206,9 +263,9 @@ async function vincular(req, res, next) {
 		)
 			return res.status(400).json({ sucesso: false, mensagem: "Vínculo inválido." });
 		const ok = await transacao(async (client) => {
-			if (!(await acessivel(client, req.usuario, req.params.id))) return false;
+			if (!(await acessivel(client, usuario, req.params.id))) return false;
 			const i = (await client.query("SELECT * FROM imoveis WHERE id=$1", [imovel_id])).rows[0];
-			if (!i || (!gestao(req.usuario) && i.criado_por !== req.usuario.id)) return false;
+			if (!i || (!gestao(usuario) && i.criado_por !== usuario.id)) return false;
 			if (req.body.remover === true)
 				await client.query(
 					"DELETE FROM contato_imoveis WHERE contato_id=$1 AND imovel_id=$2 AND papel=$3",
@@ -224,7 +281,7 @@ async function vincular(req, res, next) {
 				[
 					req.params.id,
 					`${req.body.remover === true ? "Remoção" : "Inclusão"} de vínculo ${papel} · imóvel ${i.codigo_referencia}`,
-					req.usuario.id,
+					usuario.id,
 				],
 			);
 			return true;
@@ -237,4 +294,4 @@ async function vincular(req, res, next) {
 		next(e);
 	}
 }
-module.exports = { listar, detalhe, salvar, historico, vincular };
+export { listar, detalhe, salvar, historico, vincular };

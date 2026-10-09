@@ -2,7 +2,7 @@
 // Testa se o parâmetro "dependencies_on_edit=true" faz a API devolver
 // a galeria completa de fotos (que normalmente não vem).
 
-require("dotenv").config();
+import "dotenv/config";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 
@@ -10,20 +10,20 @@ const CHAVE = process.env.IMOBZI_SECRET_KEY;
 // imobzi_id que você veja na sua tabela `imoveis`)
 const PROPERTY_ID = "4710918606290944";
 
-async function buscar(comDependencias) {
+async function buscar(comDependencias: boolean): Promise<Record<string, unknown> | null> {
 	const caminho = comDependencias
 		? `/property/${PROPERTY_ID}?dependencies_on_edit=true`
 		: `/property/${PROPERTY_ID}`;
 
 	const resposta = await fetch(`https://api.imobzi.app/v1${caminho}`, {
-		headers: { "X-Imobzi-Secret": CHAVE },
+		headers: { "X-Imobzi-Secret": CHAVE ?? "" },
 	});
 
 	if (!resposta.ok) {
 		console.error(`❌ Erro ${resposta.status}:`, await resposta.text());
 		return null;
 	}
-	return resposta.json();
+	return (await resposta.json()) as Record<string, unknown>;
 }
 
 async function explorar() {
@@ -33,6 +33,7 @@ async function explorar() {
 	}
 
 	const dados = await buscar(false);
+	if (!dados) return;
 
 	const camposDeInteresse = [
 		"photos",
@@ -53,4 +54,4 @@ async function explorar() {
 	});
 }
 
-explorar();
+void explorar();

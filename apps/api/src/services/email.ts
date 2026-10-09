@@ -1,8 +1,11 @@
-const nodemailer = require("nodemailer");
+import nodemailer from "nodemailer";
 
+/**
+ *
+ */
 function configurado() {
 	try {
-		const url = new URL(process.env.WEB_APP_URL);
+		const url = new URL(process.env.WEB_APP_URL!);
 		const local = ["localhost", "127.0.0.1"].includes(url.hostname);
 		return Boolean(
 			process.env.SMTP_HOST &&
@@ -19,7 +22,10 @@ function configurado() {
 	}
 }
 
-async function enviarRecuperacao(destinatario, token) {
+/**
+ *
+ */
+async function enviarRecuperacao(destinatario: string, token: string): Promise<void> {
 	if (!configurado()) throw new Error("SMTP não configurado");
 	const port = Number(process.env.SMTP_PORT || 587);
 	const transporte = nodemailer.createTransport({
@@ -38,7 +44,7 @@ async function enviarRecuperacao(destinatario, token) {
 	link.hash = `token=${token}`;
 	try {
 		await transporte.sendMail({
-			from: { name: "Garcia Negócios Imobiliários", address: process.env.SMTP_FROM },
+			from: { name: "Garcia Negócios Imobiliários", address: process.env.SMTP_FROM! },
 			to: destinatario,
 			subject: "Redefinição de senha — Garcia",
 			text: `Foi solicitada uma nova senha para seu acesso à Garcia.\n\nAbra o link abaixo, válido por 30 minutos e para um único uso:\n${link.href}\n\nSe você não fez esta solicitação, ignore esta mensagem. Sua senha não foi alterada.`,
@@ -47,4 +53,4 @@ async function enviarRecuperacao(destinatario, token) {
 		transporte.close();
 	}
 }
-module.exports = { configurado, enviarRecuperacao };
+export { configurado, enviarRecuperacao };

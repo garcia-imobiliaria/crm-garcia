@@ -3,7 +3,7 @@
 // o formato que a resposta vem, ANTES de escrevermos a lógica de
 // importação de verdade. Isso evita "adivinhar" a estrutura.
 
-require("dotenv").config();
+import "dotenv/config";
 
 async function explorar() {
 	const chave = process.env.IMOBZI_SECRET_KEY;
@@ -28,7 +28,7 @@ async function explorar() {
 		return;
 	}
 
-	const dados = await resposta.json();
+	const dados = (await resposta.json()) as Record<string, unknown>;
 
 	// Mostra a "forma" da resposta: é uma lista direta? tem um envelope
 	// com "properties" e "cursor"? Isso é o que vamos confirmar juntos.
@@ -37,4 +37,4 @@ async function explorar() {
 	console.log(JSON.stringify(dados, null, 2));
 }
 
-explorar();
+void explorar();

@@ -1,7 +1,9 @@
-const pool = require("../db/pool");
-const path = require("node:path");
-const arquivos = require("../services/arquivosLocais");
-const { regiaoPublica } = require("../services/regiaoPublica");
+import type { Request, Response, NextFunction } from "express";
+import pool from "../db/pool";
+import type { Imovel } from "../tipos";
+import path from "node:path";
+import * as arquivos from "../services/arquivosLocais";
+import { regiaoPublica } from "../services/regiaoPublica";
 const elegivel =
 	"i.publicado_site=TRUE AND i.ativo IS DISTINCT FROM FALSE AND i.status IN ('disponivel','reservado')";
 const campos = [
@@ -23,8 +25,16 @@ const campos = [
 	"valor_condominio",
 	"valor_iptu",
 ];
-function publico(i) {
-	const d = Object.fromEntries(campos.map((c) => [c, i[c]]));
+
+/** Linha de `imoveis` com fotos e características agregadas por `select`. */
+export interface ImovelPublico extends Imovel {
+	fotos: { url: string | null }[];
+	caracteristicas: { nome: string }[];
+}
+
+/** Reduz o imóvel aos campos que a vitrine pública pode expor. */
+function publico(i: ImovelPublico) {
+	const d: Record<string, unknown> = Object.fromEntries(campos.map((c) => [c, i[c]]));
 	d.regiao = regiaoPublica(i);
 	for (const c of ["venda", "aluguel", "temporada"])
 		d["valor_" + c] =
@@ -44,12 +54,17 @@ function publico(i) {
 	return d;
 }
 const select = `SELECT i.*, COALESCE((SELECT jsonb_agg(jsonb_build_object('url',f.url) ORDER BY f.is_capa DESC,f.ordem,f.id) FROM imovel_fotos f WHERE f.imovel_id=i.id),'[]') fotos, COALESCE((SELECT jsonb_agg(jsonb_build_object('nome',c.nome)) FROM caracteristicas c JOIN imovel_caracteristicas ic ON ic.caracteristica_codigo=c.codigo WHERE ic.imovel_id=i.id),'[]') caracteristicas FROM imoveis i`;
-async function listar(req, res, next) {
+
+/**
+ *
+ */
+async function listar(req: Request, res: Response, next: NextFunction) {
 	try {
-		const q = req.query,
-			params = [],
+		// Os filtros abaixo rejeitam qualquer valor que não seja texto antes de usá-los.
+		const q = req.query as Record<string, string | undefined>,
+			params: unknown[] = [],
 			where = [elegivel];
-		const add = (sql, v) => {
+		const add = (sql: string, v: unknown) => {
 			params.push(v);
 			where.push(sql.replace("?", `$${params.length}`));
 		};
@@ -98,15 +113,20 @@ async function listar(req, res, next) {
 		const page = Number(q.page || 1);
 		if (!Number.isInteger(page) || page < 1 || page > 10000)
 			return res.status(400).json({ mensagem: "Página inválida." });
-		const regioesBrutas = await pool.query(
+		const regioesBrutas = await pool.query<
+			Pick<Imovel, "latitude" | "longitude" | "bairro" | "cidade">
+		>(
 			"SELECT i.latitude,i.longitude,i.bairro,i.cidade FROM imoveis i WHERE " + where.join(" AND "),
 			params,
 		);
-		const grupos = new Map();
+		const grupos = new Map<
+			string,
+			NonNullable<ReturnType<typeof regiaoPublica>> & { quantidade: number; bairros: string[] }
+		>();
 		for (const i of regioesBrutas.rows) {
 			const g = regiaoPublica(i);
 			if (!g) continue;
-			const atual = grupos.get(g.codigo) || { ...g, quantidade: 0, bairros: [] };
+			const atual = grupos.get(g.codigo) ?? { ...g, quantidade: 0, bairros: [] };
 			atual.quantidade++;
 			const nome = [i.bairro, i.cidade].filter(Boolean).join(" · ");
 			if (!atual.bairros.includes(nome)) atual.bairros.push(nome);
@@ -121,14 +141,15 @@ async function listar(req, res, next) {
 		}
 		const filtro = " WHERE " + where.join(" AND "),
 			total = Number(
-				(await pool.query("SELECT count(*) FROM imoveis i" + filtro, params)).rows[0].count,
+				(await pool.query<{ count: string }>("SELECT count(*) FROM imoveis i" + filtro, params))
+					.rows[0].count,
 			);
-		const r = await pool.query(
+		const r = await pool.query<ImovelPublico>(
 			select + filtro + ` ORDER BY i.criado_em DESC,i.id LIMIT 12 OFFSET $${params.length + 1}`,
 			[...params, (page - 1) * 12],
 		);
 		const tipos = (
-			await pool.query(
+			await pool.query<{ tipo_imovel: string }>(
 				`SELECT DISTINCT i.tipo_imovel FROM imoveis i WHERE ${elegivel} ORDER BY i.tipo_imovel`,
 			)
 		).rows.map((i) => i.tipo_imovel);
@@ -144,17 +165,27 @@ async function listar(req, res, next) {
 		next(e);
 	}
 }
-async function buscar(req, res, next) {
+
+/**
+ *
+ */
+async function buscar(req: Request, res: Response, next: NextFunction) {
 	try {
 		if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.status(404).end();
-		const r = await pool.query(select + ` WHERE ${elegivel} AND i.id=$1`, [req.params.id]);
+		const r = await pool.query<ImovelPublico>(select + ` WHERE ${elegivel} AND i.id=$1`, [
+			req.params.id,
+		]);
 		if (!r.rows[0]) return res.status(404).end();
 		res.json({ dados: publico(r.rows[0]) });
 	} catch (e) {
 		next(e);
 	}
 }
-async function foto(req, res, next) {
+
+/**
+ *
+ */
+async function foto(req: Request, res: Response, next: NextFunction) {
 	try {
 		if (!arquivos.nomeValido(req.params.nome)) return res.status(404).end();
 		const r = await pool.query(
@@ -170,4 +201,4 @@ async function foto(req, res, next) {
 		next(e);
 	}
 }
-module.exports = { listar, buscar, foto, publico };
+export { listar, buscar, foto, publico };

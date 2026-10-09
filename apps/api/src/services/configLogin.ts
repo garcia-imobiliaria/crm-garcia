@@ -1,9 +1,9 @@
-const { createHash } = require("node:crypto");
+import { createHash } from "node:crypto";
 
-function linkSeguro(valor, permitirEmail = false) {
+function linkSeguro(valor: string | undefined, permitirEmail = false): string | null {
 	try {
-		const url = new URL(valor);
-		if (url.username || url.password || valor.length > 2048) return null;
+		const url = new URL(valor!);
+		if (url.username || url.password || valor!.length > 2048) return null;
 		return ["https:", ...(permitirEmail ? ["mailto:"] : [])].includes(url.protocol)
 			? url.href
 			: null;
@@ -12,6 +12,9 @@ function linkSeguro(valor, permitirEmail = false) {
 	}
 }
 
+/**
+ *
+ */
 function configLogin() {
 	const termos = linkSeguro(process.env.LOGIN_TERMOS_URL);
 	const privacidade = linkSeguro(process.env.LOGIN_PRIVACIDADE_URL);
@@ -29,4 +32,4 @@ function configLogin() {
 		recuperacao: "/esqueci-senha",
 	};
 }
-module.exports = { configLogin };
+export { configLogin };

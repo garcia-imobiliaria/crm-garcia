@@ -1,17 +1,19 @@
 // Exercita o build real do Next + Express + PostgreSQL, sem tocar nos cadastros reais.
-const assert = require("node:assert/strict");
-const { randomBytes } = require("node:crypto");
-const { spawn } = require("node:child_process");
-const net = require("node:net");
-const path = require("node:path");
-const fs = require("node:fs");
-const os = require("node:os");
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { spawn, type ChildProcess } from "node:child_process";
+import net, { type AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import path from "node:path";
+import fs from "node:fs";
+import os from "node:os";
 const pastaFotosTeste = fs.mkdtempSync(path.join(os.tmpdir(), "crm-web-fotos-"));
 process.env.UPLOAD_DIR = pastaFotosTeste;
-const { Pool } = require("pg");
-const bcrypt = require("bcryptjs");
-const pool = require("../src/db/pool");
-const migrar = require("../scripts/migrar");
+import { Pool } from "pg";
+import bcrypt from "bcryptjs";
+import pool from "../src/db/pool";
+import migrar from "../scripts/migrar";
+import type { Foto, Item, Resposta } from "./tipos";
 
 const schema = `crm_teste_${randomBytes(8).toString("hex")}`;
 const admin = new Pool({ ...pool.options, password: pool.options.password, max: 1 });
@@ -20,21 +22,37 @@ process.env.JWT_SECRET = randomBytes(48).toString("hex");
 process.env.LOGIN_TERMOS_URL = "https://teste.example/termos";
 process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
 process.env.LOGIN_LEGAL_REVISAO = "teste-1";
-const { configLogin } = require("../src/services/configLogin");
-let api,
-	web,
-	base,
-	logs = "";
-const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+import { configLogin } from "../src/services/configLogin";
+import app from "../src/app";
+import * as email from "../src/services/email";
+let api: Server | undefined;
+let web: ChildProcess | undefined;
+let base = "";
+let logs = "";
+const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function portaLivre() {
 	const servidor = net.createServer();
-	await new Promise((resolve) => servidor.listen(0, "127.0.0.1", resolve));
-	const porta = servidor.address().port;
+	await new Promise<void>((resolve) => servidor.listen(0, "127.0.0.1", resolve));
+	const porta = (servidor.address() as AddressInfo).port;
 	await new Promise((resolve) => servidor.close(resolve));
 	return porta;
 }
-async function chamar(caminho, { cookie, method = "GET", body, origin = base } = {}) {
+interface OpcoesChamada {
+	cookie?: string;
+	method?: string;
+	body?: Record<string, unknown>;
+	origin?: string;
+}
+
+/** Lê o corpo JSON de uma resposta como envelope da API. */
+async function corpo<T = Item>(resposta: Response) {
+	return (await resposta.json()) as Resposta<T>;
+}
+async function chamar(
+	caminho: string,
+	{ cookie, method = "GET", body, origin = base }: OpcoesChamada = {},
+) {
 	if (caminho === "/api/imoveis" && method === "POST" && body)
 		body = {
 			logradouro: "Rua de Teste",
@@ -55,20 +73,20 @@ async function chamar(caminho, { cookie, method = "GET", body, origin = base } =
 		...(body !== undefined ? { body: JSON.stringify(body) } : {}),
 	});
 }
-async function login(perfil) {
+async function login(perfil: string) {
 	const resposta = await chamar("/api/login", {
 		method: "POST",
 		body: { email: `${perfil}@teste.example`, senha: "Senha-visual-123" },
 	});
 	assert.equal(resposta.status, 200);
-	const dados = await resposta.json();
+	const dados = await corpo(resposta);
 	assert.equal(dados.token, undefined);
-	const cookie = resposta.headers.get("set-cookie");
+	const cookie = resposta.headers.get("set-cookie") ?? "";
 	assert.match(cookie, /HttpOnly/i);
 	assert.match(cookie, /SameSite=strict/i);
 	return cookie.split(";")[0];
 }
-async function verificarRedirecionamento(resposta, destino) {
+async function verificarRedirecionamento(resposta: Response, destino: string) {
 	if (resposta.status === 307) {
 		assert.equal(resposta.headers.get("location"), destino);
 		return;
@@ -92,11 +110,12 @@ async function executar() {
 			"INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES ($1, $2, $3, $4)",
 			[perfil, `${perfil}@teste.example`, hash, perfil],
 		);
-	api = require("../src/app").listen(0, "127.0.0.1");
-	await new Promise((resolve) => api.once("listening", resolve));
+	api = app.listen(0, "127.0.0.1");
+	const ouvindo = api;
+	await new Promise((resolve) => ouvindo.once("listening", resolve));
 	const porta = await portaLivre();
 	base = `http://localhost:${porta}`;
-	const webDir = path.resolve(__dirname, "../../web");
+	const webDir = path.resolve(import.meta.dirname, "../../web");
 	web = spawn(
 		process.execPath,
 		[path.join(webDir, "node_modules/next/dist/bin/next"), "start", "-p", String(porta)],
@@ -106,18 +125,18 @@ async function executar() {
 			stdio: ["ignore", "pipe", "pipe"],
 			env: {
 				...process.env,
-				API_URL: `http://127.0.0.1:${api.address().port}`,
+				API_URL: `http://127.0.0.1:${(ouvindo.address() as AddressInfo).port}`,
 				APP_ORIGIN: base,
 				SESSION_COOKIE_SECURE: "false",
 				NEXT_TELEMETRY_DISABLED: "1",
 			},
 		},
 	);
-	web.stdout.on("data", (data) => {
-		logs += data;
+	web.stdout?.on("data", (data) => {
+		logs += String(data);
 	});
-	web.stderr.on("data", (data) => {
-		logs += data;
+	web.stderr?.on("data", (data) => {
+		logs += String(data);
 	});
 	let pronto = false;
 	for (let i = 0; i < 60; i++) {
@@ -192,12 +211,12 @@ async function executar() {
 		403,
 	);
 	assert.equal((await chamar("/api/imoveis")).status, 401);
-	const cookies = {};
+	const cookies: Record<string, string> = {};
 	for (const perfil of ["administrador", "gerente", "corretor", "financeiro", "marketing"])
 		cookies[perfil] = await login(perfil);
 	const catalogo = await chamar("/api/caracteristicas", { cookie: cookies.financeiro });
 	assert.equal(catalogo.status, 200);
-	assert.equal((await catalogo.json()).dados.length, 85);
+	assert.equal((await corpo<Item[]>(catalogo)).dados.length, 85);
 	const criado = await chamar("/api/imoveis", {
 		cookie: cookies.corretor,
 		method: "POST",
@@ -217,7 +236,7 @@ async function executar() {
 		},
 	});
 	assert.equal(criado.status, 201);
-	const imovel = (await criado.json()).dados;
+	const imovel = (await corpo(criado)).dados;
 	const compartilhado = await chamar("/api/imoveis", {
 		method: "POST",
 		cookie: cookies.gerente,
@@ -233,7 +252,7 @@ async function executar() {
 		},
 	});
 	assert.equal(compartilhado.status, 201);
-	const imovelCompartilhado = (await compartilhado.json()).dados;
+	const imovelCompartilhado = (await corpo(compartilhado)).dados;
 	const pedidoEdicao = await chamar(`/api/imoveis/${imovelCompartilhado.id}`, {
 		method: "PUT",
 		cookie: cookies.corretor,
@@ -243,7 +262,7 @@ async function executar() {
 		},
 	});
 	assert.equal(pedidoEdicao.status, 202);
-	const pedidoId = (await pedidoEdicao.json()).solicitacao_id;
+	const pedidoId = (await corpo(pedidoEdicao)).solicitacao_id;
 	const pedidosHtml = await (
 		await chamar("/solicitacoes-edicao", { cookie: cookies.gerente })
 	).text();
@@ -289,12 +308,12 @@ async function executar() {
 				quartos: 0,
 			},
 		];
-		for (let n = 0; n < exemplos.length; n++)
+		for (const exemplo of exemplos)
 			await chamar("/api/imoveis", {
 				method: "POST",
 				cookie: cookies.gerente,
 				body: {
-					...exemplos[n],
+					...exemplo,
 					cidade: "João Pessoa",
 					estado: "PB",
 					finalidade: "venda",
@@ -328,7 +347,7 @@ async function executar() {
 		body: png,
 	});
 	assert.equal(envioFoto.status, 201);
-	const fotoLocal = (await envioFoto.json()).dados[0];
+	const fotoLocal = (await corpo<Foto[]>(envioFoto)).dados[0];
 	assert.equal((await chamar(fotoLocal.url)).status, 401);
 	const imagemLocal = await chamar(fotoLocal.url, { cookie: cookies.corretor });
 	assert.equal(imagemLocal.status, 200);
@@ -350,7 +369,7 @@ async function executar() {
 	});
 	const olx = await chamar("/api/integracoes/grupo-olx", { cookie: cookies.gerente });
 	assert.equal(olx.status, 200);
-	assert.ok((await olx.json()).dados.imoveis.some((i) => i.id === imovel.id));
+	assert.ok((await corpo(olx)).dados.imoveis.some((i) => i.id === imovel.id));
 	const olxPagina = await (
 		await chamar("/integracoes/grupo-olx", { cookie: cookies.gerente })
 	).text();
@@ -378,10 +397,10 @@ async function executar() {
 		body: pdf,
 	});
 	assert.equal(doc.status, 201);
-	const docId = (await doc.json()).dados.id;
+	const docId = (await corpo(doc)).dados.id;
 	const docBaixado = await chamar("/api/documentos/" + docId, { cookie: cookies.corretor });
 	assert.equal(docBaixado.status, 200);
-	assert.ok(docBaixado.headers.get("content-disposition").includes("attachment"));
+	assert.ok(docBaixado.headers.get("content-disposition")?.includes("attachment"));
 	assert.deepEqual(Buffer.from(await docBaixado.arrayBuffer()), pdf);
 	assert.equal(
 		(await chamar("/api/documentos/" + docId, { cookie: cookies.marketing })).status,
@@ -403,7 +422,7 @@ async function executar() {
 		},
 	});
 	assert.equal(evento.status, 201);
-	const arquivoId = (await evento.json()).dados.id;
+	const arquivoId = (await corpo(evento)).dados.id;
 	assert.equal((await chamar("/arquivo/" + arquivoId, { cookie: cookies.gerente })).status, 200);
 	assert.equal((await chamar("/api/opcoes-cadastro", { cookie: cookies.gerente })).status, 200);
 	const novoFechamento = await chamar("/api/imoveis", {
@@ -417,7 +436,7 @@ async function executar() {
 		},
 	});
 	assert.equal(novoFechamento.status, 201);
-	const imovelFechamento = (await novoFechamento.json()).dados;
+	const imovelFechamento = (await corpo(novoFechamento)).dados;
 	const fichaFechamento = await (
 		await chamar(`/imovel/${imovelFechamento.id}`, { cookie: cookies.gerente })
 	).text();
@@ -433,14 +452,14 @@ async function executar() {
 		},
 	});
 	assert.equal(fechamento.status, 201);
-	const eventoFechamento = await fechamento.json();
+	const eventoFechamento = await corpo(fechamento);
 	assert.equal(
 		(await chamar(`/arquivo/${eventoFechamento.evento_id}`, { cookie: cookies.gerente })).status,
 		200,
 	);
-	const historicoFechamento = await (
-		await chamar(`/api/imoveis/${imovelFechamento.id}`, { cookie: cookies.gerente })
-	).json();
+	const historicoFechamento = await corpo(
+		await chamar(`/api/imoveis/${imovelFechamento.id}`, { cookie: cookies.gerente }),
+	);
 	assert.equal(historicoFechamento.dados.fechamentos.length, 1);
 	assert.equal(historicoFechamento.dados.status, "vendido");
 
@@ -455,7 +474,7 @@ async function executar() {
 		},
 	});
 	assert.equal(novoContato.status, 201);
-	const contatoId = (await novoContato.json()).dados.id;
+	const contatoId = (await corpo(novoContato)).dados.id;
 	assert.equal(
 		(
 			await chamar("/api/contatos", {
@@ -532,9 +551,9 @@ async function executar() {
 		await new Promise((resolve) => process.stdin.once("data", resolve));
 		process.stdin.pause();
 	}
-	const pendencias = await (
-		await chamar("/api/solicitacoes-edicao?status=todos", { cookie: cookies.gerente })
-	).json();
+	const pendencias = await corpo<Item[]>(
+		await chamar("/api/solicitacoes-edicao?status=todos", { cookie: cookies.gerente }),
+	);
 	if (pendencias.dados.find((p) => p.id === pedidoId)?.status === "pendente") {
 		assert.equal(
 			(
@@ -574,7 +593,7 @@ async function executar() {
 	assert.match(editar, /Atributos do imóvel/);
 	// A edição deve devolver a seleção persistida nos inputs, não só no payload RSC.
 	assert.ok(
-		(editar.match(/type="checkbox"[^>]*checked=""/g) || []).length >= 3,
+		(editar.match(/type="checkbox"[^>]*checked=""/g) ?? []).length >= 3,
 		"Seleções devem aparecer marcadas ao reabrir a edição.",
 	);
 	const incompatibilidade = await chamar(`/api/imoveis/${imovel.id}`, {
@@ -589,9 +608,9 @@ async function executar() {
 		body: { em_condominio: false, caracteristicas: ["suite_master", "churrasqueira_privativa"] },
 	});
 	assert.equal(corrigido.status, 200);
-	const reaberto = await (
-		await chamar(`/api/imoveis/${imovel.id}`, { cookie: cookies.corretor })
-	).json();
+	const reaberto = await corpo(
+		await chamar(`/api/imoveis/${imovel.id}`, { cookie: cookies.corretor }),
+	);
 	assert.equal(reaberto.dados.em_condominio, false);
 	assert.deepEqual(reaberto.dados.caracteristicas.sort(), [
 		"churrasqueira_privativa",
@@ -630,7 +649,7 @@ async function executar() {
 		body: { motivo: "Teste de aprovação" },
 	});
 	assert.equal(pedido.status, 201);
-	const idPedido = (await pedido.json()).dados.id;
+	const idPedido = (await corpo(pedido)).dados.id;
 	assert.equal(
 		(
 			await chamar(`/api/solicitacoes-exclusao/${idPedido}/revisao`, {
@@ -643,7 +662,7 @@ async function executar() {
 	);
 	const invalida = await chamar("/api/imoveis", { cookie: "crm_sessao=invalida" });
 	assert.equal(invalida.status, 401);
-	assert.match(invalida.headers.get("set-cookie"), /Max-Age=0/i);
+	assert.match(invalida.headers.get("set-cookie") ?? "", /Max-Age=0/i);
 	const temporada = await chamar("/api/imoveis", {
 		cookie: cookies.corretor,
 		method: "POST",
@@ -656,7 +675,7 @@ async function executar() {
 		},
 	});
 	assert.equal(temporada.status, 201);
-	const idTemporada = (await temporada.json()).dados.id;
+	const idTemporada = (await corpo(temporada)).dados.id;
 	const paginaTemporada = await (
 		await chamar(`/imovel/${idTemporada}`, { cookie: cookies.financeiro })
 	).text();
@@ -681,9 +700,9 @@ async function executar() {
 	const editarTemporada = await (
 		await chamar(`/imovel/${idTemporada}/editar`, { cookie: cookies.corretor })
 	).text();
-	assert.ok((editarTemporada.match(/type="checkbox"[^>]*checked=""/g) || []).length >= 3);
+	assert.ok((editarTemporada.match(/type="checkbox"[^>]*checked=""/g) ?? []).length >= 3);
 	assert.ok(editarTemporada.includes('value="275,50"'));
-	const emailServico = require("../src/services/email");
+	const emailServico = email;
 	const configOriginal = emailServico.configurado,
 		envioOriginal = emailServico.enviarRecuperacao;
 	let tokenRecuperacao;
@@ -706,7 +725,7 @@ async function executar() {
 			body: { token: tokenRecuperacao, senha: "Nova-senha-web-123" },
 		});
 		assert.equal(redefinida.status, 200);
-		assert.match(redefinida.headers.get("set-cookie"), /Max-Age=0/i);
+		assert.match(redefinida.headers.get("set-cookie") ?? "", /Max-Age=0/i);
 		assert.equal((await chamar("/api/me", { cookie: cookies.corretor })).status, 401);
 		const novoLogin = await chamar("/api/login", {
 			method: "POST",
@@ -718,32 +737,34 @@ async function executar() {
 			},
 		});
 		assert.equal(novoLogin.status, 200);
-		assert.match(novoLogin.headers.get("set-cookie"), /HttpOnly/i);
+		assert.match(novoLogin.headers.get("set-cookie") ?? "", /HttpOnly/i);
 	} finally {
 		emailServico.configurado = configOriginal;
 		emailServico.enviarRecuperacao = envioOriginal;
 	}
 	const sair = await chamar("/api/logout", { cookie: cookies.administrador, method: "POST" });
 	assert.equal(sair.status, 200);
-	assert.match(sair.headers.get("set-cookie"), /Max-Age=0/i);
+	assert.match(sair.headers.get("set-cookie") ?? "", /Max-Age=0/i);
 	console.log(
 		"Smoke web aprovado: sessão, cookies, CSRF, páginas, permissões, características, temporada/diária/combinações/filtros, solicitação, revisão e logout.",
 	);
 }
 
 executar()
-	.catch((erro) => {
+	.catch((erro: unknown) => {
 		console.error(erro);
 		if (logs) console.error(logs);
 		process.exitCode = 1;
 	})
 	.finally(async () => {
-		if (web && web.exitCode === null) {
-			const encerrado = new Promise((resolve) => web.once("exit", resolve));
-			web.kill();
+		if (web?.exitCode === null) {
+			const processo = web;
+			const encerrado = new Promise((resolve) => processo.once("exit", resolve));
+			processo.kill();
 			await encerrado;
 		}
-		if (api) await new Promise((resolve) => api.close(resolve));
+		const servidorApi = api;
+		if (servidorApi) await new Promise((resolve) => servidorApi.close(resolve));
 		await pool.end();
 		try {
 			if (!/^crm_teste_[a-f0-9]{16}$/.test(schema)) throw new Error("Schema inválido");

@@ -1,6 +1,16 @@
-function qualidade(i) {
-	const d = i.dados_complementares || {},
-		c = i.caracteristicas || [],
+import type { Imovel } from "../tipos";
+
+/** Imóvel com as relações que contam para a nota de qualidade do cadastro. */
+type ImovelQualificavel = Partial<Imovel> & {
+	caracteristicas?: string[];
+	fotos?: unknown[];
+	proprietarios?: unknown[];
+};
+
+/** Pontua o cadastro (0-100) e lista as pendências por regra. */
+function qualidade(i: ImovelQualificavel) {
+	const d = i.dados_complementares ?? {},
+		c = i.caracteristicas ?? [],
 		terreno = /terreno|lote/i.test(i.tipo_imovel || ""),
 		rural = /rural|chacara|sítio|fazenda/i.test(i.tipo_imovel || "");
 	// Suítes já fazem parte de quartos/banheiros; não são somadas novamente.
@@ -32,14 +42,14 @@ function qualidade(i) {
 					(Number(i.vagas_garagem) > 0 ? 1 : 0) +
 					1,
 			);
-	const regras = [
+	const regras: [string, string, number, boolean][] = [
 		["titulo", "Título com 10 caracteres", 5, (i.titulo || "").trim().length >= 10],
 		["descricao", "Descrição com 200 caracteres", 8, (i.descricao || "").trim().length >= 200],
 		[
 			"fotos",
 			`Pelo menos ${fotosMin} fotos (ambientes, garagem e fachada)`,
 			20,
-			(i.fotos || []).length >= fotosMin,
+			(i.fotos ?? []).length >= fotosMin,
 		],
 		[
 			"endereco",
@@ -87,7 +97,7 @@ function qualidade(i) {
 		pesos: Object.fromEntries(aplicaveis.map((r) => [r[0], r[2]])),
 	};
 }
-const TIPOS_DOC = {
+const TIPOS_DOC: Record<string, string> = {
 	termo_venda: "Termo de Venda",
 	termo_locacao: "Termo de Locação",
 	overlay: "Overlay",
@@ -96,7 +106,9 @@ const TIPOS_DOC = {
 	inteiro_teor: "Certidão de Inteiro Teor",
 	outros: "Outros",
 };
-function documentosAplicaveis(i) {
+
+/** Tipos de documento exigidos para a finalidade, o tipo e o status do imóvel. */
+function documentosAplicaveis(i: Pick<Imovel, "finalidade" | "tipo_imovel" | "status">): string[] {
 	const modalidades = (i.finalidade || "").split("_");
 	return [
 		"ficha_cadastral",
@@ -107,4 +119,4 @@ function documentosAplicaveis(i) {
 		...(["vendido", "alugado"].includes(i.status) ? ["contrato"] : []),
 	];
 }
-module.exports = { qualidade, TIPOS_DOC, documentosAplicaveis };
+export { qualidade, TIPOS_DOC, documentosAplicaveis };

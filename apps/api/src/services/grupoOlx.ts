@@ -1,6 +1,35 @@
 // VRSync: https://developers.grupozap.com/feeds/vrsync/elements/details.html
+import type { Caracteristica, Imovel } from "../tipos";
+
+/** Foto de um imóvel; o portal exige URL pública. */
+interface FotoPortal {
+	url: string;
+	titulo?: string | null;
+}
+
+/** Imóvel carregado com fotos, mídias e características para exportação ao portal. */
+interface ImovelPortal extends Partial<Imovel> {
+	caracteristicas?: (Pick<Caracteristica, "codigo" | "nome" | "categoria"> & { ativo?: boolean })[];
+	fotos?: FotoPortal[];
+	midias?: { tipo: string; url: string }[];
+}
+
+/** Dados públicos da imobiliária no cabeçalho do feed. */
+interface ConfigFeed {
+	nome?: string;
+	email?: string;
+	telefone?: string;
+}
+
+interface CaracteristicaMapeada {
+	codigo: string;
+	nome: string;
+	categoria: string;
+	destino: string | null;
+}
+
 // Conversão na fronteira: os códigos e rótulos internos permanecem intactos.
-const normalizar = (v) =>
+const normalizar = (v: unknown): string =>
 	String(v || "")
 		.normalize("NFD")
 		.replace(/[\u0300-\u036f]/g, "")
@@ -11,7 +40,7 @@ const normalizar = (v) =>
 // XML 1.0 forbids these control characters.
 // eslint-disable-next-line no-control-regex
 const CONTROLE_XML = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/;
-const TIPOS = {
+const TIPOS: Record<string, string> = {
 	"apartamento": "Residential / Apartment",
 	"apartamento duplex": "Residential / Apartment",
 	"duplex": "Residential / Apartment",
@@ -37,7 +66,7 @@ const TIPOS = {
 	"fazenda": "Residential / Agricultural",
 	"chacara": "Residential / Farm Ranch",
 };
-const FEATURES = {
+const FEATURES: Record<string, string> = {
 	quadra_futebol_privativa: "Indoor Soccer",
 	quadra_futebol_condominio: "Indoor Soccer",
 	varanda: "Balcony",
@@ -87,7 +116,7 @@ const FEATURES = {
 	gerador: "Generator",
 	zelador: "Caretaker",
 };
-const ESTADOS = {
+const ESTADOS: Record<string, string> = {
 	AC: "Acre",
 	AL: "Alagoas",
 	AP: "Amapá",
@@ -116,14 +145,18 @@ const ESTADOS = {
 	SE: "Sergipe",
 	TO: "Tocantins",
 };
-const xml = (v) =>
-	String(v ?? "").replace(
-		/[&<>"']/g,
-		(c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c],
-	);
-const tag = (nome, valor, attrs = "") => `<${nome}${attrs}>${xml(valor)}</${nome}>`;
-const preenchido = (v) => v !== null && v !== undefined && v !== "";
-function urlPublica(valor) {
+const ESCAPES: Record<string, string> = {
+	"&": "&amp;",
+	"<": "&lt;",
+	">": "&gt;",
+	'"': "&quot;",
+	"'": "&apos;",
+};
+const xml = (v: unknown): string => String(v ?? "").replace(/[&<>"']/g, (c) => ESCAPES[c]);
+const tag = (nome: string, valor: unknown, attrs = ""): string =>
+	`<${nome}${attrs}>${xml(valor)}</${nome}>`;
+const preenchido = (v: unknown): boolean => v !== null && v !== undefined && v !== "";
+function urlPublica(valor: string): boolean {
 	try {
 		const u = new URL(valor),
 			h = u.hostname.toLowerCase();
@@ -141,10 +174,12 @@ function urlPublica(valor) {
 		return false;
 	}
 }
-function prepararImovel(i) {
-	const erros = [],
-		avisos = [],
-		d = i.dados_complementares || {};
+
+/** Converte um imóvel em fragmento VRSync, listando erros que impedem a exportação e avisos. */
+function prepararImovel(i: ImovelPortal) {
+	const erros: string[] = [],
+		avisos: string[] = [],
+		d = i.dados_complementares ?? {};
 	const titulo = String(i.titulo || i.titulo_site || "").trim();
 	const chave = normalizar(i.tipo_imovel);
 	const tipo = ["terreno", "lote"].includes(chave)
@@ -167,7 +202,7 @@ function prepararImovel(i) {
 			"Aluguel mensal e temporada: o VRSync aceita apenas um período por anúncio. Revise a modalidade antes de exportar.",
 		);
 	const transacao = venda ? (aluguel || diaria ? "Sale/Rent" : "For Sale") : "For Rent";
-	const mapeamento = (i.caracteristicas || []).map((c) => ({
+	const mapeamento: CaracteristicaMapeada[] = (i.caracteristicas ?? []).map((c) => ({
 		codigo: c.codigo,
 		nome: c.nome,
 		categoria: c.categoria,
@@ -187,11 +222,12 @@ function prepararImovel(i) {
 			categoria: "imovel",
 			destino: "Pets Allowed",
 		});
-	for (const [codigo, nome, destino] of [
+	const marcas: [string, string, string | null][] = [
 		["alto_padrao", "Alto padrão", null],
 		["aceita_permuta", "Aceita permuta", null],
 		["esquina", "Imóvel de esquina", "Corner Property"],
-	]) {
+	];
+	for (const [codigo, nome, destino] of marcas) {
 		if (d[codigo] === true) mapeamento.push({ codigo, nome, categoria: "imovel", destino });
 	}
 	if (d.orientacao_solar)
@@ -205,12 +241,16 @@ function prepararImovel(i) {
 		mapeamento.push({
 			codigo: "etapa",
 			nome:
-				{ projeto: "Em projeto", construcao: "Em construção", pronto: "Pronto" }[d.etapa] ||
-				d.etapa,
+				(
+					{ projeto: "Em projeto", construcao: "Em construção", pronto: "Pronto" } as Record<
+						string,
+						string
+					>
+				)[d.etapa] || d.etapa,
 			categoria: "imovel",
 			destino: null,
 		});
-	for (const [n, nome] of (d.proximidades || []).entries())
+	for (const [n, nome] of (d.proximidades ?? []).entries())
 		mapeamento.push({
 			codigo: `proximidade_${n}`,
 			nome: `Próximo a ${nome}`,
@@ -240,28 +280,32 @@ function prepararImovel(i) {
 			"Características sem filtro equivalente serão enviadas apenas na descrição. Confira o mapeamento.",
 		);
 	let detalhes = tag("PropertyType", tipo || "") + tag("Description", descricao);
-	const uso = {
-		residencial: "Residential",
-		comercial: "Commercial",
-		residencial_comercial: "Residential / Commercial",
-	}[d.uso];
+	const uso = (
+		{
+			residencial: "Residential",
+			comercial: "Commercial",
+			residencial_comercial: "Residential / Commercial",
+		} as Record<string, string>
+	)[d.uso ?? ""];
 	if (uso) detalhes += tag("UsageType", uso);
-	function numero(campo, nome, attrs, obrigatorio = false, minimo = 0) {
+	function numero(campo: string, nome: string, attrs: string, obrigatorio = false, minimo = 0) {
 		const valor = i[campo];
 		const rotulo =
-			{
-				ListPrice: "Preço de venda",
-				RentalPrice: "Preço de aluguel",
-				PropertyAdministrationFee: "Condomínio",
-				Iptu: "IPTU",
-				Bedrooms: "Quartos",
-				Bathrooms: "Banheiros",
-				Suites: "Suítes",
-				Garage: "Vagas",
-				UnitFloor: "Andar",
-				Floors: "Andares",
-				YearBuilt: "Ano de construção",
-			}[nome] || nome;
+			(
+				{
+					ListPrice: "Preço de venda",
+					RentalPrice: "Preço de aluguel",
+					PropertyAdministrationFee: "Condomínio",
+					Iptu: "IPTU",
+					Bedrooms: "Quartos",
+					Bathrooms: "Banheiros",
+					Suites: "Suítes",
+					Garage: "Vagas",
+					UnitFloor: "Andar",
+					Floors: "Andares",
+					YearBuilt: "Ano de construção",
+				} as Record<string, string>
+			)[nome] || nome;
 		if (!preenchido(valor)) {
 			if (obrigatorio) erros.push(`${rotulo}: valor obrigatório.`);
 			return;
@@ -293,7 +337,7 @@ function prepararImovel(i) {
 		if (
 			terreno &&
 			i.unidade_medida_terreno &&
-			!["m²", "m2", "square metres"].includes(i.unidade_medida_terreno)
+			!["m²", "m2", "square metres"].includes(String(i.unidade_medida_terreno))
 		)
 			erros.push("Converta a área do terreno para m² antes de exportar.");
 		detalhes += tag(
@@ -324,17 +368,19 @@ function prepararImovel(i) {
 		erros.push(
 			"Kitnet exige zero dormitórios no VRSync; revise o tipo sem perder a informação cadastrada.",
 		);
-	const features = [...new Set(mapeamento.map((c) => c.destino).filter(Boolean))];
+	const features = [
+		...new Set(mapeamento.map((c) => c.destino).filter((destino) => destino !== null)),
+	];
 	if (features.length)
 		detalhes += `<Features>${features.map((f) => tag("Feature", f)).join("")}</Features>`;
 	for (const campo of ["logradouro", "numero", "bairro", "cidade"])
 		if (!String(i[campo] || "").trim()) erros.push(`Endereço: preencha ${campo}.`);
-	if (!ESTADOS[i.estado]) erros.push("Endereço: UF inválida.");
+	if (!ESTADOS[i.estado ?? ""]) erros.push("Endereço: UF inválida.");
 	if (!/^\d{8}$/.test(String(i.cep || "").replace(/\D/g, "")))
 		erros.push("Endereço: CEP precisa de oito dígitos.");
 	let local =
 		tag("Country", "Brasil", ' abbreviation="BR"') +
-		tag("State", ESTADOS[i.estado] || "", ` abbreviation="${xml(i.estado)}"`) +
+		tag("State", ESTADOS[i.estado ?? ""] || "", ` abbreviation="${xml(i.estado)}"`) +
 		tag("City", i.cidade) +
 		tag("Neighborhood", i.bairro) +
 		tag("Address", i.logradouro) +
@@ -342,7 +388,7 @@ function prepararImovel(i) {
 		tag("PostalCode", String(i.cep || "").replace(/\D/g, ""));
 	const complemento = [
 		i.nome_condominio,
-		i.numero_apartamento ? `Apt ${i.numero_apartamento}` : "",
+		i.numero_apartamento ? `Apt ${String(i.numero_apartamento)}` : "",
 		i.complemento,
 	]
 		.filter(Boolean)
@@ -353,7 +399,7 @@ function prepararImovel(i) {
 			local += tag("Latitude", i.latitude) + tag("Longitude", i.longitude);
 		else erros.push("Coordenadas inválidas.");
 	}
-	const fotos = i.fotos || [];
+	const fotos = i.fotos ?? [];
 	if (fotos.length < 5) erros.push("São necessárias pelo menos cinco fotos para o portal.");
 	const ids = new Set();
 	for (const [n, f] of fotos.entries()) {
@@ -370,7 +416,7 @@ function prepararImovel(i) {
 		avisos.push(
 			"Fotos: endereço conferido; acesso externo, conteúdo JPEG e limite de 7 MB ainda precisam de validação antes da ativação.",
 		);
-	const videos = (i.midias || []).filter((m) => m.tipo === "video");
+	const videos = (i.midias ?? []).filter((m) => m.tipo === "video");
 	if (videos.length > 1) erros.push("O portal aceita somente um vídeo por anúncio.");
 	let video = "";
 	if (videos.length === 1) {
@@ -389,7 +435,7 @@ function prepararImovel(i) {
 			erros.push("Vídeo: informe um link válido do YouTube.");
 		}
 	}
-	if ((i.midias || []).some((m) => m.tipo !== "video"))
+	if ((i.midias ?? []).some((m) => m.tipo !== "video"))
 		avisos.push("Tours virtuais não têm destino neste exportador; não serão incluídos.");
 	const media = fotos
 		.map((f, n) =>
@@ -412,10 +458,12 @@ function prepararImovel(i) {
 		erros.push("Há caracteres de controle incompatíveis com XML. Revise os textos.");
 	return { id: i.id, codigo, titulo, transacao, mapeamento, erros, avisos, fragmento };
 }
-function prepararFeed(imoveis, config = {}, agora = new Date()) {
+
+/** Monta o feed VRSync com os imóveis marcados para portais; só é exportável sem erros. */
+function prepararFeed(imoveis: ImovelPortal[], config: ConfigFeed = {}, agora = new Date()) {
 	const selecionados = imoveis.filter(
 		(i) =>
-			i.publicar_portais && i.ativo !== false && ["disponivel", "reservado"].includes(i.status),
+			i.publicar_portais && i.ativo !== false && ["disponivel", "reservado"].includes(i.status!),
 	);
 	const registros = selecionados.map(prepararImovel),
 		erros = [];
@@ -446,4 +494,4 @@ function prepararFeed(imoveis, config = {}, agora = new Date()) {
 		imoveis: registros.map(({ fragmento, ...r }) => r),
 	};
 }
-module.exports = { prepararImovel, prepararFeed, FEATURES };
+export { prepararImovel, prepararFeed, FEATURES };

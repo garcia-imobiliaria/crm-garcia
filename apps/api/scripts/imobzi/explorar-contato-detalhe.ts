@@ -3,7 +3,7 @@
 // se é aí que aparece o vínculo com os imóveis, e qual o formato real
 // do telefone nesse nível.
 
-require("dotenv").config();
+import "dotenv/config";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 
@@ -28,11 +28,11 @@ async function explorar() {
 		return;
 	}
 
-	const dados = await resposta.json();
+	const dados = (await resposta.json()) as Record<string, unknown>;
 
 	console.log("Chaves do nível mais alto:", Object.keys(dados));
 	console.log("\n--- Detalhe completo ---\n");
 	console.log(JSON.stringify(dados, null, 2));
 }
 
-explorar();
+void explorar();

@@ -1,9 +1,11 @@
-const readline = require("node:readline/promises");
-const { Writable } = require("node:stream");
-const bcrypt = require("bcryptjs");
-const pool = require("../src/db/pool");
-const transacao = require("../src/db/transacao");
-const { validarCredenciais } = require("../src/validacoes/usuario");
+import readline from "node:readline/promises";
+import { Writable } from "node:stream";
+import type { PoolClient } from "pg";
+import bcrypt from "bcryptjs";
+import pool from "../src/db/pool";
+import transacao from "../src/db/transacao";
+import type { Perfil } from "../src/tipos";
+import { validarCredenciais } from "../src/validacoes/usuario";
 
 async function criar() {
 	if (!process.stdin.isTTY)
@@ -16,7 +18,7 @@ async function criar() {
 		},
 	});
 	const rl = readline.createInterface({ input: process.stdin, output, terminal: true });
-	let dados;
+	let dados: { nome: string; email: string; senha: string; perfil: Perfil };
 	try {
 		const nome = await rl.question("Nome do administrador: ");
 		const email = await rl.question("E-mail: ");
@@ -31,9 +33,11 @@ async function criar() {
 	}
 	const erros = validarCredenciais(dados, true);
 	if (erros.length) throw new Error(erros.join(" "));
-	await transacao(async (client) => {
+	await transacao(async (client: PoolClient) => {
 		await client.query("LOCK TABLE usuarios IN EXCLUSIVE MODE");
-		const { rows } = await client.query("SELECT count(*)::int AS total FROM usuarios");
+		const { rows } = await client.query<{ total: number }>(
+			"SELECT count(*)::int AS total FROM usuarios",
+		);
 		if (rows[0].total)
 			throw new Error(
 				"Já há usuários cadastrados. Entre com um administrador para criar novas contas.",
@@ -46,8 +50,8 @@ async function criar() {
 	console.log("Administrador inicial criado.");
 }
 criar()
-	.catch((e) => {
-		console.error(e.message);
+	.catch((e: unknown) => {
+		console.error(e instanceof Error ? e.message : e);
 		process.exitCode = 1;
 	})
 	.finally(() => pool.end());

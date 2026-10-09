@@ -1,23 +1,31 @@
-const { validarValoresFinalidade, validarCoordenadas } = require("../validacoes/imovel");
-const {
+import { validarValoresFinalidade, validarCoordenadas } from "../validacoes/imovel";
+import type { DadosImovel, Executor, Imovel, Usuario } from "../tipos";
+import * as contatosVinculados from "./contatosVinculados";
+import * as complementosImovel from "./complementosImovel";
+import {
 	buscarCaracteristicas,
 	validarCaracteristicas,
 	salvarCaracteristicas,
-} = require("./caracteristicas");
-async function validar(client, atual, dados, usuario) {
-	let erros = [
-		...(await require("./contatosVinculados").validar(client, dados.dados_complementares, usuario)),
+} from "./caracteristicas";
+
+/** Valida alterações parciais contra o imóvel atual e devolve os códigos de características anteriores. */
+async function validar(
+	client: Executor,
+	atual: Imovel,
+	dados: DadosImovel,
+	usuario: Usuario,
+): Promise<{ erros: string[]; anteriores: string[] }> {
+	const erros: string[] = [
+		...(await contatosVinculados.validar(client, dados.dados_complementares, usuario)),
 	];
-	if (["vendido", "alugado"].includes(dados.status) && dados.status !== atual.status)
+	if (["vendido", "alugado"].includes(dados.status!) && dados.status !== atual.status)
 		erros.push(
 			"Use Registrar fechamento na ficha do imóvel para confirmar data e valor e gerar o Arquivo.",
 		);
 	const extras = { ...atual.dados_complementares, ...dados.dados_complementares };
-	erros.push(
-		...(await require("./complementosImovel").validarVinculos(client, dados.dados_complementares)),
-	);
+	erros.push(...(await complementosImovel.validarVinculos(client, dados.dados_complementares)));
 	if (["logradouro", "bairro", "cidade", "estado", "cep"].some((c) => c in dados))
-		erros.push(...require("./complementosImovel").enderecoObrigatorio({ ...atual, ...dados }));
+		erros.push(...complementosImovel.enderecoObrigatorio({ ...atual, ...dados }));
 	if (dados.destaque === true)
 		erros.push("Destaque indisponível: cota do integrador não conectada.");
 	if ("latitude" in dados || "longitude" in dados)
@@ -40,37 +48,43 @@ async function validar(client, atual, dados, usuario) {
 		);
 	return { erros, anteriores };
 }
-async function aplicar(client, atual, dados, usuario) {
+
+/** Resultado de `aplicar`: o imóvel atualizado ou o erro de validação. */
+type ResultadoAlteracao =
+	| { status: 400; erros: string[]; mensagem: string; dados?: undefined }
+	| { dados: Imovel & { caracteristicas: string[] }; status?: undefined };
+
+/** Valida e grava as alterações do imóvel (colunas, características e proprietários). */
+async function aplicar(
+	client: Executor,
+	atual: Imovel,
+	dados: DadosImovel,
+	usuario: Usuario,
+): Promise<ResultadoAlteracao> {
 	const { erros, anteriores } = await validar(client, atual, dados, usuario);
 	if (erros.length) return { status: 400, erros, mensagem: erros.join(" ") };
-	const { caracteristicas, ...alteracoes } = dados;
+	const { caracteristicas, ...alteracoes }: DadosImovel = dados;
 	if (alteracoes.status !== undefined) alteracoes.ativo = alteracoes.status !== "inativo";
-	if (dados.dados_complementares)
-		alteracoes.dados_complementares = {
-			...atual.dados_complementares,
-			...dados.dados_complementares,
-		};
+	const novos = dados.dados_complementares;
+	if (novos) {
+		const mesclados = { ...atual.dados_complementares, ...novos };
+		if (novos.proprietarios) delete mesclados.proprietario_id;
+		if (Object.hasOwn(novos, "captador_contato_id")) delete mesclados.captador_id;
+		if (Object.hasOwn(novos, "corretores")) delete mesclados.corretor_id;
+		alteracoes.dados_complementares = mesclados;
+	}
 	if ("titulo" in dados || "descricao" in dados)
-		alteracoes.meta_descricao_site = require("./complementosImovel").metaDescricao({
+		alteracoes.meta_descricao_site = complementosImovel.metaDescricao({
 			...atual,
 			...dados,
 		});
-	if (dados.dados_complementares?.proprietarios)
-		delete alteracoes.dados_complementares.proprietario_id;
-	if (
-		dados.dados_complementares &&
-		Object.hasOwn(dados.dados_complementares, "captador_contato_id")
-	)
-		delete alteracoes.dados_complementares.captador_id;
-	if (dados.dados_complementares && Object.hasOwn(dados.dados_complementares, "corretores"))
-		delete alteracoes.dados_complementares.corretor_id;
 	const colunas = Object.keys(alteracoes);
-	const { rows } = await client.query(
+	const { rows } = await client.query<Imovel>(
 		`UPDATE imoveis SET ${colunas.length ? colunas.map((c, i) => `${c}=$${i + 1}`).join(",") : "atualizado_em=now()"} WHERE id=$${colunas.length + 1} RETURNING *`,
 		[...Object.values(alteracoes), atual.id],
 	);
 	if (caracteristicas !== undefined) await salvarCaracteristicas(client, atual.id, caracteristicas);
-	await require("./contatosVinculados").salvar(client, atual.id, dados.dados_complementares);
+	await contatosVinculados.salvar(client, atual.id, dados.dados_complementares);
 	return { dados: { ...rows[0], caracteristicas: caracteristicas ?? anteriores } };
 }
-module.exports = { validar, aplicar };
+export { validar, aplicar };

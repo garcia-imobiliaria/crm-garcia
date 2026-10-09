@@ -1,3 +1,5 @@
+import type { DadosImovel } from "../tipos";
+import * as complementosImovel from "../services/complementosImovel";
 const STATUS = ["disponivel", "reservado", "alugado", "vendido", "inativo"];
 const FINALIDADES = [
 	"venda",
@@ -8,7 +10,7 @@ const FINALIDADES = [
 	"aluguel_temporada",
 	"venda_aluguel_temporada",
 ];
-const TEXTOS = {
+const TEXTOS: Record<string, number> = {
 	titulo: 100,
 	descricao: 50000,
 	tipo_imovel: 50,
@@ -58,26 +60,31 @@ const CAMPOS = [
 	"dados_complementares",
 ];
 
-function validarDadosImovel(body, parcial = false) {
-	const erros = [];
-	const dados = {};
-	if (!body || typeof body !== "object" || Array.isArray(body))
+/** Valida e normaliza o corpo de criação (completo) ou edição (`parcial`) de um imóvel. */
+function validarDadosImovel(
+	corpo: unknown,
+	parcial = false,
+): { dados: DadosImovel; erros: string[] } {
+	const erros: string[] = [];
+	const dados: Record<string, unknown> = {};
+	if (!corpo || typeof corpo !== "object" || Array.isArray(corpo))
 		return { dados, erros: ["Informe um objeto JSON."] };
+	const body = corpo as Record<string, unknown>;
 	const permitidos = [...CAMPOS, "caracteristicas", ...(!parcial ? ["fotos"] : [])];
 	for (const campo of Object.keys(body))
 		if (!permitidos.includes(campo)) erros.push(`Campo não permitido: ${campo}.`);
 	for (const campo of CAMPOS) {
 		if (!(campo in body)) continue;
-		let valor = body[campo];
+		let valor: unknown = body[campo];
 		if (campo === "dados_complementares") {
-			erros.push(...require("../services/complementosImovel").validarComplementos(valor));
+			erros.push(...complementosImovel.validarComplementos(valor));
 		} else if (campo in TEXTOS) {
 			if (valor === null || valor === "") valor = null;
 			else if (typeof valor !== "string" || valor.trim().length > TEXTOS[campo]) {
 				erros.push(`${campo}: texto inválido (máximo ${TEXTOS[campo]} caracteres).`);
 				continue;
 			} else valor = valor.trim() || null;
-			if (campo === "estado" && valor) {
+			if (campo === "estado" && typeof valor === "string") {
 				valor = valor.toUpperCase();
 				if (
 					![
@@ -108,16 +115,17 @@ function validarDadosImovel(body, parcial = false) {
 						"SP",
 						"SE",
 						"TO",
-					].includes(valor)
+					].includes(valor as string)
 				)
 					erros.push("Estado inválido.");
 			}
-			if (campo === "cep" && valor && !/^\d{5}-?\d{3}$/.test(valor)) erros.push("CEP inválido.");
+			if (campo === "cep" && typeof valor === "string" && !/^\d{5}-?\d{3}$/.test(valor))
+				erros.push("CEP inválido.");
 		} else if (BOOLEANOS.includes(campo)) {
 			if (typeof valor !== "boolean" && !(campo === "em_condominio" && valor === null))
 				erros.push(`${campo} deve ser verdadeiro ou falso.`);
 		} else if (campo === "finalidade" || campo === "status") {
-			if (!(campo === "status" ? STATUS : FINALIDADES).includes(valor))
+			if (!(campo === "status" ? STATUS : FINALIDADES).includes(valor as string))
 				erros.push(`${campo} inválido.`);
 		} else {
 			if (valor === "" || valor === null) valor = CONTAGENS.includes(campo) ? 0 : null;
@@ -129,11 +137,12 @@ function validarDadosImovel(body, parcial = false) {
 					erros.push(`${campo} deve ser numérico.`);
 					continue;
 				}
-				valor = Number(valor);
+				const numero = Number(valor);
+				valor = numero;
 				if (
-					Number.isFinite(valor) &&
+					Number.isFinite(numero) &&
 					[...VALORES, ...AREAS].includes(campo) &&
-					Number(valor.toFixed(2)) !== valor
+					Number(numero.toFixed(2)) !== numero
 				)
 					erros.push(`${campo} deve ter no máximo duas casas decimais.`);
 				const max = INTEIROS.includes(campo)
@@ -147,10 +156,10 @@ function validarDadosImovel(body, parcial = false) {
 								: 180;
 				const min = campo === "latitude" ? -90 : campo === "longitude" ? -180 : 0;
 				if (
-					!Number.isFinite(valor) ||
-					valor < min ||
-					valor > max ||
-					(INTEIROS.includes(campo) && !Number.isInteger(valor))
+					!Number.isFinite(numero) ||
+					numero < min ||
+					numero > max ||
+					(INTEIROS.includes(campo) && !Number.isInteger(numero))
 				)
 					erros.push(`${campo} está fora do intervalo permitido.`);
 			}
@@ -158,21 +167,17 @@ function validarDadosImovel(body, parcial = false) {
 		dados[campo] = valor;
 	}
 	for (const campo of ["tipo_imovel", "finalidade"]) {
-		if (
-			(!parcial || campo in body) &&
-			(!dados[campo] || (campo === "titulo" && dados[campo].length < 3))
-		)
-			erros.push(
-				`${campo} é obrigatório${campo === "titulo" ? " e deve ter ao menos 3 caracteres" : ""}.`,
-			);
+		if (!parcial || campo in body) {
+			if (!dados[campo]) erros.push(`${campo} é obrigatório.`);
+		}
 	}
 	if (!parcial && "fotos" in body) {
 		if (
 			!Array.isArray(body.fotos) ||
 			body.fotos.length > 100 ||
-			body.fotos.some((url) => {
+			body.fotos.some((url: unknown) => {
 				try {
-					const parsed = new URL(url);
+					const parsed = new URL(url as string);
 					return (
 						typeof url !== "string" ||
 						url.length > 2048 ||
@@ -193,7 +198,7 @@ function validarDadosImovel(body, parcial = false) {
 			!Array.isArray(body.caracteristicas) ||
 			body.caracteristicas.length > 100 ||
 			body.caracteristicas.some(
-				(c) => typeof c !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(c),
+				(c: unknown) => typeof c !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(c),
 			) ||
 			new Set(body.caracteristicas).size !== body.caracteristicas.length
 		)
@@ -202,11 +207,12 @@ function validarDadosImovel(body, parcial = false) {
 	}
 	if (parcial && !Object.keys(dados).length) erros.push("Nenhum campo válido para atualizar.");
 	if (!parcial) erros.push(...validarCoordenadas(dados));
-	return { dados, erros };
+	return { dados: dados, erros };
 }
 
-function validarValoresFinalidade(dados) {
-	const erros = [];
+/** Exige valor maior que zero para cada finalidade escolhida. */
+function validarValoresFinalidade(dados: DadosImovel): string[] {
+	const erros: string[] = [];
 	const finalidades = typeof dados.finalidade === "string" ? dados.finalidade.split("_") : [];
 	if (finalidades.includes("venda") && !(Number(dados.valor_venda) > 0))
 		erros.push("Informe um valor de venda maior que zero.");
@@ -216,14 +222,18 @@ function validarValoresFinalidade(dados) {
 		erros.push("Informe uma diária de referência de temporada maior que zero.");
 	return erros;
 }
-function validarCoordenadas(dados) {
+
+/**
+ *
+ */
+function validarCoordenadas(dados: DadosImovel): string[] {
 	const temLatitude = dados.latitude !== null && dados.latitude !== undefined;
 	const temLongitude = dados.longitude !== null && dados.longitude !== undefined;
 	return temLatitude !== temLongitude
 		? ["Informe latitude e longitude juntas, ou remova ambas."]
 		: [];
 }
-module.exports = {
+export {
 	CAMPOS,
 	STATUS,
 	FINALIDADES,

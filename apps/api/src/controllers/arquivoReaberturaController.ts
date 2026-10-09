@@ -1,22 +1,50 @@
-const transacao = require("../db/transacao");
-const { gestao } = require("../services/acessoImoveis");
-const { validarDadosImovel, validarValoresFinalidade } = require("../validacoes/imovel");
-const { enderecoObrigatorio } = require("../services/complementosImovel");
-const { validarCaracteristicas, salvarCaracteristicas } = require("../services/caracteristicas");
-const { randomBytes } = require("node:crypto");
-async function reabrir(req, res, next) {
+import type { Request, Response, NextFunction } from "express";
+import { usuarioDe } from "./erros";
+import transacao from "../db/transacao";
+import { gestao } from "../services/acessoImoveis";
+import { validarDadosImovel, validarValoresFinalidade } from "../validacoes/imovel";
+import { enderecoObrigatorio } from "../services/complementosImovel";
+import { validarCaracteristicas, salvarCaracteristicas } from "../services/caracteristicas";
+import { randomBytes } from "node:crypto";
+import * as contatosVinculados from "../services/contatosVinculados";
+import * as complementosImovel from "../services/complementosImovel";
+import type { DadosImovel, Imovel } from "../tipos";
+
+interface EventoArquivo {
+	id: string;
+	imovel_id: string | null;
+	reaberto_imovel_id: string | null;
+	criado_por: string | null;
+	dados: Omit<DadosImovel, "fotos"> & { fotos?: (string | { url: string })[] };
+}
+
+interface Resultado {
+	status?: number;
+	mensagem?: string;
+	erros?: string[];
+	dados?: { id: string };
+}
+
+/**
+ *
+ */
+async function reabrir(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
-		const resultado = await transacao(async (client) => {
+		const resultado = await transacao(async (client): Promise<Resultado> => {
 			const evento = (
-				await client.query("SELECT * FROM arquivo_eventos WHERE id=$1 FOR UPDATE", [req.params.id])
+				await client.query<EventoArquivo>("SELECT * FROM arquivo_eventos WHERE id=$1 FOR UPDATE", [
+					req.params.id,
+				])
 			).rows[0];
-			if (!evento || (!gestao(req.usuario) && evento.criado_por !== req.usuario.id))
+			if (!evento || (!gestao(usuario) && evento.criado_por !== usuario.id))
 				return { status: 404, mensagem: "Registro não encontrado." };
 			const vinculado = evento.reaberto_imovel_id || evento.imovel_id;
 			if (vinculado) {
-				const i = (await client.query("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [vinculado]))
-					.rows[0];
-				if (!i || (!gestao(req.usuario) && i.criado_por !== req.usuario.id))
+				const i = (
+					await client.query<Imovel>("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [vinculado])
+				).rows[0];
+				if (!i || (!gestao(usuario) && i.criado_por !== usuario.id))
 					return {
 						status: 403,
 						mensagem: "Somente a gestão ou o responsável pelo imóvel pode reabri-lo.",
@@ -41,34 +69,27 @@ async function reabrir(req, res, next) {
 				d = v.dados;
 			const erros = [...v.erros, ...validarValoresFinalidade(d), ...enderecoObrigatorio(d)];
 			erros.push(
-				...(await validarCaracteristicas(client, d.caracteristicas || [], d)),
-				...(await require("../services/contatosVinculados").validar(
-					client,
-					d.dados_complementares,
-					req.usuario,
-				)),
-				...(await require("../services/complementosImovel").validarVinculos(
-					client,
-					d.dados_complementares,
-				)),
+				...(await validarCaracteristicas(client, d.caracteristicas ?? [], d)),
+				...(await contatosVinculados.validar(client, d.dados_complementares, usuario)),
+				...(await complementosImovel.validarVinculos(client, d.dados_complementares)),
 			);
 			if (erros.length) return { status: 400, erros, mensagem: erros.join(" ") };
 			const { fotos: novasFotos, caracteristicas = [], ...campos } = d;
 			const fotos =
-				novasFotos || (evento.dados.fotos || []).map((f) => (typeof f === "string" ? f : f.url));
+				novasFotos ?? (evento.dados.fotos ?? []).map((f) => (typeof f === "string" ? f : f.url));
 			Object.assign(campos, {
 				status: "disponivel",
 				ativo: true,
 				publicado_site: false,
 				publicar_portais: false,
 				destaque: false,
-				criado_por: req.usuario.id,
+				criado_por: usuario.id,
 				codigo_referencia: `IMV-${randomBytes(8).toString("hex").toUpperCase()}`,
 			});
 			const colunas = Object.keys(campos);
 			const i = (
-				await client.query(
-					`INSERT INTO imoveis(${colunas.join(",")}) VALUES(${colunas.map((_, n) => "$" + (n + 1)).join(",")}) RETURNING id`,
+				await client.query<{ id: string }>(
+					`INSERT INTO imoveis(${colunas.join(",")}) VALUES(${colunas.map((_, n) => `$${n + 1}`).join(",")}) RETURNING id`,
 					Object.values(campos),
 				)
 			).rows[0];
@@ -78,7 +99,7 @@ async function reabrir(req, res, next) {
 					[i.id, fotos[n], n, n === 0],
 				);
 			await salvarCaracteristicas(client, i.id, caracteristicas);
-			await require("../services/contatosVinculados").salvar(client, i.id, d.dados_complementares);
+			await contatosVinculados.salvar(client, i.id, d.dados_complementares);
 			await client.query(
 				"UPDATE arquivo_eventos SET reaberto_imovel_id=$2,reaberto_em=now() WHERE id=$1",
 				[evento.id, i.id],
@@ -90,4 +111,4 @@ async function reabrir(req, res, next) {
 		next(e);
 	}
 }
-module.exports = { reabrir };
+export { reabrir };

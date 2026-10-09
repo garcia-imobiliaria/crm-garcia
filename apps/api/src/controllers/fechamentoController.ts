@@ -1,7 +1,22 @@
-const transacao = require("../db/transacao");
-const { CAMPOS } = require("../validacoes/imovel");
+import type { Request, Response, NextFunction } from "express";
+import { usuarioDe } from "./erros";
+import transacao from "../db/transacao";
+import { CAMPOS } from "../validacoes/imovel";
+import * as arquivoSnapshot from "../services/arquivoSnapshot";
+import type { Imovel } from "../tipos";
 
-async function fechar(req, res, next) {
+interface Resultado {
+	status?: number;
+	mensagem?: string;
+	evento_id?: string;
+	status_imovel?: string;
+}
+
+/**
+ *
+ */
+async function fechar(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	try {
 		const { modalidade, data_evento, valor, atualizado_em, comissao } = req.body || {};
 		if (
@@ -40,8 +55,8 @@ async function fechar(req, res, next) {
 					"Informe modalidade, data não futura, valor positivo com até duas casas decimais e a versão atual do imóvel.",
 			});
 		}
-		const resultado = await transacao(async (client) => {
-			const { rows } = await client.query("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
+		const resultado = await transacao(async (client): Promise<Resultado> => {
+			const { rows } = await client.query<Imovel>("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
 				req.params.id,
 			]);
 			const i = rows[0];
@@ -52,7 +67,7 @@ async function fechar(req, res, next) {
 					mensagem:
 						"O imóvel precisa estar disponível ou em negociação para registrar um novo fechamento.",
 				};
-			if (new Date(i.atualizado_em).getTime() !== Date.parse(atualizado_em))
+			if (new Date(i.atualizado_em as Date).getTime() !== Date.parse(atualizado_em))
 				return {
 					status: 409,
 					mensagem: "O cadastro mudou. Atualize a página e confira os dados antes de fechar.",
@@ -62,7 +77,7 @@ async function fechar(req, res, next) {
 			const status = modalidade === "venda" ? "vendido" : "alugado";
 			// Snapshot independente: preço efetivo não sobrescreve o preço anunciado.
 			// Não copiar dados operacionais privados, vínculos pessoais ou publicação.
-			const dados = Object.fromEntries(
+			const dados: Record<string, unknown> = Object.fromEntries(
 				CAMPOS.filter(
 					(c) =>
 						c in i &&
@@ -78,18 +93,16 @@ async function fechar(req, res, next) {
 			dados.dados_complementares = Object.fromEntries(
 				["area_terreno", "area_construida", "uso"]
 					.filter((c) => i.dados_complementares?.[c] != null)
-					.map((c) => [c, i.dados_complementares[c]]),
+					.map((c) => [c, i.dados_complementares?.[c]]),
 			);
-			dados.caracteristicas = (
-				await client.query(
+			const codigos = (
+				await client.query<{ caracteristica_codigo: string }>(
 					"SELECT caracteristica_codigo FROM imovel_caracteristicas WHERE imovel_id=$1",
 					[i.id],
 				)
 			).rows.map((c) => c.caracteristica_codigo);
-			dados.caracteristicas_detalhes = await require("../services/arquivoSnapshot").caracteristicas(
-				client,
-				dados.caracteristicas,
-			);
+			dados.caracteristicas = codigos;
+			dados.caracteristicas_detalhes = await arquivoSnapshot.caracteristicas(client, codigos);
 			dados.fotos = (
 				await client.query(
 					"SELECT url,titulo FROM imovel_fotos WHERE imovel_id=$1 ORDER BY is_capa DESC,ordem,id",
@@ -103,7 +116,7 @@ async function fechar(req, res, next) {
 			const evento = (
 				await client.query(
 					"INSERT INTO arquivo_eventos(imovel_id,dados,data_evento,origem,criado_por,comissao) VALUES($1,$2,$3,'imobiliaria',$4,$5) RETURNING id",
-					[i.id, dados, data_evento, req.usuario.id, comissao ?? null],
+					[i.id, dados, data_evento, usuario.id, comissao ?? null],
 				)
 			).rows[0];
 			await client.query(
@@ -117,4 +130,4 @@ async function fechar(req, res, next) {
 		next(e);
 	}
 }
-module.exports = { fechar };
+export { fechar };

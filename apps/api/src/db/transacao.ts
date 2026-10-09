@@ -1,5 +1,10 @@
-const pool = require("./pool");
-module.exports = async function transacao(executar) {
+import type { PoolClient } from "pg";
+import pool from "./pool";
+
+/** Executa `executar` numa transação: confirma no sucesso e desfaz em qualquer erro. */
+export default async function transacao<T>(
+	executar: (client: PoolClient) => Promise<T>,
+): Promise<T> {
 	const client = await pool.connect();
 	try {
 		await client.query("BEGIN");
@@ -16,4 +21,4 @@ module.exports = async function transacao(executar) {
 	} finally {
 		client.release();
 	}
-};
+}

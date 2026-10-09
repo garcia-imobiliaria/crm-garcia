@@ -1,6 +1,6 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const { prepararFeed, prepararImovel } = require("../src/services/grupoOlx");
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { prepararFeed, prepararImovel } from "../src/services/grupoOlx";
 const config = { nome: "Imobiliária & Teste", email: "publico@example.com" };
 const base = {
 	id: "123",
@@ -40,6 +40,7 @@ const base = {
 test("VRSync mantém venda e aluguel, escapa XML e preserva todas as características", () => {
 	const r = prepararFeed([base], config);
 	assert.equal(r.exportavel, true);
+	assert.ok(r.xml);
 	assert.equal(r.imoveis[0].erros.length, 0);
 	for (const trecho of [
 		"<TransactionType>Sale/Rent</TransactionType>",
@@ -55,7 +56,7 @@ test("VRSync mantém venda e aluguel, escapa XML e preserva todas as caracterís
 		assert.ok(r.xml.includes(trecho), trecho);
 	assert.ok(!r.xml.includes("SEGREDO"));
 	assert.ok(!r.xml.includes("PROPRIETARIO_SECRETO"));
-	assert.equal((r.xml.match(/primary="true"/g) || []).length, 1);
+	assert.equal((r.xml.match(/primary="true"/g) ?? []).length, 1);
 	assert.equal(r.imoveis[0].mapeamento[1].destino, null);
 	assert.ok(r.imoveis[0].avisos.length);
 });
@@ -85,6 +86,7 @@ test("status e preferência respeitados; mensal e diária não se sobrepõem sil
 		),
 	);
 	const diaria = prepararFeed([{ ...base, finalidade: "temporada", valor_temporada: 300 }], config);
+	assert.ok(diaria.xml);
 	assert.ok(diaria.xml.includes('period="Daily">300'));
 	assert.ok(!diaria.xml.includes("<ListPrice"));
 });
@@ -135,6 +137,7 @@ test("YouTube canônico, sem inventar equivalência para links ou tipos inválid
 		[{ ...base, midias: [{ tipo: "video", url: "https://youtu.be/abcdefghijk" }] }],
 		config,
 	);
+	assert.ok(r.xml);
 	assert.ok(r.xml.includes('medium="video">https://www.youtube.com/watch?v=abcdefghijk'));
 	assert.ok(
 		prepararImovel({
@@ -148,7 +151,7 @@ test("YouTube canônico, sem inventar equivalência para links ou tipos inválid
 		),
 	);
 });
-module.exports = { base, config };
+export { base, config };
 
 test("atributos públicos adicionais são preservados sem converter condições comerciais em filtros errados", () => {
 	const r = prepararImovel({

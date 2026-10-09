@@ -1,13 +1,13 @@
 // src/db/pool.js
 // Pool de conexões com o PostgreSQL. Reaproveitado por todos os controllers.
 
-const { Pool } = require("pg");
-require("dotenv").config();
+import { Pool } from "pg";
+import "dotenv/config";
 
 const pool = new Pool({
 	...(process.env.DATABASE_URL ? { connectionString: process.env.DATABASE_URL } : {}),
 	host: process.env.DB_HOST || "localhost",
-	port: process.env.DB_PORT || 5432,
+	port: Number(process.env.DB_PORT) || 5432,
 	user: process.env.DB_USER || "postgres",
 	password: process.env.DB_PASSWORD,
 	database: process.env.DB_NAME || "crm_imobiliario",
@@ -29,4 +29,4 @@ pool.on("error", (err) => {
 	console.error("Erro inesperado no pool do PostgreSQL:", err);
 });
 
-module.exports = pool;
+export default pool;

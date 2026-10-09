@@ -1,15 +1,21 @@
-const fs = require("node:fs");
-const path = require("node:path");
-const { createHash } = require("node:crypto");
-const pool = require("../src/db/pool");
-const transacao = require("../src/db/transacao");
-const pasta = path.resolve(__dirname, "../../../packages/database/migrations");
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import type { PoolClient } from "pg";
+import pool from "../src/db/pool";
+import transacao from "../src/db/transacao";
+const pasta = path.resolve(import.meta.dirname, "../../../packages/database/migrations");
 
+/**
+ *
+ */
 async function migrar(inicializar = false) {
-	await transacao(async (client) => {
+	await transacao(async (client: PoolClient) => {
 		await client.query("SELECT pg_advisory_xact_lock(74192004)");
 		if (inicializar) {
-			const { rows } = await client.query("SELECT to_regclass('imoveis') AS tabela");
+			const { rows } = await client.query<{ tabela: string | null }>(
+				"SELECT to_regclass('imoveis') AS tabela",
+			);
 			if (rows[0].tabela)
 				throw new Error(
 					"Banco já inicializado. Use db:migrate; db:init é somente para um banco vazio.",
@@ -25,7 +31,10 @@ async function migrar(inicializar = false) {
 			"imovel_midias",
 			"usuarios",
 		]) {
-			const { rows } = await client.query("SELECT to_regclass($1) AS tabela", [tabela]);
+			const { rows } = await client.query<{ tabela: string | null }>(
+				"SELECT to_regclass($1) AS tabela",
+				[tabela],
+			);
 			if (!rows[0].tabela)
 				throw new Error(
 					`Tabela ${tabela} ausente. Em banco vazio use db:init; em banco parcial revise as migrações 001–003.`,
@@ -41,7 +50,7 @@ async function migrar(inicializar = false) {
 		for (const arquivo of arquivos) {
 			const sql = fs.readFileSync(path.join(pasta, arquivo), "utf8");
 			const checksum = createHash("sha256").update(sql).digest("hex");
-			const { rows } = await client.query(
+			const { rows } = await client.query<{ checksum: string }>(
 				"SELECT checksum FROM schema_migrations WHERE arquivo = $1",
 				[arquivo],
 			);
@@ -59,12 +68,12 @@ async function migrar(inicializar = false) {
 		}
 	});
 }
-if (require.main === module) {
+if (import.meta.main) {
 	migrar(process.argv.includes("--init"))
-		.catch((erro) => {
-			console.error(erro.message);
+		.catch((erro: unknown) => {
+			console.error(erro instanceof Error ? erro.message : erro);
 			process.exitCode = 1;
 		})
 		.finally(() => pool.end());
 }
-module.exports = migrar;
+export default migrar;

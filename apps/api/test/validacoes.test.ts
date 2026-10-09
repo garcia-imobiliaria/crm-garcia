@@ -1,9 +1,10 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const { validarDadosImovel, validarValoresFinalidade } = require("../src/validacoes/imovel");
-const { validarCredenciais } = require("../src/validacoes/usuario");
-const criarLimitador = require("../src/middlewares/limitarLogin");
-const { grupoTipo } = require("../src/services/caracteristicas");
+import type { Request, Response } from "express";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { validarDadosImovel, validarValoresFinalidade } from "../src/validacoes/imovel";
+import { validarCredenciais } from "../src/validacoes/usuario";
+import criarLimitador from "../src/middlewares/limitarLogin";
+import { grupoTipo } from "../src/services/caracteristicas";
 
 test("normaliza campos opcionais e preserva tipos importados", () => {
 	const { dados, erros } = validarDadosImovel({
@@ -104,26 +105,28 @@ test("valida credenciais sem coerção de senha e sem truncamento bcrypt", () =>
 test("limite de login expira e informa Retry-After", () => {
 	let tempo = 0;
 	const limitar = criarLimitador({ max: 2, janela: 1000, agora: () => tempo });
-	const req = { ip: "127.0.0.1" };
+	const req = { ip: "127.0.0.1" } as Request;
 	let chamadas = 0;
+	const cabecalhos: Record<string, string> = {};
+	const resposta: { statusCode?: number; dados?: unknown } = {};
 	const res = {
-		set(chave, valor) {
-			this[chave] = valor;
+		set(chave: string, valor: string) {
+			cabecalhos[chave] = valor;
 		},
-		status(status) {
-			this.statusCode = status;
+		status(status: number) {
+			resposta.statusCode = status;
 			return this;
 		},
-		json(dados) {
-			this.dados = dados;
+		json(dados: unknown) {
+			resposta.dados = dados;
 		},
-	};
+	} as unknown as Response;
 	limitar(req, res, () => chamadas++);
 	limitar(req, res, () => chamadas++);
 	limitar(req, res, () => chamadas++);
 	assert.equal(chamadas, 2);
-	assert.equal(res.statusCode, 429);
-	assert.equal(res["Retry-After"], "1");
+	assert.equal(resposta.statusCode, 429);
+	assert.equal(cabecalhos["Retry-After"], "1");
 	tempo = 1001;
 	limitar(req, res, () => chamadas++);
 	assert.equal(chamadas, 3);

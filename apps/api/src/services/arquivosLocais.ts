@@ -1,12 +1,14 @@
-const fs = require("node:fs/promises");
-const path = require("node:path");
-const { randomUUID } = require("node:crypto");
+import fs from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
 
 const LIMITE_FOTO = 10 * 1024 * 1024;
-const raiz = () => path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, "../../uploads"));
-const nomeValido = (nome) => /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(nome);
+const raiz = () =>
+	path.resolve(process.env.UPLOAD_DIR || path.join(import.meta.dirname, "../../uploads"));
+const nomeValido = (nome: string): boolean => /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(nome);
 
-function extensaoImagem(buffer, mime) {
+/** Extensão da imagem se o conteúdo bate com o tipo MIME declarado; `null` caso contrário. */
+function extensaoImagem(buffer: unknown, mime: string): "jpg" | "png" | "webp" | null {
 	if (!Buffer.isBuffer(buffer) || !buffer.length || buffer.length > LIMITE_FOTO) return null;
 	if (
 		mime === "image/jpeg" &&
@@ -36,7 +38,10 @@ function extensaoImagem(buffer, mime) {
 	return null;
 }
 
-async function salvar(buffer, extensao) {
+/**
+ *
+ */
+async function salvar(buffer: Buffer, extensao: string): Promise<string> {
 	if (!["jpg", "png", "webp"].includes(extensao)) throw new Error("Formato inválido");
 	const nome = `${randomUUID()}.${extensao}`;
 	await fs.mkdir(raiz(), { recursive: true });
@@ -44,11 +49,14 @@ async function salvar(buffer, extensao) {
 	return nome;
 }
 
-async function remover(nome) {
+/**
+ *
+ */
+async function remover(nome: string): Promise<void> {
 	if (!nomeValido(nome)) throw new Error("Nome de arquivo inválido");
-	await fs.unlink(path.join(raiz(), nome)).catch((erro) => {
-		if (erro.code !== "ENOENT") throw erro;
+	await fs.unlink(path.join(raiz(), nome)).catch((erro: unknown) => {
+		if ((erro as NodeJS.ErrnoException).code !== "ENOENT") throw erro;
 	});
 }
 
-module.exports = { LIMITE_FOTO, raiz, nomeValido, extensaoImagem, salvar, remover };
+export { LIMITE_FOTO, raiz, nomeValido, extensaoImagem, salvar, remover };

@@ -1,11 +1,14 @@
-﻿const { validarDadosImovel, validarValoresFinalidade } = require("../validacoes/imovel");
-module.exports = (req, res, next) => {
+import type { NextFunction, Request, Response } from "express";
+import * as complementosImovel from "../services/complementosImovel";
+import { validarDadosImovel, validarValoresFinalidade } from "../validacoes/imovel";
+
+export default (req: Request, res: Response, next: NextFunction) => {
 	const parcial = req.method === "PUT";
 	const { dados, erros } = validarDadosImovel(req.body, parcial);
 	if (!parcial)
 		erros.push(
 			...validarValoresFinalidade(dados),
-			...require("../services/complementosImovel").enderecoObrigatorio(dados),
+			...complementosImovel.enderecoObrigatorio(dados),
 		);
 	if (dados.destaque === true)
 		erros.push("Destaque indisponível: a cota do integrador ainda não foi conectada.");

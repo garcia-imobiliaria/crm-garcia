@@ -1,5 +1,24 @@
-const limites = new Map();
-async function localizar(req, res) {
+import type { Request, Response } from "express";
+import { usuarioDe } from "./erros";
+interface Limite {
+	n: number;
+	ate: number;
+}
+interface RespostaGeocodificacao {
+	results?: {
+		partialMatch?: boolean;
+		types?: string[];
+		granularity?: string;
+		location?: { latitude: number; longitude: number };
+	}[];
+}
+const limites = new Map<string, Limite>();
+
+/**
+ *
+ */
+async function localizar(req: Request, res: Response) {
+	const usuario = usuarioDe(req);
 	const endereco = req.body?.endereco;
 	if (typeof endereco !== "string" || endereco.trim().length < 10 || endereco.length > 600)
 		return res
@@ -12,8 +31,8 @@ async function localizar(req, res) {
 			.json({ sucesso: false, mensagem: "Geocodificação ainda não configurada na API local." });
 	const agora = Date.now();
 	for (const [id, v] of limites) if (v.ate <= agora) limites.delete(id);
-	const id = req.usuario.id,
-		v = limites.get(id) || { n: 0, ate: agora + 60000 };
+	const id = usuario.id,
+		v: Limite = limites.get(id) ?? { n: 0, ate: agora + 60000 };
 	if (v.n >= 20)
 		return res
 			.status(429)
@@ -25,7 +44,7 @@ async function localizar(req, res) {
 			`https://geocode.googleapis.com/v4/geocode/address/${encodeURIComponent(endereco.trim())}?languageCode=pt-BR`,
 			{ headers: { "X-Goog-Api-Key": chave }, signal: AbortSignal.timeout(10000) },
 		);
-		const dados = await resposta.json();
+		const dados = (await resposta.json()) as RespostaGeocodificacao;
 		if (!resposta.ok)
 			return res.status(502).json({
 				sucesso: false,
@@ -66,4 +85,4 @@ async function localizar(req, res) {
 		});
 	}
 }
-module.exports = { localizar };
+export { localizar };

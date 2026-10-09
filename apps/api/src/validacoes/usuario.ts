@@ -1,8 +1,11 @@
 const PERFIS = ["administrador", "corretor", "gerente", "financeiro", "marketing"];
-function validarCredenciais(body, cadastro = false) {
-	const erros = [];
-	if (!body || typeof body !== "object" || Array.isArray(body))
+
+/** Valida credenciais de login ou, com `cadastro`, os dados de um novo usuário. */
+function validarCredenciais(corpo: unknown, cadastro = false): string[] {
+	const erros: string[] = [];
+	if (!corpo || typeof corpo !== "object" || Array.isArray(corpo))
 		return ["Informe os dados em um objeto JSON."];
+	const body = corpo as Record<string, unknown>;
 	if (
 		typeof body.email !== "string" ||
 		body.email.trim().length > 150 ||
@@ -20,8 +23,9 @@ function validarCredenciais(body, cadastro = false) {
 			erros.push("Nome deve ter entre 2 e 150 caracteres.");
 		if (typeof body.senha === "string" && body.senha.length < 8)
 			erros.push("A senha precisa ter pelo menos 8 caracteres.");
-		if (body.perfil !== undefined && !PERFIS.includes(body.perfil)) erros.push("Perfil inválido.");
+		if (body.perfil !== undefined && !PERFIS.includes(body.perfil as string))
+			erros.push("Perfil inválido.");
 	}
 	return erros;
 }
-module.exports = { validarCredenciais };
+export { validarCredenciais };

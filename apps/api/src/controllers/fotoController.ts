@@ -1,19 +1,45 @@
-const path = require("node:path");
-const pool = require("../db/pool");
-const transacao = require("../db/transacao");
-const { podeVer } = require("../services/acessoImoveis");
-const arquivos = require("../services/arquivosLocais");
+import type { Request, Response, NextFunction } from "express";
+import type { PoolClient } from "pg";
+import { comoErro, usuarioDe } from "./erros";
+import type { Usuario } from "../tipos";
+import path from "node:path";
+import pool from "../db/pool";
+import transacao from "../db/transacao";
+import { podeVer } from "../services/acessoImoveis";
+import * as arquivos from "../services/arquivosLocais";
 const PREFIXO = "/api/arquivos/";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-async function autorizarEdicao(client, req) {
-	const { rows } = await client.query("SELECT id, criado_por FROM imoveis WHERE id=$1 FOR UPDATE", [
-		req.params.id,
-	]);
+interface Foto {
+	id: string;
+	url: string;
+	ordem: number;
+	is_capa: boolean;
+	titulo: string | null;
+}
+
+/** Desfecho de uma operação sobre a galeria: sucesso com `dados` ou falha com `status` HTTP. */
+interface Resultado {
+	status?: number;
+	mensagem?: string;
+	dados?: Foto[];
+	removida?: string;
+	urls?: string[];
+}
+
+async function autorizarEdicao(
+	client: PoolClient,
+	usuario: Usuario,
+	id: string,
+): Promise<Resultado | null> {
+	const { rows } = await client.query<{ id: string; criado_por: string | null }>(
+		"SELECT id, criado_por FROM imoveis WHERE id=$1 FOR UPDATE",
+		[id],
+	);
 	if (!rows[0]) return { status: 404, mensagem: "Imóvel não encontrado." };
 	if (
-		!["administrador", "gerente", "marketing"].includes(req.usuario.perfil) &&
-		rows[0].criado_por !== req.usuario.id
+		!["administrador", "gerente", "marketing"].includes(usuario.perfil) &&
+		rows[0].criado_por !== usuario.id
 	)
 		return {
 			status: 403,
@@ -21,15 +47,15 @@ async function autorizarEdicao(client, req) {
 		};
 	return null;
 }
-async function galeria(client, id) {
+async function galeria(client: PoolClient, id: string): Promise<Foto[]> {
 	return (
-		await client.query(
+		await client.query<Foto>(
 			"SELECT id, url, ordem, is_capa, titulo FROM imovel_fotos WHERE imovel_id=$1 ORDER BY is_capa DESC, ordem, id",
 			[id],
 		)
 	).rows;
 }
-const responder = (res, resultado, status = 200) =>
+const responder = (res: Response, resultado: Resultado, status = 200) =>
 	res
 		.status(resultado.status || status)
 		.json(
@@ -38,21 +64,25 @@ const responder = (res, resultado, status = 200) =>
 				: { sucesso: true, dados: resultado.dados },
 		);
 
-async function enviar(req, res, next) {
+/**
+ *
+ */
+async function enviar(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	const extensao = arquivos.extensaoImagem(
 		req.body,
-		req.get("content-type")?.split(";")[0].toLowerCase(),
+		req.get("content-type")?.split(";")[0].toLowerCase() ?? "",
 	);
 	if (!extensao)
 		return res.status(400).json({
 			sucesso: false,
 			mensagem: "Envie uma imagem JPEG, PNG ou WebP válida de até 10 MB.",
 		});
-	let nome,
+	let nome: string | undefined,
 		concluido = false;
 	try {
-		const resultado = await transacao(async (client) => {
-			const negado = await autorizarEdicao(client, req);
+		const resultado = await transacao(async (client): Promise<Resultado> => {
+			const negado = await autorizarEdicao(client, usuario, req.params.id);
 			if (negado) return negado;
 			const fotos = await galeria(client, req.params.id);
 			if (fotos.length >= 60)
@@ -72,7 +102,8 @@ async function enviar(req, res, next) {
 		concluido = !resultado.status;
 		return responder(res, resultado, 201);
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	} finally {
 		if (nome && !concluido)
 			await arquivos
@@ -81,7 +112,11 @@ async function enviar(req, res, next) {
 	}
 }
 
-async function ordenar(req, res, next) {
+/**
+ *
+ */
+async function ordenar(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	const ids = req.body?.ids;
 	if (
 		!Array.isArray(ids) ||
@@ -93,8 +128,8 @@ async function ordenar(req, res, next) {
 			.status(400)
 			.json({ sucesso: false, mensagem: "Informe a lista de fotos sem repetições." });
 	try {
-		const resultado = await transacao(async (client) => {
-			const negado = await autorizarEdicao(client, req);
+		const resultado = await transacao(async (client): Promise<Resultado> => {
+			const negado = await autorizarEdicao(client, usuario, req.params.id);
 			if (negado) return negado;
 			const atuais = await galeria(client, req.params.id);
 			if (atuais.length !== ids.length || atuais.some((f) => !ids.includes(f.id)))
@@ -111,16 +146,21 @@ async function ordenar(req, res, next) {
 		});
 		return responder(res, resultado);
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
 
-async function remover(req, res, next) {
+/**
+ *
+ */
+async function remover(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	if (!UUID.test(req.params.fotoId))
 		return res.status(400).json({ sucesso: false, mensagem: "Foto inválida." });
 	try {
-		const resultado = await transacao(async (client) => {
-			const negado = await autorizarEdicao(client, req);
+		const resultado = await transacao(async (client): Promise<Resultado> => {
+			const negado = await autorizarEdicao(client, usuario, req.params.id);
 			if (negado) return negado;
 			const fotos = await galeria(client, req.params.id);
 			const foto = fotos.find((f) => f.id === req.params.fotoId);
@@ -147,11 +187,16 @@ async function remover(req, res, next) {
 				.catch(() => console.error("Foto removida da galeria; arquivo pendente de limpeza."));
 		return responder(res, resultado);
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
 
-async function ler(req, res, next) {
+/**
+ *
+ */
+async function ler(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	if (!arquivos.nomeValido(req.params.nome))
 		return res.status(404).json({ sucesso: false, mensagem: "Arquivo não encontrado." });
 	try {
@@ -160,21 +205,27 @@ async function ler(req, res, next) {
 			"SELECT i.criado_por,i.visivel_corretores FROM imovel_fotos f JOIN imoveis i ON i.id=f.imovel_id WHERE f.url=$1 LIMIT 1",
 			[PREFIXO + req.params.nome],
 		);
-		if (!rows[0] || !podeVer(req.usuario, rows[0]))
+		if (!rows[0] || !podeVer(usuario, rows[0]))
 			return res.status(404).json({ sucesso: false, mensagem: "Arquivo não encontrado." });
 		res.set("X-Content-Type-Options", "nosniff");
 		res.set("Content-Security-Policy", "default-src 'none'");
 		res.sendFile(path.join(arquivos.raiz(), req.params.nome), { cacheControl: false }, (erro) => {
 			if (!erro) return;
-			if (erro.code === "ENOENT")
+			if (comoErro(erro).code === "ENOENT")
 				return res.status(404).json({ sucesso: false, mensagem: "Arquivo não encontrado." });
 			next(erro);
 		});
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
-async function renomear(req, res, next) {
+
+/**
+ *
+ */
+async function renomear(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	if (
 		!UUID.test(req.params.fotoId) ||
 		typeof req.body?.titulo !== "string" ||
@@ -184,8 +235,8 @@ async function renomear(req, res, next) {
 			.status(400)
 			.json({ sucesso: false, mensagem: "Informe um título de até 160 caracteres." });
 	try {
-		const resultado = await transacao(async (client) => {
-			const negado = await autorizarEdicao(client, req);
+		const resultado = await transacao(async (client): Promise<Resultado> => {
+			const negado = await autorizarEdicao(client, usuario, req.params.id);
 			if (negado) return negado;
 			const r = await client.query(
 				"UPDATE imovel_fotos SET titulo=$1 WHERE id=$2 AND imovel_id=$3 RETURNING id",
@@ -200,7 +251,12 @@ async function renomear(req, res, next) {
 		next(e);
 	}
 }
-async function removerLote(req, res, next) {
+
+/**
+ *
+ */
+async function removerLote(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
 	const ids = req.body?.ids;
 	if (
 		!Array.isArray(ids) ||
@@ -211,8 +267,8 @@ async function removerLote(req, res, next) {
 	)
 		return res.status(400).json({ sucesso: false, mensagem: "Selecione as fotos sem repetições." });
 	try {
-		const resultado = await transacao(async (client) => {
-			const negado = await autorizarEdicao(client, req);
+		const resultado = await transacao(async (client): Promise<Resultado> => {
+			const negado = await autorizarEdicao(client, usuario, req.params.id);
 			if (negado) return negado;
 			const atuais = await galeria(client, req.params.id);
 			if (ids.some((id) => !atuais.some((f) => f.id === id)))
@@ -236,7 +292,7 @@ async function removerLote(req, res, next) {
 				urls: atuais.filter((f) => ids.includes(f.id)).map((f) => f.url),
 			};
 		});
-		for (const url of resultado.urls || [])
+		for (const url of resultado.urls ?? [])
 			if (url.startsWith(PREFIXO))
 				await arquivos
 					.remover(url.slice(PREFIXO.length))
@@ -246,4 +302,4 @@ async function removerLote(req, res, next) {
 		next(e);
 	}
 }
-module.exports = { enviar, ordenar, remover, ler, renomear, removerLote };
+export { enviar, ordenar, remover, ler, renomear, removerLote };

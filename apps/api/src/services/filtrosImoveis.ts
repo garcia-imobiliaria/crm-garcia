@@ -1,15 +1,20 @@
-const { STATUS, FINALIDADES } = require("../validacoes/imovel");
+import { STATUS, FINALIDADES } from "../validacoes/imovel";
 
 // Um único predicado para resultados, totais e futuras consultas do mapa.
-function construirFiltros(query, localizacaoExata = true, historico = false) {
-	const erros = [],
-		valores = [],
-		condicoes = [];
-	const adicionar = (sql, valor) => {
+
+/** Parâmetros de consulta já lidos da URL (valores simples ou listas). */
+type ConsultaImoveis = Record<string, unknown>;
+
+/** Valida os filtros da URL e monta o `WHERE` parametrizado, a paginação e os erros. */
+function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, historico = false) {
+	const erros: string[] = [],
+		valores: unknown[] = [],
+		condicoes: string[] = [];
+	const adicionar = (sql: string, valor: unknown) => {
 		valores.push(valor);
 		condicoes.push(sql.replaceAll("?", `$${valores.length}`));
 	};
-	const texto = (campo, max = 200) => {
+	const texto = (campo: string, max = 200): string => {
 		const valor = query[campo];
 		if (valor === undefined || valor === "") return "";
 		if (typeof valor !== "string" || valor.length > max) {
@@ -18,7 +23,12 @@ function construirFiltros(query, localizacaoExata = true, historico = false) {
 		}
 		return valor.trim();
 	};
-	function numero(campo, padrao, max, inteiro = false) {
+	function numero<P extends number | null>(
+		campo: string,
+		padrao: P,
+		max: number,
+		inteiro = false,
+	): number | P {
 		const valor = texto(campo, 30);
 		if (!valor) return padrao;
 		if (
@@ -44,7 +54,7 @@ function construirFiltros(query, localizacaoExata = true, historico = false) {
 	else if (status !== "todos") adicionar("i.status = ?", status);
 	if (status === "disponivel") condicoes.push("i.ativo IS DISTINCT FROM FALSE");
 	// Busca literal: % e _ fornecidos pelo usuário não viram curingas SQL.
-	const literal = (valor) => valor.replace(/[\\%_]/g, "\\$&");
+	const literal = (valor: string): string => valor.replace(/[\\%_]/g, "\\$&");
 	for (const campo of ["cidade", "bairro"]) {
 		const valor = texto(campo);
 		if (valor) adicionar(`i.${campo} ILIKE ?`, `%${literal(valor)}%`);
@@ -75,16 +85,18 @@ function construirFiltros(query, localizacaoExata = true, historico = false) {
 				.replace(/[\u0300-\u036f]/g, "")
 				.toLowerCase();
 			const valor =
-				{
-					locacao: "aluguel",
-					negociacao: "reservado",
-					disponiveis: "disponivel",
-					alugados: "alugado",
-					vendidos: "vendido",
-					inativos: "inativo",
-					reservados: "reservado",
-					paraiba: "pb",
-				}[normal] || normal;
+				(
+					{
+						locacao: "aluguel",
+						negociacao: "reservado",
+						disponiveis: "disponivel",
+						alugados: "alugado",
+						vendidos: "vendido",
+						inativos: "inativo",
+						reservados: "reservado",
+						paraiba: "pb",
+					} as Record<string, string>
+				)[normal] || normal;
 			const endereco = localizacaoExata
 				? ", i.logradouro, i.numero, i.complemento, i.numero_apartamento"
 				: "";
@@ -98,9 +110,10 @@ function construirFiltros(query, localizacaoExata = true, historico = false) {
 	const limites = ["south", "north", "west", "east"];
 	if (limites.some((c) => query[c] !== undefined)) {
 		if (!localizacaoExata) erros.push("Seu perfil não pode filtrar por localização exata.");
-		const b = limites.map((c) =>
-			typeof query[c] === "string" && /^-?\d+(\.\d+)?$/.test(query[c]) ? Number(query[c]) : NaN,
-		);
+		const b = limites.map((c) => {
+			const valor = query[c];
+			return typeof valor === "string" && /^-?\d+(\.\d+)?$/.test(valor) ? Number(valor) : NaN;
+		});
 		if (b.some((n, i) => !Number.isFinite(n) || Math.abs(n) > (i < 2 ? 90 : 180)) || b[0] > b[1])
 			erros.push("Limites do mapa inválidos.");
 		else {
@@ -108,12 +121,7 @@ function construirFiltros(query, localizacaoExata = true, historico = false) {
 			adicionar("i.latitude <= ?", b[1]);
 			valores.push(b[2], b[3]);
 			condicoes.push(
-				"(i.longitude >= $" +
-					(valores.length - 1) +
-					(b[2] > b[3] ? " OR " : " AND ") +
-					"i.longitude <= $" +
-					valores.length +
-					")",
+				`(i.longitude >= $${valores.length - 1}${b[2] > b[3] ? " OR " : " AND "}i.longitude <= $${valores.length})`,
 			);
 		}
 	}
@@ -149,18 +157,16 @@ function construirFiltros(query, localizacaoExata = true, historico = false) {
 		erros.push("Filtro de localização inválido.");
 	if (localizacao === "com") condicoes.push(`(${localizado})`);
 	if (localizacao === "sem") condicoes.push(`NOT (${localizado})`);
-	let caracteristicas = query.caracteristicas ?? [];
-	if (typeof caracteristicas === "string")
-		caracteristicas = caracteristicas ? [caracteristicas] : [];
+	let bruto = query.caracteristicas ?? [];
+	if (typeof bruto === "string") bruto = bruto ? [bruto] : [];
+	let caracteristicas: string[] = [];
 	if (
-		!Array.isArray(caracteristicas) ||
-		caracteristicas.length > 100 ||
-		caracteristicas.some((c) => typeof c !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(c))
-	) {
+		!Array.isArray(bruto) ||
+		bruto.length > 100 ||
+		bruto.some((c: unknown) => typeof c !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(c))
+	)
 		erros.push("Características inválidas.");
-		caracteristicas = [];
-	}
-	caracteristicas = [...new Set(caracteristicas)];
+	else caracteristicas = [...new Set<string>(bruto)];
 	// Todas as características selecionadas devem estar presentes (sem duplicar linhas).
 	for (const codigo of caracteristicas)
 		adicionar(
@@ -179,4 +185,4 @@ function construirFiltros(query, localizacaoExata = true, historico = false) {
 		localizado,
 	};
 }
-module.exports = { construirFiltros };
+export { construirFiltros };

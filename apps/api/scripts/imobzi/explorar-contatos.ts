@@ -3,9 +3,17 @@
 // antes de escrever a importação de verdade — principalmente pra
 // confirmar como vem o vínculo entre contato e imóvel (proprietário).
 
-require("dotenv").config();
+import "dotenv/config";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
+
+interface Contato {
+	properties?: unknown[];
+}
+interface RespostaContatos {
+	count?: number;
+	contacts?: Contato[];
+}
 
 async function explorar() {
 	if (!CHAVE) {
@@ -24,14 +32,14 @@ async function explorar() {
 		return;
 	}
 
-	const dados = await resposta.json();
+	const dados = (await resposta.json()) as RespostaContatos;
 
 	console.log("Chaves do nível mais alto:", Object.keys(dados));
 	console.log("Total de contatos (count):", dados.count);
 
 	// Mostra só o PRIMEIRO contato que tiver ao menos 1 imóvel vinculado,
 	// pra já vermos o formato do vínculo direto.
-	const comImovel = (dados.contacts || []).find((c) => c.properties && c.properties.length > 0);
+	const comImovel = (dados.contacts ?? []).find((c) => c.properties && c.properties.length > 0);
 
 	if (comImovel) {
 		console.log("\n--- Exemplo de contato COM imóvel vinculado ---\n");
@@ -39,8 +47,8 @@ async function explorar() {
 	} else {
 		console.log('\n⚠ Nenhum contato desta página tem "properties" preenchido.');
 		console.log("Mostrando o primeiro contato da lista, de qualquer forma:\n");
-		console.log(JSON.stringify(dados.contacts[0], null, 2));
+		console.log(JSON.stringify(dados.contacts?.[0], null, 2));
 	}
 }
 
-explorar();
+void explorar();

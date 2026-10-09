@@ -1,4 +1,6 @@
-const ENUMS = {
+import type { DadosComplementares, Executor, Imovel } from "../tipos";
+import * as contatosVinculados from "./contatosVinculados";
+const ENUMS: Record<string, string[]> = {
 	uso: ["residencial", "comercial", "residencial_comercial", "rural"],
 	etapa: ["projeto", "construcao", "pronto"],
 	orientacao_solar: [
@@ -13,7 +15,7 @@ const ENUMS = {
 	],
 	chave_local: ["imobiliaria", "portaria", "proprietario", "caseiro", "vizinho", "outros"],
 };
-const BOOLEANOS = [
+const BOOLEANOS: string[] = [
 	"alto_padrao",
 	"aceita_permuta",
 	"esquina",
@@ -23,7 +25,7 @@ const BOOLEANOS = [
 	"permite_placa",
 	"contrato_exclusividade",
 ];
-const NUMEROS = [
+const NUMEROS: string[] = [
 	"salas",
 	"cozinhas",
 	"varandas",
@@ -33,7 +35,7 @@ const NUMEROS = [
 	"area_terreno",
 	"taxas_extras",
 ];
-const TEXTOS = {
+const TEXTOS: Record<string, number> = {
 	dimensoes_terreno: 100,
 	conjuge_nome: 160,
 	horarios_visita: 1000,
@@ -41,10 +43,10 @@ const TEXTOS = {
 	chave_telefone: 30,
 	observacoes_internas: 10000,
 };
-const IDS = ["proprietario_id", "captador_id", "corretor_id"];
-const PRIVADOS = [
+const IDS: string[] = ["proprietario_id", "captador_id", "corretor_id"];
+const PRIVADOS: string[] = [
 	...IDS,
-	...require("./contatosVinculados").campos,
+	...contatosVinculados.campos,
 	"conjuge_nome",
 	"horarios_visita",
 	"chave_local",
@@ -52,15 +54,17 @@ const PRIVADOS = [
 	"chave_telefone",
 	"observacoes_internas",
 ];
-function validarComplementos(d) {
-	const erros = [];
+
+/** Valida `dados_complementares` campo a campo. */
+function validarComplementos(d: unknown): string[] {
+	const erros: string[] = [];
 	if (!d || typeof d !== "object" || Array.isArray(d)) return ["Dados complementares inválidos."];
 	for (const [k, v] of Object.entries(d)) {
-		if (require("./contatosVinculados").campos.includes(k)) {
-			if (!require("./contatosVinculados").validarCampo(k, v))
+		if (contatosVinculados.campos.includes(k)) {
+			if (!contatosVinculados.validarCampo(k, v))
 				erros.push(`${k}: contatos inválidos ou percentuais diferentes de 100%.`);
 		} else if (k in ENUMS) {
-			if (v !== null && !ENUMS[k].includes(v)) erros.push(`${k}: opção inválida.`);
+			if (v !== null && !ENUMS[k].includes(v as string)) erros.push(`${k}: opção inválida.`);
 		} else if (BOOLEANOS.includes(k)) {
 			if (typeof v !== "boolean") erros.push(`${k}: informe sim ou não.`);
 		} else if (NUMEROS.includes(k)) {
@@ -87,15 +91,22 @@ function validarComplementos(d) {
 			if (
 				!Array.isArray(v) ||
 				v.length > 30 ||
-				v.some((x) => typeof x !== "string" || !x.trim() || x.length > 100)
+				v.some((x: unknown) => typeof x !== "string" || !x.trim() || x.length > 100)
 			)
 				erros.push("Proximidades inválidas.");
 		} else erros.push(`Campo complementar não permitido: ${k}.`);
 	}
 	return erros;
 }
-async function validarVinculos(client, d) {
-	const erros = [];
+
+/**
+ *
+ */
+async function validarVinculos(
+	client: Executor,
+	d: Partial<DadosComplementares> | null | undefined,
+): Promise<string[]> {
+	const erros: string[] = [];
 	for (const c of IDS) {
 		if (!d?.[c]) continue;
 		const tabela = c === "proprietario_id" ? "contatos" : "usuarios";
@@ -107,24 +118,25 @@ async function validarVinculos(client, d) {
 	}
 	return erros;
 }
-function enderecoObrigatorio(d, arquivo = false) {
+type Endereco = Partial<Pick<Imovel, "logradouro" | "bairro" | "cidade" | "estado" | "cep">>;
+
+/** Lista os campos de endereço ausentes (no Arquivo, só bairro, cidade e UF). */
+function enderecoObrigatorio(d: Endereco, arquivo = false): string[] {
 	return (
 		arquivo ? ["bairro", "cidade", "estado"] : ["logradouro", "bairro", "cidade", "estado", "cep"]
 	)
-		.filter((c) => !d[c]?.trim())
+		.filter((c) => !d[c as keyof Endereco]?.trim())
 		.map((c) => `Informe ${c}.`);
 }
-function metaDescricao(d) {
+
+/**
+ *
+ */
+function metaDescricao(d: Partial<Pick<Imovel, "descricao" | "titulo">>): string {
 	return String(d.descricao || d.titulo || "")
 		.replace(/<[^>]*>/g, " ")
 		.replace(/\s+/g, " ")
 		.trim()
 		.slice(0, 160);
 }
-module.exports = {
-	validarComplementos,
-	validarVinculos,
-	enderecoObrigatorio,
-	metaDescricao,
-	PRIVADOS,
-};
+export { validarComplementos, validarVinculos, enderecoObrigatorio, metaDescricao, PRIVADOS };

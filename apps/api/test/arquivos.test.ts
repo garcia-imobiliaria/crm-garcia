@@ -1,6 +1,6 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const { extensaoImagem, nomeValido, LIMITE_FOTO } = require("../src/services/arquivosLocais");
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { extensaoImagem, nomeValido, LIMITE_FOTO } from "../src/services/arquivosLocais";
 test("upload bloqueia caminhos, conteúdo HTML e tipos divergentes", () => {
 	const png = Buffer.from(
 		"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=",

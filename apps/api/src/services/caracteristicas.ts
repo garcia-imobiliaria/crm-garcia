@@ -1,5 +1,7 @@
+import type { Caracteristica, Executor, Imovel } from "../tipos";
+
 const TIPOS_BASE = ["apartamento", "casa", "terreno", "sala_comercial", "galpao", "rural"];
-const GRUPOS = {
+const GRUPOS: Record<string, string[]> = {
 	residencial: [
 		"apartamento",
 		"apartamento duplex",
@@ -18,7 +20,9 @@ const GRUPOS = {
 	terreno: ["terreno", "lote"],
 	rural: ["rural", "chacara", "sitio", "fazenda"],
 };
-function grupoTipo(tipo) {
+
+/** Grupo de características (residencial, comercial, terreno, rural) do tipo de imóvel. */
+function grupoTipo(tipo: unknown): string | null {
 	const chave = String(tipo || "")
 		.normalize("NFD")
 		.replace(/[\u0300-\u036f]/g, "")
@@ -29,30 +33,41 @@ function grupoTipo(tipo) {
 	return Object.keys(GRUPOS).find((grupo) => GRUPOS[grupo].includes(chave)) || null;
 }
 
-async function buscarCaracteristicas(client, imovelId) {
-	const { rows } = await client.query(
+/**
+ *
+ */
+async function buscarCaracteristicas(client: Executor, imovelId: string) {
+	const { rows } = await client.query<Caracteristica>(
 		`SELECT c.* FROM caracteristicas c JOIN imovel_caracteristicas ic ON ic.caracteristica_codigo = c.codigo WHERE ic.imovel_id = $1 ORDER BY c.ordem, c.codigo`,
 		[imovelId],
 	);
 	return rows;
 }
 
-async function validarCaracteristicas(client, codigos, imovel, anteriores = []) {
+/** Verifica se os códigos existem, estão ativos e se aplicam ao tipo do imóvel. */
+async function validarCaracteristicas(
+	client: Executor,
+	codigos: string[],
+	imovel: Partial<Imovel>,
+	anteriores: string[] = [],
+): Promise<string[]> {
 	if (!codigos.length) return [];
-	const { rows } = await client.query(
+	const { rows } = await client.query<Caracteristica>(
 		"SELECT * FROM caracteristicas WHERE codigo = ANY($1::text[])",
 		[codigos],
 	);
 	const grupo = grupoTipo(imovel.tipo_imovel);
 	const uso = imovel.dados_complementares?.uso;
-	const grupos = ["terreno", "rural"].includes(grupo)
-		? [grupo]
-		: uso === "residencial_comercial"
-			? ["residencial", "comercial"]
-			: uso
-				? [uso]
-				: [grupo];
-	const erros = [];
+	const grupos = [
+		grupo && ["terreno", "rural"].includes(grupo)
+			? [grupo]
+			: uso === "residencial_comercial"
+				? ["residencial", "comercial"]
+				: uso
+					? [String(uso)]
+					: [grupo],
+	].flat();
+	const erros: string[] = [];
 	for (const codigo of codigos) {
 		const caracteristica = rows.find((c) => c.codigo === codigo);
 		if (!caracteristica) {
@@ -68,7 +83,7 @@ async function validarCaracteristicas(client, codigos, imovel, anteriores = []) 
 		if (
 			grupo &&
 			caracteristica.grupos_tipo.length &&
-			!grupos.some((g) => caracteristica.grupos_tipo.includes(g))
+			!grupos.some((g) => g !== null && caracteristica.grupos_tipo.includes(g))
 		)
 			erros.push(
 				`${caracteristica.nome} não se aplica ao tipo informado. Revise a seleção ou o tipo do imóvel.`,
@@ -77,7 +92,14 @@ async function validarCaracteristicas(client, codigos, imovel, anteriores = []) 
 	return erros;
 }
 
-async function salvarCaracteristicas(client, imovelId, codigos) {
+/**
+ *
+ */
+async function salvarCaracteristicas(
+	client: Executor,
+	imovelId: string,
+	codigos: string[],
+): Promise<void> {
 	// Só altera associações quando o cliente envia explicitamente o conjunto.
 	await client.query(
 		"DELETE FROM imovel_caracteristicas WHERE imovel_id = $1 AND NOT (caracteristica_codigo = ANY($2::text[]))",
@@ -89,10 +111,14 @@ async function salvarCaracteristicas(client, imovelId, codigos) {
 			[imovelId, codigos],
 		);
 }
-function areaComum(tipo) {
+
+/**
+ *
+ */
+function areaComum(tipo: unknown): boolean {
 	return /apart|flat|kitnet|cobertura|condom|sala|loja|comercial/i.test(String(tipo || ""));
 }
-module.exports = {
+export {
 	areaComum,
 	TIPOS_BASE,
 	grupoTipo,

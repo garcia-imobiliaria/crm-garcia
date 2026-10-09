@@ -1,11 +1,11 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const { qualidade, documentosAplicaveis } = require("../src/services/qualidadeImovel");
-const {
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { qualidade, documentosAplicaveis } from "../src/services/qualidadeImovel";
+import {
 	validarComplementos,
 	enderecoObrigatorio,
 	metaDescricao,
-} = require("../src/services/complementosImovel");
+} from "../src/services/complementosImovel";
 test("qualidade pondera os itens críticos e não soma suítes duas vezes", () => {
 	const i = {
 		titulo: "Apartamento completo",

@@ -1,6 +1,7 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const { localizar } = require("../src/controllers/geocodificacaoController");
+import test from "node:test";
+import assert from "node:assert/strict";
+import type { Request, Response } from "express";
+import { localizar } from "../src/controllers/geocodificacaoController";
 test("Geocoding v4: valida entrada, precisão, erros e limite sem expor chave", async () => {
 	const antigo = global.fetch,
 		key = process.env.GOOGLE_GEOCODING_API_KEY;
@@ -13,26 +14,30 @@ test("Geocoding v4: valida entrada, precisão, erros e limite sem expor chave", 
 	};
 	let data = { results: [result] },
 		status = 200;
-	global.fetch = async (url, opts) => {
+	global.fetch = (async (url: string, opts: { headers: Record<string, string> }) => {
 		calls++;
 		assert.ok(url.startsWith("https://geocode.googleapis.com/v4/geocode/address/"));
 		assert.equal(opts.headers["X-Goog-Api-Key"], "teste");
 		return { ok: status === 200, status, json: async () => data };
-	};
+	}) as unknown as typeof fetch;
 	async function run(endereco = "Rua de Teste, 100, João Pessoa, PB, Brasil", id = "teste-geo") {
-		let resposta;
+		let resposta: { status: number; dados: { dados: unknown } } | undefined;
 		const res = {
-			status(s) {
+			code: 0,
+			status(s: number) {
 				this.code = s;
 				return this;
 			},
-			json(d) {
+			json(d: { dados: unknown }) {
 				resposta = { status: this.code || 200, dados: d };
 				return this;
 			},
 		};
-		await localizar({ body: { endereco }, usuario: { id } }, res);
-		return resposta;
+		await localizar(
+			{ body: { endereco }, usuario: { id } } as unknown as Request,
+			res as unknown as Response,
+		);
+		return resposta!;
 	}
 	try {
 		assert.equal((await run("")).status, 400);

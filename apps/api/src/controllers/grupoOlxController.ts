@@ -1,7 +1,19 @@
-const pool = require("../db/pool");
-const { prepararFeed } = require("../services/grupoOlx");
-const { timingSafeEqual } = require("node:crypto");
-async function feed(req, res, next) {
+import type { Request, Response, NextFunction } from "express";
+import pool from "../db/pool";
+import { prepararFeed } from "../services/grupoOlx";
+import { timingSafeEqual } from "node:crypto";
+interface OpcoesFeed {
+	/** Baixa o XML em vez de apenas conferir pendências. */
+	exportar: boolean;
+
+	/** Entrega pública do XML, autenticada por token. */
+	feedPublico?: boolean;
+}
+
+/**
+ *
+ */
+async function feed(req: Request, res: Response, next: NextFunction) {
 	const esperado = process.env.OLX_FEED_TOKEN || "",
 		recebido = String(req.query.token || "");
 	if (
@@ -10,9 +22,21 @@ async function feed(req, res, next) {
 		!timingSafeEqual(Buffer.from(esperado), Buffer.from(recebido))
 	)
 		return res.status(404).end();
-	return conferir({ ...req, query: { exportar: "1" }, feedPublico: true }, res, next);
+	return enviarFeed(req, res, next, { exportar: true, feedPublico: true });
 }
-async function conferir(req, res, next) {
+
+/**
+ *
+ */
+async function conferir(req: Request, res: Response, next: NextFunction) {
+	return enviarFeed(req, res, next, { exportar: req.query.exportar === "1" });
+}
+async function enviarFeed(
+	req: Request,
+	res: Response,
+	next: NextFunction,
+	{ exportar, feedPublico }: OpcoesFeed,
+) {
 	try {
 		const { rows } = await pool.query(`SELECT i.*,
       COALESCE((SELECT jsonb_agg(f ORDER BY f.is_capa DESC,f.ordem,f.id) FROM imovel_fotos f WHERE f.imovel_id=i.id),'[]') fotos,
@@ -24,7 +48,7 @@ async function conferir(req, res, next) {
 			email: process.env.OLX_CONTATO_EMAIL,
 			telefone: process.env.OLX_CONTATO_TELEFONE,
 		});
-		if (req.feedPublico) {
+		if (feedPublico) {
 			res.set("Cache-Control", "no-store");
 			if (!dados.exportavel)
 				return res
@@ -33,16 +57,16 @@ async function conferir(req, res, next) {
 					.send("Feed temporariamente indisponível. Consulte a conferência no CRM.");
 			return res.type("application/xml").send(dados.xml);
 		}
-		if (req.query.exportar === "1" && !dados.exportavel)
+		if (exportar && !dados.exportavel)
 			return res.status(422).json({
 				sucesso: false,
 				mensagem: "Corrija todas as pendências antes de baixar o XML.",
 				dados: { ...dados, xml: undefined },
 			});
-		if (req.query.exportar !== "1") delete dados.xml;
-		return res.json({ sucesso: true, dados });
+		return res.json({ sucesso: true, dados: exportar ? dados : { ...dados, xml: undefined } });
 	} catch (erro) {
-		return next(erro);
+		next(erro);
+		return;
 	}
 }
-module.exports = { conferir, feed };
+export { conferir, feed };

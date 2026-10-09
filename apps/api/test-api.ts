@@ -1,3 +1,3 @@
-﻿// Compatibilidade com o comando antigo. Agora usa fixtures isoladas e asserções.
-// Requer: cd ../web; npm run build. Depois, nesta pasta: node test-api.js.
-require("./test/web-smoke");
+// Compatibilidade com o comando antigo. Agora usa fixtures isoladas e asserções.
+// Requer: cd ../web; npm run build. Depois, nesta pasta: bun test-api.ts.
+import "./test/web-smoke";

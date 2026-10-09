@@ -6,30 +6,56 @@
 //    `imovel_proprietarios`, usando o imobzi_id que já está nos
 //    imóveis importados anteriormente.
 
-require("dotenv").config();
-const pool = require("../../src/db/pool");
+import "dotenv/config";
+import type { PoolClient } from "pg";
+import pool from "../../src/db/pool";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 const BASE_URL = "https://api.imobzi.app/v1";
 
-function pausa(ms) {
+interface ResumoContato {
+	code: string | number;
+	contact_type?: string;
+}
+
+interface ListaContatos {
+	contacts?: ResumoContato[];
+	count: number;
+	cursor?: string;
+}
+
+/** Detalhe de pessoa ou organização do Imobzi; apenas os campos usados. */
+interface ContatoImobzi {
+	db_id: string | number;
+	code?: string | number;
+	fullname?: string;
+	name?: string;
+	cnpj?: string;
+	cellphone?: { number?: string };
+	phone?: { number?: string };
+	email?: string;
+	emails?: string[];
+	properties?: { db_id: string | number }[];
+}
+
+function pausa(ms: number) {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function chamarImobzi(caminho) {
+async function chamarImobzi<T>(caminho: string): Promise<T> {
 	const resposta = await fetch(`${BASE_URL}${caminho}`, {
-		headers: { "X-Imobzi-Secret": CHAVE },
+		headers: { "X-Imobzi-Secret": CHAVE ?? "" },
 	});
 	if (!resposta.ok) {
 		throw new Error(`Erro ${resposta.status} em ${caminho}: ${await resposta.text()}`);
 	}
-	return resposta.json();
+	return (await resposta.json()) as T;
 }
 
 // 1) Lista resumida de todos os contatos marcados como "property-owner"
 async function buscarContatosProprietarios() {
-	const resumo = [];
-	let cursor = null;
+	const resumo: ResumoContato[] = [];
+	let cursor: string | null = null;
 	let pagina = 1;
 
 	while (true) {
@@ -37,8 +63,8 @@ async function buscarContatosProprietarios() {
 			? `/contacts?tags=property-owner&contact_type=all&cursor=${encodeURIComponent(cursor)}`
 			: "/contacts?tags=property-owner&contact_type=all";
 
-		const resp = await chamarImobzi(caminho);
-		const pagAtual = resp.contacts || [];
+		const resp: ListaContatos = await chamarImobzi<ListaContatos>(caminho);
+		const pagAtual = resp.contacts ?? [];
 
 		console.log(
 			`Página ${pagina}: ${pagAtual.length} proprietários encontrados (total: ${resp.count})`,
@@ -63,31 +89,31 @@ async function buscarContatosProprietarios() {
 }
 
 // 2) Busca o detalhe completo de um contato (pessoa ou organização)
-async function buscarDetalheContato({ code, contact_type }) {
+async function buscarDetalheContato({ code, contact_type }: ResumoContato) {
 	const caminho =
 		contact_type === "organization" ? `/organization/code/${code}` : `/person/code/${code}`; // padrão: pessoa física
 
-	return chamarImobzi(caminho);
+	return chamarImobzi<ContatoImobzi>(caminho);
 }
 
 // 3) Extrai telefone e e-mail únicos do formato do Imobzi
-function extrairTelefone(detalhe) {
+function extrairTelefone(detalhe: ContatoImobzi) {
 	const candidato = detalhe.cellphone?.number || detalhe.phone?.number;
-	return candidato && candidato.trim() ? candidato.trim() : null;
+	return candidato?.trim() ? candidato.trim() : null;
 }
 
-function extrairEmail(detalhe) {
-	if (detalhe.email && detalhe.email.trim()) return detalhe.email.trim();
+function extrairEmail(detalhe: ContatoImobzi) {
+	if (detalhe.email?.trim()) return detalhe.email.trim();
 	if (Array.isArray(detalhe.emails) && detalhe.emails[0]) return detalhe.emails[0].trim() || null;
 	return null;
 }
 
 // 4) Grava (ou atualiza) o contato no banco
-async function gravarContato(client, detalhe) {
+async function gravarContato(client: PoolClient, detalhe: ContatoImobzi) {
 	const tipoPessoa = detalhe.cnpj ? "juridica" : "fisica";
 	const nome = detalhe.fullname || detalhe.name || `Contato ${detalhe.code}`;
 
-	const { rows } = await client.query(
+	const { rows } = await client.query<{ id: number }>(
 		`INSERT INTO contatos (imobzi_id, nome, tipo_pessoa, telefone, email)
      VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (imobzi_id) DO UPDATE SET
@@ -101,10 +127,15 @@ async function gravarContato(client, detalhe) {
 }
 
 // 5) Liga o contato a um imóvel, se o imóvel já existir na nossa base
-async function vincularImovel(client, contatoId, imobziPropertyId) {
-	const { rows } = await client.query("SELECT id FROM imoveis WHERE imobzi_id = $1", [
-		String(imobziPropertyId),
-	]);
+async function vincularImovel(
+	client: PoolClient,
+	contatoId: number,
+	imobziPropertyId: string | number,
+) {
+	const { rows } = await client.query<{ id: number }>(
+		"SELECT id FROM imoveis WHERE imobzi_id = $1",
+		[String(imobziPropertyId)],
+	);
 
 	if (rows.length === 0) {
 		console.warn(
@@ -146,7 +177,7 @@ async function importar() {
 
 				console.log(`✔ Contato: ${detalhe.fullname || detalhe.name} (código ${resumo.code})`);
 
-				const imoveisDoContato = detalhe.properties || [];
+				const imoveisDoContato = detalhe.properties ?? [];
 				for (const p of imoveisDoContato) {
 					const ok = await vincularImovel(client, contatoId, p.db_id);
 					if (ok) vinculos++;
@@ -157,7 +188,7 @@ async function importar() {
 			} catch (erro) {
 				await client.query("ROLLBACK");
 				falhas++;
-				console.error(`✘ Falha no contato código ${resumo.code}:`, erro.message);
+				console.error(`✘ Falha no contato código ${resumo.code}:`, (erro as Error).message);
 			}
 			await pausa(150);
 		}
@@ -170,10 +201,10 @@ async function importar() {
 	);
 }
 
-if (require.main === module)
+if (import.meta.main)
 	importar()
-		.catch((erro) => {
-			console.error(erro.message);
+		.catch((erro: unknown) => {
+			console.error(erro instanceof Error ? erro.message : erro);
 			process.exitCode = 1;
 		})
 		.finally(() => pool.end());

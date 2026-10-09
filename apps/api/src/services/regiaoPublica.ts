@@ -1,6 +1,12 @@
+import type { Imovel } from "../tipos";
+
 // Grade fixa de ~1 km: a mesma área em todas as consultas, sem deslocamentos
 // aleatórios que permitiriam recuperar o endereço pela média de várias respostas.
-function regiaoPublica(i) {
+
+/**
+ *
+ */
+function regiaoPublica(i: Pick<Imovel, "latitude" | "longitude">) {
 	if (i.latitude == null || i.longitude == null) return null;
 	const lat = Number(i.latitude),
 		lng = Number(i.longitude);
@@ -15,4 +21,4 @@ function regiaoPublica(i) {
 		raio: 900,
 	};
 }
-module.exports = { regiaoPublica };
+export { regiaoPublica };
