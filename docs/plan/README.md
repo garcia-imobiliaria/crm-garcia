@@ -80,7 +80,7 @@ tools/imobzi        Imobzi exploration/import scripts (manual, never automated)
 - One server: Next.js running on Bun (`bun --bun next`). The Express app and the `/api/[...path]` proxy disappear.
 - Server components call `@crm/core` directly. Browser code calls Route Handlers under `/api/**`, which parse input with `@crm/shared` Zod schemas, call core, and return typed JSON.
 - The monorepo stays: future lambdas or auxiliary services become new `apps/*` or `packages/*`.
-- Language: English code, database and URLs; pt-BR default UI through `next-intl`, English as second locale.
+- Language: English code, database and URLs; UI in `next-intl`, locale resolved from the user cookie, then `Accept-Language`, defaulting to pt-BR.
 
 ## Decision matrix
 

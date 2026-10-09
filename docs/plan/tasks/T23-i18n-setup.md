@@ -9,7 +9,7 @@ The UI is translatable: pt-BR is the default locale for every user, English is a
 ## Decisions (made here)
 
 - Library: `next-intl` (latest version whose peer dependencies accept Next 16; if none does, stop and report).
-- No locale in URLs. Locale comes from a `locale` cookie (`pt-BR` | `en`); without it, `pt-BR` regardless of `Accept-Language`.
+- No locale segment in URLs (industry default for authenticated internal apps; next-intl "without i18n routing"). Resolution order, as in most production Next.js apps: (1) `locale` cookie set by the user switcher, (2) `Accept-Language` header matched against supported locales, (3) `pt-BR` as the default when nothing matches. Brazilian browsers therefore get pt-BR automatically; users who choose English keep it.
 - Message files: `apps/web/messages/pt-BR.json` (source of truth) and `en.json`; keys typed from `pt-BR.json` via next-intl's `AppConfig` augmentation, so a missing key is a compile error.
 - Key naming: `<area>.<component>.<element>` in camelCase segments, e.g. `properties.form.saveButton`, `errors.property.notFound`.
 - Errors: `DomainError` gains `code` (e.g. `property.notFound`, `auth.invalidCredentials`) and optional `params`; `route()` responds `{ success: false, code, message }` where `message` is translated with the request locale. Field validation errors use `errors.validation.<rule>` with `{ field }` params and field names under `fields.<name>`.
