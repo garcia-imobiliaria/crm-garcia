@@ -48,6 +48,19 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
+      mail:
+        image: axllent/mailpit:v1.27
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: "1"
+          MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+        ports:
+          - 1025:1025
+          - 8025:8025
+        options: >-
+          --health-cmd "/mailpit readyz"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
     env:
       DB_HOST: localhost
       DB_PORT: "5432"
@@ -60,8 +73,9 @@ jobs:
         with:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
-      - run: bun run test:integration
       - run: bun run build
+      - run: bun run --filter @crm/api test:stack
+      - run: bun run --filter @crm/api test:integration
       - run: bun run --filter @crm/api test:smoke
       - run: bunx playwright install --with-deps chromium
         working-directory: e2e
