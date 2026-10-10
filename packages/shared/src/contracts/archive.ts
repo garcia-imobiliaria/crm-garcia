@@ -44,11 +44,12 @@ export const reopenArchiveEventInput = z.object({
 });
 
 /**
- * One archive event in the list. The API spreads the stored property snapshot and the
- * event row into the item, and adds the cover photo, so the item carries both sets of fields.
+ * One archive event in the list. The API spreads the stored property snapshot into the item
+ * next to the event's id, date, origin and property, and adds the cover photo. Authorship,
+ * commission and reopening are only on the detail (`archiveEventRecord`).
  */
 export const archiveListItem = propertySnapshotJson.extend({
-	...archiveEventRecord.omit({ dados: true }).shape,
+	...archiveEventRecord.pick({ id: true, data_evento: true, origem: true, imovel_id: true }).shape,
 	dados: propertySnapshotJson.optional(),
 	foto_capa: z.string().nullable().optional(),
 });

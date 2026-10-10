@@ -46,7 +46,7 @@ export const forgotPasswordInput = z.object({
 	email: z.string().trim().max(150).pipe(z.email()),
 });
 
-/** Generic message returned for any forgot-password request, whether or not the account exists. */
+/** Success body that only carries a message: forgot password (same answer whether or not the account exists) and document removal. */
 export const messageResponse = z.object({ sucesso: z.literal(true), mensagem: z.string() });
 
 /** Reset-password body: the token from the e-mail link (64 lowercase hex characters) and the new password. */
