@@ -36,6 +36,16 @@ bun run dev:web
 
 Abra **http://localhost:3001/login**. API: porta 3000; painel: porta 3001. As contas existentes continuam válidas. A sessão antiga em localStorage exige novo login; o painel remove essas chaves após entrar.
 
+### Dados de exemplo
+
+Para explorar o painel com dados realistas (80 contatos, 40 imóveis de todos os tipos, finalidades e status com fotos, proprietários e características, publicados no site e nos portais, eventos do Arquivo, um fechamento e pedidos pendentes), com os dois servidores no ar:
+
+```bash
+SEED_ADMIN_EMAIL=admin@exemplo.com SEED_ADMIN_PASSWORD='…' bun run db:seed
+```
+
+O comando usa a API do painel (`SEED_BASE_URL`, padrão `http://localhost:3001`), cria uma conta de gerente e uma de corretor com senha aleatória (mostrada uma única vez) e **recusa** destinos que já têm imóveis, a menos que se passe `--allow-non-empty`. Nunca aponte para um ambiente com dados reais. `bun run test:ambiente` sobe um ambiente descartável já com esses dados.
+
 Mantenha uma instância de cada servidor. `EADDRINUSE` indica porta já ocupada: confira o terminal que já está executando o projeto antes de abrir outra instância; não encerre processos desconhecidos. Os testes usam portas temporárias e não dependem dos servidores de desenvolvimento.
 
 ## Configuração do login Garcia

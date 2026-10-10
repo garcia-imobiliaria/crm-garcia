@@ -24,6 +24,7 @@
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"db:up": "docker compose up -d --wait db mail",
+		"db:seed": "bun packages/testing/src/cli/seed-dev.ts",
 		"db:down": "docker compose down"
 	},
 	"devDependencies": {
