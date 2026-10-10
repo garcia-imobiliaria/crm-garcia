@@ -3,7 +3,7 @@ import type { ImovelCompleto } from "./tipos";
 import { mensagemDeErro } from "./tipos";
 import { useState, type ChangeEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
-import { noContent } from "@crm/shared";
+import { messageResponse } from "@crm/shared";
 const nomes = {
 	termo_venda: "Termo de Venda",
 	termo_locacao: "Termo de Locação",
@@ -56,7 +56,7 @@ export default function DocumentosImovel({
 		setBusy(true);
 		setErro("");
 		try {
-			await enviarApi(`/documentos/${id}`, noContent, { method: "DELETE" });
+			await enviarApi(`/documentos/${id}`, messageResponse, { method: "DELETE" });
 			await onRefresh();
 		} catch (e) {
 			setErro(mensagemDeErro(e));
