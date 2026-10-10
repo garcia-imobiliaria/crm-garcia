@@ -20,7 +20,7 @@ export default defineConfig({
 		command: "bun test/support/servidor-e2e.ts",
 		cwd: "../apps/api",
 		url: `http://localhost:${String(PORTA)}/login`,
-		env: { E2E_PORTA: String(PORTA) },
+		env: { E2E_PORTA: String(PORTA), E2E_SEED: "1" },
 		reuseExistingServer: false,
 		timeout: 180_000,
 		gracefulShutdown: { signal: "SIGTERM", timeout: 20_000 },

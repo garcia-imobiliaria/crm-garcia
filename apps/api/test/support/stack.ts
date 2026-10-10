@@ -30,6 +30,9 @@ export const baseUrl = inject("baseUrl");
 /** Secret that signs session tokens, to forge expired or tampered ones. */
 export const jwtSecret = inject("jwtSecret");
 
+/** What the baseline seed created before the first test ran. */
+export const seed = inject("seed");
+
 /** Folder where the API stores uploaded photos. */
 export const uploadDir = inject("uploadDir");
 

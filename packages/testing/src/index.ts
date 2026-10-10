@@ -10,3 +10,4 @@ export * from "./faker";
 export * from "./images";
 export * from "./mailpit";
 export * from "./stack-client";
+export * from "./seed";

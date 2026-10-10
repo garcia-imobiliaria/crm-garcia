@@ -2,7 +2,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PERFIS } from "@crm/shared";
-import { emailTeste, mailpitAvailable, SENHA_TESTE, StackClient } from "@crm/testing";
+import {
+	emailTeste,
+	mailpitAvailable,
+	seedBaseline,
+	SENHA_TESTE,
+	StackClient,
+	type SeedManifest,
+	summarizeSeed,
+} from "@crm/testing";
 import type { TestProject } from "vitest/node";
 import type { Ambiente } from "./ambiente";
 
@@ -14,6 +22,8 @@ declare module "vitest" {
 		schema: string;
 		/** Folder where the API stores uploaded photos. */
 		uploadDir: string;
+		/** What the baseline seed created. */
+		seed: SeedManifest;
 		/** Session cookie value of the seeded account of each profile. */
 		cookies: Record<string, string>;
 	}
@@ -54,6 +64,14 @@ export async function setup(project: TestProject): Promise<void> {
 		cookies[perfil] = sessao.cookie;
 	}
 	project.provide("cookies", cookies);
+	const inicio = Date.now();
+	const seed = await seedBaseline(cliente, {
+		sessions: Object.fromEntries(
+			Object.entries(cookies).map(([perfil, cookie]) => [perfil, cliente.withToken(cookie)]),
+		),
+	});
+	console.log(`Seed em ${String(Date.now() - inicio)} ms\n${summarizeSeed(seed)}`);
+	project.provide("seed", seed);
 }
 
 /** Stops the stack and drops the test schema. */

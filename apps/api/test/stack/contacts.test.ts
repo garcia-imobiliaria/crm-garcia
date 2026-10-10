@@ -147,7 +147,7 @@ test("contatos: duplicidade normalizada, concorrência, edição parcial e dados
 	expect((await como("corretor").get(`/api/contatos/${c.id}`)).status).toBe(404);
 	expect((await como("marketing").get("/api/contatos")).status).toBe(403);
 	expect(await idsListados("tipo=lead&busca=Nome")).toContain(c.id);
-	expect(await idsListados("tipo=recentes")).toContain(c.id);
+	expect(await idsListados("tipo=recentes&busca=Nome%20revisado")).toContain(c.id);
 	checked(
 		await gerente.post(`/api/contatos/${c.id}/historico`, { texto: "Ligação de acompanhamento" }),
 		201,
@@ -161,7 +161,7 @@ test("contatos: duplicidade normalizada, concorrência, edição parcial e dados
 		200,
 		acknowledgement,
 	);
-	expect(await idsListados("tipo=inquilino")).toContain(c.id);
+	expect(await idsListados("tipo=inquilino&busca=Nome%20revisado")).toContain(c.id);
 	const ficha = checked(
 		await gerente.get(`/api/contatos/${c.id}`),
 		200,
