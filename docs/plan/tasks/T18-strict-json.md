@@ -1,6 +1,6 @@
 # T18 — Strict JSON columns and domain gaps
 
-Size M · Depends on: T17 · Workstream W7
+Size M · Depends on: T29 · Workstream W7
 
 ## Goal
 

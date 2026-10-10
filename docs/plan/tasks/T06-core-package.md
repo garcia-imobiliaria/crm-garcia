@@ -1,6 +1,6 @@
 # T06 — Core and database packages
 
-Size M · Depends on: T05 · Workstream W5
+Size M · Depends on: T31 · Workstream W5
 
 ## Goal
 

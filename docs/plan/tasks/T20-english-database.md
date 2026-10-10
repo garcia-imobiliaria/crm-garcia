@@ -1,6 +1,6 @@
 # T20 — English database
 
-Size L · Depends on: T19 · Workstream W8
+Size L · Depends on: T19, T30 · Workstream W8
 
 ## Goal
 

@@ -25,6 +25,7 @@ These apply to every task and override anything a task file seems to allow.
 - **Edit tests by reading them, never by script.** Do not rewrite test files with regexes or heuristics that guess ("wrap every call whose next lines mention a 4xx"). A script that guesses produces plausible but wrong edits, and the suite then passes or fails for the wrong reasons. Convert one test at a time, run it, then move on. Scripts are fine for pure renames the compiler verifies.
 - **A parsed response must not hide what a test is checking.** `schema.parse` strips unknown keys, so a test that asserts a field is _absent_ (privacy, hidden prices, no `senha_hash`) must read the raw body, not the parsed object. A test that expects an error status asserts the status first and does not parse the body with a success contract.
 - **Do not weaken an assertion to make it compile.** Changing `assert.equal(x[campo], undefined)` into a substring search, or `assert.equal(a, b)` into `assert.ok(a)`, is a regression in coverage. If a type blocks the original assertion, fix the type or the contract.
+- **Every change carries its tests.** Follow the change protocol in [tasks/T31](tasks/T31-regression-stages.md) (contract, stack test with permission matrix and error cases, e2e spec for user-visible flows, seed data). Every new migration also ships a fixture for the upgrade tests (T30, once it exists).
 - **Moves are `git mv`.** Pure moves and renames use `git mv` so history follows the file.
 - **Dependencies.** Add only the packages a task names, at the versions it names (or the latest compatible if it says so). Run `bun install` at the root.
 - **Never** commit `.env*` (except `.env.example`), uploads, dumps or spreadsheets; never run `db:init` on a non-empty database; never run the Imobzi scripts.
@@ -104,8 +105,9 @@ Tasks are grouped into workstreams. Each workstream is scored 1–5 on five crit
 | W3 E2E coverage                    | T05     |   3 |   4 |   5 |   3 |   3 |    37 |
 | W4 Shared Zod contracts            | T01     |   5 |   3 |   3 |   2 |   3 |    35 |
 | W5 Single Next.js server           | T06–T15 |   5 |   3 |   2 |   5 |   1 |    34 |
-| W6 Typed SQL (Kysely)              | T16–T17 |   4 |   2 |   3 |   3 |   2 |    29 |
+| W6 Typed SQL (Kysely)              | T16–T17, T29 |   4 |   2 |   3 |   3 |   2 |    29 |
 | W7 Strict types, no escape hatches | T18–T19 |   2 |   2 |   3 |   4 |   3 |    25 |
+| W13 Regression and upgrade safety  | T30 T31 |   4 |   4 |   5 |   2 |   3 |    38 |
 | W11 Quality gates in CI            | T28     |   1 |   3 |   3 |   2 |   5 |    25 |
 | W8 English database and code       | T20–T22 |   3 |   2 |   1 |   4 |   1 |    22 |
 | W9 Internationalization            | T23–T24 |   2 |   2 |   1 |   4 |   2 |    20 |
@@ -117,12 +119,14 @@ Hard dependencies (they override the score):
 - **Contracts first.** W4 → W1, W2. Builders produce typed request payloads and tests parse responses with real schemas; without the contracts both would need casts, which the global rules forbid. Contracts are written against the current Express responses, so they are also safe to do first.
 - **Tests before the refactor.** W1 → W2, W3 → W5. The same HTTP and browser tests must pass before and after the server merge; that is the proof nothing regressed.
 - **Contracts before the merge.** W4 → W5. Route Handlers are written once, already parsing with Zod.
+- **Safety nets before risky change.** T31 (regression stages) goes right after T05, so the server merge runs through staged CI and the test-change guard. T30 (upgrade tests) goes after T06 and before T20, which renames database objects on populated databases.
+- **Database access is an epic.** The choice of Kysely over Drizzle, Prisma and the classic ORMs is recorded in [decisions/database-access.md](decisions/database-access.md); T16–T17 adopt it and T29 enforces it.
 - **Merge before typing and renaming.** W5 → W6 → W8. Renaming or typing the Express layer would be thrown away. Typed SQL comes _before_ the English rename so the rename is compiler-driven: rename the schema, regenerate types, fix every error `tsc` reports.
 - **Strict types before the rename.** W7 → W8, for the same reason: the stricter the compiler, the fewer silent misses during the rename.
 - **Rename before i18n.** W8 → W9. Message keys and component names are created once, in English.
 - **Documentation last.** W9 → W10 → W12: JSDoc and docs describe the final code. W11 closes the cycle by enforcing zero warnings and coverage thresholds in CI.
 
-Resulting order: W4 (T01) → W1 (T02) → W2 (T03) → W1 (T04) → W3 (T05) → W5 (T06–T15) → W6 (T16–T17) → W7 (T18–T19) → W8 (T20–T22) → W9 (T23–T24) → W12 (T25) → W10 (T26–T27) → W11 (T28). W12 moves before W10 because T27 documents code in English and T25 is independent of code; both are cheap and T26–T27 should be the last code-wide sweep before gates.
+Resulting order: W4 (T01) → W1 (T02) → W2 (T03) → W1 (T04) → W3 (T05) → W13 (T31) → W5 (T06–T15) → W13 (T30) → W6 (T16–T17, T29) → W7 (T18–T19) → W8 (T20–T22) → W9 (T23–T24) → W12 (T25) → W10 (T26–T27) → W11 (T28). W12 moves before W10 because T27 documents code in English and T25 is independent of code; both are cheap and T26–T27 should be the last code-wide sweep before gates.
 
 ## Tasks
 
@@ -133,7 +137,9 @@ Resulting order: W4 (T01) → W1 (T02) → W2 (T03) → W1 (T04) → W3 (T05) �
 | T03 | [Stack-level integration tests](tasks/T03-stack-integration-tests.md)   | L    | T02        |
 | T04 | [Realistic seed for tests and development](tasks/T04-realistic-seed.md) | M    | T03        |
 | T05 | [E2E coverage per domain](tasks/T05-e2e-coverage.md)                    | L    | T04        |
-| T06 | [Core and database packages](tasks/T06-core-package.md)                 | M    | T05        |
+| T31 | [Regression stages and change protocol](tasks/T31-regression-stages.md) | M    | T05        |
+| T06 | [Core and database packages](tasks/T06-core-package.md)                 | M    | T31        |
+| T30 | [Migration and upgrade safety tests](tasks/T30-upgrade-tests.md)        | M    | T06        |
 | T07 | [Auth and session in Next.js](tasks/T07-next-auth.md)                   | L    | T06        |
 | T08 | [Slice: features and form options (pilot)](tasks/T08-slice-features.md) | S    | T07        |
 | T09 | [Slice: properties](tasks/T09-slice-properties.md)                      | L    | T08        |
@@ -145,9 +151,10 @@ Resulting order: W4 (T01) → W1 (T02) → W2 (T03) → W1 (T04) → W3 (T05) �
 | T15 | [Remove Express](tasks/T15-remove-express.md)                           | M    | T08–T14    |
 | T16 | [Kysely setup and first modules](tasks/T16-kysely-setup.md)             | L    | T15        |
 | T17 | [Kysely for the remaining modules](tasks/T17-kysely-rest.md)            | L    | T16        |
-| T18 | [Strict JSON columns and domain gaps](tasks/T18-strict-json.md)         | M    | T17        |
+| T29 | [Database layer guardrails](tasks/T29-database-guardrails.md)           | M    | T17        |
+| T18 | [Strict JSON columns and domain gaps](tasks/T18-strict-json.md)         | M    | T29        |
 | T19 | [Strict compiler and no escape hatches](tasks/T19-strictness.md)        | M    | T18        |
-| T20 | [English database](tasks/T20-english-database.md)                       | L    | T19        |
+| T20 | [English database](tasks/T20-english-database.md)                       | L    | T19, T30   |
 | T21 | [English code in packages and tests](tasks/T21-english-packages.md)     | L    | T20        |
 | T22 | [English code and URLs in the web app](tasks/T22-english-web.md)        | L    | T21        |
 | T23 | [i18n setup with next-intl](tasks/T23-i18n-setup.md)                    | M    | T22        |
