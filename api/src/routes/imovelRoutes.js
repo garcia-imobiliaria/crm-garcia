@@ -20,12 +20,23 @@ const { solicitarExclusao, listarSolicitacoes, revisarSolicitacao } = require('.
 const { listarCaracteristicas } = require('../controllers/caracteristicaController');
 
 router.use(autenticar);
+router.post('/enderecos/sugestoes',autorizar('administrador','gerente','corretor'),require('../controllers/enderecoSugestoesController').buscar);
 router.post('/geocodificacao',autorizar('administrador','gerente','corretor'),require('../controllers/geocodificacaoController').localizar);
 router.get('/integracoes/grupo-olx', autorizar('administrador','gerente'), require('../controllers/grupoOlxController').conferir);
 router.post('/imoveis/:id/fechamento', autorizar('administrador','gerente'), validarId, require('../controllers/fechamentoController').fechar);
 const avancado=require('../controllers/cadastroAvancadoController');
 const contatos=require('../controllers/contatoController');
+const documentosContato=require('../controllers/documentosContatoController');
+router.get('/contatos/:id/foto',autorizar('administrador','gerente','corretor'),validarId,documentosContato.foto);
+router.put('/contatos/:id/foto',autorizar('administrador','gerente','corretor'),validarId,express.raw({type:['image/jpeg','image/png','image/webp'],limit:'2mb'}),documentosContato.foto);
+router.delete('/contatos/:id/foto',autorizar('administrador','gerente','corretor'),validarId,documentosContato.foto);
+router.get('/contatos/:id/documentos',autorizar('administrador','gerente','corretor'),validarId,documentosContato.listar);
+router.post('/contatos/:id/documentos',autorizar('administrador','gerente','corretor'),validarId,express.raw({type:['application/pdf','image/jpeg','image/png','image/webp'],limit:'10mb'}),documentosContato.enviar);
+router.get('/contatos/:id/documentos/:documentoId',autorizar('administrador','gerente','corretor'),validarId,documentosContato.ler);
+router.delete('/contatos/:id/documentos/:documentoId',autorizar('administrador','gerente','corretor'),validarId,documentosContato.remover);
 router.get('/contatos',autorizar('administrador','gerente','corretor'),contatos.listar);
+router.get('/contatos-acessos',autorizar('administrador','gerente','corretor'),contatos.usuariosAcesso);
+router.post('/contatos/:id/relacoes',autorizar('administrador','gerente','corretor'),validarId,contatos.relacao);
 router.get('/contatos/:id',autorizar('administrador','gerente','corretor'),validarId,contatos.detalhe);
 router.post('/contatos/:id/historico',autorizar('administrador','gerente','corretor'),validarId,contatos.historico);
 router.post('/contatos/:id/vinculos',autorizar('administrador','gerente','corretor'),validarId,contatos.vincular);

@@ -10,7 +10,7 @@ function validarCampo(k,v) {
 async function validar(client,d,usuario) {
   const ids=[...(d?.proprietarios||[]).map(x=>x.id),...(d?.corretores||[]),d?.captador_contato_id].filter(Boolean);
   if(!ids.length)return [];
-  const r=await client.query(`SELECT c.id FROM contatos c WHERE c.id=ANY($1::uuid[]) ${usuario?.perfil==='corretor'?`AND (c.criado_por=$2 OR EXISTS(SELECT 1 FROM imovel_proprietarios ip JOIN imoveis i ON i.id=ip.imovel_id WHERE ip.contato_id=c.id AND i.criado_por=$2) OR EXISTS(SELECT 1 FROM imoveis i WHERE i.criado_por=$2 AND (i.dados_complementares->>'proprietario_id'=c.id::text OR i.dados_complementares->>'captador_contato_id'=c.id::text OR i.dados_complementares->'corretores' ? c.id::text)))`:''}`,[... [ids],...(usuario?.perfil==='corretor'?[usuario.id]:[])]);
+  const r=await client.query(`SELECT c.id FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${require('./acessoContatos').filtro(usuario,'c','$2')}`,require('./acessoImoveis').gestao(usuario)?[ids]:[ids,usuario.id]);
   return ids.some(id=>!r.rows.some(c=>c.id===id))?['Contato vinculado não encontrado ou sem acesso.']:[];
 }
 async function salvar(client,id,d){

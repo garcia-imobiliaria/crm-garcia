@@ -15,7 +15,7 @@ export default async function PaginaNovoImovel({searchParams}) {
   if (!catalogo) throw new Error('Catálogo de características indisponível.');
   return (
     <><CabecalhoPainel /><main className="min-h-screen bg-gray-50 p-4 sm:p-8">
-      <Link href="/" className="text-blue-600 underline text-sm">← Voltar para a listagem</Link>
+      <Link href="/" className="crm-secondary">← Voltar aos imóveis</Link>
       <h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">Novo imóvel</h1>
       <ImovelForm catalogo={catalogo} opcoes={opcoes||{}} arquivoInicial={consulta.tipo==='arquivo'&&!origem} origemArquivo={origem} valoresIniciais={iniciais}/>
     </main></>

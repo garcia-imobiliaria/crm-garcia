@@ -168,7 +168,22 @@ async function executar() {
   assert.equal((await chamar('/api/contatos',{cookie:cookies.gerente,method:'POST',body:{nome:'Duplicado teste',telefone:'+55 83 98888 2211'}})).status,409);
   assert.equal((await chamar('/api/contatos/'+contatoId+'/vinculos',{cookie:cookies.gerente,method:'POST',body:{imovel_id:imovelCompartilhado.id,papel:'inquilino'}})).status,200);
   assert.equal((await chamar('/api/contatos/'+contatoId+'/historico',{cookie:cookies.gerente,method:'POST',body:{texto:'Contato de demonstração: visita combinada com a equipe.'}})).status,201);
-  const contatosHtml=await (await chamar('/contatos?tipo=lead',{cookie:cookies.gerente})).text();assert.ok(contatosHtml.includes('Marina Almeida'));assert.ok(contatosHtml.includes('Recentes'));
+  const docsContato=`/api/contatos/${contatoId}/documentos`;
+  const metaDoc=new URLSearchParams({tipo:'identidade',finalidade:'Preparar contrato solicitado pelo titular',base_legal:'procedimentos_contratuais',justificativa:'Solicitação registrada no atendimento de teste',revisar_em:'2099-12-31'});
+  const docContatoUp=await fetch(base+docsContato+'?'+metaDoc,{method:'POST',headers:{Origin:base,Cookie:cookies.gerente,'Content-Type':'application/pdf','X-File-Name':'Documento-teste.pdf'},body:pdf});assert.equal(docContatoUp.status,201);const docContatoId=(await docContatoUp.json()).dados.id;
+  const fotoContato=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=','base64');
+  const fotoUrl='/api/contatos/'+contatoId+'/foto';
+  assert.equal((await fetch(base+fotoUrl,{method:'PUT',headers:{Origin:base,Cookie:cookies.gerente,'Content-Type':'image/png'},body:fotoContato})).status,200);
+  const fotoGet=await chamar(fotoUrl,{cookie:cookies.gerente});assert.equal(fotoGet.status,200);assert.deepEqual(Buffer.from(await fotoGet.arrayBuffer()),fotoContato);
+  assert.equal((await chamar(fotoUrl)).status,401);
+  const listaContatosHtml=await (await chamar('/contatos',{cookie:cookies.gerente})).text();assert.ok(listaContatosHtml.includes('Nenhum contato selecionado'));assert.ok(listaContatosHtml.includes('crm-contacts-split'));
+  for(const pais of ['BR','AR','DE','US','PT','JP'])assert.equal((await chamar('/flags/'+pais+'.svg')).status,200);
+  const novoContatoHtml=await (await chamar('/contatos/novo',{cookie:cookies.gerente})).text();for(const texto of ['Nome completo','Conta bancária','Tipo de chave','Foto do contato','Adicionar Documento','Contato privado'])assert.ok(novoContatoHtml.includes(texto),texto);
+  const docContatoGet=await chamar(docsContato+'/'+docContatoId,{cookie:cookies.gerente});assert.equal(docContatoGet.status,200);assert.deepEqual(Buffer.from(await docContatoGet.arrayBuffer()),pdf);assert.equal(docContatoGet.headers.get('cache-control'),'no-store');
+  assert.equal((await chamar(docsContato+'/'+docContatoId,{cookie:cookies.marketing})).status,403);
+  assert.equal((await chamar(docsContato+'/'+docContatoId)).status,401);
+  assert.equal((await chamar(docsContato+'/'+docContatoId,{cookie:cookies.gerente,method:'DELETE',origin:'https://outro.example'})).status,403);
+  const contatosHtml=await (await chamar('/contatos?tipo=recentes',{cookie:cookies.gerente})).text();assert.ok(contatosHtml.includes('Marina Almeida'));assert.ok(contatosHtml.includes('Recentes'));
   const contatoHtml=await (await chamar('/contatos/'+contatoId,{cookie:cookies.gerente})).text();assert.ok(contatoHtml.includes('Imóveis vinculados'));assert.ok(contatoHtml.includes('Contato de demonstração'));
   await verificarRedirecionamento(await chamar('/contatos',{cookie:cookies.marketing}),'/?aviso=sem-permissao');
   const gestaoHtml=await (await chamar('/administracao',{cookie:cookies.gerente})).text();assert.ok(gestaoHtml.includes('Gerente'));assert.ok(gestaoHtml.includes('Revisar alterações'));assert.ok(!gestaoHtml.includes('href="/usuarios/novo"'));
@@ -266,5 +281,6 @@ executar().catch(erro => { console.error(erro); if (logs) console.error(logs); p
     fs.rmSync(pastaFotosTeste, { recursive: true, force: true });
   }
 });
+
 
 

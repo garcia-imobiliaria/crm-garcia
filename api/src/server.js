@@ -5,10 +5,12 @@ if (Buffer.byteLength(process.env.JWT_SECRET || '') < 32) {
 const app = require('./app');
 const pool = require('./db/pool');
 const PORT = process.env.PORT || 3000;
+const pararRetencao=require('./services/retencaoDocumentosContatos').iniciar();
 const server = app.listen(PORT, () => {
   console.log(`API do CRM Imobiliário rodando na porta ${PORT}`);
 });
 function encerrar() {
+  pararRetencao();
   server.close(async () => { await pool.end(); });
 }
 process.on('SIGTERM', encerrar);

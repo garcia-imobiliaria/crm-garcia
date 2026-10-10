@@ -1,0 +1,2322 @@
+[
+  {
+    "code": 1,
+    "name": "BCO DO BRASIL S.A.",
+    "fullName": "Banco do Brasil S.A."
+  },
+  {
+    "code": 70,
+    "name": "BRB - BCO DE BRASILIA S.A.",
+    "fullName": "BRB - BANCO DE BRASILIA S.A."
+  },
+  {
+    "code": 539,
+    "name": "SANTINVEST S.A. - CFI",
+    "fullName": "SANTINVEST S.A. - CREDITO, FINANCIAMENTO E INVESTIMENTOS"
+  },
+  {
+    "code": 430,
+    "name": "CCR SEARA",
+    "fullName": "COOPERATIVA DE CREDITO RURAL SEARA - CREDISEARA"
+  },
+  {
+    "code": 272,
+    "name": "AGK CC S.A.",
+    "fullName": "AGK CORRETORA DE CAMBIO S.A."
+  },
+  {
+    "code": 136,
+    "name": "UNICRED DO BRASIL",
+    "fullName": "COOPERATIVA CENTRAL DE CRÉDITO UNICRED DO BRASIL - UNICRED DO BRASIL"
+  },
+  {
+    "code": 407,
+    "name": "SEFER INVESTIMENTOS DTVM LTDA - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "SEFER INVESTIMENTOS DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 104,
+    "name": "CAIXA ECONOMICA FEDERAL",
+    "fullName": "CAIXA ECONOMICA FEDERAL"
+  },
+  {
+    "code": 714,
+    "name": "FINAMAX S.A. CFI",
+    "fullName": "FINAMAX S.A. - CREDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 77,
+    "name": "BANCO INTER",
+    "fullName": "Banco Inter S.A."
+  },
+  {
+    "code": 423,
+    "name": "COLUNA S.A. DTVM",
+    "fullName": "COLUNA S/A DISTRIBUIDORA DE TITULOS E VALORES MOBILIÁRIOS"
+  },
+  {
+    "code": 741,
+    "name": "BCO RIBEIRAO PRETO S.A.",
+    "fullName": "BANCO RIBEIRAO PRETO S.A."
+  },
+  {
+    "code": 330,
+    "name": "BANCO BARI S.A.",
+    "fullName": "BANCO BARI DE INVESTIMENTOS E FINANCIAMENTOS S.A."
+  },
+  {
+    "code": 534,
+    "name": "EWALLY IP S.A.",
+    "fullName": "EWALLY INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 743,
+    "name": "BANCO SEMEAR",
+    "fullName": "Banco Semear S.A."
+  },
+  {
+    "code": 100,
+    "name": "PLANNER CV S.A.",
+    "fullName": "Planner Corretora de Valores S.A."
+  },
+  {
+    "code": 541,
+    "name": "FDO GARANTIDOR CRÉDITOS",
+    "fullName": "FUNDO GARANTIDOR DE CREDITOS - FGC"
+  },
+  {
+    "code": 96,
+    "name": "BCO B3 S.A.",
+    "fullName": "Banco B3 S.A."
+  },
+  {
+    "code": 747,
+    "name": "BCO RABOBANK INTL BRASIL S.A.",
+    "fullName": "Banco Rabobank International Brasil S.A."
+  },
+  {
+    "code": 362,
+    "name": "CIELO IP S.A.",
+    "fullName": "CIELO S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+    "code": 322,
+    "name": "CCR DE ABELARDO LUZ",
+    "fullName": "Cooperativa de Crédito Rural de Abelardo Luz - Sulcredi/Crediluz"
+  },
+  {
+    "code": 748,
+    "name": "BANCO COOPERATIVO SICREDI",
+    "fullName": "BANCO COOPERATIVO SICREDI S.A."
+  },
+  {
+    "code": 350,
+    "name": "COOPERATIVA DE CRÉDITO POPULAR DO BRASIL",
+    "fullName": "COOPERATIVA DE CRÉDITO POPULAR DO BRASIL - CREHNOR"
+  },
+  {
+    "code": 752,
+    "name": "BCO BNP PARIBAS BRASIL S A",
+    "fullName": "Banco BNP Paribas Brasil S.A."
+  },
+  {
+    "code": 379,
+    "name": "COOP COOPERFORTE LTDA.",
+    "fullName": "COOPERFORTE COOPERATIVA DE CRÉDITO E INVESTIMENTOS LTDA"
+  },
+  {
+    "code": 399,
+    "name": "Kirton Bank",
+    "fullName": "Kirton Bank S.A. - Banco Múltiplo"
+  },
+  {
+    "code": 378,
+    "name": "BCO BRASILEIRO DE CRÉDITO S.A.",
+    "fullName": "BANCO BRASILEIRO DE CRÉDITO SOCIEDADE ANÔNIMA"
+  },
+  {
+    "code": 413,
+    "name": "BCO BV S.A.",
+    "fullName": "BANCO BV S.A."
+  },
+  {
+    "code": 756,
+    "name": "BANCO SICOOB S.A.",
+    "fullName": "BANCO COOPERATIVO SICOOB S.A. - BANCO SICOOB"
+  },
+  {
+    "code": 360,
+    "name": "TRINUS CAPITAL DTVM",
+    "fullName": "TRINUS CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 757,
+    "name": "BCO KEB HANA DO BRASIL S.A.",
+    "fullName": "BANCO KEB HANA DO BRASIL S.A."
+  },
+  {
+    "code": 102,
+    "name": "XP INVESTIMENTOS CCTVM S/A",
+    "fullName": "XP INVESTIMENTOS CORRETORA DE CÂMBIO,TÍTULOS E VALORES MOBILIÁRIOS S/A"
+  },
+  {
+    "code": 84,
+    "name": "SISPRIME DO BRASIL - COOP",
+    "fullName": "SISPRIME DO BRASIL - COOPERATIVA DE CRÉDITO"
+  },
+  {
+    "code": 591,
+    "name": "BANVOX DTVM - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "BANVOX DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 555,
+    "name": "PAN FINAN",
+    "fullName": "PAN FINANCEIRA S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTOS"
+  },
+  {
+    "code": 180,
+    "name": "CM CAPITAL MARKETS CCTVM LTDA",
+    "fullName": "CM CAPITAL MARKETS CORRETORA DE CÂMBIO, TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+    "code": 66,
+    "name": "BCO MORGAN STANLEY S.A.",
+    "fullName": "BANCO MORGAN STANLEY S.A."
+  },
+  {
+    "code": 15,
+    "name": "UBS BB CCTVM S.A.",
+    "fullName": "UBS BB CORRETORA DE CÂMBIO, TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 143,
+    "name": "INTEX BANK BCO DE CÂMBIO S.A.",
+    "fullName": "INTEX BANK BANCO DE CÂMBIO S.A."
+  },
+  {
+    "code": 74,
+    "name": "BCO. J.SAFRA S.A.",
+    "fullName": "Banco J. Safra S.A."
+  },
+  {
+    "code": 99,
+    "name": "UNIPRIME COOPCENTRAL LTDA.",
+    "fullName": "UNIPRIME CENTRAL NACIONAL - CENTRAL NACIONAL DE COOPERATIVA DE CREDITO"
+  },
+  {
+    "code": 387,
+    "name": "BCO TOYOTA DO BRASIL S.A.",
+    "fullName": "Banco Toyota do Brasil S.A."
+  },
+  {
+    "code": 326,
+    "name": "MEUTUDO SCFI",
+    "fullName": "MEUTUDO S.A - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 25,
+    "name": "BCO ALFA S.A.",
+    "fullName": "Banco Alfa S.A."
+  },
+  {
+    "code": 75,
+    "name": "BANCO ABN AMRO CLEARING S.A.",
+    "fullName": "BANCO ABN AMRO CLEARING S.A."
+  },
+  {
+    "code": 40,
+    "name": "BCO CARGILL S.A.",
+    "fullName": "Banco Cargill S.A."
+  },
+  {
+    "code": 307,
+    "name": "TERRA INVESTIMENTOS DTVM",
+    "fullName": "Terra Investimentos Distribuidora de Títulos e Valores Mobiliários Ltda."
+  },
+  {
+    "code": 517,
+    "name": "PAGUEVELOZ IP LTDA.",
+    "fullName": "PAGUEVELOZ INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 385,
+    "name": "CECM DOS TRAB.PORT. DA G.VITOR",
+    "fullName": "COOPERATIVA DE ECONOMIA E CREDITO MUTUO DOS TRABALHADORES PORTUARIOS DA GRANDE VITORIA - CREDESTIVA."
+  },
+  {
+    "code": 425,
+    "name": "SOCINAL S.A. CFI",
+    "fullName": "SOCINAL S.A. - CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 190,
+    "name": "SERVICOOP",
+    "fullName": "SERVICOOP - COOPERATIVA DE CRÉDITO DOS SERVIDORES PÚBLICOS ESTADUAIS E MUNICIPAIS DO RIO GRANDE DO SUL"
+  },
+  {
+    "code": 296,
+    "name": "OZ CORRETORA DE CÂMBIO S.A.",
+    "fullName": "OZ CORRETORA DE CÂMBIO S.A."
+  },
+  {
+    "code": 63,
+    "name": "BANCO BRADESCARD",
+    "fullName": "Banco Bradescard S.A."
+  },
+  {
+    "code": 191,
+    "name": "NOVA FUTURA CTVM LTDA.",
+    "fullName": "Nova Futura Corretora de Títulos e Valores Mobiliários Ltda."
+  },
+  {
+    "code": 764,
+    "name": "INDEPENDÊNCIA CC",
+    "fullName": "INDEPENDÊNCIA COOPERATIVA DE CRÉDITO E INVESTIMENTO - INDEPENDÊNCIA COOPERATIVA DE CRÉDITO"
+  },
+  {
+    "code": 382,
+    "name": "FIDUCIA SCMEPP LTDA",
+    "fullName": "FIDÚCIA SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LIMITADA."
+  },
+  {
+    "code": 64,
+    "name": "GOLDMAN SACHS DO BRASIL BM S.A",
+    "fullName": "GOLDMAN SACHS DO BRASIL BANCO MULTIPLO S.A."
+  },
+  {
+    "code": 97,
+    "name": "CREDISIS - CENTRAL DE COOPERATIVAS DE CRÉDITO",
+    "fullName": "CREDISIS - CENTRAL DE COOPERATIVAS DE CRÉDITO"
+  },
+  {
+    "code": 16,
+    "name": "CCM DESP TRÂNS SC E RS",
+    "fullName": "COOPERATIVA DE CRÉDITO MÚTUO DOS DESPACHANTES DE TRÂNSITO DE SANTA CATARINA E RIO GRANDE DO SUL - SICOOB CREDITRAN"
+  },
+  {
+    "code": 299,
+    "name": "BCO AFINZ S.A. - BM",
+    "fullName": "BANCO AFINZ S.A. - BANCO MÚLTIPLO"
+  },
+  {
+    "code": 540,
+    "name": "HBI SCD",
+    "fullName": "HBI SOCIEDADE DE CRÉDITO DIRETO S/A."
+  },
+  {
+    "code": 468,
+    "name": "PORTOSEG S.A. CFI",
+    "fullName": "PORTOSEG S.A. - CREDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 12,
+    "name": "BANCO INBURSA",
+    "fullName": "Banco Inbursa S.A."
+  },
+  {
+    "code": 3,
+    "name": "BCO DA AMAZONIA S.A.",
+    "fullName": "BANCO DA AMAZONIA S.A."
+  },
+  {
+    "code": 60,
+    "name": "CONFIDENCE CC S.A.",
+    "fullName": "CONFIDENCE SOCIEDADE CORRETORA DE CAMBIO S.A."
+  },
+  {
+    "code": 37,
+    "name": "BCO DO EST. DO PA S.A.",
+    "fullName": "Banco do Estado do Pará S.A."
+  },
+  {
+    "code": 411,
+    "name": "VIA CERTA FINANCIADORA S.A. - CFI",
+    "fullName": "Via Certa Financiadora S.A. - Crédito, Financiamento e Investimentos"
+  },
+  {
+    "code": 359,
+    "name": "ZEMA CFI S/A",
+    "fullName": "ZEMA CRÉDITO, FINANCIAMENTO E INVESTIMENTO S/A"
+  },
+  {
+    "code": 159,
+    "name": "CASA CREDITO S.A. SCM",
+    "fullName": "Casa do Crédito S.A. Sociedade de Crédito ao Microempreendedor"
+  },
+  {
+    "code": 85,
+    "name": "COOPCENTRAL AILOS",
+    "fullName": "Cooperativa Central de Crédito - Ailos"
+  },
+  {
+    "code": 400,
+    "name": "COOP CREDITAG - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "COOPERATIVA DE CRÉDITO, POUPANÇA E SERVIÇOS FINANCEIROS - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 410,
+    "name": "PLANNER SOCIEDADE DE CRÉDITO DIRETO",
+    "fullName": "PLANNER SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 548,
+    "name": "RPW S.A. SCFI",
+    "fullName": "RPW S/A SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 36,
+    "name": "BCO BBI S.A.",
+    "fullName": "Banco Bradesco BBI S.A."
+  },
+  {
+    "code": 469,
+    "name": "PICPAY INVEST",
+    "fullName": "PICPAY INVEST DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+    "code": 394,
+    "name": "BCO BRADESCO FINANC. S.A.",
+    "fullName": "Banco Bradesco Financiamentos S.A."
+  },
+  {
+    "code": 4,
+    "name": "BCO DO NORDESTE DO BRASIL S.A.",
+    "fullName": "Banco do Nordeste do Brasil S.A."
+  },
+  {
+    "code": 458,
+    "name": "HEDGE INVESTMENTS DTVM LTDA.",
+    "fullName": "HEDGE INVESTMENTS DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 320,
+    "name": "BOC BRASIL",
+    "fullName": "BANK OF CHINA (BRASIL) BANCO MÚLTIPLO S/A"
+  },
+  {
+    "code": 189,
+    "name": "HS FINANCEIRA",
+    "fullName": "HS FINANCEIRA S/A CREDITO, FINANCIAMENTO E INVESTIMENTOS"
+  },
+  {
+    "code": 105,
+    "name": "LECCA CFI S.A.",
+    "fullName": "Lecca Crédito, Financiamento e Investimento S/A"
+  },
+  {
+    "code": 76,
+    "name": "BCO KDB BRASIL S.A.",
+    "fullName": "Banco KDB do Brasil S.A."
+  },
+  {
+    "code": 82,
+    "name": "BANCO TOPÁZIO S.A.",
+    "fullName": "BANCO TOPÁZIO S.A."
+  },
+  {
+    "code": 312,
+    "name": "HSCM SCMEPP LTDA.",
+    "fullName": "HSCM - SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+    "code": 195,
+    "name": "VALOR S/A SCFI",
+    "fullName": "VALOR S/A SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 93,
+    "name": "POLOCRED SCMEPP LTDA.",
+    "fullName": "PÓLOCRED   SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+    "code": 391,
+    "name": "CCR DE IBIAM",
+    "fullName": "COOPERATIVA DE CREDITO RURAL DE IBIAM - SULCREDI/IBIAM"
+  },
+  {
+    "code": 273,
+    "name": "COOP SULCREDI AMPLEA",
+    "fullName": "COOPERATIVA DE CREDITO SULCREDI AMPLEA"
+  },
+  {
+    "code": 368,
+    "name": "BCO CSF S.A.",
+    "fullName": "Banco CSF S.A."
+  },
+  {
+    "code": 673,
+    "name": "CCR DO AGRESTE ALAGOANO",
+    "fullName": "COOPERATIVA DE CRÉDITO RURAL DO AGRESTE ALAGOANO - COOPERAGRE"
+  },
+  {
+    "code": 290,
+    "name": "PAGSEGURO INTERNET IP S.A.",
+    "fullName": "PAGSEGURO INTERNET INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 259,
+    "name": "MONEYCORP BCO DE CÂMBIO S.A.",
+    "fullName": "MONEYCORP BANCO DE CÂMBIO S.A."
+  },
+  {
+    "code": 395,
+    "name": "F D GOLD DTVM LTDA",
+    "fullName": "F.D'GOLD - DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 364,
+    "name": "EFÍ S.A. - IP",
+    "fullName": "EFÍ S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+    "code": 157,
+    "name": "ICAP DO BRASIL CTVM LTDA.",
+    "fullName": "ICAP do Brasil Corretora de Títulos e Valores Mobiliários Ltda."
+  },
+  {
+    "code": 183,
+    "name": "SOCRED SA - SCMEPP",
+    "fullName": "SOCRED S.A. - SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE"
+  },
+  {
+    "code": 14,
+    "name": "STATE STREET BR S.A. BCO COMERCIAL",
+    "fullName": "STATE STREET BRASIL S.A. - BANCO COMERCIAL"
+  },
+  {
+    "code": 130,
+    "name": "CARUANA SCFI",
+    "fullName": "CARUANA S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 358,
+    "name": "MIDWAY S.A. - SCFI",
+    "fullName": "MIDWAY S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 127,
+    "name": "CODEPE CVC S.A.",
+    "fullName": "Codepe Corretora de Valores e Câmbio S.A."
+  },
+  {
+    "code": 79,
+    "name": "PICPAY BANK - BANCO MÚLTIPLO S.A",
+    "fullName": "PICPAY BANK - BANCO MÚLTIPLO S.A"
+  },
+  {
+    "code": 141,
+    "name": "MASTER BI S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "BANCO MASTER DE INVESTIMENTO S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 81,
+    "name": "BANCOSEGURO S.A.",
+    "fullName": "BancoSeguro S.A."
+  },
+  {
+    "code": 475,
+    "name": "BCO YAMAHA MOTOR S.A.",
+    "fullName": "Banco Yamaha Motor do Brasil S.A."
+  },
+  {
+    "code": 133,
+    "name": "CRESOL CONFEDERAÇÃO",
+    "fullName": "CONFEDERAÇÃO NACIONAL DAS COOPERATIVAS CENTRAIS DE CRÉDITO E ECONOMIA FAMILIAR E SOLIDÁRIA - CRESOL CONFEDERAÇÃO"
+  },
+  {
+    "code": 703,
+    "name": "GETNET IP",
+    "fullName": "GETNET ADQUIRÊNCIA E SERVIÇOS PARA MEIOS DE PAGAMENTO S.A. INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+    "code": 323,
+    "name": "MERCADO PAGO IP LTDA.",
+    "fullName": "MERCADO PAGO INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 577,
+    "name": "AF DESENVOLVE SP S.A.",
+    "fullName": "DESENVOLVE SP - AGÊNCIA DE FOMENTO DO ESTADO DE SÃO PAULO S.A."
+  },
+  {
+    "code": 121,
+    "name": "BCO AGIBANK S.A.",
+    "fullName": "Banco Agibank S.A."
+  },
+  {
+    "code": 83,
+    "name": "BCO DA CHINA BRASIL S.A.",
+    "fullName": "Banco da China Brasil S.A."
+  },
+  {
+    "code": 787,
+    "name": "ATTRUS IP S/A",
+    "fullName": "ATTRUS INSTITUIÇÃO DE PAGAMENTO S/A"
+  },
+  {
+    "code": 138,
+    "name": "GET MONEY CC LTDA.",
+    "fullName": "GET MONEY SOCIEDADE CORRETORA DE CÂMBIO S.A."
+  },
+  {
+    "code": 24,
+    "name": "BCO BANDEPE S.A.",
+    "fullName": "Banco Bandepe S.A."
+  },
+  {
+    "code": 384,
+    "name": "GLOBAL SCM LTDA",
+    "fullName": "GLOBAL FINANÇAS SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+    "code": 426,
+    "name": "NEON FINANCEIRA - SCFI S.A.",
+    "fullName": "NEON FINANCEIRA - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A"
+  },
+  {
+    "code": 576,
+    "name": "MERCADO BITCOIN IP LTDA",
+    "fullName": "MERCADO BITCOIN INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 88,
+    "name": "BANCO RANDON S.A.",
+    "fullName": "BANCO RANDON S.A."
+  },
+  {
+    "code": 670,
+    "name": "BSN",
+    "fullName": "BSN PAGAMENTOS INSTITUIÇÃO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 319,
+    "name": "OM DTVM LTDA",
+    "fullName": "OM DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+    "code": 274,
+    "name": "BMP SCMEPP LTDA",
+    "fullName": "BMP SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E A EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+    "code": 95,
+    "name": "BANCO TRAVELEX S.A.",
+    "fullName": "BANCO TRAVELEX S.A."
+  },
+  {
+    "code": 94,
+    "name": "BANCO FINAXIS",
+    "fullName": "Banco Finaxis S.A."
+  },
+  {
+    "code": 478,
+    "name": "GAZINCRED S.A. SCFI",
+    "fullName": "GAZINCRED S.A. SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 276,
+    "name": "BCO SENFF S.A.",
+    "fullName": "BANCO SENFF S.A."
+  },
+  {
+    "code": 780,
+    "name": "SAFETYPAY BRASIL IP LTDA",
+    "fullName": "SAFETYPAY BRASIL INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 447,
+    "name": "MIRAE ASSET (BRASIL) CCTVM LTDA.",
+    "fullName": "MIRAE ASSET (BRASIL) CORRETORA DE CÂMBIO, TÍTULOS  E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 569,
+    "name": "CONTA PRONTA IP",
+    "fullName": "CONTA PRONTA INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 686,
+    "name": "BIZ IP LTDA.",
+    "fullName": "BIZ INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 47,
+    "name": "BCO DO EST. DE SE S.A.",
+    "fullName": "Banco do Estado de Sergipe S.A."
+  },
+  {
+    "code": 144,
+    "name": "EBURY BCO DE CÂMBIO S.A.",
+    "fullName": "EBURY BANCO DE CÂMBIO S.A."
+  },
+  {
+    "code": 332,
+    "name": "ACESSO SOLUÇÕES DE PAGAMENTO S.A. - INSTITUIÇÃO DE PAGAMENTO",
+    "fullName": "ACESSO SOLUÇÕES DE PAGAMENTO S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+    "code": 450,
+    "name": "FITS IP",
+    "fullName": "FITS INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 126,
+    "name": "BR PARTNERS BI",
+    "fullName": "BR Partners Banco de Investimento S.A."
+  },
+  {
+    "code": 301,
+    "name": "DOCK IP S.A.",
+    "fullName": "DOCK INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 173,
+    "name": "APEX GROUP DTVM",
+    "fullName": "APEX GROUP DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 331,
+    "name": "OSLO CAPITAL DTVM SA",
+    "fullName": "OSLO CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A"
+  },
+  {
+    "code": 119,
+    "name": "BCO WESTERN UNION",
+    "fullName": "Banco Western Union do Brasil S.A."
+  },
+  {
+    "code": 396,
+    "name": "MAGALUPAY",
+    "fullName": "MAGALUPAY INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 509,
+    "name": "CELCOIN IP S.A.",
+    "fullName": "CELCOIN INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 254,
+    "name": "PARANA BCO S.A.",
+    "fullName": "PARANÁ BANCO S.A."
+  },
+  {
+    "code": 268,
+    "name": "BARI CIA HIPOTECÁRIA",
+    "fullName": "BARI COMPANHIA HIPOTECÁRIA"
+  },
+  {
+    "code": 401,
+    "name": "IUGU IP S.A.",
+    "fullName": "IUGU INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 107,
+    "name": "BCO BOCOM BBM S.A.",
+    "fullName": "Banco Bocom BBM S.A."
+  },
+  {
+    "code": 334,
+    "name": "BANCO BESA S.A.",
+    "fullName": "BANCO BESA S.A."
+  },
+  {
+    "code": 412,
+    "name": "SOCIAL BANK S/A",
+    "fullName": "SOCIAL BANK BANCO MÚLTIPLO S/A"
+  },
+  {
+    "code": 124,
+    "name": "BCO WOORI BANK DO BRASIL S.A.",
+    "fullName": "Banco Woori Bank do Brasil S.A."
+  },
+  {
+    "code": 149,
+    "name": "FACTA S.A. CFI",
+    "fullName": "Facta Financeira S.A. - Crédito Financiamento e Investimento"
+  },
+  {
+    "code": 197,
+    "name": "STONE IP S.A.",
+    "fullName": "STONE INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 439,
+    "name": "ID CTVM",
+    "fullName": "ID CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 690,
+    "name": "BK IP S.A.",
+    "fullName": "BK INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 142,
+    "name": "BROKER BRASIL CC LTDA.",
+    "fullName": "Broker Brasil Corretora de Câmbio Ltda."
+  },
+  {
+    "code": 529,
+    "name": "PINBANK IP",
+    "fullName": "PINBANK BRASIL INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 415,
+    "name": "BCO NACIONAL",
+    "fullName": "BANCO NACIONAL S.A."
+  },
+  {
+    "code": 389,
+    "name": "BCO MERCANTIL DO BRASIL S.A.",
+    "fullName": "Banco Mercantil do Brasil S.A."
+  },
+  {
+    "code": 634,
+    "name": "BCO TRIANGULO S.A.",
+    "fullName": "BANCO TRIANGULO S.A."
+  },
+  {
+    "code": 132,
+    "name": "ICBC DO BRASIL BM S.A.",
+    "fullName": "ICBC do Brasil Banco Múltiplo S.A."
+  },
+  {
+    "code": 298,
+    "name": "VIPS CC S.A.",
+    "fullName": "VIPS CORRETORA DE CÂMBIO S.A."
+  },
+  {
+    "code": 377,
+    "name": "BMS SCD S.A.",
+    "fullName": "BMS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 321,
+    "name": "CREFAZ SCMEPP SA",
+    "fullName": "CREFAZ SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E A EMPRESA DE PEQUENO PORTE S.A."
+  },
+  {
+    "code": 542,
+    "name": "CLOUDWALK IP LTDA",
+    "fullName": "CLOUDWALK INSTITUIÇÃO DE PAGAMENTO E SERVICOS LTDA"
+  },
+  {
+    "code": 260,
+    "name": "NU PAGAMENTOS - IP",
+    "fullName": "NU PAGAMENTOS S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+    "code": 573,
+    "name": "OXY CH",
+    "fullName": "OXY COMPANHIA HIPOTECÁRIA"
+  },
+  {
+    "code": 470,
+    "name": "CDC SCD S.A.",
+    "fullName": "CDC SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 129,
+    "name": "UBS BB BI S.A.",
+    "fullName": "UBS BB BANCO DE INVESTIMENTO S.A."
+  },
+  {
+    "code": 562,
+    "name": "AZIMUT BRASIL DTVM LTDA",
+    "fullName": "AZIMUT BRASIL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+    "code": 128,
+    "name": "BRAZA BANK S.A. BCO DE CÂMBIO",
+    "fullName": "BRAZA BANK S.A. BANCO DE CÂMBIO"
+  },
+  {
+    "code": 416,
+    "name": "LAMARA SCD S.A.",
+    "fullName": "LAMARA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 595,
+    "name": "IFOOD PAGO IP",
+    "fullName": "IFOOD PAGO INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 461,
+    "name": "ASAAS IP S.A.",
+    "fullName": "ASAAS GESTÃO FINANCEIRA INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 665,
+    "name": "STARK BANK S.A. - IP",
+    "fullName": "STARK BANK S.A. - INSTITUICAO DE PAGAMENTO"
+  },
+  {
+    "code": 194,
+    "name": "UNIDA DTVM LTDA",
+    "fullName": "UNIDA DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 538,
+    "name": "SUDACRED SCD S.A.",
+    "fullName": "SUDACRED SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 588,
+    "name": "AVANCARD PROVER IP LTDA",
+    "fullName": "AVANCARD PROVER INSTITUIÇÃO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 768,
+    "name": "BECKER FINANCEIRA SA - CFI",
+    "fullName": "BECKER FINANCEIRA S.A. - CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 561,
+    "name": "PAY4FUN IP S.A.",
+    "fullName": "PAY4FUN INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 772,
+    "name": "CC MECUNP",
+    "fullName": "COOPERATIVA DE CRÉDITO MÚTUO DOS EMPREGADOS DO CENTRO UNIVERSITÁRIO NEWTON PAIVA LTDA. - CREDIPAIVA"
+  },
+  {
+    "code": 536,
+    "name": "NEON PAGAMENTOS S.A. IP",
+    "fullName": "NEON PAGAMENTOS S.A. - INSTITUIÇÃO DE PAGAMENTO"
+  },
+  {
+    "code": 383,
+    "name": "EBANX IP LTDA.",
+    "fullName": "EBANX INSTITUICAO DE PAGAMENTOS LTDA."
+  },
+  {
+    "code": 324,
+    "name": "CARTOS SCD S.A.",
+    "fullName": "CARTOS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 560,
+    "name": "MAG IP LTDA.",
+    "fullName": "MAG INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 533,
+    "name": "SRM BANK",
+    "fullName": "SRM BANK INSTITUIÇÃO DE PAGAMENTO S/A"
+  },
+  {
+    "code": 310,
+    "name": "VORTX DTVM LTDA.",
+    "fullName": "VORTX DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA."
+  },
+  {
+    "code": 380,
+    "name": "PICPAY",
+    "fullName": "PICPAY INSTITUIçãO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 566,
+    "name": "FLAGSHIP IP LTDA",
+    "fullName": "FLAGSHIP INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 280,
+    "name": "WILL FINANCEIRA S.A.CFI - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "WILL FINANCEIRA S.A. CRÉDITO, FINANCIAMENTO E INVESTIMENTO - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 146,
+    "name": "GUITTA CC LTDA",
+    "fullName": "GUITTA CORRETORA DE CAMBIO LTDA."
+  },
+  {
+    "code": 769,
+    "name": "99PAY IP S.A.",
+    "fullName": "99PAY INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 651,
+    "name": "PAGARE IP S.A.",
+    "fullName": "PAGARE INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 671,
+    "name": "ZERO IP",
+    "fullName": "ZERO INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 685,
+    "name": "TYCOON TECHNOLOGY IIP S.A",
+    "fullName": "TYCOON TECHNOLOGY INSTITUICAO DE PAGAMENTO S.A"
+  },
+  {
+    "code": 593,
+    "name": "TRANSFEERA IP S.A.",
+    "fullName": "TRANSFEERA INSTITUIÇÃO DE PAGAMENTO S.A"
+  },
+  {
+    "code": 335,
+    "name": "BANCO DIGIO",
+    "fullName": "Banco Digio S.A."
+  },
+  {
+    "code": 349,
+    "name": "AL5 S.A. SCFI",
+    "fullName": "AL5 S.A. SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 427,
+    "name": "CRED.UFES",
+    "fullName": "COOPERATIVA DE CRÉDITO DOS SERVIDORES DA UNIVERSIDADE FEDERAL DO ESPIRITO SANTO"
+  },
+  {
+    "code": 374,
+    "name": "REALIZE SCFI S.A.",
+    "fullName": "REALIZE SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+    "code": 278,
+    "name": "GENIAL INVESTIMENTOS CVM S.A.",
+    "fullName": "Genial Investimentos Corretora de Valores Mobiliários S.A."
+  },
+  {
+    "code": 271,
+    "name": "BPY CCTVM S.A.",
+    "fullName": "BPY CORRETORA DE CÂMBIO, TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 674,
+    "name": "HINOVA PAY IP S.A.",
+    "fullName": "HINOVA PAY INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 21,
+    "name": "BCO BANESTES S.A.",
+    "fullName": "BANESTES S.A. BANCO DO ESTADO DO ESPIRITO SANTO"
+  },
+  {
+    "code": 246,
+    "name": "BCO ABC BRASIL S.A.",
+    "fullName": "Banco ABC Brasil S.A."
+  },
+  {
+    "code": 292,
+    "name": "GALAPAGOS DTVM S.A.",
+    "fullName": "GALAPAGOS CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 0,
+    "name": "Balcão B3",
+    "fullName": "Sistema do Balcão B3"
+  },
+  {
+    "code": 554,
+    "name": "BCO STONEX S.A.",
+    "fullName": "BANCO STONEX S.A."
+  },
+  {
+    "code": 751,
+    "name": "Scotiabank Brasil",
+    "fullName": "Scotiabank Brasil S.A. Banco Múltiplo"
+  },
+  {
+    "code": 352,
+    "name": "SANTANDER CTVM S.A.",
+    "fullName": "SANTANDER CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 208,
+    "name": "BANCO BTG PACTUAL S.A.",
+    "fullName": "Banco BTG Pactual S.A."
+  },
+  {
+    "code": 683,
+    "name": "BRASIL CASH IP S.A.",
+    "fullName": "BRASIL CASH INSTITUICAO DE PAGAMENTO S.A"
+  },
+  {
+    "code": 386,
+    "name": "NU FINANCEIRA S.A. CFI",
+    "fullName": "NU FINANCEIRA S.A. - Sociedade de Crédito, Financiamento e Investimento"
+  },
+  {
+    "code": 675,
+    "name": "CASAS BAHIA PAY IP LTDA.",
+    "fullName": "CASAS BAHIA PAY INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 557,
+    "name": "PAGPRIME IP",
+    "fullName": "PAGPRIME INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 546,
+    "name": "OKTO IP",
+    "fullName": "OKTO INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 241,
+    "name": "BCO CLASSICO S.A.",
+    "fullName": "BANCO CLASSICO S.A."
+  },
+  {
+    "code": 783,
+    "name": "SWAP IP S.A.",
+    "fullName": "SWAP INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 398,
+    "name": "IDEAL CTVM S.A.",
+    "fullName": "IDEAL CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 336,
+    "name": "BCO C6 S.A.",
+    "fullName": "Banco C6 S.A."
+  },
+  {
+    "code": 612,
+    "name": "BCO GUANABARA S.A.",
+    "fullName": "Banco Guanabara S.A."
+  },
+  {
+    "code": 604,
+    "name": "BCO INDUSTRIAL DO BRASIL S.A.",
+    "fullName": "Banco Industrial do Brasil S.A."
+  },
+  {
+    "code": 505,
+    "name": "BCO UBS BRASIL",
+    "fullName": "BANCO UBS (BRASIL) S.A."
+  },
+  {
+    "code": 550,
+    "name": "BEETELLER IP LTDA.",
+    "fullName": "BEETELLER INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 552,
+    "name": "UZZIPAY IP S.A.",
+    "fullName": "UZZIPAY INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 804,
+    "name": "MÊNTORE IP S.A.",
+    "fullName": "MÊNTORE INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 329,
+    "name": "QI SCD S.A.",
+    "fullName": "QI Sociedade de Crédito Direto S.A."
+  },
+  {
+    "code": 196,
+    "name": "FAIR SOCIEDADE CC",
+    "fullName": "FAIR SOCIEDADE CORRETORA DE CÂMBIO S.A."
+  },
+  {
+    "code": 662,
+    "name": "WE PAY OUT IP LTDA.",
+    "fullName": "WE PAY OUT INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 693,
+    "name": "EFEX IP",
+    "fullName": "EFEX INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 342,
+    "name": "CREDITAS SCD",
+    "fullName": "Creditas Sociedade de Crédito Direto S.A."
+  },
+  {
+    "code": 567,
+    "name": "MERCANTIL FINANCEIRA",
+    "fullName": "MERCANTIL FINANCEIRA S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO."
+  },
+  {
+    "code": 300,
+    "name": "BCO LA NACION ARGENTINA",
+    "fullName": "Banco de la Nacion Argentina"
+  },
+  {
+    "code": 477,
+    "name": "CITIBANK N.A.",
+    "fullName": "Citibank N.A."
+  },
+  {
+    "code": 266,
+    "name": "BCO CEDULA S.A.",
+    "fullName": "BANCO CEDULA S.A."
+  },
+  {
+    "code": 122,
+    "name": "BCO BRADESCO BERJ S.A.",
+    "fullName": "Banco Bradesco BERJ S.A."
+  },
+  {
+    "code": 376,
+    "name": "BCO J.P. MORGAN S.A.",
+    "fullName": "BANCO J.P. MORGAN S.A."
+  },
+  {
+    "code": 348,
+    "name": "BCO XP S.A.",
+    "fullName": "Banco XP S.A."
+  },
+  {
+    "code": 473,
+    "name": "BCO CAIXA GERAL BRASIL S.A.",
+    "fullName": "Banco Caixa Geral - Brasil S.A."
+  },
+  {
+    "code": 745,
+    "name": "BCO CITIBANK S.A.",
+    "fullName": "Banco Citibank S.A."
+  },
+  {
+    "code": 708,
+    "name": "BCO INDUSCRED DE INVESTIM. S/A",
+    "fullName": "BANCO INDUSCRED DE INVESTIMENTO S.A."
+  },
+  {
+    "code": 120,
+    "name": "BCO RODOBENS S.A.",
+    "fullName": "BANCO RODOBENS S.A."
+  },
+  {
+    "code": 677,
+    "name": "GOWD IP LTDA.",
+    "fullName": "GOWD INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 265,
+    "name": "BCO FATOR S.A.",
+    "fullName": "Banco Fator S.A."
+  },
+  {
+    "code": 7,
+    "name": "BNDES",
+    "fullName": "BANCO NACIONAL DE DESENVOLVIMENTO ECONOMICO E SOCIAL"
+  },
+  {
+    "code": 188,
+    "name": "ATIVA S.A. INVESTIMENTOS CCTVM",
+    "fullName": "ATIVA INVESTIMENTOS S.A. CORRETORA DE TÍTULOS, CÂMBIO E VALORES"
+  },
+  {
+    "code": 134,
+    "name": "BGC LIQUIDEZ DTVM LTDA",
+    "fullName": "BGC LIQUIDEZ DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+    "code": 719,
+    "name": "BANCO MASTER MÚLTIPLO - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "BANCO MASTER MÚLTIPLO S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 467,
+    "name": "MASTER S/A CCTVM - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "MASTER S/A CORRETORA DE CÂMBIO, TÍTULOS E VALORES MOBILIÁRIOS - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 243,
+    "name": "BANCO MASTER - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "BANCO MASTER S/A - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 774,
+    "name": "MOVA SEP S.A.",
+    "fullName": "MOVA SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+    "code": 397,
+    "name": "LISTO SCD S.A.",
+    "fullName": "LISTO SOCIEDADE DE CREDITO DIRETO S.A."
+  },
+  {
+    "code": 78,
+    "name": "HAITONG BI DO BRASIL S.A.",
+    "fullName": "Haitong Banco de Investimento do Brasil S.A."
+  },
+  {
+    "code": 760,
+    "name": "EMCASH SERV FINANC SEP S.A.",
+    "fullName": "EMCASH SERVIÇOS FINANCEIROS SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+    "code": 355,
+    "name": "ÓTIMO SCD S.A.",
+    "fullName": "ÓTIMO SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 531,
+    "name": "BMP SCD S.A.",
+    "fullName": "BMP SOCIEDADE DE CRÉDITO DIRETO S.A"
+  },
+  {
+    "code": 660,
+    "name": "PAGME IP LTDA",
+    "fullName": "PAGME INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 597,
+    "name": "ISSUER IP LTDA.",
+    "fullName": "ISSUER INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 528,
+    "name": "CBSF DTVM -EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "CBSF DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A.- EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 659,
+    "name": "ONEKEY PAYMENTS IP S.A.",
+    "fullName": "ONEKEY PAYMENTS INSTITUICAO DE PAGAMENTO SA"
+  },
+  {
+    "code": 687,
+    "name": "INCO SEP S.A.",
+    "fullName": "INCO SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+    "code": 676,
+    "name": "DUFRIO CFI S.A.",
+    "fullName": "DUFRIO FINANCEIRA, CRÉDITO, FINANCIAMENTO E INVESTIMENTOS S.A."
+  },
+  {
+    "code": 695,
+    "name": "BEES IP LTDA.",
+    "fullName": "BEES INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 445,
+    "name": "PLANTAE CFI",
+    "fullName": "PLANTAE S.A. - CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 788,
+    "name": "PROTOTYPE IP S.A.",
+    "fullName": "PROTOTYPE INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 586,
+    "name": "Z1 IP LTDA.",
+    "fullName": "Z1 INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 373,
+    "name": "UP.P SEP S.A.",
+    "fullName": "UP.P SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+    "code": 111,
+    "name": "OLIVEIRA TRUST DTVM S.A.",
+    "fullName": "OLIVEIRA TRUST DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIARIOS S.A."
+  },
+  {
+    "code": 512,
+    "name": "FINVEST DTVM",
+    "fullName": "FINVEST DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 599,
+    "name": "AGORACRED S/A SCFI",
+    "fullName": "AGORACRED S/A SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 516,
+    "name": "PLACARPAY S.A - SCFI",
+    "fullName": "PLACARPAY S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 408,
+    "name": "BONUSPAGO SCD S.A.",
+    "fullName": "BONUSPAGO SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 679,
+    "name": "PAY IP S.A.",
+    "fullName": "PAY INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 484,
+    "name": "APEX DTVM",
+    "fullName": "APEX DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 402,
+    "name": "COBUCCIO S.A. SCFI",
+    "fullName": "COBUCCIO S/A - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTOS"
+  },
+  {
+    "code": 507,
+    "name": "SCFI EFÍ S.A.",
+    "fullName": "SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO EFÍ S.A."
+  },
+  {
+    "code": 404,
+    "name": "SUMUP SCFI S.A",
+    "fullName": "SUMUP SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+    "code": 418,
+    "name": "ZIPDIN SCD S.A.",
+    "fullName": "ZIPDIN SOLUÇÕES DIGITAIS SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+    "code": 615,
+    "name": "SMART SOLUTIONS GROUP IP LTDA",
+    "fullName": "SMART SOLUTIONS GROUP INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 414,
+    "name": "LEND SCD S.A.",
+    "fullName": "LEND SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 449,
+    "name": "DM",
+    "fullName": "DM SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 587,
+    "name": "FIDD DTVM LTDA.",
+    "fullName": "FIDD DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 518,
+    "name": "MERCADO CRÉDITO SCFI S.A.",
+    "fullName": "MERCADO CRÉDITO SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+    "code": 406,
+    "name": "ACCREDITO SCD S.A.",
+    "fullName": "ACCREDITO - SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 765,
+    "name": "PAGSMILE IP LTDA.",
+    "fullName": "PAGSMILE INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 403,
+    "name": "CORA SCFI",
+    "fullName": "CORA SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+    "code": 419,
+    "name": "NUMBRS SCD S.A.",
+    "fullName": "NUMBRS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 435,
+    "name": "DELFINANCE SCD S.A.",
+    "fullName": "DELFINANCE SOCIEDADE DE CREDITO DIRETO S.A."
+  },
+  {
+    "code": 770,
+    "name": "V3 IP S.A.",
+    "fullName": "V3 INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 455,
+    "name": "VIS DTVM LTDA",
+    "fullName": "VIS DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+    "code": 544,
+    "name": "MULTICRED SCD S.A.",
+    "fullName": "MULTICRED SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 421,
+    "name": "CC LAR CREDI",
+    "fullName": "LAR COOPERATIVA DE CRÉDITO - LAR CREDI"
+  },
+  {
+    "code": 443,
+    "name": "OCTA SCD S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "OCTA SOCIEDADE DE CRÉDITO DIRETO S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 535,
+    "name": "OPEA SCD",
+    "fullName": "OPEA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 457,
+    "name": "UY3 SCD S/A",
+    "fullName": "UY3 SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+    "code": 428,
+    "name": "CREDSYSTEM SCD S.A.",
+    "fullName": "CREDSYSTEM SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 448,
+    "name": "HEMERA DTVM LTDA.",
+    "fullName": "HEMERA DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 452,
+    "name": "CREDIFIT SCD S.A.",
+    "fullName": "CREDIFIT SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 596,
+    "name": "CACTVS IP S.A.",
+    "fullName": "CACTVS INSTITUICAO DE PAGAMENTO S.A"
+  },
+  {
+    "code": 510,
+    "name": "FFCRED SCD S.A.",
+    "fullName": "FFCRED SOCIEDADE DE CRÉDITO DIRETO S.A.."
+  },
+  {
+    "code": 462,
+    "name": "STARK SCD S.A.",
+    "fullName": "STARK SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 465,
+    "name": "CAPITAL CONSIG SCD S.A.",
+    "fullName": "CAPITAL CONSIG SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 636,
+    "name": "GIRO - SCD S/A",
+    "fullName": "GIRO - SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+    "code": 563,
+    "name": "PROTEGE CASH",
+    "fullName": "PROTEGE CASH INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 556,
+    "name": "SAYGO CC S.A.",
+    "fullName": "SAYGO SOCIEDADE CORRETORA DE CÂMBIO S.A."
+  },
+  {
+    "code": 305,
+    "name": "FOURTRADE COR. DE CAMBIO LTDA",
+    "fullName": "FOURTRADE CORRETORA DE CÂMBIO LTDA."
+  },
+  {
+    "code": 463,
+    "name": "AZUMI DTVM",
+    "fullName": "AZUMI DISTRIBUIDORA DE TíTULOS E VALORES MOBILIáRIOS LTDA."
+  },
+  {
+    "code": 590,
+    "name": "REPASSES FINANCEIROS E SOLUCOES TECNOLOGICAS IP S.A.",
+    "fullName": "REPASSES FINANCEIROS E SOLUCOES TECNOLOGICAS INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 451,
+    "name": "J17 - SCD S/A",
+    "fullName": "J17 - SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+    "code": 444,
+    "name": "TRINUS SCD S.A.",
+    "fullName": "TRINUS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 519,
+    "name": "LIONS TRUST DTVM",
+    "fullName": "LIONS TRUST DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 454,
+    "name": "MÉRITO DTVM LTDA.",
+    "fullName": "MÉRITO DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 460,
+    "name": "UNAVANTI SCD S/A",
+    "fullName": "UNAVANTI SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+    "code": 506,
+    "name": "RJI",
+    "fullName": "RJI CORRETORA DE TITULOS E VALORES MOBILIARIOS LTDA"
+  },
+  {
+    "code": 482,
+    "name": "ARTTA SCD",
+    "fullName": "ARTTA SOCIEDADE DE CRÉDITO DIRETO S.A"
+  },
+  {
+    "code": 17,
+    "name": "BNY MELLON BCO S.A.",
+    "fullName": "BNY Mellon Banco S.A."
+  },
+  {
+    "code": 759,
+    "name": "BANSUR JM SCD S.A.",
+    "fullName": "BANSUR JM SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+    "code": 174,
+    "name": "PEFISA S.A. - C.F.I.",
+    "fullName": "PEFISA S.A. - CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 481,
+    "name": "SUPERLÓGICA SCD S.A.",
+    "fullName": "SUPERLÓGICA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 688,
+    "name": "KIKAI SCD S.A.",
+    "fullName": "KIKAI SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 521,
+    "name": "PEAK SEP S.A.",
+    "fullName": "PEAK SOCIEDADE DE EMPRÉSTIMO ENTRE PESSOAS S.A."
+  },
+  {
+    "code": 433,
+    "name": "BR-CAPITAL DTVM S.A.",
+    "fullName": "BR-CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 495,
+    "name": "BCO LA PROVINCIA B AIRES BCE",
+    "fullName": "Banco de La Provincia de Buenos Aires"
+  },
+  {
+    "code": 523,
+    "name": "HR DIGITAL SCD",
+    "fullName": "HR DIGITAL - SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+    "code": 794,
+    "name": "ATUAL CC LTDA",
+    "fullName": "ATUAL SOCIEDADE CORRETORA DE CÂMBIO LTDA"
+  },
+  {
+    "code": 527,
+    "name": "ATICCA SCD S.A.",
+    "fullName": "ATICCA - SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 704,
+    "name": "FESTOR IP LTDA.",
+    "fullName": "FESTOR INSTITUIÇÃO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 511,
+    "name": "MAGNUM SCD",
+    "fullName": "MAGNUM SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 520,
+    "name": "SOMAPAY SCD S.A.",
+    "fullName": "SOMAPAY SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 513,
+    "name": "ATF SCD S.A.",
+    "fullName": "ATF SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 663,
+    "name": "ACTUAL DTVM S.A.",
+    "fullName": "ACTUAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 792,
+    "name": "NIXFIN SCD",
+    "fullName": "NIXFIN SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 697,
+    "name": "JM CORRETORA DE CÂMBIO",
+    "fullName": "JM CORRETORA DE CÂMBIO LTDA."
+  },
+  {
+    "code": 125,
+    "name": "BANCO GENIAL",
+    "fullName": "BANCO GENIAL S.A."
+  },
+  {
+    "code": 496,
+    "name": "BBVA BRASIL BI S.A.",
+    "fullName": "BBVA BRASIL BANCO DE INVESTIMENTO S.A."
+  },
+  {
+    "code": 547,
+    "name": "BNK DIGITAL SCD S.A.",
+    "fullName": "BNK DIGITAL SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 592,
+    "name": "MAPS IP LTDA.",
+    "fullName": "INSTITUIÇÃO DE PAGAMENTOS MAPS LTDA."
+  },
+  {
+    "code": 678,
+    "name": "FIDEM SCD S/A",
+    "fullName": "FIDEM SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+    "code": 532,
+    "name": "FUTURO SCD",
+    "fullName": "FUTURO SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 537,
+    "name": "SELECT CREDIT SCMEPP LTDA.",
+    "fullName": "SELECT CREDIT SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E À EMPRESA DE PEQUENO PORTE LTDA."
+  },
+  {
+    "code": 524,
+    "name": "WNT CAPITAL DTVM",
+    "fullName": "WNT CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 476,
+    "name": "IDEA MAKER IP LTDA",
+    "fullName": "IDEA MAKER INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 526,
+    "name": "MONETARIE SCD",
+    "fullName": "MONETARIE SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 682,
+    "name": "MONERY IP S.A.",
+    "fullName": "MONERY INSTITUICAO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 488,
+    "name": "JPMORGAN CHASE BANK",
+    "fullName": "JPMorgan Chase Bank, National Association"
+  },
+  {
+    "code": 669,
+    "name": "TRANSFERO IP LTDA.",
+    "fullName": "TRANSFERO INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 775,
+    "name": "CONTAAZUL IP LTDA.",
+    "fullName": "CONTAAZUL INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 522,
+    "name": "RED SCD S.A.",
+    "fullName": "RED SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 530,
+    "name": "SER FINANCE SCD S.A.",
+    "fullName": "SER FINANCE SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 575,
+    "name": "DGBK CREDIT S.A. - SOCIEDADE DE CRÉDITO DIRETO.",
+    "fullName": "DGBK CREDIT S.A. - SOCIEDADE DE CRÉDITO DIRETO."
+  },
+  {
+    "code": 668,
+    "name": "CELCOIN SCD",
+    "fullName": "CELCOIN SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 594,
+    "name": "ASA SCFI S.A.",
+    "fullName": "ASA SOCIEDADE DE CRÉDITO FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+    "code": 553,
+    "name": "PERCAPITAL SCD S.A.",
+    "fullName": "PERCAPITAL SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 574,
+    "name": "A55 SCD S.A.",
+    "fullName": "A55 SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 65,
+    "name": "BCO ANDBANK S.A.",
+    "fullName": "Banco AndBank (Brasil) S.A."
+  },
+  {
+    "code": 551,
+    "name": "VERT DTVM LTDA.",
+    "fullName": "VERT DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+    "code": 559,
+    "name": "KANASTRA CFI",
+    "fullName": "KANASTRA FINANCEIRA S.A, CREDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 579,
+    "name": "QUADRA SCD",
+    "fullName": "QUADRA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 691,
+    "name": "WASU IP LTDA.",
+    "fullName": "WASU - WALLET SUPPORT INSTITUIÇÃO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 619,
+    "name": "TRIO IP LTDA.",
+    "fullName": "TRIO INSTITUICAO DE PAGAMENTO LTDA."
+  },
+  {
+    "code": 696,
+    "name": "LOAN BRASIL SCD S.A.",
+    "fullName": "LOAN BRASIL SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 571,
+    "name": "MONTE BRAVO CTVM S.A.",
+    "fullName": "MONTE BRAVO CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 145,
+    "name": "LEVYCAM CCV LTDA",
+    "fullName": "LEVYCAM - CORRETORA DE CAMBIO E VALORES LTDA."
+  },
+  {
+    "code": 250,
+    "name": "BANCO BMG CONSIGNADO S.A.",
+    "fullName": "BANCO BMG CONSIGNADO S.A."
+  },
+  {
+    "code": 598,
+    "name": "KONECT SCD S/A",
+    "fullName": "KONECT SOCIEDADE DE CRÉDITO DIRETO S/A"
+  },
+  {
+    "code": 681,
+    "name": "MT IP S.A.",
+    "fullName": "MT INSTITUICAO DE PAGAMENTO SA"
+  },
+  {
+    "code": 585,
+    "name": "SETHI SCD SA",
+    "fullName": "SETHI SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 701,
+    "name": "INTEGRAÇÃO DE CRÉDITO E COBRANÇA SCD",
+    "fullName": "INTEGRAÇÃO DE CRÉDITO E COBRANÇA SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 589,
+    "name": "G5 SCD SA",
+    "fullName": "G5 SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 620,
+    "name": "REVOLUT SCD S.A.",
+    "fullName": "REVOLUT SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 572,
+    "name": "ALL IN CRED SCD S.A.",
+    "fullName": "ALL IN CRED SOCIEDADE DE CREDITO DIRETO S.A."
+  },
+  {
+    "code": 795,
+    "name": "BANCO TRATON BRASIL S.A.",
+    "fullName": "BANCO TRATON BRASIL S.A."
+  },
+  {
+    "code": 786,
+    "name": "AWX BRASIL IP LTDA.",
+    "fullName": "AWX BRASIL  INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 614,
+    "name": "SANTS SCD S.A.",
+    "fullName": "SANTS SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 632,
+    "name": "Z-ON SCD S.A.",
+    "fullName": "Z-ON SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 766,
+    "name": "LB PAY IP LTDA",
+    "fullName": "LB PAY INSTITUIÇÃO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 785,
+    "name": "LA FINTECA IP LTDA",
+    "fullName": "LA FINTECA INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 672,
+    "name": "STONE CFI S.A.",
+    "fullName": "STONE SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+    "code": 269,
+    "name": "BCO HSBC S.A.",
+    "fullName": "BANCO HSBC S.A."
+  },
+  {
+    "code": 23,
+    "name": "CONTA SIMPLES SCD S.A.",
+    "fullName": "CONTA SIMPLES SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 700,
+    "name": "MW IP LTDA.",
+    "fullName": "MW INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 761,
+    "name": "URBANO S.A. SCFI",
+    "fullName": "URBANO S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 773,
+    "name": "KIWIFY IP",
+    "fullName": "KIWIFY INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 790,
+    "name": "MAX IP",
+    "fullName": "MAX INSTITUIÇÃO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 213,
+    "name": "BCO ARBI S.A.",
+    "fullName": "Banco Arbi S.A."
+  },
+  {
+    "code": 0,
+    "name": "Câmara B3",
+    "fullName": "Câmara B3"
+  },
+  {
+    "code": 644,
+    "name": "321 SCD S.A.",
+    "fullName": "321 SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 694,
+    "name": "WOOVI IP LTDA.",
+    "fullName": "WOOVI INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 139,
+    "name": "INTESA SANPAOLO BRASIL S.A. BM",
+    "fullName": "Intesa Sanpaolo Brasil S.A. - Banco Múltiplo"
+  },
+  {
+    "code": 661,
+    "name": "FREEX SCC S.A.",
+    "fullName": "FREEX SOCIEDADE CORRETORA DE CÂMBIO S.A."
+  },
+  {
+    "code": 680,
+    "name": "DELTA GLOBAL SCD S.A.",
+    "fullName": "DELTA GLOBAL SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 763,
+    "name": "VUE IP S.A.",
+    "fullName": "VUE INSTITUIÇÃO DE PAGAMENTO S.A."
+  },
+  {
+    "code": 692,
+    "name": "ZYDI",
+    "fullName": "ZYDI SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 684,
+    "name": "HARMOS S.A. - SCFI",
+    "fullName": "HARMOS S.A. - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 789,
+    "name": "APUSDIGITAL IP LTDA.",
+    "fullName": "APUSDIGITAL INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 771,
+    "name": "WX IP LTDA.",
+    "fullName": "WX INSTITUICAO DE PAGAMENTO LTDA"
+  },
+  {
+    "code": 18,
+    "name": "BCO TRICURY S.A.",
+    "fullName": "Banco Tricury S.A."
+  },
+  {
+    "code": 781,
+    "name": "BASE DTVM",
+    "fullName": "BASE DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA."
+  },
+  {
+    "code": 422,
+    "name": "BCO SAFRA S.A.",
+    "fullName": "Banco Safra S.A."
+  },
+  {
+    "code": 698,
+    "name": "BIT SCD S.A.",
+    "fullName": "BIT SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 630,
+    "name": "BANCO LETSBANK S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "BANCO LETSBANK S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 224,
+    "name": "BCO FIBRA S.A.",
+    "fullName": "Banco Fibra S.A."
+  },
+  {
+    "code": 778,
+    "name": "PB SCD",
+    "fullName": "PB SOCIEDADE DE CREDITO DIRETO S.A."
+  },
+  {
+    "code": 393,
+    "name": "BCO VOLKSWAGEN S.A",
+    "fullName": "Banco Volkswagen S.A."
+  },
+  {
+    "code": 600,
+    "name": "BCO LUSO BRASILEIRO S.A.",
+    "fullName": "Banco Luso Brasileiro S.A."
+  },
+  {
+    "code": 390,
+    "name": "BCO GM S.A.",
+    "fullName": "BANCO GM S.A."
+  },
+  {
+    "code": 623,
+    "name": "BANCO PAN",
+    "fullName": "Banco Pan S.A."
+  },
+  {
+    "code": 699,
+    "name": "BFC SCD S.A.",
+    "fullName": "BFC SOCIEDADE DE CRÉDITO DIRETO S.A."
+  },
+  {
+    "code": 655,
+    "name": "BCO VOTORANTIM S.A.",
+    "fullName": "Banco Votorantim S.A."
+  },
+  {
+    "code": 479,
+    "name": "BCO ITAUBANK S.A.",
+    "fullName": "Banco ItauBank S.A."
+  },
+  {
+    "code": 456,
+    "name": "BCO MUFG BRASIL S.A.",
+    "fullName": "Banco MUFG Brasil S.A."
+  },
+  {
+    "code": 464,
+    "name": "BCO SUMITOMO MITSUI BRASIL S.A.",
+    "fullName": "Banco Sumitomo Mitsui Brasileiro S.A."
+  },
+  {
+    "code": 341,
+    "name": "ITAÚ UNIBANCO S.A.",
+    "fullName": "ITAÚ UNIBANCO S.A."
+  },
+  {
+    "code": 237,
+    "name": "BCO BRADESCO S.A.",
+    "fullName": "Banco Bradesco S.A."
+  },
+  {
+    "code": 381,
+    "name": "BCO MERCEDES-BENZ S.A.",
+    "fullName": "BANCO MERCEDES-BENZ DO BRASIL S.A."
+  },
+  {
+    "code": 613,
+    "name": "OMNI BANCO S.A.",
+    "fullName": "Omni Banco S.A."
+  },
+  {
+    "code": 637,
+    "name": "BCO SOFISA S.A.",
+    "fullName": "BANCO SOFISA S.A."
+  },
+  {
+    "code": 0,
+    "name": "Câmbio B3",
+    "fullName": "Câmara de Câmbio B3"
+  },
+  {
+    "code": 793,
+    "name": "MAGALUPAY SCFI S.A.",
+    "fullName": "MAGALUPAY - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A."
+  },
+  {
+    "code": 653,
+    "name": "BM PLENO S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "BANCO PLENO S.A. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 69,
+    "name": "BCO CREFISA S.A.",
+    "fullName": "Banco Crefisa S.A."
+  },
+  {
+    "code": 370,
+    "name": "BCO MIZUHO S.A.",
+    "fullName": "Banco Mizuho do Brasil S.A."
+  },
+  {
+    "code": 249,
+    "name": "BANCO INVESTCRED UNIBANCO S.A.",
+    "fullName": "Banco Investcred Unibanco S.A."
+  },
+  {
+    "code": 318,
+    "name": "BCO BMG S.A.",
+    "fullName": "Banco BMG S.A."
+  },
+  {
+    "code": 626,
+    "name": "BCO C6 CONSIG",
+    "fullName": "BANCO C6 CONSIGNADO S.A."
+  },
+  {
+    "code": 508,
+    "name": "AVENUE SECURITIES BI S.A.",
+    "fullName": "AVENUE SECURITIES BANCO DE INVESTIMENTO S.A."
+  },
+  {
+    "code": 366,
+    "name": "BCO SOCIETE GENERALE BRASIL",
+    "fullName": "BANCO SOCIETE GENERALE BRASIL S.A."
+  },
+  {
+    "code": 113,
+    "name": "NEON CTVM S.A.",
+    "fullName": "NEON CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 131,
+    "name": "TULLETT PREBON BRASIL CVC LTDA",
+    "fullName": "TULLETT PREBON BRASIL CORRETORA DE VALORES E CÂMBIO LTDA"
+  },
+  {
+    "code": 11,
+    "name": "UBS (BRASIL) CORRETORA DE VALORES S.A.",
+    "fullName": "UBS (BRASIL) CORRETORA DE VALORES S.A."
+  },
+  {
+    "code": 611,
+    "name": "BCO PAULISTA S.A.",
+    "fullName": "Banco Paulista S.A."
+  },
+  {
+    "code": 755,
+    "name": "BOFA MERRILL LYNCH BM S.A.",
+    "fullName": "Bank of America Merrill Lynch Banco Múltiplo S.A."
+  },
+  {
+    "code": 89,
+    "name": "CREDISAN CC",
+    "fullName": "CREDISAN COOPERATIVA DE CRÉDITO"
+  },
+  {
+    "code": 643,
+    "name": "BCO PINE S.A.",
+    "fullName": "Banco Pine S.A."
+  },
+  {
+    "code": 140,
+    "name": "NU INVESTIMENTOS S.A. - CTVM",
+    "fullName": "NU INVESTIMENTOS S.A. - CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS"
+  },
+  {
+    "code": 707,
+    "name": "BCO DAYCOVAL S.A",
+    "fullName": "Banco Daycoval S.A."
+  },
+  {
+    "code": 288,
+    "name": "CAROL DTVM LTDA.",
+    "fullName": "CAROL DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA."
+  },
+  {
+    "code": 767,
+    "name": "QORE",
+    "fullName": "QORE DISTRIBUIDORA DE TITULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+    "code": 363,
+    "name": "QI CTVM S.A.",
+    "fullName": "QI CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 101,
+    "name": "WARREN RENA DTVM",
+    "fullName": "WARREN RENA DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA"
+  },
+  {
+    "code": 487,
+    "name": "DEUTSCHE BANK S.A.BCO ALEMAO",
+    "fullName": "DEUTSCHE BANK S.A. - BANCO ALEMAO"
+  },
+  {
+    "code": 233,
+    "name": "BANCO BMG SOLUÇÕES FINANCEIRAS S.A.",
+    "fullName": "BANCO BMG SOLUÇÕES FINANCEIRAS S.A."
+  },
+  {
+    "code": 791,
+    "name": "MULTIPLIKE FINANCEIRA S.A. SCFI",
+    "fullName": "MULTIPLIKE FINANCEIRA S.A. SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO"
+  },
+  {
+    "code": 564,
+    "name": "ANKOR CFI S.A.",
+    "fullName": "ANKOR CAPITAL - SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S/A"
+  },
+  {
+    "code": 438,
+    "name": "TRUSTEE DTVM LTDA. - EM LIQUIDAÇÃO EXTRAJUDICIAL",
+    "fullName": "TRUSTEE DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA. - EM LIQUIDAÇÃO EXTRAJUDICIAL"
+  },
+  {
+    "code": 365,
+    "name": "BINANCE BRASIL",
+    "fullName": "BINANCE BRASIL CORRETORA DE CÂMBIO E VALORES MOBILIÁRIOS S.A."
+  },
+  {
+    "code": 633,
+    "name": "BCO RENDIMENTO S.A.",
+    "fullName": "Banco Rendimento S.A."
+  },
+  {
+    "code": 218,
+    "name": "BCO BS2 S.A.",
+    "fullName": "Banco BS2 S.A."
+  },
+  {
+    "code": 293,
+    "name": "LASTRO RDV DTVM LTDA",
+    "fullName": "Lastro RDV Distribuidora de Títulos e Valores Mobiliários Ltda."
+  },
+  {
+    "code": 514,
+    "name": "EXIM SCC",
+    "fullName": "EXIM SOCIEDADE CORRETORA DE CÂMBIO LTDA"
+  },
+  {
+    "code": 80,
+    "name": "BT CC LTDA.",
+    "fullName": "BT CORRETORA DE CÂMBIO LTDA."
+  },
+  {
+    "code": 565,
+    "name": "ÁGORA CTVM S.A.",
+    "fullName": "ÁGORA CORRETORA DE TITULOS E VALORES MOBILIARIOS S.A."
+  },
+  {
+    "code": 753,
+    "name": "NOVO BCO CONTINENTAL S.A. - BM",
+    "fullName": "Novo Banco Continental S.A. - Banco Múltiplo"
+  },
+  {
+    "code": 222,
+    "name": "BCO CRÉDIT AGRICOLE BR S.A.",
+    "fullName": "BANCO CRÉDIT AGRICOLE BRASIL S.A."
+  },
+  {
+    "code": 281,
+    "name": "CCR COOPAVEL",
+    "fullName": "Cooperativa de Crédito Rural Coopavel"
+  },
+  {
+    "code": 754,
+    "name": "BANCO SISTEMA",
+    "fullName": "Banco Sistema S.A."
+  },
+  {
+    "code": 610,
+    "name": "BCO VR S.A.",
+    "fullName": "Banco VR S.A."
+  },
+  {
+    "code": 712,
+    "name": "OURIBANK S.A.",
+    "fullName": "OURIBANK S.A. BANCO MÚLTIPLO"
+  },
+  {
+    "code": 10,
+    "name": "CREDICOAMO",
+    "fullName": "CREDICOAMO CREDITO RURAL COOPERATIVA"
+  },
+  {
+    "code": 440,
+    "name": "COOP CREDI&GENTE",
+    "fullName": "CREDI&GENTE - COOPERATIVA DE CRÉDITO E INVESTIMENTOS"
+  },
+  {
+    "code": 283,
+    "name": "RB INVESTIMENTOS DTVM LTDA.",
+    "fullName": "RB INVESTIMENTOS DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LIMITADA"
+  },
+  {
+    "code": 33,
+    "name": "BCO SANTANDER (BRASIL) S.A.",
+    "fullName": "BANCO SANTANDER (BRASIL) S.A."
+  },
+  {
+    "code": 646,
+    "name": "DM SCFI",
+    "fullName": "DM SOCIEDADE DE CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A"
+  },
+  {
+    "code": 217,
+    "name": "BANCO JOHN DEERE S.A.",
+    "fullName": "Banco John Deere S.A."
+  },
+  {
+    "code": 41,
+    "name": "BCO DO ESTADO DO RS S.A.",
+    "fullName": "Banco do Estado do Rio Grande do Sul S.A."
+  },
+  {
+    "code": 543,
+    "name": "COOPCRECE",
+    "fullName": "COOPERATIVA DE ECONOMIA E CRÉDITO MÚTUO DOS ELETRICITÁRIOS E DOS TRABALHADORES DAS EMPRESAS DO SETOR DE ENERGIA - COOPCRECE"
+  },
+  {
+    "code": 654,
+    "name": "BCO DIGIMAIS S.A.",
+    "fullName": "BANCO DIGIMAIS S.A."
+  },
+  {
+    "code": 212,
+    "name": "BANCO ORIGINAL",
+    "fullName": "Banco Original S.A."
+  },
+  {
+    "code": 289,
+    "name": "EFX CC LTDA.",
+    "fullName": "EFX CORRETORA DE CÂMBIO LTDA."
+  }
+]

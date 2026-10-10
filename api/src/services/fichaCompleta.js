@@ -6,10 +6,10 @@ async function completar(client,i,usuario,fotos,caracteristicas){
  i.responsaveis={captador:responsaveis.rows.find(u=>u.id===d.captador_id)?.nome||null,corretor:responsaveis.rows.find(u=>u.id===d.corretor_id)?.nome||null};
  const privado=acesso.gestao(usuario)||(usuario.perfil==='corretor'&&usuario.id===i.criado_por);
  const idsContatos=[d.captador_contato_id,...(d.corretores||[])].filter(Boolean);
- const contatosResponsaveis=privado?(await client.query('SELECT id,nome FROM contatos WHERE id=ANY($1::uuid[])',[idsContatos])).rows:[];
+ const contatosResponsaveis=privado?(await client.query(`SELECT c.id,c.nome FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${require('./acessoContatos').filtro(usuario,'c','$2')}`,acesso.gestao(usuario)?[idsContatos]:[idsContatos,usuario.id])).rows:[];
  if(privado){i.responsaveis.captador=contatosResponsaveis.find(c=>c.id===d.captador_contato_id)?.nome||i.responsaveis.captador;i.responsaveis.corretor=(d.corretores||[]).map(id=>contatosResponsaveis.find(c=>c.id===id)?.nome).filter(Boolean).join(', ')||i.responsaveis.corretor;}
  i.fechamentos=privado?(await client.query("SELECT id,data_evento,comissao,dados->>'finalidade' AS modalidade, dados->>'valor_venda' AS valor_venda,dados->>'valor_aluguel' AS valor_aluguel FROM arquivo_eventos WHERE imovel_id=$1 AND origem='imobiliaria' ORDER BY data_evento DESC,criado_em DESC",[i.id])).rows:[];
- if(privado&&d.proprietario_id&&!i.proprietarios.some(p=>p.id===d.proprietario_id)){const p=await client.query('SELECT id,nome FROM contatos WHERE id=$1',[d.proprietario_id]);i.proprietarios.push(...p.rows);}
+ if(privado&&d.proprietario_id&&!i.proprietarios.some(p=>p.id===d.proprietario_id)){const p=await client.query(`SELECT c.id,c.nome FROM contatos c WHERE c.id=$1 AND ${require('./acessoContatos').filtro(usuario,'c','$2')}`,acesso.gestao(usuario)?[d.proprietario_id]:[d.proprietario_id,usuario.id]);i.proprietarios.push(...p.rows);}
  const vinculo=await client.query('SELECT EXISTS(SELECT 1 FROM imovel_proprietarios WHERE imovel_id=$1) AS tem',[i.id]);
  i.qualidade=qualidade({...i,proprietarios:vinculo.rows[0].tem?[{}]:i.proprietarios,fotos,caracteristicas});
  const docs=(await client.query('SELECT id,tipo,nome,criado_em FROM imovel_documentos WHERE imovel_id=$1 ORDER BY criado_em DESC',[i.id])).rows;

@@ -7,7 +7,7 @@ test('Geocoding v4: valida entrada, precisão, erros e limite sem expor chave',a
  async function run(endereco='Rua de Teste, 100, João Pessoa, PB, Brasil',id='teste-geo'){let resposta;const res={status(s){this.code=s;return this;},json(d){resposta={status:this.code||200,dados:d};return this;}};await localizar({body:{endereco},usuario:{id}},res);return resposta;}
  try{
  assert.equal((await run('')).status,400);assert.equal(calls,0);
- assert.deepEqual((await run()).dados.dados,{ponto:{lat:-7.1,lng:-34.8},aproximado:false});
+ assert.deepEqual((await run()).dados.dados,{ponto:{lat:-7.1,lng:-34.8},aproximado:false,endereco:{logradouro:'',numero:'',bairro:'',cidade:'',estado:'',cep:''}});
  data={results:[{...result,types:['locality']}]};assert.equal((await run()).status,422);
  data={results:[result,result]};assert.equal((await run()).status,422);
  status=403;assert.equal((await run()).status,502);

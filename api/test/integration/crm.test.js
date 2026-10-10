@@ -27,6 +27,50 @@ const app = require('../../src/app');
 let server, base;
 const tokens = {}, usuarios = {};
 const senha = 'Senha-de-teste-123';
+
+test('documentos de contatos protegem acesso, conteúdo e exclusão',async()=>{
+ const contato=(await request('/contatos','gerente','POST',{nome:'Contato documental QA'})).dados.dados;
+ const url=`/contatos/${contato.id}/documentos`;
+ const q=new URLSearchParams({tipo:'renda'});
+ const pdf=Buffer.from('%PDF-1.4\nDocumento de teste\n%%EOF');
+ const upload=(perfil,b=pdf,query=q,mime='application/pdf')=>fetch(base+'/api'+url+'?'+query,{method:'POST',headers:{'Content-Type':mime,'X-File-Name':'Teste.pdf',...(perfil?{Authorization:'Bearer '+tokens[perfil]}:{})},body:b});
+ assert.equal((await upload(null)).status,401);
+ for(const p of ['marketing','financeiro'])assert.equal((await upload(p)).status,403);
+ assert.equal((await upload('corretor')).status,404);
+ assert.equal((await upload('gerente',Buffer.from('<html>falso</html>'))).status,400);
+ assert.equal((await upload('gerente',pdf,new URLSearchParams({tipo:'invalido'}))).status,400);
+ const up=await upload('gerente');assert.equal(up.status,201);const d=(await up.json()).dados;assert.equal(d.conteudo,undefined);
+ const lista=await request(url,'gerente');assert.equal(lista.dados.dados.length,1);assert.equal(lista.dados.dados[0].conteudo,undefined);
+ assert.equal((await request(url,'corretor')).status,404);
+ const baixar=p=>fetch(base+'/api'+url+'/'+d.id,{headers:{Authorization:'Bearer '+tokens[p]}});
+ assert.equal((await baixar('corretor')).status,404);assert.equal((await baixar('marketing')).status,403);
+ const r=await baixar('gerente');assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.match(r.headers.get('content-disposition'),/^attachment/);assert.deepEqual(Buffer.from(await r.arrayBuffer()),pdf);
+ const inline=await fetch(base+'/api'+url+'/'+d.id+'?visualizar=1',{headers:{Authorization:'Bearer '+tokens.gerente}});
+ assert.equal(inline.status,200);assert.match(inline.headers.get('content-disposition'),/^inline/);
+ const {excluirVencidos}=require('../../src/services/retencaoDocumentosContatos');
+ await pool.query("UPDATE contato_documentos SET sem_vinculo_desde=now()-interval '44 days' WHERE id=$1",[d.id]);
+ assert.equal(await excluirVencidos(),0);
+ const vinculado=await criar('gerente');
+ await pool.query("INSERT INTO contato_imoveis(contato_id,imovel_id,papel) VALUES($1,$2,'inquilino')",[contato.id,vinculado.id]);
+ assert.equal((await pool.query('SELECT sem_vinculo_desde FROM contato_documentos WHERE id=$1',[d.id])).rows[0].sem_vinculo_desde,null);
+ await pool.query("UPDATE contato_documentos SET sem_vinculo_desde=now()-interval '46 days' WHERE id=$1",[d.id]);
+ assert.equal(await excluirVencidos(),0);
+ await pool.query('UPDATE contato_documentos SET sem_vinculo_desde=NULL WHERE id=$1',[d.id]);
+ await pool.query('DELETE FROM contato_imoveis WHERE contato_id=$1',[contato.id]);
+ const inicio=(await pool.query('SELECT sem_vinculo_desde FROM contato_documentos WHERE id=$1',[d.id])).rows[0].sem_vinculo_desde;
+ assert.ok(Date.now()-new Date(inicio).getTime()<10000);
+ const vencido=await upload('gerente');assert.equal(vencido.status,201);const vencidoId=(await vencido.json()).dados.id;
+ await pool.query("UPDATE contato_documentos SET sem_vinculo_desde=now()-interval '46 days' WHERE id=$1",[vencidoId]);
+ assert.equal(await excluirVencidos(),1);
+ assert.equal((await pool.query('SELECT id FROM contato_documentos WHERE id=$1',[vencidoId])).rowCount,0);
+ const outro=(await request('/contatos','gerente','POST',{nome:'Outro contato documental QA'})).dados.dados;
+ assert.equal((await request(`/contatos/${outro.id}/documentos/${d.id}`,'gerente')).status,404);
+ assert.equal((await fetch(base+'/publico/documentos/'+d.id)).status,404);
+ assert.equal((await request(url+'/'+d.id,'corretor','DELETE')).status,404);assert.equal((await request(url+'/'+d.id,'gerente','DELETE')).status,200);assert.equal((await baixar('gerente')).status,404);
+ const h=(await request('/contatos/'+contato.id,'gerente')).dados.dados.historico;
+ for(const acao of ['anexado','consultado','excluído'])assert.ok(h.some(e=>e.texto?.includes(acao)));
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=','base64');assert.equal((await upload('gerente',png,q,'image/png')).status,201);
+});
 const imovelBase = { logradouro:'Rua de Teste', bairro:'Centro', cidade:'João Pessoa',estado:'PB',cep:'58010000', titulo: 'Casa de teste', tipo_imovel: 'casa', finalidade: 'venda', valor_venda: 250000 };
 
 test('vitrine pública: publicação, filtros, preços ocultos e dados privados',async()=>{
@@ -196,7 +240,7 @@ after(async () => {
 });
 
 test('migração repetível e índice de e-mail sem distinção de caixa', async () => {
-  assert.equal((await pool.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n, 10);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n, 14);
   await assert.rejects(pool.query("INSERT INTO usuarios (nome,email,senha_hash) VALUES ('Duplicado','CORRETOR@example.com','hash')"), { code: '23505' });
 });
 
@@ -703,6 +747,8 @@ test('contatos: duplicidade normalizada, concorrência, edição parcial e dados
  assert.equal((await request('/contatos/'+c.id,'gerente','PUT',{nome:'Nome revisado'})).status,200);
  const detalhe=(await request('/contatos/'+c.id,'gerente')).dados.dados;assert.equal(detalhe.telefone,c.telefone);assert.equal(detalhe.cpf,c.cpf);assert.ok(detalhe.historico.length>=2);
  assert.equal((await request('/contatos/'+c.id,'corretor')).status,404);assert.equal((await request('/contatos','marketing')).status,403);
+ assert.ok(!(await request('/contatos?tipo=lead&busca=Nome','gerente')).dados.dados.some(x=>x.id===c.id));
+ await pool.query("UPDATE contatos SET papeis=ARRAY['lead'] WHERE id=$1",[c.id]);
  assert.ok((await request('/contatos?tipo=lead&busca=Nome','gerente')).dados.dados.some(x=>x.id===c.id));
  assert.ok((await request('/contatos?tipo=recentes','gerente')).dados.dados.some(x=>x.id===c.id));
  assert.equal((await request('/contatos/'+c.id+'/historico','gerente','POST',{texto:'Ligação de acompanhamento'})).status,201);
@@ -728,3 +774,48 @@ test('Arquivo: snapshot bloqueado e reabertura preserva o histórico',async()=>{
  assert.equal((await request('/arquivo/'+a.id,'gerente')).dados.dados.dados.titulo,entrada.dados.titulo);
  assert.equal((await request('/imoveis/'+ficha.id,'gerente','PUT',{titulo:'x'.repeat(101)})).status,400);
 });
+
+
+
+test('contatos completos: telefones, privacidade, bancos e vínculos recíprocos',async()=>{
+ const dados={nome:'Contato completo QA',sexo:'feminino',privado:true,telefones:[{numero:'+55 (83) 97777-3311'},{numero:'+55 (83) 3226-1188'}],endereco:{logradouro:'Rua QA',numero:'25',cidade:'João Pessoa',estado:'PB'},dados_bancarios:{banco:'Banco QA',agencia:'001',conta:'222-1',pix:'teste@exemplo.test'}};
+ const criado=await request('/contatos','gerente','POST',dados);assert.equal(criado.status,201);const c=criado.dados.dados;
+ assert.equal(c.telefone,'+5583977773311');assert.equal(c.telefones.length,2);assert.equal(c.endereco.numero,'25');assert.equal(c.dados_bancarios.conta,'222-1');
+ assert.equal((await request('/contatos','gerente','POST',{nome:'Telefone repetido QA',telefones:[{numero:'+558332261188'}]})).status,409);
+ assert.equal((await request('/contatos','gerente','POST',{nome:'Telefone primário repetido QA',telefone:'(83) 3226-1188'})).status,409);
+ assert.equal((await request('/contatos/'+c.id,'corretor')).status,404);
+ await request('/contatos/'+c.id,'gerente','PUT',{nome:c.nome,acesso_usuarios:[usuarios.corretor]});
+ const liberado=await request('/contatos/'+c.id,'corretor');assert.equal(liberado.status,200);assert.equal(liberado.dados.dados.dados_bancarios,undefined);
+ assert.equal((await request('/contatos/'+c.id,'corretor','PUT',{nome:c.nome,privado:false})).status,403);
+ assert.equal((await request('/contatos/'+c.id,'corretor','PUT',{nome:c.nome,dados_bancarios:{pix:'alterado'}})).status,403);
+ await request('/contatos/'+c.id,'gerente','PUT',{nome:c.nome,privado:false,bloqueados:[usuarios.corretor]});
+ assert.equal((await request('/contatos/'+c.id,'corretor')).status,404);
+ assert.ok(!(await request('/opcoes-cadastro','corretor')).dados.contatos.some(x=>x.id===c.id));
+ const b=(await request('/contatos','gerente','POST',{nome:'Parente QA'})).dados.dados;
+ assert.equal((await request('/contatos/'+c.id+'/relacoes','gerente','POST',{contato_id:b.id,tipo:'irma'})).status,200);
+ assert.equal((await request('/contatos/'+b.id,'gerente')).dados.dados.relacoes[0].contato_id,c.id);
+ assert.equal((await request('/contatos/'+b.id+'/relacoes','gerente','POST',{contato_id:c.id,tipo:'irma',remover:true})).status,200);
+ assert.equal((await request('/contatos/'+c.id,'gerente')).dados.dados.relacoes.length,0);
+ assert.equal((await request('/contatos/'+c.id+'/relacoes','gerente','POST',{contato_id:c.id,tipo:'conjuge'})).status,400);
+ await request('/contatos/'+c.id,'gerente','PUT',{nome:c.nome,telefones:[{numero:'+5583977773311'}]});
+ assert.equal((await request('/contatos','gerente','POST',{nome:'Número liberado QA',telefones:[{numero:'+558332261188'}]})).status,201);
+ const papeis=await request('/contatos/'+c.id,'gerente','PUT',{nome:c.nome,papeis:['proprietario','lead']});
+ assert.equal(papeis.status,200);assert.deepEqual((await request('/contatos/'+c.id,'gerente')).dados.dados.papeis_efetivos,[]);
+});
+
+
+test('foto de contato: formato, acesso privado, leitura e remoção',async()=>{
+ const c=(await request('/contatos','gerente','POST',{nome:'Foto contato QA',privado:true})).dados.dados;
+ const url=base+'/api/contatos/'+c.id+'/foto';
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXioAAAAASUVORK5CYII=','base64');
+ const up=(p,body=png,mime='image/png')=>fetch(url,{method:'PUT',headers:{Authorization:'Bearer '+tokens[p],'Content-Type':mime},body});
+ assert.equal((await up('gerente')).status,200);
+ assert.equal((await up('corretor')).status,404);
+ assert.equal((await up('marketing')).status,403);
+ assert.equal((await up('gerente',Buffer.from('<script>fake</script>'))).status,400);
+ const r=await fetch(url,{headers:{Authorization:'Bearer '+tokens.gerente}});assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.deepEqual(Buffer.from(await r.arrayBuffer()),png);
+ const ficha=(await request('/contatos/'+c.id,'gerente')).dados.dados;assert.equal(ficha.tem_foto,true);assert.equal(ficha.conteudo,undefined);
+ assert.equal((await request('/contatos/'+c.id+'/foto','gerente','DELETE')).status,200);
+ assert.equal((await request('/contatos/'+c.id+'/foto','gerente')).status,404);
+});
+

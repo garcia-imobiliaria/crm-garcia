@@ -15,7 +15,9 @@ async function localizar(req,res){
   if(!resposta.ok)return res.status(502).json({sucesso:false,mensagem:resposta.status===429?'Cota de teste do Google atingida. Tente mais tarde ou ajuste o ponto manualmente.':'O Google recusou a consulta. Confira a chave e a Geocoding API.'});
   const r=dados.results?.[0],p=r?.location;
   if(dados.results?.length!==1||r?.partialMatch||!r?.types?.some(t=>['street_address','premise','subpremise'].includes(t))||!p||!Number.isFinite(p.latitude)||!Number.isFinite(p.longitude)||Math.abs(p.latitude)>90||Math.abs(p.longitude)>180)return res.status(422).json({sucesso:false,mensagem:'Endereço não localizado com precisão. Confira o número ou ajuste o ponto no mapa.'});
-  return res.json({sucesso:true,dados:{ponto:{lat:p.latitude,lng:p.longitude},aproximado:r.granularity!=='ROOFTOP'}});
+  const componentes=r.addressComponents||[];const parte=(t,curto=false)=>{const c=componentes.find(x=>x.types?.includes(t));return c?.[curto?'shortText':'longText']||'';};
+  const preenchimento={logradouro:parte('route'),numero:parte('street_number'),bairro:parte('sublocality_level_1')||parte('sublocality'),cidade:parte('administrative_area_level_2')||parte('locality'),estado:parte('administrative_area_level_1',true),cep:parte('postal_code')};
+  return res.json({sucesso:true,dados:{endereco:preenchimento,ponto:{lat:p.latitude,lng:p.longitude},aproximado:r.granularity!=='ROOFTOP'}});
  }catch{return res.status(502).json({sucesso:false,mensagem:'A consulta ao Google não foi concluída. Tente novamente ou marque o ponto manualmente.'});}
 }
 module.exports={localizar};

@@ -58,7 +58,7 @@ async function buscarImovel(req, res, next) {
     const { rows: fotos } = await pool.query('SELECT id, url, ordem, is_capa, titulo FROM imovel_fotos WHERE imovel_id = $1 ORDER BY is_capa DESC, ordem, id', [id]);
     const caracteristicas = await buscarCaracteristicas(pool, id);
     const historico = await pool.query('SELECT campos, criado_em FROM imovel_historico WHERE imovel_id=$1 ORDER BY criado_em DESC LIMIT 50', [id]);
-    const proprietarios = acesso.gestao(req.usuario) || rows[0].criado_por === req.usuario.id ? (await pool.query('SELECT c.id, c.nome, ip.percentual FROM imovel_proprietarios ip JOIN contatos c ON c.id=ip.contato_id WHERE ip.imovel_id=$1', [id])).rows : [];
+    const proprietarios = acesso.gestao(req.usuario) || rows[0].criado_por === req.usuario.id ? (await pool.query(`SELECT c.id, c.nome, ip.percentual FROM imovel_proprietarios ip JOIN contatos c ON c.id=ip.contato_id WHERE ip.imovel_id=$1 AND ${require('../services/acessoContatos').filtro(req.usuario,'c','$2')}`, acesso.gestao(req.usuario)?[id]:[id,req.usuario.id])).rows : [];
     rows[0].historico = historico.rows; rows[0].proprietarios = proprietarios;
     await require('../services/fichaCompleta').completar(pool, rows[0], req.usuario, fotos, caracteristicas.map(c=>c.codigo));
     return res.json({ sucesso: true, dados: acesso.apresentar({ ...rows[0], fotos, caracteristicas: caracteristicas.map(c => c.codigo), caracteristicas_detalhes: caracteristicas }, req.usuario) });

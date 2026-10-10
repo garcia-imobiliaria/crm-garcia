@@ -4,9 +4,12 @@ import { API_URL, COOKIE_SESSAO } from '@/lib/api-server';
 export const runtime = 'nodejs';
 const uuid = '[0-9a-fA-F-]{36}';
 const rotas = [
-  ['POST', /^geocodificacao$/],
-  ['GET', /^contatos$/], ['GET',new RegExp(`^contatos/${uuid}$`)],
-  ['POST',new RegExp(`^contatos/${uuid}/(historico|vinculos)$`)],
+ ['POST', /^enderecos\/sugestoes$/],
+  ...['GET','POST'].map(m=>[m,new RegExp(`^contatos/${uuid}/documentos$`)]),
+  ...['GET','DELETE'].map(m=>[m,new RegExp(`^contatos/${uuid}/documentos/${uuid}$`)]),
+  ['POST', /^geocodificacao$/], ...['GET','PUT','DELETE'].map(m=>[m,new RegExp(`^contatos/${uuid}/foto$`)]),
+  ['GET', /^contatos-acessos$/], ['GET', /^contatos$/], ['GET',new RegExp(`^contatos/${uuid}$`)],
+  ['POST',new RegExp(`^contatos/${uuid}/(historico|vinculos|relacoes)$`)],
   ['POST',new RegExp(`^arquivo/${uuid}/reabrir$`)],
   ['GET', /^integracoes\/grupo-olx$/],
   ['PUT', new RegExp(`^contatos/${uuid}$`)],
@@ -53,9 +56,10 @@ async function encaminhar(request, { params }) {
   let contentType = 'application/json';
   if (['POST', 'PUT'].includes(request.method)) {
     const documento = request.method === 'POST' && caminho.endsWith('/documentos');
-    const upload = request.method === 'POST' && (caminho.endsWith('/fotos') || documento);
+    const upload = (request.method === 'PUT' && caminho.endsWith('/foto')) || request.method === 'POST' && (caminho.endsWith('/fotos') || documento);
     contentType = request.headers.get('content-type')?.toLowerCase().split(';')[0] || '';
-    if (upload ? !(documento ? ['application/pdf'] : ['image/jpeg', 'image/png', 'image/webp']).includes(contentType) : contentType !== 'application/json') return json({ sucesso: false, mensagem: upload ? (documento ? 'Envie PDF.' : 'Envie JPEG, PNG ou WebP.') : 'Envie JSON.' }, 415);
+    const formatosDocumento=caminho.startsWith('contatos/')?['application/pdf','image/jpeg','image/png','image/webp']:['application/pdf'];
+    if (upload ? !(documento ? formatosDocumento : ['image/jpeg', 'image/png', 'image/webp']).includes(contentType) : contentType !== 'application/json') return json({ sucesso: false, mensagem: upload ? 'Formato de arquivo não permitido.' : 'Envie JSON.' }, 415);
     const limite = (upload ? 10 : 1) * 1024 * 1024;
     if (Number(request.headers.get('content-length')) > limite) return json({ sucesso: false, mensagem: 'Requisição muito grande.' }, 413);
     // Limita durante a leitura, inclusive quando não há Content-Length.
@@ -83,7 +87,7 @@ async function encaminhar(request, { params }) {
       body, cache: 'no-store', signal: AbortSignal.timeout(20000), redirect: 'error',
     });
     if (resposta.status === 204) return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
-    if ((caminho.startsWith('arquivos/') || caminho.startsWith('documentos/')) && resposta.ok && request.method === 'GET') return new Response(resposta.body, { status: 200, headers: { 'Content-Type': resposta.headers.get('content-type'), ...(resposta.headers.get('content-disposition')?{'Content-Disposition':resposta.headers.get('content-disposition')}:{}), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
+    if ((new RegExp(`^contatos/${uuid}/foto$`).test(caminho) || caminho.startsWith('arquivos/') || caminho.startsWith('documentos/') || new RegExp(`^contatos/${uuid}/documentos/${uuid}$`).test(caminho)) && resposta.ok && request.method === 'GET') return new Response(resposta.body, { status: 200, headers: { 'Content-Type': resposta.headers.get('content-type'), ...(resposta.headers.get('content-disposition')?{'Content-Disposition':resposta.headers.get('content-disposition')}:{}), 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'Content-Security-Policy':"default-src 'none'; sandbox" } });
     const dados = await resposta.json();
     if (caminho === 'redefinir-senha' && resposta.ok) jar.set(COOKIE_SESSAO, '', { ...opcoesCookie(), maxAge: 0 });
     if (resposta.status === 401) jar.set(COOKIE_SESSAO, '', { ...opcoesCookie(), maxAge: 0 });
