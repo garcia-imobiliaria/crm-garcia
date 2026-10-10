@@ -1,12 +1,24 @@
 // Smoke do painel compilado (next start) + API + PostgreSQL num schema descartável.
 // Requer `bun run build` antes. Cobre sessão, cookies, CSRF, páginas e permissões por HTTP.
-import { SENHA_TESTE, item } from "@crm/testing";
+import { checked, item, readResponse, SENHA_TESTE } from "@crm/testing";
 import assert from "node:assert/strict";
-import type { Perfil } from "@crm/shared";
-import { afterAll, beforeAll, test, vi } from "vitest";
+import {
+	archiveWriteResponse,
+	closingResponse,
+	contactWriteResponse,
+	createdIdResponse,
+	editRequestListResponse,
+	featureCatalogResponse,
+	galleryResponse,
+	olxFeedResponse,
+	type Perfil,
+	propertyCreatedResponse,
+	propertyDetailResponse,
+	propertyWriteResponse,
+} from "@crm/shared";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { configLogin } from "../../src/services/configLogin";
 import email from "../../src/services/email";
-import type { Foto, Item, Resposta } from "../tipos";
 import { subirAmbiente, type Ambiente } from "../support/ambiente";
 
 let ambiente: Ambiente;
@@ -28,10 +40,6 @@ interface OpcoesChamada {
 	origin?: string;
 }
 
-/** Lê o corpo JSON de uma resposta como envelope da API. */
-async function corpo<T = Item>(resposta: Response) {
-	return (await resposta.json()) as Resposta<T>;
-}
 async function chamar(
 	caminho: string,
 	{ cookie, method = "GET", body, origin = base }: OpcoesChamada = {},
@@ -62,8 +70,8 @@ async function login(perfil: string) {
 		body: { email: `${perfil}@teste.example`, senha: SENHA_TESTE },
 	});
 	assert.equal(resposta.status, 200);
-	const dados = await corpo(resposta);
-	assert.equal(dados.token, undefined);
+	// O token só viaja no cookie HttpOnly.
+	expect((await readResponse(resposta)).json).not.toHaveProperty("token");
 	const cookie = resposta.headers.get("set-cookie") ?? "";
 	assert.match(cookie, /HttpOnly/i);
 	assert.match(cookie, /SameSite=strict/i);
@@ -151,8 +159,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		marketing: await login("marketing"),
 	};
 	const catalogo = await chamar("/api/caracteristicas", { cookie: cookies.financeiro });
-	assert.equal(catalogo.status, 200);
-	assert.equal((await corpo<Item[]>(catalogo)).dados.length, 85);
+	assert.equal(checked(await readResponse(catalogo), 200, featureCatalogResponse).dados.length, 85);
 	const criado = await chamar("/api/imoveis", {
 		cookie: cookies.corretor,
 		method: "POST",
@@ -171,8 +178,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			caracteristicas: ["suite_master", "churrasqueira_privativa", "churrasqueira_condominio"],
 		},
 	});
-	assert.equal(criado.status, 201);
-	const imovel = (await corpo(criado)).dados;
+	const imovel = checked(await readResponse(criado), 201, propertyCreatedResponse).dados;
 	const compartilhado = await chamar("/api/imoveis", {
 		method: "POST",
 		cookie: cookies.gerente,
@@ -187,8 +193,11 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			visivel_corretores: true,
 		},
 	});
-	assert.equal(compartilhado.status, 201);
-	const imovelCompartilhado = (await corpo(compartilhado)).dados;
+	const imovelCompartilhado = checked(
+		await readResponse(compartilhado),
+		201,
+		propertyCreatedResponse,
+	).dados;
 	const pedidoEdicao = await chamar(`/api/imoveis/${imovelCompartilhado.id}`, {
 		method: "PUT",
 		cookie: cookies.corretor,
@@ -197,8 +206,9 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			descricao: "Apartamento com varanda ampla e vista para o mar. Visitas mediante agendamento.",
 		},
 	});
-	assert.equal(pedidoEdicao.status, 202);
-	const pedidoId = (await corpo(pedidoEdicao)).solicitacao_id;
+	const edicaoPendente = checked(await readResponse(pedidoEdicao), 202, propertyWriteResponse);
+	assert.ok("pendente" in edicaoPendente, "A edição de terceiro deve virar pedido.");
+	const pedidoId = edicaoPendente.solicitacao_id;
 	const pedidosHtml = await (
 		await chamar("/solicitacoes-edicao", { cookie: cookies.gerente })
 	).text();
@@ -235,8 +245,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		headers: { "Origin": base, "Cookie": cookies.corretor, "Content-Type": "image/png" },
 		body: png,
 	});
-	assert.equal(envioFoto.status, 201);
-	const fotoLocal = item((await corpo<Foto[]>(envioFoto)).dados);
+	const fotoLocal = item(checked(await readResponse(envioFoto), 201, galleryResponse).dados);
 	assert.equal((await chamar(fotoLocal.url)).status, 401);
 	const imagemLocal = await chamar(fotoLocal.url, { cookie: cookies.corretor });
 	assert.equal(imagemLocal.status, 200);
@@ -257,8 +266,11 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		body: { publicar_portais: true },
 	});
 	const olx = await chamar("/api/integracoes/grupo-olx", { cookie: cookies.gerente });
-	assert.equal(olx.status, 200);
-	assert.ok((await corpo(olx)).dados.imoveis.some((i) => i.id === imovel.id));
+	assert.ok(
+		checked(await readResponse(olx), 200, olxFeedResponse).dados.imoveis.some(
+			(i) => i.id === imovel.id,
+		),
+	);
 	const olxPagina = await (
 		await chamar("/integracoes/grupo-olx", { cookie: cookies.gerente })
 	).text();
@@ -285,8 +297,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		},
 		body: pdf,
 	});
-	assert.equal(doc.status, 201);
-	const docId = (await corpo(doc)).dados.id;
+	const docId = checked(await readResponse(doc), 201, createdIdResponse).dados.id;
 	const docBaixado = await chamar("/api/documentos/" + docId, { cookie: cookies.corretor });
 	assert.equal(docBaixado.status, 200);
 	assert.ok(docBaixado.headers.get("content-disposition")?.includes("attachment"));
@@ -310,8 +321,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			origem: "externo",
 		},
 	});
-	assert.equal(evento.status, 201);
-	const arquivoId = (await corpo(evento)).dados.id;
+	const arquivoId = checked(await readResponse(evento), 201, archiveWriteResponse).dados.id;
 	assert.equal((await chamar("/arquivo/" + arquivoId, { cookie: cookies.gerente })).status, 200);
 	assert.equal((await chamar("/api/opcoes-cadastro", { cookie: cookies.gerente })).status, 200);
 	const novoFechamento = await chamar("/api/imoveis", {
@@ -324,8 +334,11 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			valor_venda: 350000,
 		},
 	});
-	assert.equal(novoFechamento.status, 201);
-	const imovelFechamento = (await corpo(novoFechamento)).dados;
+	const imovelFechamento = checked(
+		await readResponse(novoFechamento),
+		201,
+		propertyCreatedResponse,
+	).dados;
 	const fichaFechamento = await (
 		await chamar(`/imovel/${imovelFechamento.id}`, { cookie: cookies.gerente })
 	).text();
@@ -340,16 +353,19 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			atualizado_em: imovelFechamento.atualizado_em,
 		},
 	});
-	assert.equal(fechamento.status, 201);
-	const eventoFechamento = await corpo(fechamento);
+	const eventoFechamento = checked(await readResponse(fechamento), 201, closingResponse);
 	assert.equal(
 		(await chamar(`/arquivo/${eventoFechamento.evento_id}`, { cookie: cookies.gerente })).status,
 		200,
 	);
-	const historicoFechamento = await corpo(
-		await chamar(`/api/imoveis/${imovelFechamento.id}`, { cookie: cookies.gerente }),
+	const historicoFechamento = checked(
+		await readResponse(
+			await chamar(`/api/imoveis/${imovelFechamento.id}`, { cookie: cookies.gerente }),
+		),
+		200,
+		propertyDetailResponse,
 	);
-	assert.equal(historicoFechamento.dados.fechamentos.length, 1);
+	assert.equal(historicoFechamento.dados.fechamentos?.length, 1);
 	assert.equal(historicoFechamento.dados.status, "vendido");
 
 	const novoContato = await chamar("/api/contatos", {
@@ -362,8 +378,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			papeis: ["lead"],
 		},
 	});
-	assert.equal(novoContato.status, 201);
-	const contatoId = (await corpo(novoContato)).dados.id;
+	const contatoId = checked(await readResponse(novoContato), 201, contactWriteResponse).dados.id;
 	assert.equal(
 		(
 			await chamar("/api/contatos", {
@@ -429,8 +444,12 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	assert.ok(formHtml.includes("Título do anúncio (100)"));
 	assert.ok(formHtml.includes("crm-publication-switches"));
 	assert.ok(!formHtml.includes("Cônjuge"));
-	const pendencias = await corpo<Item[]>(
-		await chamar("/api/solicitacoes-edicao?status=todos", { cookie: cookies.gerente }),
+	const pendencias = checked(
+		await readResponse(
+			await chamar("/api/solicitacoes-edicao?status=todos", { cookie: cookies.gerente }),
+		),
+		200,
+		editRequestListResponse,
 	);
 	if (pendencias.dados.find((p) => p.id === pedidoId)?.status === "pendente") {
 		assert.equal(
@@ -486,8 +505,10 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		body: { em_condominio: false, caracteristicas: ["suite_master", "churrasqueira_privativa"] },
 	});
 	assert.equal(corrigido.status, 200);
-	const reaberto = await corpo(
-		await chamar(`/api/imoveis/${imovel.id}`, { cookie: cookies.corretor }),
+	const reaberto = checked(
+		await readResponse(await chamar(`/api/imoveis/${imovel.id}`, { cookie: cookies.corretor })),
+		200,
+		propertyDetailResponse,
 	);
 	assert.equal(reaberto.dados.em_condominio, false);
 	assert.deepEqual(reaberto.dados.caracteristicas.sort(), [
@@ -526,8 +547,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		method: "POST",
 		body: { motivo: "Teste de aprovação" },
 	});
-	assert.equal(pedido.status, 201);
-	const idPedido = (await corpo(pedido)).dados.id;
+	const idPedido = checked(await readResponse(pedido), 201, createdIdResponse).dados.id;
 	assert.equal(
 		(
 			await chamar(`/api/solicitacoes-exclusao/${idPedido}/revisao`, {
@@ -552,8 +572,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			valor_venda: 999999,
 		},
 	});
-	assert.equal(temporada.status, 201);
-	const idTemporada = (await corpo(temporada)).dados.id;
+	const idTemporada = checked(await readResponse(temporada), 201, propertyCreatedResponse).dados.id;
 	const paginaTemporada = await (
 		await chamar(`/imovel/${idTemporada}`, { cookie: cookies.financeiro })
 	).text();

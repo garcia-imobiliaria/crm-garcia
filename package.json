@@ -17,7 +17,7 @@
 		"check": "bun run --filter '*' check",
 		"lint": "bun run --filter '*' lint",
 		"test": "bun run --filter '*' test",
-		"test:integration": "bun run --filter @crm/api test:integration",
+		"test:integration": "bun run build && bun run --filter @crm/api test:stack && bun run --filter @crm/api test:integration",
 		"test:smoke": "bun run build && bun run --filter @crm/api test:smoke",
 		"test:e2e": "bun run build && bun run --filter @crm/e2e test:e2e",
 		"test:ambiente": "bun run --filter @crm/api test:ambiente",

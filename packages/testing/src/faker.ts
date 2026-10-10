@@ -4,12 +4,12 @@ import { fakerPT_BR } from "@faker-js/faker";
 export const DEFAULT_SEED = 20261009;
 
 const fromEnvironment = Number(process.env.TEST_SEED);
+const baseSeed =
+	Number.isInteger(fromEnvironment) && fromEnvironment > 0 ? fromEnvironment : DEFAULT_SEED;
 
 /** Faker instance with Brazilian Portuguese data, seeded for reproducible runs. */
 export const faker = fakerPT_BR;
-faker.seed(
-	Number.isInteger(fromEnvironment) && fromEnvironment > 0 ? fromEnvironment : DEFAULT_SEED,
-);
+faker.seed(baseSeed);
 
 /**
  * Restarts the generator so the next values are the same for the same seed.
@@ -18,4 +18,17 @@ faker.seed(
  */
 export function reseed(seed: number = DEFAULT_SEED): void {
 	faker.seed(seed);
+}
+
+/**
+ * Seeds the generator from the base seed and a label, so test files that share one database
+ * produce different (but still reproducible) titles and e-mails.
+ *
+ * @param label - Stable text that identifies the caller, such as the test file path.
+ */
+export function reseedFor(label: string): void {
+	// FNV-1a: small, stable string hash; collisions only cost uniqueness, never correctness.
+	let hash = 0x811c9dc5;
+	for (const char of label) hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 0x01000193);
+	faker.seed(baseSeed ^ (hash >>> 0));
 }

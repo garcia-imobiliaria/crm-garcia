@@ -22,6 +22,12 @@ export interface Ambiente {
 	base: string;
 	/** Conexão fora do schema de teste, para consultas de apoio. */
 	admin: Pool;
+	/** Nome do schema descartável com os dados do ambiente. */
+	schema: string;
+	/** Segredo que assina os tokens de sessão, para forjar tokens expirados nos testes. */
+	jwtSecret: string;
+	/** Pasta temporária onde a API grava as fotos enviadas. */
+	uploadDir: string;
 	/** Saída acumulada do processo do Next, para diagnosticar falhas. */
 	logs: () => string;
 	/** Encerra Next e API, remove o schema e a pasta de fotos temporária. */
@@ -65,7 +71,15 @@ async function portaLivre(): Promise<number> {
 export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	const pastaFotos = fs.mkdtempSync(path.join(os.tmpdir(), "crm-web-fotos-"));
 	process.env.UPLOAD_DIR = pastaFotos;
-	process.env.JWT_SECRET = randomBytes(48).toString("hex");
+	const jwtSecret = randomBytes(48).toString("hex");
+	process.env.JWT_SECRET = jwtSecret;
+	// E-mails de recuperação vão para o Mailpit do docker compose (ver `bun run db:up`).
+	process.env.SMTP_HOST = "127.0.0.1";
+	process.env.SMTP_PORT = process.env.CRM_SMTP_PORT ?? "1025";
+	process.env.SMTP_USER = "test";
+	process.env.SMTP_PASS = "test";
+	process.env.SMTP_FROM = "no-reply@teste.example";
+	process.env.SMTP_INSECURE_LOCAL = "true";
 	process.env.LOGIN_TERMOS_URL = "https://teste.example/termos";
 	process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
 	process.env.LOGIN_LEGAL_REVISAO = "teste-1";
@@ -140,7 +154,15 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 			if (processo.exitCode !== null) throw new Error(`Next encerrou ao iniciar:\n${logs}`);
 			try {
 				if ((await fetch(`${base}/login`)).status === 200)
-					return { base, admin, logs: () => logs, encerrar };
+					return {
+						base,
+						admin,
+						schema,
+						jwtSecret,
+						uploadDir: pastaFotos,
+						logs: () => logs,
+						encerrar,
+					};
 			} catch {
 				/* Inicializando. */
 			}

@@ -12,7 +12,8 @@
 	},
 	"dependencies": {
 		"@crm/shared": "workspace:*",
-		"@faker-js/faker": "^10.6.0"
+		"@faker-js/faker": "^10.6.0",
+		"zod": "^4"
 	},
 	"devDependencies": {
 		"@eslint/js": "^9.39.5",

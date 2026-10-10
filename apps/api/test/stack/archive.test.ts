@@ -1,0 +1,121 @@
+import {
+	archiveDetailResponse,
+	archiveListResponse,
+	archiveWriteResponse,
+	createdIdResponse,
+	propertyWriteResponse,
+} from "@crm/shared";
+import { buildProperty, checked, faker, item } from "@crm/testing";
+import { expect, test } from "vitest";
+import { como, db, ficha, novoImovel } from "../support/stack";
+
+test("Arquivo aceita endereço reduzido, cria eventos independentes e mantém imóvel atual", async () => {
+	const i = await novoImovel("corretor");
+	// Bairro só deste teste: as consultas abaixo contam apenas os eventos criados aqui.
+	const bairro = `Centro ${faker.string.alpha({ length: 10, casing: "lower" })}`;
+	const dados = {
+		tipo_imovel: "terreno",
+		finalidade: "venda",
+		bairro,
+		cidade: "João Pessoa",
+		estado: "PB",
+		area_total: 100,
+		valor_venda: 100000,
+	};
+	const entrada = { dados, data_evento: "2016-06-20", origem: "externo", imovel_id: i.id };
+	const corretor = como("corretor");
+	const a = checked(await corretor.post("/api/arquivo", entrada), 201, archiveWriteResponse).dados;
+	const b = checked(
+		await corretor.post("/api/arquivo", { ...entrada, data_evento: "2026-06-20" }),
+		201,
+		archiveWriteResponse,
+	).dados;
+	expect(a.id).not.toBe(b.id);
+	expect((await ficha("corretor", i.id)).status).toBe("disponivel");
+	expect(
+		(await corretor.post("/api/arquivo", { ...entrada, data_evento: "2026-02-30" })).status,
+	).toBe(400);
+	const c = checked(
+		await como("gerente").post("/api/arquivo", entrada),
+		201,
+		archiveWriteResponse,
+	).dados;
+	expect((await corretor.get(`/api/arquivo/${c.id}`)).status).toBe(404);
+
+	const doBairro = `bairro=${encodeURIComponent(bairro)}`;
+	const listar = async (query: string) =>
+		checked(await corretor.get(`/api/arquivo?${doBairro}&${query}`), 200, archiveListResponse);
+	const historico = (await listar("periodo=todos")).dados.map((e) => e.id);
+	expect(historico).toContain(a.id);
+	expect(historico).not.toContain(c.id);
+	expect((await listar("")).dados.map((e) => e.id)).not.toContain(a.id);
+	const anual = await listar(
+		"periodo=personalizado&data_inicio=2016-01-01&data_fim=2016-12-31&limit=1",
+	);
+	expect(item(anual.dados).id).toBe(a.id);
+	expect(item(anual.dados).cidade).toBe("João Pessoa");
+	expect(anual.page).toBe(1);
+	expect(
+		(
+			await corretor.get(
+				"/api/arquivo?periodo=personalizado&data_inicio=2026-02-30&data_fim=2026-12-31",
+			)
+		).status,
+	).toBe(400);
+	expect((await listar("periodo=todos&localizacao=com")).total).toBe(0);
+});
+
+test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () => {
+	const titulo = "Registro histórico preservado";
+	const entrada = {
+		dados: buildProperty({
+			tipo_imovel: "casa",
+			finalidade: "venda",
+			titulo,
+			numero: "42",
+			area_util: 70,
+			caracteristicas: ["cozinha"],
+		}),
+		data_evento: "2025-01-10",
+		origem: "externo",
+	};
+	const gerente = como("gerente");
+	const a = checked(await gerente.post("/api/arquivo", entrada), 201, archiveWriteResponse).dados;
+	const evento = `/api/arquivo/${a.id}`;
+	expect((await gerente.put(evento, entrada)).status).toBe(409);
+	expect((await como("corretor").post(`${evento}/reabrir`, { dados: entrada.dados })).status).toBe(
+		404,
+	);
+	const reaberto = checked(
+		await gerente.post(`${evento}/reabrir`, {
+			dados: { ...entrada.dados, titulo: "Novo cadastro editável" },
+		}),
+		200,
+		createdIdResponse,
+	).dados;
+	const salvo = await ficha("gerente", reaberto.id);
+	expect(salvo.status).toBe("disponivel");
+	expect(salvo.publicar_portais).toBe(false);
+	const original = checked(await gerente.get(evento), 200, archiveDetailResponse).dados;
+	expect(original.dados.titulo).toBe(titulo);
+	expect(original.reaberto_imovel_id).toBe(salvo.id);
+	expect(item(original.dados.caracteristicas_detalhes ?? []).nome).toBe("Cozinha");
+	expect((await gerente.post(`${evento}/reabrir`, { dados: entrada.dados })).status).toBe(409);
+	expect(
+		checked(await gerente.post(`${evento}/reabrir`, {}), 200, createdIdResponse).dados.id,
+	).toBe(salvo.id);
+	await expect(
+		db.query("UPDATE arquivo_eventos SET dados = '{}' WHERE id = $1", [a.id]),
+	).rejects.toMatchObject({ code: "23514" });
+	checked(
+		await gerente.put(`/api/imoveis/${salvo.id}`, { titulo: "Título editado normalmente" }),
+		200,
+		propertyWriteResponse,
+	);
+	expect(checked(await gerente.get(evento), 200, archiveDetailResponse).dados.dados.titulo).toBe(
+		titulo,
+	);
+	expect((await gerente.put(`/api/imoveis/${salvo.id}`, { titulo: "x".repeat(101) })).status).toBe(
+		400,
+	);
+});

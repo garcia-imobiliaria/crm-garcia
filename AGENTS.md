@@ -24,7 +24,7 @@ Bun >= 1.3 (runtime and package manager, workspaces). Install once at the root w
 | `bunx prettier --check .`               | Formatting                                 |
 | `bun run check`                        | Type-check (all workspaces)                |
 | `bun run test`                             | Unit tests                                 |
-| `bun run test:integration` | Needs PostgreSQL configured in the API env |
+| `bun run test:integration` | Panel + API over `/api/*` (`test/stack`) and in-process cases (builds first, needs PostgreSQL and Mailpit from `bun run db:up`) |
 | `bun run test:smoke`       | Built panel + API over HTTP (builds first, needs PostgreSQL) |
 | `bun run test:e2e`         | Playwright browser flows (builds first, needs PostgreSQL) |
 | `bun run --filter @crm/api db:migrate`       | Apply pending migrations                   |

@@ -130,7 +130,7 @@ Os testes usam Vitest (executado com `bun --bun`, porque o código usa APIs do B
 | Comando (na raiz)          | O que cobre                                                                 | Precisa de             |
 | -------------------------- | --------------------------------------------------------------------------- | ---------------------- |
 | `bun run test`             | Unitários da API e do painel                                                | —                      |
-| `bun run test:integration` | API completa por HTTP sobre PostgreSQL                                      | PostgreSQL no `.env`   |
+| `bun run test:integration` | Painel compilado + API por `/api/*`, como o navegador; casos internos da API | PostgreSQL e Mailpit (`bun run db:up`); faz build |
 | `bun run test:smoke`       | Painel compilado + API por HTTP: sessão, cookies, CSRF, páginas, permissões | PostgreSQL; faz build  |
 | `bun run test:e2e`         | Fluxos no navegador (Chromium): login, cadastro, permissões, vitrine        | PostgreSQL; faz build  |
 | `bun run test:ambiente`    | Sobe o mesmo ambiente de teste para QA manual em http://localhost:3201      | PostgreSQL; build feito |

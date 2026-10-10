@@ -104,17 +104,32 @@ function amount(range: readonly [number, number], step: number): number {
 }
 
 /**
+ * Whether a value is one of the property types the builder has a profile for.
+ *
+ * @param value - Candidate type.
+ *
+ * @returns True for a known property type.
+ */
+function isPropertyType(value: unknown): value is PropertyType {
+	return PROPERTY_TYPES.some((type) => type === value);
+}
+
+/**
  * A realistic property body for creation, valid for the API rules: address, purpose-coherent
  * prices with at most two decimals, coordinates inside João Pessoa and a unique title.
  *
- * @param overrides - Fields that replace the generated ones.
+ * @param overrides - Fields that replace the generated ones; `tipo_imovel` and `finalidade` also
+ *   select the size and price ranges.
  *
  * @returns A property payload that passes the shared `propertyInput` contract.
  */
 export function buildProperty(overrides: Partial<PropertyInput> = {}): PropertyInput {
-	const type = faker.helpers.arrayElement(PROPERTY_TYPES);
+	// A type or purpose given by the caller drives the generated sizes and prices.
+	const type = isPropertyType(overrides.tipo_imovel)
+		? overrides.tipo_imovel
+		: faker.helpers.arrayElement(PROPERTY_TYPES);
 	const profile = PROFILES[type];
-	const purpose = faker.helpers.weightedArrayElement(PURPOSES_BY_WEIGHT);
+	const purpose = overrides.finalidade ?? faker.helpers.weightedArrayElement(PURPOSES_BY_WEIGHT);
 	const purposes = purpose.split("_");
 	const neighborhood = faker.helpers.arrayElement(NEIGHBORHOODS);
 	const bedrooms = faker.number.int({ min: profile.bedrooms[0], max: profile.bedrooms[1] });
