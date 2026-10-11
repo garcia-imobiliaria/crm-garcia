@@ -1,48 +1,9 @@
 import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
+import { ROTAS_API } from "@/lib/rotas-api";
 
 export const runtime = "nodejs";
-const uuid = "[0-9a-fA-F-]{36}";
-const rotas: [string, RegExp][] = [
-	["POST", /^geocodificacao$/],
-	["GET", /^contatos$/],
-	["GET", new RegExp(`^contatos/${uuid}$`)],
-	["POST", new RegExp(`^contatos/${uuid}/(historico|vinculos)$`)],
-	["POST", new RegExp(`^arquivo/${uuid}/reabrir$`)],
-	["GET", /^integracoes\/grupo-olx$/],
-	["PUT", new RegExp(`^contatos/${uuid}$`)],
-	["PUT", new RegExp(`^imoveis/${uuid}/fotos/${uuid}$`)],
-	["POST", new RegExp(`^imoveis/${uuid}/fotos/remover$`)],
-	["POST", new RegExp(`^imoveis/${uuid}/fechamento$`)],
-	["GET", /^login\/config$/],
-	["POST", /^esqueci-senha$/],
-	["POST", /^redefinir-senha$/],
-	["POST", /^login$/],
-	["POST", /^logout$/],
-	["GET", /^me$/],
-	["POST", /^usuarios$/],
-	["GET", /^opcoes-cadastro$/],
-	["POST", /^contatos$/],
-	["GET", /^arquivo$/],
-	["POST", /^arquivo$/],
-	...["GET", "PUT"].map((m): [string, RegExp] => [m, new RegExp(`^arquivo/${uuid}$`)]),
-	["POST", new RegExp(`^imoveis/${uuid}/documentos$`)],
-	...["GET", "DELETE"].map((m): [string, RegExp] => [m, new RegExp(`^documentos/${uuid}$`)]),
-	["GET", /^imoveis$/],
-	["POST", /^imoveis$/],
-	["GET", /^caracteristicas$/],
-	["GET", /^solicitacoes-edicao$/],
-	["POST", new RegExp(`^solicitacoes-edicao/${uuid}/revisao$`)],
-	["GET", /^arquivos\/[0-9a-f-]{36}\.(jpg|png|webp)$/],
-	["POST", new RegExp(`^imoveis/${uuid}/fotos$`)],
-	["PUT", new RegExp(`^imoveis/${uuid}/fotos/ordem$`)],
-	["DELETE", new RegExp(`^imoveis/${uuid}/fotos/${uuid}$`)],
-	...["GET", "PUT", "DELETE"].map((m): [string, RegExp] => [m, new RegExp(`^imoveis/${uuid}$`)]),
-	["POST", new RegExp(`^imoveis/${uuid}/solicitacoes-exclusao$`)],
-	["GET", /^solicitacoes-exclusao$/],
-	["POST", new RegExp(`^solicitacoes-exclusao/${uuid}/revisao$`)],
-];
 const json = (dados: Record<string, unknown>, status = 200) =>
 	Response.json(dados, { status, headers: { "Cache-Control": "no-store" } });
 const opcoesCookie = () => ({
@@ -60,7 +21,7 @@ async function encaminhar(
 ) {
 	const { path } = await params;
 	const caminho = path.join("/");
-	if (!rotas.some(([metodo, regex]) => metodo === request.method && regex.test(caminho)))
+	if (!ROTAS_API.some(([metodo, regex]) => metodo === request.method && regex.test(caminho)))
 		return json({ sucesso: false, mensagem: "Rota não encontrada." }, 404);
 	if (request.method !== "GET") {
 		const origem = process.env.APP_ORIGIN || new URL(request.url).origin;

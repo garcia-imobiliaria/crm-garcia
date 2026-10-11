@@ -1,15 +1,18 @@
 // Sobe uma única pilha (painel compilado + API + schema descartável) para todos os testes `stack`.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { PERFIS } from "@crm/shared";
 import {
 	emailTeste,
 	mailpitAvailable,
+	parseHits,
 	seedBaseline,
 	SENHA_TESTE,
 	StackClient,
 	type SeedManifest,
 	summarizeSeed,
+	uncoveredRoutes,
 } from "@crm/testing";
 import type { TestProject } from "vitest/node";
 import type { Ambiente } from "./ambiente";
@@ -30,6 +33,7 @@ declare module "vitest" {
 }
 
 let ambiente: Ambiente | undefined;
+let hitLog: string | undefined;
 
 /**
  * Starts the stack and shares its address and JWT secret with the test files.
@@ -72,9 +76,25 @@ export async function setup(project: TestProject): Promise<void> {
 	});
 	console.log(`Seed em ${String(Date.now() - inicio)} ms\n${summarizeSeed(seed)}`);
 	project.provide("seed", seed);
+	// A partir daqui só os testes contam para a cobertura de rotas (o seed já terminou).
+	hitLog = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "crm-hits-")), "hits.log");
+	process.env.STACK_HIT_LOG = hitLog;
 }
 
 /** Stops the stack and drops the test schema. */
 export async function teardown(): Promise<void> {
 	await ambiente?.encerrar();
+	if (hitLog === undefined) return;
+	const hits = fs.existsSync(hitLog) ? parseHits(fs.readFileSync(hitLog, "utf8")) : [];
+	fs.rmSync(path.dirname(hitLog), { recursive: true, force: true });
+	// Só na execução completa (`test:stack`): rodar um arquivo isolado não cobre todas as rotas.
+	if (process.env.STACK_ROUTE_COVERAGE !== "1") return;
+	const { ROTAS_API } = await import("../../../web/lib/rotas-api");
+	const faltando = uncoveredRoutes(ROTAS_API, hits);
+	if (faltando.length > 0)
+		throw new Error(
+			`Rotas do painel sem teste de pilha (${String(faltando.length)}):\n` +
+				faltando.map(([metodo, padrao]) => `  ${metodo} ${padrao.source}`).join("\n") +
+				"\nEscreva o teste antes de acrescentar ou alterar a rota (AGENTS.md, Test-first).",
+		);
 }

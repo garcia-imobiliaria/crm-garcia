@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { recordHit } from "./route-coverage";
 
 /** Response of a stack request: the raw body next to its text, for parsing with a contract. */
 export interface StackResponse {
@@ -74,6 +75,7 @@ export class Session {
 		init: { body?: unknown; contentType?: string; headers?: Record<string, string> } = {},
 	): Promise<StackResponse> {
 		const { body, contentType, headers } = init;
+		recordHit(method, path);
 		const bruto = body instanceof Uint8Array;
 		const resposta = await fetch(`${this.baseUrl}${path}`, {
 			method,

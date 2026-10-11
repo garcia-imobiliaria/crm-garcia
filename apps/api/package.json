@@ -9,7 +9,7 @@
 		"start": "bun src/server.ts",
 		"test": "bun --bun vitest run --project unit",
 		"test:integration": "bun --bun vitest run --project integration",
-		"test:stack": "bun --bun vitest run --project stack",
+		"test:stack": "STACK_ROUTE_COVERAGE=1 bun --bun vitest run --project stack",
 		"check": "tsc --noEmit",
 		"db:init": "bun scripts/migrar.ts --init",
 		"db:migrate": "bun scripts/migrar.ts",
