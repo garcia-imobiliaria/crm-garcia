@@ -370,7 +370,7 @@ body {
 	align-items: center;
 	justify-content: center;
 	height: 100%;
-	color: #8b9b83;
+	color: #5f6959;
 	gap: 10px;
 	font-size: 12px;
 }
@@ -807,7 +807,7 @@ body {
 	justify-content: space-between;
 	gap: 12px;
 	font-size: 12px;
-	color: #708071;
+	color: #5d6a5e;
 	padding: 0 0 15px;
 }
 .crm-catalog-meta > div {
@@ -890,7 +890,7 @@ body {
 .crm-compact-grid .crm-property-location {
 	font-size: 10px;
 	line-height: 1.5;
-	color: #788277;
+	color: #616960;
 	overflow-wrap: anywhere;
 }
 .crm-card-address {
