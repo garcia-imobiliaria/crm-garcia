@@ -288,7 +288,7 @@
 	height: 100%;
 	display: grid;
 	place-items: center;
-	color: #6c806e;
+	color: #5b6c5c;
 	font-size: 13px;
 }
 .g-pagination {
@@ -316,7 +316,7 @@
 .g-contact p {
 	max-width: 480px;
 	margin-top: 18px;
-	color: #bccdc2;
+	color: #edf2ef;
 	font-size: 14px;
 }
 .garcia-site .g-button-light {
@@ -392,7 +392,7 @@
 	margin: 10px 0;
 }
 .g-detail-title p {
-	color: #6d7c70;
+	color: #5e6b60;
 }
 .g-detail-title .g-eyebrow {
 	margin-bottom: 0;
@@ -460,7 +460,7 @@
 }
 .g-detail-facts span {
 	font-size: 12px;
-	color: #6e7d70;
+	color: #5e6a5f;
 }
 .g-detail article section {
 	padding: 30px 0;
@@ -502,7 +502,7 @@
 }
 .g-detail-price > span {
 	font-size: 12px;
-	color: #6e7d70;
+	color: #5e6a5f;
 }
 .g-detail-price strong {
 	font-size: 29px;
@@ -525,7 +525,7 @@
 .g-interest > small {
 	font-size: 10px;
 	display: block;
-	color: #758375;
+	color: #687568;
 }
 .g-lightbox {
 	position: fixed;
@@ -820,7 +820,7 @@
 	color: #277921;
 }
 .g-contact .g-eyebrow {
-	color: #d9edcf;
+	color: #e8f4e2;
 }
 .g-discover {
 	background: #faf9f6;
