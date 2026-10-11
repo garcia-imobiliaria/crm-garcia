@@ -12,12 +12,14 @@ Every later task (and every feature added after this cycle) runs through stages 
 
 ## Steps
 
-1. **Change protocol** (written into `docs/plan/README.md` global rules and `AGENTS.md`). A change is done only when it adds or updates:
+1. **Change protocol** (test first; lives in `AGENTS.md`, summarized in `docs/plan/README.md` global rules). Red, green, refactor. A change is done only when it adds or updates, written **before** the code:
    - a **contract** in `@crm/shared` when a request/response shape changes;
    - a **stack test** per new or changed endpoint: success, validation failure (400), permission matrix (each role), not-found, and, where state is shared, a concurrency case;
-   - an **e2e spec** when a user-visible flow is added or its steps change (role/name selectors only);
+   - an **e2e spec** when a user-visible flow is added or its steps change (role/name selectors only), and the new page in the accessibility spec;
    - the **seed** (`seedBaseline`) when the feature needs data to be explorable;
-   - **no deleted or weakened assertions** to get green (already a rule; now also checked by step 4).
+   - for a bug, a **regression test that fails without the fix**;
+   - **no deleted or weakened assertions** to get green (also checked by step 4).
+   T31's own tooling follows it: each guard is a pure function with unit tests written first, then wired into CI.
 2. **Staged CI.** Split `ci.yml` into stages with `needs:`: `verify` (format, lint, types, unit, build) → `integration` (stack + internal + smoke) → `e2e` (Playwright, Chromium) so failures point to the layer. Upload Playwright traces/videos on failure. Cache Bun and Playwright browsers.
 3. **Cross-browser and viewport.** Playwright projects: Chromium desktop (required), plus Firefox and a mobile viewport (Pixel 7) running the `@smoke` tagged specs (login, list, property file, public site). Tag one spec per domain `@smoke`.
 4. **Test-change guard.** A CI step on pull requests compares against the base: if files under `packages/core/src`, `apps/web/app/api` or `packages/shared/src/contracts` changed and no file under a `test`/`specs` folder changed, the job fails with a message pointing at the change protocol (escape hatch: PR label `no-tests-needed`, reviewed by a human). Another step fails when the count of `test(`/`it(` calls in the diff decreases without the label `test-removal-approved`.

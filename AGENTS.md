@@ -31,6 +31,16 @@ Bun >= 1.3 (runtime and package manager, workspaces). Install once at the root w
 
 Before finishing a change, run lint, the format check, and the tests that cover it.
 
+## Test-first (TDD)
+
+Write the test before the code, every time: **red** (write a test for the behavior, run it, and see it fail for the right reason), **green** (the least code that passes), **refactor** (clean up with the suite green).
+
+- A bug fix starts with a regression test that fails without the fix. Say which test failed in the commit body.
+- A new or changed endpoint starts with a stack test: success, validation failure (400), the permission matrix (each role), not found, and a concurrency case where state is shared. Parse responses with the shared contract (`checked`); read the raw body to assert a field is absent.
+- A user-visible flow starts with an e2e spec (role and accessible-name selectors, setup through the API). A new page is added to the accessibility spec.
+- New tooling is a small pure function with unit tests first, then the wiring.
+- The stack run (`test:stack`) fails if a route of the panel has no test. Never delete or weaken an assertion to get green. A change that touches `packages/core/src`, `apps/web/app/api` or `packages/shared/src/contracts` without a test change is blocked by CI.
+
 ## Conventions
 
 - Commits: English Conventional Commits (`feat(api): ...`), one logical change each. Do not commit unless asked.
