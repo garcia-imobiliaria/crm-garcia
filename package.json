@@ -8,6 +8,7 @@
 		"apps/*",
 		"packages/shared",
 		"packages/testing",
+		"tools/ci",
 		"e2e"
 	],
 	"scripts": {
@@ -30,6 +31,6 @@
 	"devDependencies": {
 		"eslint-plugin-jsdoc": "^65.2.2",
 		"prettier": "^3.9.9",
-		"vitest": "^3.2.4"
+		"vitest": "^4.1.11"
 	}
 }

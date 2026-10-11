@@ -4,6 +4,9 @@ import { defineConfig } from "vitest/config";
 // Bun carrega o .env desta pasta. Sob Node, `Bun` não existe.
 export default defineConfig({
 	test: {
+		// Uma pilha e um banco para todos os testes `stack`: alguns alteram estado global (catálogo,
+		// portais), então os arquivos rodam um após o outro. Cada projeto roda em separado (`--project`).
+		fileParallelism: false,
 		projects: [
 			{
 				test: {
@@ -26,9 +29,6 @@ export default defineConfig({
 					name: "stack",
 					include: ["test/stack/**/*.test.ts"],
 					globalSetup: ["test/support/global-stack.ts"],
-					// Uma pilha e um banco para todos: alguns testes alteram estado global (catálogo,
-					// portais), então os arquivos rodam um após o outro num único processo.
-					poolOptions: { forks: { singleFork: true } },
 					testTimeout: 30_000,
 					hookTimeout: 240_000,
 				},
