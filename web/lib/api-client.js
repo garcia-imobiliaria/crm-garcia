@@ -12,6 +12,6 @@ export async function enviarApi(caminho, { method = 'POST', body } = {}) {
   }
   if (resposta.status === 204) return null;
   const resultado = await resposta.json();
-  if (!resposta.ok || !resultado.sucesso) throw new Error(resultado.erros?.join(' ') || resultado.mensagem || 'Não foi possível concluir a operação.');
+  if (!resposta.ok || !resultado.sucesso) throw Object.assign(new Error(resultado.erros?.join(' ') || resultado.mensagem || 'Não foi possível concluir a operação.'),{campos:resultado.campos});
   return resultado;
 }

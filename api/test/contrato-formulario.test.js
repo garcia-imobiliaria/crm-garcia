@@ -1,0 +1,2 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+test('datas brasileiras, ano bissexto, prazo padrão e dinheiro',async()=>{const f=await import('../../web/lib/contrato-formulario.js');assert.equal(f.dataISO('31/02/2025'),'');assert.equal(f.dataISO('29/02/2024'),'2024-02-29');assert.equal(f.somarMeses('2025-05-22'),'2026-05-22');assert.equal(f.somarMeses('2024-02-29'),'2025-02-28');assert.equal(f.valorMoeda('R$ 1.000,00'),'1000.00');assert.equal(f.mascaraData('22052025'),'22/05/2025');});

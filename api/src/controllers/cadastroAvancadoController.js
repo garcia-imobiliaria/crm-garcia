@@ -13,7 +13,7 @@ async function opcoes(req,res,next){try{
  res.json({sucesso:true,contatos:contatos.rows,usuarios:usuarios.rows,imoveis:imoveis.rows,cota_destaque:null});
  }catch(e){next(e);}}
 async function contatosDisponiveis(usuario){
- return (await pool.query(`SELECT c.id,c.nome,c.telefone,c.email,c.conjuge_nome,c.tipo_pessoa FROM contatos c WHERE ${require('../services/acessoContatos').filtro(usuario)} ORDER BY c.nome`,gestao(usuario)?[]:[usuario.id])).rows;
+ return (await pool.query(`SELECT c.id,c.nome,c.telefone,c.email,c.conjuge_nome,c.tipo_pessoa,EXISTS(SELECT 1 FROM contato_conjuges cj WHERE cj.contato_id=c.id) AS possui_conjuge FROM contatos c WHERE ${require('../services/acessoContatos').filtro(usuario)} ORDER BY c.nome`,gestao(usuario)?[]:[usuario.id])).rows;
 }
 async function salvarArquivo(req,res,next){try{
  if(req.params.id){const r=await pool.query('SELECT criado_por FROM arquivo_eventos WHERE id=$1',[req.params.id]);if(!r.rows[0]||!gestao(req.usuario)&&r.rows[0].criado_por!==req.usuario.id)return res.status(404).json({sucesso:false,mensagem:'Registro não encontrado.'});return res.status(409).json({sucesso:false,mensagem:'O Arquivo é histórico e não pode ser editado. Reabra o cadastro do imóvel.'});}

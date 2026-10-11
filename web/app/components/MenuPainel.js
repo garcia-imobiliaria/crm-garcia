@@ -13,6 +13,7 @@ export default function MenuPainel({ usuario, perfil, pendentes, exclusoes }) {
   const gestor=['administrador','gerente'].includes(perfil);
   const itens=[['/','Imóveis','M3 10l9-7 9 7v10H3z M9 20v-7h6v7'],...(['administrador','gerente','corretor'].includes(perfil)?[
     ['/contatos','Contatos','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],
+    ['/contratos','Contratos','M5 3h10l4 4v14H5z M9 11h6 M9 15h6'],
     ['/arquivo','Arquivo','M3 6h18v15H3z M3 3h18v3 M9 11h6'],
     [gestor?'/administracao':'/solicitacoes',gestor?perfis[perfil]:'Minhas solicitações','M4 5h16v14H4z M8 9h8 M8 13h5']]:[]),
     ...(gestor?[['/integracoes/grupo-olx','Grupo OLX','M4 4h6v6H4z M14 14h6v6h-6z M14 4h6v6h-6z M4 14h6v6H4z']]:[])];

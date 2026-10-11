@@ -20,6 +20,18 @@ const { solicitarExclusao, listarSolicitacoes, revisarSolicitacao } = require('.
 const { listarCaracteristicas } = require('../controllers/caracteristicaController');
 
 router.use(autenticar);
+const contratos=require('../controllers/contratoController');
+router.get('/contratos/configuracao',autorizar('administrador','gerente','corretor'),contratos.configuracao);
+router.put('/contratos/configuracao',autorizar('administrador','gerente'),contratos.configuracao);
+router.get('/contatos/:id/conjuges',autorizar('administrador','gerente','corretor'),validarId,require('../controllers/contatoController').conjuges);
+router.get('/contratos',autorizar('administrador','gerente','corretor'),contratos.listar);
+router.post('/contratos',autorizar('administrador','gerente','corretor'),contratos.salvar);
+router.get('/contratos/:id',autorizar('administrador','gerente','corretor'),validarId,contratos.detalhe);
+router.put('/contratos/:id',autorizar('administrador','gerente','corretor'),validarId,contratos.salvar);
+router.get('/contratos/:id/baixar/:formato',autorizar('administrador','gerente'),validarId,contratos.baixar);
+router.post('/contratos/:id/documentos',autorizar('administrador','gerente','corretor'),validarId,express.raw({type:['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],limit:'10mb'}),contratos.anexar);
+router.get('/contratos/:id/documentos/:arquivoId',autorizar('administrador','gerente'),validarId,contratos.arquivo);
+
 router.post('/enderecos/sugestoes',autorizar('administrador','gerente','corretor'),require('../controllers/enderecoSugestoesController').buscar);
 router.post('/geocodificacao',autorizar('administrador','gerente','corretor'),require('../controllers/geocodificacaoController').localizar);
 router.get('/integracoes/grupo-olx', autorizar('administrador','gerente'), require('../controllers/grupoOlxController').conferir);

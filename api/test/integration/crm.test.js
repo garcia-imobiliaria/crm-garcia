@@ -240,7 +240,7 @@ after(async () => {
 });
 
 test('migração repetível e índice de e-mail sem distinção de caixa', async () => {
-  assert.equal((await pool.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n, 14);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n, 17);
   await assert.rejects(pool.query("INSERT INTO usuarios (nome,email,senha_hash) VALUES ('Duplicado','CORRETOR@example.com','hash')"), { code: '23505' });
 });
 
@@ -819,3 +819,50 @@ test('foto de contato: formato, acesso privado, leitura e remoção',async()=>{
  assert.equal((await request('/contatos/'+c.id+'/foto','gerente')).status,404);
 });
 
+
+test('contratos: versões, acesso, geração e arquivos externos',async()=>{
+ const im=await criar('gerente');const contato=(await request('/contatos','gerente','POST',{nome:'Participante contrato QA'})).dados.dados;
+ const pessoa={contato_id:contato.id,nome:'Ana de Teste',tipo_pessoa:'fisica',tratamento:'feminino',cpf:'111.222.333-44',endereco:'Rua Teste, 10, João Pessoa, PB'};
+ let dados={imovel_id:im.id,titulo:'Locação QA',locadores:[{...pessoa,conjuge:{...pessoa,contato_id:null,nome:'Bruno de Teste',cpf:'93122233344',tratamento:'masculino'}}],locatarios:[{...pessoa,contato_id:null,nome:'Clara de Teste',cpf:'93222233344'}],fiadores:[],testemunhas:[],endereco_imovel:'Rua Exemplo, 100, João Pessoa, PB',inicio:'2026-10-10',fim:'2027-10-10',assinatura:'2026-10-10',cidade_assinatura:'João Pessoa',vencimento:'10',aluguel:'1500.00',garantia:'sem'};
+ const r=await request('/contratos','gerente','POST',{dados});assert.equal(r.status,201);const id=r.dados.dados.id;dados=r.dados.dados.dados;assert.equal(r.dados.dados.pendencias.length,0);
+ assert.equal((await request('/contratos/'+id,'corretor')).status,404);assert.equal((await request('/contratos','marketing')).status,403);
+ assert.equal((await request('/contratos/'+id,'gerente','PUT',{dados:{...dados,titulo:'Versão nova'},versao:1})).status,200);
+ assert.equal((await request('/contratos/'+id,'gerente','PUT',{dados,versao:1})).status,409);
+ const detail=(await request('/contratos/'+id,'gerente')).dados.dados;assert.equal(detail.versoes.length,2);
+ assert.equal((await pool.query('SELECT dados FROM contrato_versoes WHERE contrato_id=$1 AND versao=1',[id])).rows[0].dados.titulo,'Locação QA');
+ async function download(tipo,perfil='gerente'){return fetch(base+'/api/contratos/'+id+'/baixar/'+tipo,{headers:{Authorization:'Bearer '+tokens[perfil]}});}
+ assert.equal((await download('pdf','corretor')).status,403);const pdf=await download('pdf');assert.equal(pdf.status,200);const buffer=Buffer.from(await pdf.arrayBuffer());assert.equal(buffer.subarray(0,5).toString(),'%PDF-');const word=await download('docx');assert.equal(word.status,200);const docx=Buffer.from(await word.arrayBuffer());assert.equal(docx.subarray(0,2).toString(),'PK');
+ const anexar=body=>fetch(base+'/api/contratos/'+id+'/documentos',{method:'POST',headers:{Authorization:'Bearer '+tokens.gerente,'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','X-File-Name':'contrato.docx'},body});assert.equal((await anexar(Buffer.from('falso'))).status,400);const anexo=await anexar(docx);assert.equal(anexo.status,201);const arq=(await anexo.json()).dados;const dl=await fetch(base+'/api/contratos/'+id+'/documentos/'+arq.id,{headers:{Authorization:'Bearer '+tokens.gerente}});assert.deepEqual(Buffer.from(await dl.arrayBuffer()),docx);
+ const privado=await request('/contratos','corretor','POST',{dados});assert.equal(privado.status,404);
+ const ruim=await request('/contratos','gerente','POST',{dados:{...dados,aluguel:'NaN'}});assert.equal(ruim.status,400);
+ const incompleto=await request('/contratos','gerente','POST',{dados:{...dados,locatarios:[]}});assert.equal(incompleto.status,201);assert.equal((await fetch(base+'/api/contratos/'+incompleto.dados.dados.id+'/baixar/pdf',{headers:{Authorization:'Bearer '+tokens.gerente}})).status,422);
+});
+
+
+test('contratos: configuração, sincronização, cônjuge exclusivo e rollback',async()=>{
+ const cfg=(await request('/contratos/configuracao','gerente')).dados.dados;
+ assert.equal(cfg.dados.indice_reajuste,'IGP-M');
+ assert.equal((await request('/contratos/configuracao','corretor','PUT',{dados:cfg.dados,versao:cfg.versao})).status,403);
+ const configNova={...cfg.dados,multa_atraso:'2'};
+ assert.equal((await request('/contratos/configuracao','gerente','PUT',{dados:configNova,versao:cfg.versao})).status,200);
+ assert.equal((await request('/contratos/configuracao','gerente','PUT',{dados:configNova,versao:cfg.versao})).status,409);
+ const im=await criar('gerente');
+ const criarPessoa=async nome=>(await request('/contatos','gerente','POST',{nome})).dados.dados;
+ const a=await criarPessoa('Contrato regras A'),b=await criarPessoa('Contrato regras B'),c=await criarPessoa('Contrato regras C'),x=await criarPessoa('Contrato regras X');
+ const pessoa=(ct,cpf)=>({contato_id:ct.id,nome:ct.nome,tipo_pessoa:'fisica',tratamento:'feminino',cpf,nacionalidade:'Brasileira',estado_civil:'Casada',profissao:'Professora',endereco:'Rua Teste 20'});
+ const dados={versao_formulario:2,imovel_id:im.id,locadores:[{...pessoa(a,'94122233344'),conjuge:pessoa(b,'94222233344')}],locatarios:[pessoa(c,'94322233344')],fiadores:[],testemunhas:[],endereco_imovel:'Rua Teste 20',inicio:'2025-05-22',fim:'2026-05-22',assinatura:'2025-05-22',vencimento:'2025-06-01',cidade_assinatura:'João Pessoa',aluguel:'1000.00',condominio_incluso:true,agua_inclusa:true,gas_incluso:false,pagamento:'pix',indice_reajuste:'IGP-M',garantia:'caucao',garantia_valor:'1000.00',clausula_garantia:cfg.dados.clausula_caucao,padroes:cfg.dados};
+ const save=await request('/contratos','gerente','POST',{dados});assert.equal(save.status,201,JSON.stringify(save.dados));assert.deepEqual(save.dados.dados.pendencias,[]);
+ const atualizado=(await request('/contatos/'+a.id,'gerente')).dados.dados;assert.equal(atualizado.profissao,'Professora');assert.equal(atualizado.nacionalidade,'Brasileira');
+ const op=(await request('/contatos/'+a.id+'/conjuges','gerente')).dados.dados;assert.equal(op.conjuge_id,b.id);
+ const livres=(await request('/contatos/'+x.id+'/conjuges','gerente')).dados.dados.opcoes;assert.ok(!livres.some(p=>p.id===a.id||p.id===b.id));
+ const repetido=await request('/contratos','gerente','POST',{dados:{...dados,locatarios:[dados.locadores[0]]}});assert.equal(repetido.status,400);
+ const conflito=await request('/contratos','gerente','POST',{dados:{...dados,locadores:[{...pessoa(x,'94422233344'),conjuge:pessoa(b,'94222233344')}]}});assert.equal(conflito.status,409);
+ assert.equal((await request('/contatos/'+x.id,'gerente')).dados.dados.profissao,null);
+ const alterado=structuredClone(save.dados.dados.dados);alterado.locadores[0].profissao='Outra profissão';
+ assert.equal((await request('/contratos/'+save.dados.dados.id,'gerente','PUT',{dados:alterado,versao:1})).status,200);
+ assert.equal((await request('/contatos/'+a.id,'gerente')).dados.dados.profissao,'Professora');
+ assert.equal((await request('/contratos','gerente','POST',{dados:{...dados,fim:'2025-05-21'}})).status,400);
+ assert.equal((await request('/contratos','gerente','POST',{dados:{...dados,vencimento:'2025-02-30'}})).status,400);
+ const texto=require('../../src/services/contratoBase').conteudo(save.dados.dados.dados).secoes.map(s=>s.texto).join(' ');assert.ok(texto.includes('Pagamento: Pix'));assert.ok(texto.includes('Condomínio: incluso'));assert.ok(!texto.includes('{garantia_valor}'));
+ const rel=(await pool.query("SELECT relacao_id FROM contato_conjuges WHERE contato_id=$1",[a.id])).rows[0];await pool.query('DELETE FROM contato_relacoes WHERE id=$1',[rel.relacao_id]);assert.equal((await pool.query('SELECT * FROM contato_conjuges WHERE contato_id=ANY($1::uuid[])',[[a.id,b.id]])).rowCount,0);
+});
