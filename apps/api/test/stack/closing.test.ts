@@ -1,5 +1,5 @@
-import { closingResponse, propertyWriteResponse } from "@crm/shared";
-import { checked, faker, item, presente } from "@crm/testing";
+import { archiveListResponse, closingResponse, propertyWriteResponse } from "@crm/shared";
+import { checked, faker, item, png, presente } from "@crm/testing";
 import { expect, test } from "vitest";
 import { como, db, ficha, novoImovel } from "../support/stack";
 
@@ -110,4 +110,32 @@ test("comissão opcional e preço realizado têm prioridade na referência de m�
 	const outro = await novoImovel("gerente", local);
 	const comparacoes = presente((await ficha("gerente", outro.id)).comparacoes, "comparações");
 	expect(Number(presente(comparacoes.venda, "comparação de venda").cidade)).toBe(4500);
+});
+
+test("o Arquivo lista o fechamento de um imóvel que tinha fotos", async () => {
+	const gerente = como("gerente");
+	const i = await novoImovel("gerente", { tipo_imovel: "casa", finalidade: "venda" });
+	expect((await gerente.upload(`/api/imoveis/${i.id}/fotos`, png(), "image/png")).status).toBe(201);
+	const { atualizado_em } = await ficha("gerente", i.id);
+	const fechamento = checked(
+		await gerente.post(`/api/imoveis/${i.id}/fechamento`, {
+			modalidade: "venda",
+			data_evento: "2026-01-20",
+			valor: 300000,
+			atualizado_em,
+		}),
+		201,
+		closingResponse,
+	);
+	// A lista inteira precisa obedecer ao contrato: um evento fora dele quebra a página do Arquivo.
+	const lista = checked(
+		await gerente.get("/api/arquivo?periodo=todos&limit=100"),
+		200,
+		archiveListResponse,
+	).dados;
+	const evento = presente(
+		lista.find((e) => e.id === fechamento.evento_id),
+		"evento do fechamento",
+	);
+	expect(evento.fotos).toHaveLength(1);
 });
