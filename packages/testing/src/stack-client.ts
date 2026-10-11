@@ -13,7 +13,8 @@ export interface StackResponse {
 	bytes: Uint8Array;
 }
 
-const NOME_COOKIE = "crm_sessao";
+/** Nome do cookie de sessão do painel. */
+export const NOME_COOKIE = "crm_sessao";
 
 /**
  * Parses the body of a response as JSON when possible.

@@ -1,5 +1,5 @@
 import { emailTeste } from "@crm/testing";
-import { entrar, expect, test } from "../fixtures";
+import { entrarPelaInterface, expect, test } from "../fixtures";
 
 test("sem sessão, o painel redireciona para o login", async ({ page }) => {
 	await page.goto("/");
@@ -19,7 +19,7 @@ test("credenciais inválidas mostram o erro e não entram", async ({ page }) => 
 });
 
 test("entra e sai do painel", async ({ page }) => {
-	await entrar(page, "administrador");
+	await entrarPelaInterface(page, "administrador");
 	await page.getByRole("button", { name: "Sair" }).click();
 	await expect(page).toHaveURL(/\/login$/);
 	await page.goto("/");

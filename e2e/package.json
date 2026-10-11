@@ -9,6 +9,8 @@
 		"lint": "eslint"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.13.0",
+		"@crm/shared": "workspace:*",
 		"@crm/testing": "workspace:*",
 		"@eslint/js": "^9.39.5",
 		"@playwright/test": "^1.64.0",

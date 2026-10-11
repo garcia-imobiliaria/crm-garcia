@@ -98,21 +98,21 @@ Tasks are grouped into workstreams. Each workstream is scored 1–5 on five crit
 | Direct value (V)     |      1 | Visible benefit to users or day-to-day development on its own            |
 | Cheapness (C)        |      1 | Small effort (5 = a few hours of mechanical work)                        |
 
-| Workstream                         | Tasks   |   U |   E |   R |   V |   C | Score |
-| ---------------------------------- | ------- | --: | --: | --: | --: | --: | ----: |
-| W1 Test data builders and seeding  | T02 T04 |   4 |   5 |   4 |   3 |   4 |    42 |
-| W2 Stack-level integration tests   | T03     |   4 |   4 |   5 |   2 |   3 |    39 |
-| W3 E2E coverage                    | T05     |   3 |   4 |   5 |   3 |   3 |    37 |
-| W4 Shared Zod contracts            | T01     |   5 |   3 |   3 |   2 |   3 |    35 |
-| W5 Single Next.js server           | T06–T15 |   5 |   3 |   2 |   5 |   1 |    34 |
+| Workstream                         | Tasks        |   U |   E |   R |   V |   C | Score |
+| ---------------------------------- | ------------ | --: | --: | --: | --: | --: | ----: |
+| W1 Test data builders and seeding  | T02 T04      |   4 |   5 |   4 |   3 |   4 |    42 |
+| W2 Stack-level integration tests   | T03          |   4 |   4 |   5 |   2 |   3 |    39 |
+| W3 E2E coverage                    | T05 T32      |   3 |   4 |   5 |   3 |   3 |    37 |
+| W4 Shared Zod contracts            | T01          |   5 |   3 |   3 |   2 |   3 |    35 |
+| W5 Single Next.js server           | T06–T15      |   5 |   3 |   2 |   5 |   1 |    34 |
 | W6 Typed SQL (Kysely)              | T16–T17, T29 |   4 |   2 |   3 |   3 |   2 |    29 |
-| W7 Strict types, no escape hatches | T18–T19 |   2 |   2 |   3 |   4 |   3 |    25 |
-| W13 Regression safety nets         | T31     |   4 |   4 |   5 |   2 |   3 |    38 |
-| W11 Quality gates in CI            | T28     |   1 |   3 |   3 |   2 |   5 |    25 |
-| W8 English database and code       | T20–T22 |   3 |   2 |   1 |   4 |   1 |    22 |
-| W9 Internationalization            | T23–T24 |   2 |   2 |   1 |   4 |   2 |    20 |
-| W10 Lint zero and JSDoc complete   | T26–T27 |   1 |   1 |   2 |   3 |   2 |    15 |
-| W12 English documentation          | T25     |   1 |   1 |   1 |   3 |   3 |    14 |
+| W7 Strict types, no escape hatches | T18–T19      |   2 |   2 |   3 |   4 |   3 |    25 |
+| W13 Regression safety nets         | T31          |   4 |   4 |   5 |   2 |   3 |    38 |
+| W11 Quality gates in CI            | T28          |   1 |   3 |   3 |   2 |   5 |    25 |
+| W8 English database and code       | T20–T22      |   3 |   2 |   1 |   4 |   1 |    22 |
+| W9 Internationalization            | T23–T24      |   2 |   2 |   1 |   4 |   2 |    20 |
+| W10 Lint zero and JSDoc complete   | T26–T27      |   1 |   1 |   2 |   3 |   2 |    15 |
+| W12 English documentation          | T25          |   1 |   1 |   1 |   3 |   3 |    14 |
 
 Hard dependencies (they override the score):
 
@@ -126,7 +126,7 @@ Hard dependencies (they override the score):
 - **Rename before i18n.** W8 → W9. Message keys and component names are created once, in English.
 - **Documentation last.** W9 → W10 → W12: JSDoc and docs describe the final code. W11 closes the cycle by enforcing zero warnings and coverage thresholds in CI.
 
-Resulting order: W4 (T01) → W1 (T02) → W2 (T03) → W1 (T04) → W3 (T05) → W13 (T31) → W5 (T06–T15) → W6 (T16–T17, T29) → W7 (T18–T19) → W8 (T20–T22) → W9 (T23–T24) → W12 (T25) → W10 (T26–T27) → W11 (T28). W12 moves before W10 because T27 documents code in English and T25 is independent of code; both are cheap and T26–T27 should be the last code-wide sweep before gates.
+Resulting order: W4 (T01) → W1 (T02) → W2 (T03) → W1 (T04) → W3 (T05, T32) → W13 (T31) → W5 (T06–T15) → W6 (T16–T17, T29) → W7 (T18–T19) → W8 (T20–T22) → W9 (T23–T24) → W12 (T25) → W10 (T26–T27) → W11 (T28). W12 moves before W10 because T27 documents code in English and T25 is independent of code; both are cheap and T26–T27 should be the last code-wide sweep before gates.
 
 ## Tasks
 
@@ -137,7 +137,8 @@ Resulting order: W4 (T01) → W1 (T02) → W2 (T03) → W1 (T04) → W3 (T05) �
 | T03 | [Stack-level integration tests](tasks/T03-stack-integration-tests.md)   | L    | T02        |
 | T04 | [Realistic seed for tests and development](tasks/T04-realistic-seed.md) | M    | T03        |
 | T05 | [E2E coverage per domain](tasks/T05-e2e-coverage.md)                    | L    | T04        |
-| T31 | [Regression stages and change protocol](tasks/T31-regression-stages.md) | M    | T05        |
+| T32 | [Text contrast palette](tasks/T32-contrast-palette.md)                  | M    | T05        |
+| T31 | [Regression stages and change protocol](tasks/T31-regression-stages.md) | M    | T32        |
 | T06 | [Core and database packages](tasks/T06-core-package.md)                 | M    | T31        |
 | T07 | [Auth and session in Next.js](tasks/T07-next-auth.md)                   | L    | T06        |
 | T08 | [Slice: features and form options (pilot)](tasks/T08-slice-features.md) | S    | T07        |
