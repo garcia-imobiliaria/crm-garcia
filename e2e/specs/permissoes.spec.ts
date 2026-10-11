@@ -11,7 +11,9 @@ test("marketing não vê cadastro, contatos nem gestão", async ({ page }) => {
 test("rota de gestão redireciona quem não tem permissão", async ({ page }) => {
 	await entrar(page, "marketing");
 	await page.goto("/solicitacoes-edicao");
-	await expect(page).toHaveURL(/aviso=sem-permissao/);
+	// Sem acesso: a página restrita não aparece e a pessoa cai na listagem de imóveis.
+	await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+	await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
 });
 
 test("administrador vê gestão e a integração com o Grupo OLX", async ({ page }) => {

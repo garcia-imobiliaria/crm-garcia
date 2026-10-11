@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORTA = 3201;
 
 export default defineConfig({
+	globalSetup: "./global-setup.ts",
 	testDir: "specs",
 	// Os testes compartilham o mesmo schema; um worker mantém a ordem dos dados previsível.
 	workers: 1,
@@ -14,7 +15,13 @@ export default defineConfig({
 		trace: "retain-on-failure",
 		screenshot: "only-on-failure",
 	},
-	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+	projects: [
+		{ name: "chromium", use: { ...devices["Desktop Chrome"] } },
+		// Outros navegadores e a tela de celular rodam só os fluxos essenciais (login, listagem,
+		// ficha e vitrine), marcados com @smoke no título.
+		{ name: "firefox", grep: /@smoke/, use: { ...devices["Desktop Firefox"] } },
+		{ name: "mobile", grep: /@smoke/, use: { ...devices["Pixel 7"] } },
+	],
 	webServer: {
 		// Painel compilado + API + schema descartável; ver apps/api/test/support/ambiente.ts.
 		command: "bun test/support/servidor-e2e.ts",

@@ -2,7 +2,7 @@ import { propertyCreatedResponse } from "@crm/shared";
 import { buildContact, buildProperty, checked, cpf, presente } from "@crm/testing";
 import { entrar, expect, test } from "../fixtures";
 
-test("gerente cadastra, edita, registra atividade, vincula a um imóvel e encontra o contato", async ({
+test("gerente cadastra, edita, registra atividade, vincula a um imóvel e encontra o contato @smoke", async ({
 	page,
 	api,
 }) => {

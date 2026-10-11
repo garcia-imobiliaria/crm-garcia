@@ -13,7 +13,8 @@ test("gerente registra um negócio antigo no Arquivo e o encontra na listagem", 
 	await page.getByLabel("UF", { exact: false }).fill("PB");
 	await page.getByLabel("Valor de venda").fill("25000000");
 	await page.getByRole("button", { name: "Salvar no Arquivo" }).click();
-	await expect(page).toHaveURL(/\/arquivo$/);
+	// A listagem reescreve a query da URL; o que importa é o caminho.
+	await expect.poll(() => new URL(page.url()).pathname).toBe("/arquivo");
 
 	await page.goto(`/arquivo?periodo=todos&bairro=${encodeURIComponent(bairro)}`);
 	await page.getByText(bairro).first().click();

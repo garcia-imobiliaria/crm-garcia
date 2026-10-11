@@ -39,5 +39,7 @@ test("usuário de marketing vê só imóveis no menu", async ({ page, api }) => 
 test("só o administrador acessa o cadastro de usuários", async ({ page }) => {
 	await entrar(page, "gerente");
 	await page.goto("/usuarios/novo");
-	await expect(page).toHaveURL(/aviso=sem-permissao/);
+	// Sem acesso: a página restrita não aparece e a pessoa cai na listagem de imóveis.
+	await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+	await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
 });

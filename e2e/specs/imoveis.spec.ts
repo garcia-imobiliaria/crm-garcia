@@ -1,6 +1,8 @@
 import { entrar, expect, test } from "../fixtures";
 
-test("corretor cadastra um imóvel, abre a ficha e o encontra na listagem", async ({ page }) => {
+test("corretor cadastra um imóvel, abre a ficha e o encontra na listagem @smoke", async ({
+	page,
+}) => {
 	const titulo = `Apartamento e2e ${String(Date.now())}`;
 	await entrar(page, "corretor");
 	await page.getByRole("link", { name: /Novo imóvel/ }).click();

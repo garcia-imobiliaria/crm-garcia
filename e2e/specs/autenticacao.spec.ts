@@ -18,7 +18,7 @@ test("credenciais inválidas mostram o erro e não entram", async ({ page }) => 
 	await expect(page).toHaveURL(/\/login$/);
 });
 
-test("entra e sai do painel", async ({ page }) => {
+test("entra e sai do painel @smoke", async ({ page }) => {
 	await entrarPelaInterface(page, "administrador");
 	await page.getByRole("button", { name: "Sair" }).click();
 	await expect(page).toHaveURL(/\/login$/);

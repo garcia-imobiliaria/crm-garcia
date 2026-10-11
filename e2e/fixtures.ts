@@ -3,6 +3,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 import type { Perfil } from "@crm/shared";
 import {
 	emailTeste,
+	decodeSessions,
 	NOME_COOKIE,
 	presente,
 	reseedFor,
@@ -45,7 +46,13 @@ async function sessaoDe(perfil: Perfil): Promise<Session> {
 	if (existente) return existente;
 	const baseURL = base.info().project.use.baseURL;
 	if (baseURL === undefined) throw new Error("baseURL não configurada.");
-	const nova = await new StackClient(baseURL).login(emailTeste(perfil), SENHA_TESTE);
+	const cliente = new StackClient(baseURL);
+	// Normalmente a sessão vem do `globalSetup`; o login aqui é só a alternativa.
+	const compartilhada = decodeSessions(process.env.E2E_SESSIONS)[perfil];
+	const nova =
+		compartilhada === undefined
+			? await cliente.login(emailTeste(perfil), SENHA_TESTE)
+			: cliente.withToken(compartilhada);
 	sessoes.set(perfil, nova);
 	return nova;
 }
@@ -62,6 +69,18 @@ export const test = base.extend<{ redeLocal: undefined }, { api: Api }>({
 		},
 		{ scope: "worker" },
 	],
+	// Páginas do Next chegam como HTML antes de o React assumir. Preencher ou clicar nesse
+	// intervalo perde o valor (o React reinicia o campo) ou o clique (ainda sem manipulador).
+	// Por isso `goto` só devolve a página depois que a rede acalma, ou seja, já hidratada.
+	page: async ({ page }, use) => {
+		const irPara = page.goto.bind(page);
+		page.goto = async (url, opcoes) => {
+			const resposta = await irPara(url, opcoes);
+			await page.waitForLoadState("networkidle");
+			return resposta;
+		};
+		await use(page);
+	},
 	redeLocal: [
 		async ({ page }, use) => {
 			await page.route("**/*", (rota) =>
