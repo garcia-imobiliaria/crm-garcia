@@ -126,16 +126,10 @@ export async function entrarPelaInterface(page: Page, perfil: Perfil): Promise<v
  * Falha se a página tiver violações de acessibilidade graves ou críticas (axe, WCAG A e AA).
  *
  * @param page - Página já carregada e estável.
- * @param opcoes - Opções da verificação.
- * @param opcoes.except - Regras do axe desligadas nesta página. Só para dívida registrada no plano (T32).
  */
-export async function expectAccessible(
-	page: Page,
-	{ except = [] }: { except?: readonly string[] } = {},
-): Promise<void> {
+export async function expectAccessible(page: Page): Promise<void> {
 	const resultado = await new AxeBuilder({ page })
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-		.disableRules([...except])
 		.analyze();
 	const graves = resultado.violations.filter(
 		(v) => v.impact === "serious" || v.impact === "critical",

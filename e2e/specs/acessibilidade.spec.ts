@@ -1,63 +1,104 @@
-import { propertyCreatedResponse } from "@crm/shared";
-import { buildProperty, checked, png } from "@crm/testing";
+import { archiveWriteResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
+import { buildArchiveEvent, buildContact, buildProperty, checked, png } from "@crm/testing";
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 
-// O contraste de cor ainda falha nestas páginas; o plano (T32) corrige a paleta e remove a exceção.
-const CONTRASTE_PENDENTE = { except: ["color-contrast"] } as const;
+test.describe("páginas públicas", () => {
+	for (const [nome, caminho, titulo] of [
+		["login", "/login", "Acesse sua conta"],
+		["esqueci a senha", "/esqueci-senha", "Esqueceu sua senha?"],
+		["redefinir a senha", "/redefinir-senha", "Crie sua nova senha"],
+	] as const)
+		test(nome, async ({ page }) => {
+			await page.goto(caminho);
+			await expect(page.getByRole("heading", { name: titulo })).toBeVisible();
+			await expectAccessible(page);
+		});
 
-test("login", async ({ page }) => {
-	await page.goto("/login");
-	await expect(page.getByRole("heading", { name: "Acesse sua conta" })).toBeVisible();
-	await expectAccessible(page);
+	test("site: início, quem somos e página do imóvel", async ({ page, api }) => {
+		const gerente = await api.como("gerente");
+		const imovel = checked(
+			await gerente.post(
+				"/api/imoveis",
+				buildProperty({ tipo_imovel: "casa", finalidade: "venda", publicado_site: true }),
+			),
+			201,
+			propertyCreatedResponse,
+		).dados;
+		expect(
+			(await gerente.upload(`/api/imoveis/${imovel.id}/fotos`, png(), "image/png")).status,
+		).toBe(201);
+		await page.goto("/site");
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		await expectAccessible(page);
+		await page.goto("/site/quem-somos");
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		await expectAccessible(page);
+		await page.goto(`/site/imovel/${imovel.id}`);
+		await expect(page.getByRole("heading", { level: 1, name: imovel.titulo ?? "" })).toBeVisible();
+		await expectAccessible(page);
+	});
 });
 
-test("painel: listagem, formulário, ficha e contatos", async ({ page, api }) => {
+test("painel do gerente: listagem, formulários, ficha, mídia e contatos", async ({ page, api }) => {
 	const gerente = await api.como("gerente");
 	const imovel = checked(
-		await gerente.post(
-			"/api/imoveis",
-			buildProperty({ tipo_imovel: "casa", finalidade: "venda", publicado_site: true }),
-		),
+		await gerente.post("/api/imoveis", buildProperty({ tipo_imovel: "casa", finalidade: "venda" })),
 		201,
 		propertyCreatedResponse,
 	).dados;
 	expect((await gerente.upload(`/api/imoveis/${imovel.id}/fotos`, png(), "image/png")).status).toBe(
 		201,
 	);
+	const contato = checked(
+		await gerente.post("/api/contatos", buildContact()),
+		201,
+		contactWriteResponse,
+	).dados;
 	await entrar(page, "gerente");
-	await expectAccessible(page, CONTRASTE_PENDENTE);
+	await expectAccessible(page);
 
-	await page.goto("/imovel/novo");
-	await expect(page.getByRole("heading", { name: "Novo imóvel" })).toBeVisible();
-	await expectAccessible(page, CONTRASTE_PENDENTE);
-
-	await page.goto(`/imovel/${imovel.id}`);
-	await expect(page.getByRole("heading", { level: 1, name: imovel.titulo ?? "" })).toBeVisible();
-	await expectAccessible(page, CONTRASTE_PENDENTE);
-
-	await page.goto("/contatos");
-	await expect(page.getByRole("heading", { level: 1, name: "Contatos" })).toBeVisible();
-	await expectAccessible(page, CONTRASTE_PENDENTE);
+	const paginas: [string, string][] = [
+		["/imovel/novo", "Novo imóvel"],
+		[`/imovel/${imovel.id}`, imovel.titulo ?? ""],
+		[`/imovel/${imovel.id}/editar`, "Editar imóvel"],
+		[`/imovel/${imovel.id}/midia`, "Editar mídia"],
+		["/contatos", "Contatos"],
+		[`/contatos/${contato.id}`, contato.nome],
+		["/contatos/novo", "Novo contato"],
+	];
+	for (const [caminho, titulo] of paginas) {
+		await page.goto(caminho);
+		await expect(page.getByRole("heading", { name: titulo }).first()).toBeVisible();
+		await expectAccessible(page);
+	}
 });
 
-test("site público: início e página do imóvel", async ({ page, api }) => {
+test("painel: arquivo, Grupo OLX e solicitações", async ({ page, api }) => {
 	const gerente = await api.como("gerente");
-	const imovel = checked(
-		await gerente.post(
-			"/api/imoveis",
-			buildProperty({ tipo_imovel: "casa", finalidade: "venda", publicado_site: true }),
-		),
+	const registro = checked(
+		await gerente.post("/api/arquivo", buildArchiveEvent()),
 		201,
-		propertyCreatedResponse,
+		archiveWriteResponse,
 	).dados;
-	expect((await gerente.upload(`/api/imoveis/${imovel.id}/fotos`, png(), "image/png")).status).toBe(
-		201,
-	);
-	await page.goto("/site");
-	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-	await expectAccessible(page, CONTRASTE_PENDENTE);
+	await entrar(page, "gerente");
+	const paginas: [string, string][] = [
+		["/arquivo", "Arquivo"],
+		[`/arquivo/${registro.id}`, registro.dados.titulo ?? ""],
+		["/integracoes/grupo-olx", "Grupo OLX"],
+		["/solicitacoes-edicao", "Pedidos de alteração"],
+		["/solicitacoes-exclusao", "Solicitações de exclusão"],
+		["/administracao", "Gerente"],
+	];
+	for (const [caminho, titulo] of paginas) {
+		await page.goto(caminho);
+		await expect(page.getByRole("heading", { name: titulo }).first()).toBeVisible();
+		await expectAccessible(page);
+	}
+});
 
-	await page.goto(`/site/imovel/${imovel.id}`);
-	await expect(page.getByRole("heading", { level: 1, name: imovel.titulo ?? "" })).toBeVisible();
-	await expectAccessible(page, CONTRASTE_PENDENTE);
+test("painel do administrador: novo usuário", async ({ page }) => {
+	await entrar(page, "administrador");
+	await page.goto("/usuarios/novo");
+	await expect(page.getByRole("heading", { name: "Novo usuário" })).toBeVisible();
+	await expectAccessible(page);
 });
