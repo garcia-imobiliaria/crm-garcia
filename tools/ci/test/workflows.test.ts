@@ -1,0 +1,133 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+
+const root = join(import.meta.dirname, "../../..");
+const text = (relative: string) => readFileSync(join(root, relative), "utf8");
+
+/** A GitHub Actions step, reduced to what the tests look at. */
+interface Step {
+	name?: string;
+	uses?: string;
+	run?: string;
+	if?: string;
+	with?: Record<string, unknown>;
+	env?: Record<string, string>;
+}
+
+/** A GitHub Actions job, reduced to what the tests look at. */
+interface Job {
+	needs?: string | string[];
+	if?: string;
+	steps: Step[];
+}
+
+/** A workflow file, reduced to what the tests look at. */
+interface Workflow {
+	on: Record<string, unknown>;
+	jobs: Record<string, Job>;
+}
+
+/**
+ * Parses a workflow file.
+ *
+ * @param relative - Path from the repository root.
+ *
+ * @returns The workflow.
+ */
+function workflow(relative: string): Workflow {
+	return Bun.YAML.parse(text(relative)) as Workflow;
+}
+
+const needs = (job: Job | undefined) => [job?.needs ?? []].flat();
+const commands = (job: Job | undefined) => (job?.steps ?? []).map((s) => s.run ?? "").join("\n");
+
+describe("ci.yml stages", () => {
+	const ci = workflow(".github/workflows/ci.yml");
+
+	test("has verify, integration and e2e stages chained with needs", () => {
+		expect(Object.keys(ci.jobs)).toEqual(expect.arrayContaining(["verify", "integration", "e2e"]));
+		expect(needs(ci.jobs.integration)).toContain("verify");
+		expect(needs(ci.jobs.e2e)).toContain("integration");
+	});
+
+	test("verify runs format, lint, types, unit tests and build", () => {
+		const run = commands(ci.jobs.verify);
+		for (const step of ["format:check", "lint", "check", "test", "build"])
+			expect(run).toContain(`bun run ${step}`);
+	});
+
+	test("integration builds once, then runs stack, in-process and smoke tests", () => {
+		const run = commands(ci.jobs.integration);
+		expect(run.indexOf("bun run build")).toBeGreaterThanOrEqual(0);
+		expect(run.indexOf("test:stack")).toBeGreaterThan(run.indexOf("bun run build"));
+		expect(run).toContain("test:integration");
+		expect(run).toContain("test:smoke");
+		expect(run).not.toContain("test:e2e");
+	});
+
+	test("e2e runs the browser suite and uploads traces on failure", () => {
+		const job = ci.jobs.e2e;
+		expect(commands(job)).toContain("test:e2e");
+		const upload = job?.steps.find((s) => s.uses?.startsWith("actions/upload-artifact"));
+		expect(upload?.if).toBe("failure()");
+	});
+
+	test("every stage after verify has the database and mail services it needs", () => {
+		const raw = text(".github/workflows/ci.yml");
+		expect(raw).toContain("postgres:16");
+		expect(raw).toContain("axllent/mailpit");
+	});
+
+	test("caches the Bun install cache and the Playwright browsers", () => {
+		const raw = text(".github/workflows/ci.yml");
+		expect(raw).toContain("~/.bun/install/cache");
+		expect(raw).toContain("~/.cache/ms-playwright");
+	});
+});
+
+describe("ci.yml test-first guard", () => {
+	const guard = workflow(".github/workflows/ci.yml").jobs.guard;
+
+	test("runs only on pull requests, with full history and the labels", () => {
+		expect(guard?.if).toContain("pull_request");
+		const checkout = guard?.steps.find((s) => s.uses?.startsWith("actions/checkout"));
+		expect(checkout?.with?.["fetch-depth"]).toBe(0);
+		const step = guard?.steps.find((s) => (s.run ?? "").includes("test-change-guard"));
+		expect(step?.env?.GUARD_BASE).toContain("base");
+		expect(step?.env?.GUARD_LABELS).toContain("labels");
+	});
+});
+
+describe("nightly.yml", () => {
+	const nightly = () => workflow(".github/workflows/nightly.yml");
+
+	test("runs on a schedule and on demand", () => {
+		expect(Object.keys(nightly().on)).toEqual(
+			expect.arrayContaining(["schedule", "workflow_dispatch"]),
+		);
+	});
+
+	test("repeats the browser suite to surface flaky tests and audits dependencies", () => {
+		const run = Object.values(nightly().jobs)
+			.map((job) => commands(job))
+			.join("\n");
+		expect(run).toContain("--repeat-each=3");
+		expect(run).toContain("bun audit");
+	});
+});
+
+describe("playwright projects", () => {
+	const config = text("e2e/playwright.config.ts");
+
+	test("never retries: a flaky test must be fixed, not rerun", () => {
+		expect(config).not.toMatch(/retries\s*:\s*[1-9]/);
+	});
+
+	test("runs chromium everywhere, and firefox and a phone viewport on the @smoke tests", () => {
+		expect(config).toMatch(/name:\s*"chromium"/);
+		expect(config).toMatch(/name:\s*"firefox"[\s\S]*?grep:\s*\/@smoke\//);
+		expect(config).toMatch(/name:\s*"mobile"[\s\S]*?grep:\s*\/@smoke\//);
+		expect(config).toContain("Pixel 7");
+	});
+});

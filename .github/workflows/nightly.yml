@@ -1,0 +1,84 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flaky:
+    name: Browser suite repeated (flaky tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: crm_imobiliario
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d crm_imobiliario"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+      mail:
+        image: axllent/mailpit:v1.27
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: "1"
+          MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+        ports:
+          - 1025:1025
+          - 8025:8025
+        options: >-
+          --health-cmd "/mailpit readyz"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: crm_imobiliario
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium firefox
+        working-directory: e2e
+      - run: bun run build
+      # No retries anywhere: any failure in the repeats is a flaky test to fix.
+      - run: bun run --filter @crm/e2e test:e2e -- --repeat-each=3
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: flaky-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14
+
+  dependencies:
+    name: Dependency audit and update report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      # GHSA-vfj7-8cjw-p6xm (braces, via eslint-config-next's glob): lint-time only and no patched
+      # release exists (3.0.3 is the newest). Remove the ignore when one is published.
+      - name: Vulnerabilities (fails on high or critical)
+        run: bun audit --audit-level=high --ignore GHSA-vfj7-8cjw-p6xm
+      - name: Outdated dependencies (report only)
+        run: bun outdated || true

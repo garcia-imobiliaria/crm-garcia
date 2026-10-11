@@ -33,3 +33,7 @@ One server. `apps/api` disappears; scripts, tests and the environment file move 
 1. `refactor: relocate scripts and test support out of the api app`
 2. `refactor!: remove the Express API in favor of Next.js route handlers`
 3. `docs: describe the single-server layout`
+
+## Carry-over from T31
+
+- The stack run fails when a route of `apps/web/lib/rotas-api.ts` has no test (`global-stack.ts` teardown, `STACK_ROUTE_COVERAGE=1`). When the proxy allowlist is deleted, make the Route Handler files under `apps/web/app/api` the source of that table, keep the check, and remove the `apps/api/src/` prefix from `tools/ci/src/test-change-guard.ts` (with its test).
