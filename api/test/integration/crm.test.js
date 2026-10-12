@@ -866,3 +866,19 @@ test('contratos: configuração, sincronização, cônjuge exclusivo e rollback'
  const texto=require('../../src/services/contratoBase').conteudo(save.dados.dados.dados).secoes.map(s=>s.texto).join(' ');assert.ok(texto.includes('Pagamento: Pix'));assert.ok(texto.includes('Condomínio: incluso'));assert.ok(!texto.includes('{garantia_valor}'));
  const rel=(await pool.query("SELECT relacao_id FROM contato_conjuges WHERE contato_id=$1",[a.id])).rows[0];await pool.query('DELETE FROM contato_relacoes WHERE id=$1',[rel.relacao_id]);assert.equal((await pool.query('SELECT * FROM contato_conjuges WHERE contato_id=ANY($1::uuid[])',[[a.id,b.id]])).rowCount,0);
 });
+
+
+test('contratos por modalidade: metadados, PDF inline e histórico após anexo',async()=>{
+ const im=await criar('gerente'),a=(await request('/contatos','gerente','POST',{nome:'Vendedor modalidade'})).dados.dados,b=(await request('/contatos','gerente','POST',{nome:'Comprador modalidade'})).dados.dados;
+ const d={externo:true,modalidade:'venda',imovel_id:im.id,titulo:'Venda externa QA',locadores:[{contato_id:a.id,nome:a.nome}],locatarios:[{contato_id:b.id,nome:b.nome}],aluguel:'200000.00',inicio:'2026-10-11'};
+ assert.equal((await request('/contratos','gerente','POST',{dados:{...d,aluguel:''}})).status,400);
+ assert.equal((await request('/contratos','gerente','POST',{dados:{...d,modalidade:'temporada',fim:'2026-10-10'}})).status,400);
+ const r=await request('/contratos','gerente','POST',{dados:d});assert.equal(r.status,201,JSON.stringify(r.dados));const id=r.dados.dados.id;
+ const sale=await request('/contratos?modalidade=venda','gerente');assert.ok(sale.dados.dados.some(c=>c.id===id&&c.valor==='200000.00'));assert.ok(!(await request('/contratos?modalidade=locacao','gerente')).dados.dados.some(c=>c.id===id));
+ const upload=await fetch(base+'/api/contratos/'+id+'/documentos',{method:'POST',headers:{Authorization:'Bearer '+tokens.gerente,'Content-Type':'application/pdf','X-File-Name':'Externo.pdf'},body:Buffer.from('%PDF-1.4\nfixture')});assert.equal(upload.status,201);const file=(await upload.json()).dados;
+ const view=await fetch(base+'/api/contratos/'+id+'/documentos/'+file.id+'?visualizar=1',{headers:{Authorization:'Bearer '+tokens.gerente}});assert.equal(view.status,200);assert.ok(view.headers.get('content-disposition').startsWith('inline'));
+ assert.equal((await request('/contratos/'+id,'corretor')).status,404);
+ assert.equal((await request('/contratos/'+id,'gerente','PUT',{dados:{...d,titulo:'Metadados atualizados'},versao:1})).status,200);
+ const atual=(await request('/contratos?modalidade=venda','gerente')).dados.dados.find(c=>c.id===id);assert.equal(atual.arquivo.id,file.id);
+ const h=(await request('/contratos/'+id,'gerente')).dados.dados;assert.equal(h.versoes.length,2);assert.equal(h.arquivos.length,1);
+});

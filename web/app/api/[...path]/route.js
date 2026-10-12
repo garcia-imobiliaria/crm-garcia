@@ -89,10 +89,12 @@ async function encaminhar(request, { params }) {
     body = Buffer.concat(partes, tamanho);
   }
   try {
+    // A primeira conversão local pelo Word leva mais tempo que uma consulta comum.
+    const pdfContrato = request.method === 'GET' && caminho.startsWith('contratos/') && (caminho.endsWith('/baixar/pdf') || caminho.includes('/documentos/') && new URL(request.url).searchParams.get('formato') === 'pdf');
     const resposta = await fetch(`${API_URL}/api/${caminho}${new URL(request.url).search}`, {
       method: request.method,
       headers: { 'Content-Type': contentType, 'X-File-Name':request.headers.get('x-file-name')||'Documento.pdf', ...(token && caminho !== 'login' ? { Authorization: `Bearer ${token}` } : {}) },
-      body, cache: 'no-store', signal: AbortSignal.timeout(20000), redirect: 'error',
+      body, cache: 'no-store', signal: AbortSignal.timeout(pdfContrato ? 180000 : 20000), redirect: 'error',
     });
     if (resposta.status === 204) return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
     if (((caminho.startsWith('contratos/')&&(caminho.includes('/baixar/')||caminho.includes('/documentos/'))) || new RegExp(`^contatos/${uuid}/foto$`).test(caminho) || caminho.startsWith('arquivos/') || caminho.startsWith('documentos/') || new RegExp(`^contatos/${uuid}/documentos/${uuid}$`).test(caminho)) && resposta.ok && request.method === 'GET') return new Response(resposta.body, { status: 200, headers: { 'Content-Type': resposta.headers.get('content-type'), ...(resposta.headers.get('content-disposition')?{'Content-Disposition':resposta.headers.get('content-disposition')}:{}), 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'Content-Security-Policy':"default-src 'none'; sandbox" } });

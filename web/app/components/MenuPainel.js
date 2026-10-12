@@ -3,10 +3,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Sair from './Sair';
 import { retornoCatalogo } from './VoltarImoveis';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 export default function MenuPainel({ usuario, perfil, pendentes, exclusoes }) {
-  const pathname=usePathname();const router=useRouter();
+  const pathname=usePathname();const [contratosAbertos,setContratosAbertos]=useState(false);const router=useRouter();
   useEffect(()=>{if(pathname!=='/'&&!pathname.startsWith('/imovel/')){try{sessionStorage.removeItem('crm-catalogo-retorno');}catch{}}},[pathname]);
   function navegar(e,href){if(href!=='/'){try{sessionStorage.removeItem('crm-catalogo-retorno');}catch{}return;}if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;if(pathname.startsWith('/imovel/')){e.preventDefault();router.push(retornoCatalogo());}}
   const perfis={administrador:'Administrador',gerente:'Gerente',corretor:'Corretor',marketing:'Marketing',financeiro:'Financeiro'};
@@ -24,7 +24,7 @@ export default function MenuPainel({ usuario, perfil, pendentes, exclusoes }) {
     <nav aria-label="Navegação principal">{itens.map(([href,label,d])=>{
       const ativo=href==='/' ? pathname==='/'||pathname.startsWith('/imovel/') : pathname.startsWith(href)||(href==='/administracao'&&(/^\/solicitacoes-/.test(pathname)||pathname.startsWith('/usuarios/')));
       const quantidade=['/administracao','/solicitacoes'].includes(href)?pendentes+exclusoes:0;
-      return <Link key={href} href={href} onClick={e=>navegar(e,href)} aria-current={ativo?'page':undefined} className={ativo?'ativo':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>{label}{quantidade>0&&<span className="crm-count">{quantidade}</span>}</Link>;
+      if(href==='/contratos')return <div key={href} className="crm-menu-contracts"><div><Link href={href} className={ativo?'ativo':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d={d}/></svg>{label}</Link><button aria-label="Expandir contratos" aria-expanded={contratosAbertos} onClick={()=>setContratosAbertos(v=>!v)}>{contratosAbertos?'⌃':'⌄'}</button></div>{contratosAbertos&&<ul>{[['venda','Venda'],['locacao','Locação'],['temporada','Temporada']].map(([v,n])=><li key={v}><Link href={'/contratos?modalidade='+v}>{n}</Link></li>)}</ul>}</div>;return <Link key={href} href={href} onClick={e=>navegar(e,href)} aria-current={ativo?'page':undefined} className={ativo?'ativo':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>{label}{quantidade>0&&<span className="crm-count">{quantidade}</span>}</Link>;
     })}</nav>
     <div className="crm-sidebar-footer"><Link href="/site" target="_blank">Abrir site público ↗</Link><span className="crm-dot"/> Ambiente local<Sair/></div>
   </aside>;
