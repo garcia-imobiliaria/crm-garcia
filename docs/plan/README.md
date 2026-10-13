@@ -90,6 +90,7 @@ Not scheduled. Each item comes back as a slice when its trigger fires.
 | Typed SQL with Kysely ([decision](decisions/database-access.md)) | ~127 query results are unchecked type assertions.                       | A bug reaches users that typed queries would have caught, or a schema change touches more than ~10 queries. |
 | Exact types for the other JSON columns  | Edit requests, archive snapshots and history use open records.           | The next change to one of those features (do it in that slice).                                          |
 | Strict compiler options sweep           | A few pre-existing exceptions remain.                                    | Covered by guardrails 2 and 3 as files are touched; revisit if the count stops falling.                   |
+| Incremental uploads backup              | `deploy/backup.sh` copies the whole uploads volume every night: 14 full copies on the server and on Drive. | Uploads volume over ~5 GB, or the server disk over 70% (`df -h /`); likely after M2 copies the Imobzi photos. |
 | Squash migrations into one baseline     | Thirteen files instead of one.                                           | Never on its own; only if a schema redesign happens before go-live.                                       |
 
 ## Dropped
