@@ -1,5 +1,7 @@
 # Plano de evolução — Garcia Imóveis
 
+> Roteiro vigente desde 13/10/2026: [docs/plan/README.md](plan/README.md). Este arquivo fica como histórico das etapas e decisões de setembro.
+
 ## Entrega de 25/09/2026 — permissões de imóveis e interface
 
 - Interface interna renovada com identidade Garcia: navegação lateral verde, cabeçalho de usuário, cartões de imóveis, estado vazio, foco de teclado e adaptação a celular. Login e recuperação reutilizados.

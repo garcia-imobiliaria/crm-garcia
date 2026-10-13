@@ -1,6 +1,6 @@
 # Decision: database access layer
 
-Status: accepted for this cycle. Revisit only if one of the _Revisit when_ triggers below happens.
+Status: parked on 2026-10-13 (roadmap _Parked_). The choice of Kysely stands for when typed SQL is scheduled; T16–T17 and T29 named below were removed from the plan.
 
 ## Context
 

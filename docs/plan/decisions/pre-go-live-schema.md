@@ -1,6 +1,6 @@
 # Decision: the schema is free to change until go-live
 
-Status: accepted. Applies until the first real deployment.
+Status: accepted. Applies until the first real deployment, planned in roadmap M1 (2026-10-16); M1-08 runs the checkpoint below.
 
 ## Context
 
@@ -9,10 +9,10 @@ Status: accepted. Applies until the first real deployment.
 ## Decision
 
 - Change schema, enumerated values, JSON keys, table and column names **directly**. No data-converting migrations, no compatibility shims in the migration runner.
-- T20 replaces the migration chain with one English baseline (`001_baseline.sql`). T18 edits the schema without back-fills.
-- Local databases are re-initialized with the guarded `bun run db:reset` and refilled with `bun run db:seed`. This is announced in the final message of T18 and T20 (the "say so first" rule in `AGENTS.md`).
+- Roadmap slice M1-02 edits the schema without back-fills, before real data is loaded.
+- Local databases are re-initialized on an empty database and refilled with `bun run db:seed`. A slice that requires this says so in its final message (the "say so first" rule in `AGENTS.md`).
 - Real client data from earlier Imobzi imports in a local database is **not** carried over; it is re-imported with the (renamed) import scripts when the user chooses to.
-- T30 (upgrade tests) is dropped from this cycle.
+- Upgrade-with-data tests wait for go-live (checkpoint step 2).
 
 ## Go-live checkpoint (do before the first real deployment)
 
