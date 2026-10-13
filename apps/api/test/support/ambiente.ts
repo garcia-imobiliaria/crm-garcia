@@ -1,7 +1,7 @@
 // Sobe o painel compilado (next start) e a API sobre um schema PostgreSQL descartável,
 // sem tocar nos cadastros reais. Usado pelo smoke (Vitest) e pelo e2e (Playwright).
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import type { Server } from "node:http";
@@ -19,6 +19,8 @@ import { emailTeste, SENHA_TESTE } from "@crm/testing";
 export interface Ambiente {
 	/** Origem do painel, por exemplo `http://localhost:41234`. */
 	base: string;
+	/** Endereço da API, que o painel usa como `API_URL`. */
+	apiUrl: string;
 	/** Conexão fora do schema de teste, para consultas de apoio. */
 	admin: Pool;
 	/** Nome do schema descartável com os dados do ambiente. */
@@ -60,6 +62,69 @@ async function portaLivre(): Promise<number> {
 	return porta;
 }
 
+/** Painel compilado (`next start`) em execução. */
+export interface Painel {
+	/** Origem do painel, por exemplo `http://localhost:41234`. */
+	base: string;
+	/** Saída acumulada do processo do Next, para diagnosticar falhas. */
+	logs: () => string;
+	/** Encerra o processo do Next. */
+	encerrar: () => Promise<void>;
+}
+
+/**
+ * Sobe o painel compilado (`next start`, que roda com NODE_ENV=production) e espera `/login`
+ * responder. Falha com a saída do Next se ele encerrar ou não iniciar a tempo.
+ *
+ * @param env - Ambiente completo do processo a partir da origem do painel; `undefined` remove a
+ *   variável.
+ * @param porta - Porta fixa; sem ela, usa uma porta livre.
+ * @returns O painel pronto para receber requisições.
+ */
+export async function subirPainel(
+	env: (base: string) => Record<string, string | undefined>,
+	porta?: number,
+): Promise<Painel> {
+	const portaWeb = porta ?? (await portaLivre());
+	const base = `http://localhost:${String(portaWeb)}`;
+	const webDir = path.resolve(import.meta.dirname, "../../../web");
+	const processo = spawn(
+		process.execPath,
+		[path.join(webDir, "node_modules/next/dist/bin/next"), "start", "-p", String(portaWeb)],
+		{
+			cwd: webDir,
+			windowsHide: true,
+			stdio: ["ignore", "pipe", "pipe"],
+			env: Object.fromEntries(
+				Object.entries({ ...env(base), NEXT_TELEMETRY_DISABLED: "1" }).filter(
+					(par): par is [string, string] => par[1] !== undefined,
+				),
+			),
+		},
+	);
+	let logs = "";
+	processo.stdout.on("data", (data) => (logs += String(data)));
+	processo.stderr.on("data", (data) => (logs += String(data)));
+	const encerrar = async () => {
+		if (processo.exitCode !== null || processo.signalCode !== null) return;
+		const encerrado = new Promise((resolve) => processo.once("exit", resolve));
+		processo.kill();
+		await encerrado;
+	};
+	for (let i = 0; i < 60; i++) {
+		if (processo.exitCode !== null) throw new Error(`Next encerrou ao iniciar:\n${logs}`);
+		try {
+			if ((await fetch(`${base}/login`)).status === 200)
+				return { base, logs: () => logs, encerrar };
+		} catch {
+			/* Inicializando. */
+		}
+		await esperar(500);
+	}
+	await encerrar();
+	throw new Error(`Next não iniciou:\n${logs}`);
+}
+
 /**
  * Cria o schema, aplica as migrações, semeia uma conta por perfil e sobe API e painel.
  * O painel precisa estar compilado (`bun run build`).
@@ -90,16 +155,10 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	const admin = new Pool({ ...pool.options, password: pool.options.password, max: 1 });
 	pool.options.options = `-c search_path=${schema}`;
 	let api: Server | undefined;
-	let web: ChildProcess | undefined;
-	let logs = "";
+	let painel: Painel | undefined;
 
 	const encerrar = async () => {
-		if (web?.exitCode === null) {
-			const processo = web;
-			const encerrado = new Promise((resolve) => processo.once("exit", resolve));
-			processo.kill();
-			await encerrado;
-		}
+		await painel?.encerrar();
 		const servidorApi = api;
 		if (servidorApi) await new Promise((resolve) => servidorApi.close(resolve));
 		await pool.end();
@@ -131,47 +190,28 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 		const ouvindo = app.listen(0, "127.0.0.1");
 		api = ouvindo;
 		await new Promise((resolve) => ouvindo.once("listening", resolve));
-		const porta = portaWeb ?? (await portaLivre());
-		const base = `http://localhost:${porta}`;
-		const webDir = path.resolve(import.meta.dirname, "../../../web");
-		const processo = spawn(
-			process.execPath,
-			[path.join(webDir, "node_modules/next/dist/bin/next"), "start", "-p", String(porta)],
-			{
-				cwd: webDir,
-				windowsHide: true,
-				stdio: ["ignore", "pipe", "pipe"],
-				env: {
-					...process.env,
-					API_URL: `http://127.0.0.1:${String(portaDe(ouvindo))}`,
-					APP_ORIGIN: base,
-					SESSION_COOKIE_SECURE: "false",
-					NEXT_TELEMETRY_DISABLED: "1",
-				},
-			},
+		const apiUrl = `http://127.0.0.1:${String(portaDe(ouvindo))}`;
+		const iniciado = await subirPainel(
+			(base) => ({
+				...process.env,
+				API_URL: apiUrl,
+				APP_ORIGIN: base,
+				// Ambiente de teste por HTTP; o cookie Secure de produção tem teste próprio (smoke).
+				SESSION_COOKIE_SECURE: "false",
+			}),
+			portaWeb,
 		);
-		web = processo;
-		processo.stdout.on("data", (data) => (logs += String(data)));
-		processo.stderr.on("data", (data) => (logs += String(data)));
-		for (let i = 0; i < 60; i++) {
-			if (processo.exitCode !== null) throw new Error(`Next encerrou ao iniciar:\n${logs}`);
-			try {
-				if ((await fetch(`${base}/login`)).status === 200)
-					return {
-						base,
-						admin,
-						schema,
-						jwtSecret,
-						uploadDir: pastaFotos,
-						logs: () => logs,
-						encerrar,
-					};
-			} catch {
-				/* Inicializando. */
-			}
-			await esperar(500);
-		}
-		throw new Error(`Next não iniciou:\n${logs}`);
+		painel = iniciado;
+		return {
+			base: iniciado.base,
+			apiUrl,
+			admin,
+			schema,
+			jwtSecret,
+			uploadDir: pastaFotos,
+			logs: iniciado.logs,
+			encerrar,
+		};
 	} catch (erro) {
 		await encerrar();
 		throw erro;
