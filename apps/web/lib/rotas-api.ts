@@ -2,6 +2,7 @@ const uuid = "[0-9a-fA-F-]{36}";
 
 /** Rotas da API que o painel encaminha: método e caminho abaixo de `/api`, sem a barra inicial. */
 export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
+	["POST", /^enderecos\/sugestoes$/],
 	["POST", /^geocodificacao$/],
 	["GET", /^contatos$/],
 	["GET", new RegExp(`^contatos/${uuid}$`)],

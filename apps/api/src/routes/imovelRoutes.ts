@@ -25,6 +25,11 @@ import { listarCaracteristicas } from "../controllers/caracteristicaController";
 
 router.use(autenticar);
 router.post(
+	"/enderecos/sugestoes",
+	autorizar("administrador", "gerente", "corretor"),
+	enderecoSugestoesController.buscar,
+);
+router.post(
 	"/geocodificacao",
 	autorizar("administrador", "gerente", "corretor"),
 	geocodificacaoController.localizar,
@@ -120,6 +125,7 @@ router.post(
 );
 import { LIMITE_FOTO } from "../services/arquivosLocais";
 import * as geocodificacaoController from "../controllers/geocodificacaoController";
+import * as enderecoSugestoesController from "../controllers/enderecoSugestoesController";
 import * as grupoOlxController from "../controllers/grupoOlxController";
 import * as fechamentoController from "../controllers/fechamentoController";
 import * as arquivoReaberturaController from "../controllers/arquivoReaberturaController";

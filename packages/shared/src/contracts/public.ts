@@ -3,13 +3,54 @@ import * as z from "zod";
 /** Body of `POST /api/geocodificacao`. The address must include city and state. */
 export const geocodingInput = z.object({ endereco: z.string().trim().min(10).max(600) });
 
-/** Successful geocoding response (`dados`). `aproximado` is true when the match is not a rooftop. */
+/** Address parts read from a Google result; a part Google did not return is an empty string. */
+export const addressComponents = z.object({
+	logradouro: z.string(),
+	numero: z.string(),
+	bairro: z.string(),
+	cidade: z.string(),
+	estado: z.string(),
+	cep: z.string(),
+});
+
+/** Type of the address parts read from a Google result. */
+export type AddressComponents = z.infer<typeof addressComponents>;
+
+/**
+ * Successful geocoding response (`dados`). `aproximado` is true when the match is not a rooftop;
+ * `endereco` holds the parts of the matched address.
+ */
 export const geocodingResult = z.object({
 	sucesso: z.literal(true),
 	dados: z.object({
+		endereco: addressComponents,
 		ponto: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
 		aproximado: z.boolean(),
 	}),
+});
+
+/** Session token that groups one address search for Google's billing. */
+const sessaoBusca = z.string().regex(/^[a-zA-Z0-9_-]{10,80}$/);
+
+/**
+ * Body of `POST /api/enderecos/sugestoes`: `texto` asks for suggestions while typing, `placeId`
+ * asks for the parts of the chosen suggestion.
+ */
+export const addressSuggestionInput = z.union([
+	z.strictObject({ sessao: sessaoBusca, texto: z.string().trim().min(4).max(300) }),
+	z.strictObject({ sessao: sessaoBusca, placeId: z.string().regex(/^[a-zA-Z0-9_-]{5,200}$/) }),
+]);
+
+/** Suggestions for a typed address (`POST /api/enderecos/sugestoes` with `texto`). */
+export const addressSuggestionsResponse = z.object({
+	sucesso: z.literal(true),
+	dados: z.array(z.object({ id: z.string(), texto: z.string() })),
+});
+
+/** Parts of a chosen suggestion (`POST /api/enderecos/sugestoes` with `placeId`). */
+export const addressDetailResponse = z.object({
+	sucesso: z.literal(true),
+	dados: z.object({ endereco: addressComponents }),
 });
 
 /** Coarse map region of a showcase property (never the exact coordinates). */
