@@ -504,7 +504,7 @@ export default function ImovelForm({
 						cepBusy ? "CEP · consultando…" : `CEP ${arquivo ? "" : "*"}`,
 						"text",
 						false,
-						{ required: !arquivo, maxLength: 9, onBlur: cep },
+						{ required: !arquivo, maxLength: 9, onBlur: () => void cep() },
 					)}
 				</div>
 				<GeocodificacaoEndereco

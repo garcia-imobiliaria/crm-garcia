@@ -102,7 +102,7 @@ export default function GaleriaImovel({
 		if (indice === destino) return;
 		const ids = fotos.map((f) => f.id);
 		ids.splice(destino, 0, ids.splice(indice, 1)[0]);
-		executar(
+		void executar(
 			() =>
 				chamar(`/api/imoveis/${id}/fotos/ordem`, {
 					method: "PUT",
@@ -261,7 +261,7 @@ export default function GaleriaImovel({
 										onBlur={(e) => {
 											const texto = e.target.value.trim();
 											if (texto !== (foto.titulo || ""))
-												executar(
+												void executar(
 													() =>
 														chamar(`/api/imoveis/${id}/fotos/${foto.id}`, {
 															method: "PUT",

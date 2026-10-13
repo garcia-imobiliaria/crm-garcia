@@ -98,7 +98,7 @@ export default function CatalogoImoveis({
 		if (atual.current !== query) {
 			atual.current = query;
 			lista.current?.scrollTo(0, 0);
-			carregar();
+			void carregar();
 		}
 		return () => request.current?.abort();
 	}, [query, carregar]);
@@ -107,7 +107,7 @@ export default function CatalogoImoveis({
 			return;
 		const observer = new IntersectionObserver(
 			(entries) => {
-				if (entries[0].isIntersecting) carregar(resultado.page + 1);
+				if (entries[0].isIntersecting) void carregar(resultado.page + 1);
 			},
 			{ root: lista.current, rootMargin: "200px" },
 		);

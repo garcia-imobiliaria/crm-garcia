@@ -108,7 +108,7 @@ export default function MapaImoveis({
 				});
 				setPronto(true);
 			})
-			.catch((e) => {
+			.catch((e: unknown) => {
 				if (!disposed) setErro(mensagemDeErro(e));
 			});
 		return () => {
@@ -133,7 +133,7 @@ export default function MapaImoveis({
 			area?.setMap(null);
 			info?.close();
 		};
-		(async () => {
+		void (async () => {
 			try {
 				const { AdvancedMarkerElement } = await window.google.maps.importLibrary("marker");
 				const p = new URLSearchParams(filtros);

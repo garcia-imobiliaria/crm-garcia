@@ -41,7 +41,7 @@ export default function GeocodificacaoEndereco({
 		let cancelado = false,
 			limite: ReturnType<typeof setTimeout> | undefined;
 		callbacks.current.onBusy(true);
-		const timer = setTimeout(async () => {
+		const localizar = async () => {
 			anterior.current.endereco = endereco;
 			setMensagem("Localizando endereço no Google…");
 			try {
@@ -90,7 +90,8 @@ export default function GeocodificacaoEndereco({
 				clearTimeout(limite);
 				if (!cancelado) callbacks.current.onBusy(false);
 			}
-		}, 1200);
+		};
+		const timer = setTimeout(() => void localizar(), 1200);
 		return () => {
 			cancelado = true;
 			clearTimeout(timer);
