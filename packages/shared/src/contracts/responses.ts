@@ -1,6 +1,11 @@
 import * as z from "zod";
 import { formOptions } from "./catalog";
-import { contactDetail, contactListItem } from "./contacts";
+import {
+	contactAccessUser,
+	contactDetail,
+	contactDocumentRecord,
+	contactListItem,
+} from "./contacts";
 import { archiveEventRecord, archiveListItem } from "./archive";
 import { deletionRequestRecord, editRequestRecord } from "./requests";
 import { featureRecord, photoRecord, propertyRecord } from "./properties";
@@ -79,6 +84,15 @@ export const archiveListResponse = paginatedEnvelope(archiveListItem);
 
 /** `GET /api/contatos/:id`. */
 export const contactDetailResponse = successEnvelope(contactDetail);
+
+/** `GET /api/contatos/:id/documentos`: the contact's documents, newest first. */
+export const contactDocumentListResponse = successEnvelope(z.array(contactDocumentRecord));
+
+/** `POST /api/contatos/:id/documentos` (201): the attached document. */
+export const contactDocumentCreatedResponse = successEnvelope(contactDocumentRecord);
+
+/** `GET /api/contatos-acessos`: users that can be granted access to a contact. */
+export const contactAccessUsersResponse = successEnvelope(z.array(contactAccessUser));
 
 /** `GET /api/arquivo/:id`. */
 export const archiveDetailResponse = successEnvelope(archiveEventRecord);

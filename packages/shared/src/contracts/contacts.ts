@@ -9,6 +9,60 @@ import { propertySnapshot } from "./properties";
 
 const nullableText = z.string().nullable();
 
+/** Gender of a person contact; the form also offers "not informed". */
+export const CONTACT_SEXES = ["masculino", "feminino", "outro", "nao_informado"] as const;
+
+/** Zod schema for the gender of a contact. */
+export const contactSexSchema = z.enum(CONTACT_SEXES);
+
+/** Fields of a contact's address (`contatos.endereco`). */
+export const CONTACT_ADDRESS_FIELDS = [
+	"pais",
+	"cep",
+	"logradouro",
+	"numero",
+	"complemento",
+	"bairro",
+	"cidade",
+	"estado",
+] as const;
+
+/** Fields of a contact's bank account and Pix key (`contatos.dados_bancarios`). */
+export const CONTACT_BANK_FIELDS = [
+	"banco",
+	"agencia",
+	"conta",
+	"tipo",
+	"titular",
+	"documento",
+	"pix_tipo",
+	"pix",
+] as const;
+
+/** Longest value of an address or bank field, as the API accepts it. */
+export const CONTACT_FIELD_MAX = 180;
+
+/** Most phones one contact can have. */
+export const CONTACT_PHONES_MAX = 10;
+
+/** Stored address of a contact: the filled fields only. */
+export const contactAddress = z.partialRecord(
+	z.enum(CONTACT_ADDRESS_FIELDS),
+	z.string().max(CONTACT_FIELD_MAX),
+);
+
+/** Stored bank account and Pix key of a contact: the filled fields only. */
+export const contactBankData = z.partialRecord(
+	z.enum(CONTACT_BANK_FIELDS),
+	z.string().max(CONTACT_FIELD_MAX),
+);
+
+/** One stored phone: the number in international format and, when chosen, its country code. */
+export const contactPhone = z.object({
+	numero: z.string(),
+	ddi: z.string().optional(),
+});
+
 /** Contact row as sent by the contact endpoints. */
 export const contactRecord = z.object({
 	id: z.uuid(),
@@ -22,6 +76,13 @@ export const contactRecord = z.object({
 	rg: nullableText,
 	conjuge_nome: nullableText,
 	papeis: z.array(contactRoleSchema),
+	sexo: contactSexSchema.nullable(),
+	telefones: z.array(contactPhone),
+	endereco: contactAddress,
+	dados_bancarios: contactBankData,
+	privado: z.boolean(),
+	acesso_usuarios: z.array(z.uuid()),
+	bloqueados: z.array(z.uuid()),
 	criado_por: z.uuid().nullable(),
 	criado_em: z.string(),
 	atualizado_em: z.string(),
@@ -30,7 +91,13 @@ export const contactRecord = z.object({
 /** Contact row as returned by the contact endpoints. */
 export type ContactRecord = z.infer<typeof contactRecord>;
 
-/** Body to create or edit a contact. Limits mirror `TAMANHO_MAXIMO` and the name rule in the controller. */
+/** Text field of an address or bank object in a request: empty or missing values are dropped. */
+const inputField = z.string().max(CONTACT_FIELD_MAX).nullish();
+
+/**
+ * Body to create or edit a contact. Limits mirror `TAMANHO_MAXIMO` and the name rule in the
+ * controller. Roles are not written: they come from property links (and `lead` from imports).
+ */
 export const contactInput = z
 	.object({
 		nome: z.string().trim().min(2).max(160),
@@ -41,7 +108,48 @@ export const contactInput = z
 		cnpj: z.string().max(20).nullish(),
 		rg: z.string().max(30).nullish(),
 		conjuge_nome: z.string().max(160).nullish(),
-		papeis: z.array(contactRoleSchema).optional(),
+		sexo: contactSexSchema.nullish(),
+		telefones: z
+			.array(
+				z.object({
+					numero: z.string().regex(/^\+?[0-9() .-]{8,25}$/),
+					ddi: z
+						.string()
+						.regex(/^[1-9][0-9]{0,2}$/)
+						.optional(),
+				}),
+			)
+			.max(CONTACT_PHONES_MAX)
+			.optional(),
+		endereco: z
+			.object({
+				pais: inputField,
+				cep: inputField,
+				logradouro: inputField,
+				numero: inputField,
+				complemento: inputField,
+				bairro: inputField,
+				cidade: inputField,
+				estado: inputField,
+			})
+			.strict()
+			.optional(),
+		dados_bancarios: z
+			.object({
+				banco: inputField,
+				agencia: inputField,
+				conta: inputField,
+				tipo: inputField,
+				titular: inputField,
+				documento: inputField,
+				pix_tipo: inputField,
+				pix: inputField,
+			})
+			.strict()
+			.optional(),
+		privado: z.boolean().optional(),
+		acesso_usuarios: z.array(z.uuid()).max(100).optional(),
+		bloqueados: z.array(z.uuid()).max(100).optional(),
 	})
 	.strict();
 
@@ -71,7 +179,101 @@ export const contactListItem = z.object({
 	criado_em: z.string(),
 	papeis: z.array(effectiveContactRoleSchema),
 	conflitos: z.array(z.string()),
+	tem_foto: z.boolean(),
 });
+
+/** Kinds of personal and business links between two contacts, read as "this contact is <tipo> of the other". */
+export const CONTACT_RELATION_TYPES = [
+	"irmao",
+	"irma",
+	"pai",
+	"mae",
+	"filho",
+	"filha",
+	"avo",
+	"avo_feminina",
+	"neto",
+	"neta",
+	"conjuge",
+	"namoro",
+	"empresa",
+	"socio",
+	"outro",
+] as const;
+
+/** Zod schema for the kind of link between two contacts. */
+export const contactRelationTypeSchema = z.enum(CONTACT_RELATION_TYPES);
+
+/** Body that adds or removes a link between two contacts (`POST /api/contatos/:id/relacoes`). */
+export const contactRelationInput = z.object({
+	contato_id: z.uuid(),
+	tipo: contactRelationTypeSchema,
+	remover: z.boolean().optional(),
+});
+
+/** Link between two contacts as the contact file shows it, with the other contact's name. */
+export const contactRelation = z.object({
+	id: z.uuid(),
+	tipo: contactRelationTypeSchema,
+	origem: z.uuid(),
+	destino: z.uuid(),
+	contato_id: z.uuid(),
+	nome: z.string(),
+	sexo: contactSexSchema.nullable(),
+});
+
+/** Type of a link between two contacts. */
+export type ContactRelation = z.infer<typeof contactRelation>;
+
+/** User that can be granted or denied access to a contact (`GET /api/contatos-acessos`). */
+export const contactAccessUser = z.object({
+	id: z.uuid(),
+	nome: z.string(),
+	perfil: z.enum(["administrador", "gerente", "corretor"]),
+	atual: z.boolean(),
+});
+
+/** Type of a user offered in the contact access picker. */
+export type ContactAccessUser = z.infer<typeof contactAccessUser>;
+
+/** Categories of contact documents. */
+export const CONTACT_DOCUMENT_KINDS = ["identidade", "residencia", "renda", "outros"] as const;
+
+/** Zod schema for the category of a contact document. */
+export const contactDocumentKindSchema = z.enum(CONTACT_DOCUMENT_KINDS);
+
+/** Formats accepted for contact documents. */
+export const CONTACT_DOCUMENT_TYPES = [
+	"application/pdf",
+	"image/jpeg",
+	"image/png",
+	"image/webp",
+] as const;
+
+/** Largest contact document, in bytes (10 MB). */
+export const CONTACT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Most documents one contact can have. */
+export const CONTACT_DOCUMENTS_MAX = 50;
+
+/** Formats accepted for a contact photo. */
+export const CONTACT_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/** Largest contact photo, in bytes (2 MB). */
+export const CONTACT_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+
+/** Contact document metadata; the content is only sent by the download endpoint. */
+export const contactDocumentRecord = z.object({
+	id: z.uuid(),
+	nome: z.string(),
+	tipo: contactDocumentKindSchema,
+	mime: z.enum(CONTACT_DOCUMENT_TYPES),
+	criado_em: z.string(),
+	tamanho: z.number().int().positive(),
+});
+
+/** Type of a contact document's metadata. */
+export type ContactDocumentRecord = z.infer<typeof contactDocumentRecord>;
 
 /** Property linked to a contact, with the contact's roles on it. */
 export const contactLinkedProperty = propertySnapshot.extend({
@@ -96,6 +298,9 @@ export const contactDetail = contactRecord.partial().extend({
 	conflitos: z.array(z.string()),
 	imoveis: z.array(contactLinkedProperty),
 	historico: z.array(contactHistoryEntry),
+	relacoes: z.array(contactRelation),
+	gerenciar_acesso: z.boolean(),
+	tem_foto: z.boolean(),
 });
 
 /** Type of a contact detail, as returned by `GET /api/contatos/:id`. */

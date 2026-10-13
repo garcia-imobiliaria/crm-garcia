@@ -7,6 +7,7 @@ import * as acesso from "../services/acessoImoveis";
 import { construirFiltros } from "../services/filtrosImoveis";
 import * as complementosImovel from "../services/complementosImovel";
 import * as contatosVinculados from "../services/contatosVinculados";
+import { filtro, parametrosFiltro } from "../services/acessoContatos";
 import * as fichaCompleta from "../services/fichaCompleta";
 import * as edicaoController from "./edicaoController";
 import type { Resultado } from "./edicaoController";
@@ -167,8 +168,8 @@ async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 			acesso.gestao(usuario) || rows[0].criado_por === usuario.id
 				? (
 						await pool.query<{ id: string; nome: string; percentual: number }>(
-							"SELECT c.id, c.nome, ip.percentual FROM imovel_proprietarios ip JOIN contatos c ON c.id=ip.contato_id WHERE ip.imovel_id=$1",
-							[id],
+							`SELECT c.id, c.nome, ip.percentual FROM imovel_proprietarios ip JOIN contatos c ON c.id=ip.contato_id WHERE ip.imovel_id=$1 AND ${filtro(usuario, "c", "$2")}`,
+							[id, ...parametrosFiltro(usuario)],
 						)
 					).rows
 				: [];

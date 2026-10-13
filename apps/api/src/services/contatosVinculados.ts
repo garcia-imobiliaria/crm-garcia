@@ -1,4 +1,5 @@
 import type { DadosComplementares, Executor, ProprietarioVinculado, Usuario } from "../tipos";
+import { filtro, parametrosFiltro } from "./acessoContatos";
 
 const uuid = (v: unknown): v is string =>
 	typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
@@ -56,13 +57,13 @@ function validarProprietarios(valor: unknown): valor is ProprietarioVinculado[] 
 }
 
 /**
- * Confere se proprietários, captador e corretores existem e, para corretores, se estão acessíveis.
+ * Confere se proprietários, captador e corretores existem e se o usuário acessa cada um.
  *
  * @param client - Conexão ou transação.
  * @param dados - Corpo do imóvel com `proprietarios` e `dados_complementares`.
  * @param dados.proprietarios - Proprietários enviados.
  * @param dados.dados_complementares - Dados complementares enviados.
- * @param usuario - Usuário que grava; um corretor só vincula contatos acessíveis.
+ * @param usuario - Usuário que grava; sem usuário (importação), só a existência é conferida.
  *
  * @returns Mensagens de erro; vazia quando todos existem e são acessíveis.
  */
@@ -82,8 +83,8 @@ async function validar(
 	].filter(Boolean);
 	if (!ids.length) return [];
 	const r = await client.query<{ id: string }>(
-		`SELECT c.id FROM contatos c WHERE c.id=ANY($1::uuid[]) ${usuario?.perfil === "corretor" ? `AND (c.criado_por=$2 OR EXISTS(SELECT 1 FROM imovel_proprietarios ip JOIN imoveis i ON i.id=ip.imovel_id WHERE ip.contato_id=c.id AND i.criado_por=$2) OR EXISTS(SELECT 1 FROM imoveis i WHERE i.criado_por=$2 AND (i.dados_complementares->>'captador_contato_id'=c.id::text OR i.dados_complementares->'corretores' ? c.id::text)))` : ""}`,
-		[...[ids], ...(usuario?.perfil === "corretor" ? [usuario.id] : [])],
+		`SELECT c.id FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${usuario ? filtro(usuario, "c", "$2") : "TRUE"}`,
+		[ids, ...(usuario ? parametrosFiltro(usuario) : [])],
 	);
 	return ids.some((id) => !r.rows.some((c) => c.id === id))
 		? ["Contato vinculado não encontrado ou sem acesso."]

@@ -103,6 +103,7 @@ describe("contact contracts", () => {
 			criado_em: "2026-10-13T12:00:00.000Z",
 			papeis: ["interessado"],
 			conflitos: [],
+			tem_foto: false,
 		};
 		expect(contactListItem.safeParse(item).success).toBe(true);
 		expect(contactListItem.safeParse({ ...item, papeis: ["desconhecido"] }).success).toBe(false);

@@ -47,6 +47,40 @@ router.post(
 );
 import * as avancado from "../controllers/cadastroAvancadoController";
 import * as contatos from "../controllers/contatoController";
+import * as documentosContato from "../controllers/documentosContatoController";
+import { CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+const equipeContatos = autorizar("administrador", "gerente", "corretor");
+router.get("/contatos/:id/foto", equipeContatos, validarId, documentosContato.lerFoto);
+router.put(
+	"/contatos/:id/foto",
+	equipeContatos,
+	validarId,
+	express.raw({ type: [...CONTACT_PHOTO_TYPES], limit: "2mb" }),
+	documentosContato.enviarFoto,
+);
+router.delete("/contatos/:id/foto", equipeContatos, validarId, documentosContato.removerFoto);
+router.get("/contatos/:id/documentos", equipeContatos, validarId, documentosContato.listar);
+router.post(
+	"/contatos/:id/documentos",
+	equipeContatos,
+	validarId,
+	express.raw({ type: [...CONTACT_DOCUMENT_TYPES], limit: "10mb" }),
+	documentosContato.enviar,
+);
+router.get(
+	"/contatos/:id/documentos/:documentoId",
+	equipeContatos,
+	validarId,
+	documentosContato.ler,
+);
+router.delete(
+	"/contatos/:id/documentos/:documentoId",
+	equipeContatos,
+	validarId,
+	documentosContato.remover,
+);
+router.get("/contatos-acessos", equipeContatos, contatos.usuariosAcesso);
+router.post("/contatos/:id/relacoes", equipeContatos, validarId, contatos.relacao);
 router.get("/contatos", autorizar("administrador", "gerente", "corretor"), contatos.listar);
 router.get(
 	"/contatos/:id",

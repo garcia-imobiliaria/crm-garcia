@@ -11,14 +11,18 @@ if (problemas.length > 0) {
 // Só depois da validação: app e pool leem o ambiente ao serem importados.
 const { default: app } = await import("./app");
 const { default: pool } = await import("./db/pool");
+const { iniciar: iniciarRetencao } = await import("./services/retencaoDocumentosContatos");
 
 const PORT = process.env.PORT || 3000;
+// Exclui documentos de contatos sem vínculo há 45 dias: ao iniciar e a cada hora.
+const pararRetencao = iniciarRetencao();
 const server = app.listen(PORT, () => {
 	console.log(`API do CRM Imobiliário rodando na porta ${PORT}`);
 });
 
-/** Para de aceitar conexões e fecha o pool do PostgreSQL. */
+/** Para a retenção, deixa de aceitar conexões e fecha o pool do PostgreSQL. */
 function encerrar() {
+	pararRetencao();
 	server.close(async () => {
 		await pool.end();
 	});

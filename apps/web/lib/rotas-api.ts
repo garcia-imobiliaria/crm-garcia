@@ -3,10 +3,20 @@ const uuid = "[0-9a-fA-F-]{36}";
 /** Rotas da API que o painel encaminha: método e caminho abaixo de `/api`, sem a barra inicial. */
 export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 	["POST", /^enderecos\/sugestoes$/],
+	...["GET", "POST"].map((m): [string, RegExp] => [m, new RegExp(`^contatos/${uuid}/documentos$`)]),
+	...["GET", "DELETE"].map((m): [string, RegExp] => [
+		m,
+		new RegExp(`^contatos/${uuid}/documentos/${uuid}$`),
+	]),
+	...["GET", "PUT", "DELETE"].map((m): [string, RegExp] => [
+		m,
+		new RegExp(`^contatos/${uuid}/foto$`),
+	]),
+	["GET", /^contatos-acessos$/],
 	["POST", /^geocodificacao$/],
 	["GET", /^contatos$/],
 	["GET", new RegExp(`^contatos/${uuid}$`)],
-	["POST", new RegExp(`^contatos/${uuid}/(historico|vinculos)$`)],
+	["POST", new RegExp(`^contatos/${uuid}/(historico|vinculos|relacoes)$`)],
 	["POST", new RegExp(`^arquivo/${uuid}/reabrir$`)],
 	["GET", /^integracoes\/grupo-olx$/],
 	["PUT", new RegExp(`^contatos/${uuid}$`)],
@@ -41,3 +51,19 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 	["GET", /^solicitacoes-exclusao$/],
 	["POST", new RegExp(`^solicitacoes-exclusao/${uuid}/revisao$`)],
 ];
+
+/**
+ * Whether a GET path answers with a file (photo or document) instead of JSON: the proxy then
+ * streams the body with restrictive headers.
+ *
+ * @param caminho - Path below `/api`, without the leading slash.
+ *
+ * @returns True for files of properties and contacts.
+ */
+export function arquivoBinario(caminho: string): boolean {
+	return (
+		caminho.startsWith("arquivos/") ||
+		caminho.startsWith("documentos/") ||
+		new RegExp(`^contatos/${uuid}/(foto|documentos/${uuid})$`).test(caminho)
+	);
+}

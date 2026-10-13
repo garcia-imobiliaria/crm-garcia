@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {
 	archiveWriteResponse,
 	closingResponse,
+	contactDocumentCreatedResponse,
 	contactWriteResponse,
 	createdIdResponse,
 	editRequestListResponse,
@@ -375,7 +376,6 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			nome: "Marina Almeida · teste",
 			telefone: "(83) 98888-2211",
 			email: "marina@teste.example",
-			papeis: ["lead"],
 		},
 	});
 	const contatoId = checked(await readResponse(novoContato), 201, contactWriteResponse).dados.id;
@@ -409,8 +409,63 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		).status,
 		201,
 	);
+	// Documento e foto do contato atravessam o painel como arquivos, sem cache.
+	const docsContato = `/api/contatos/${contatoId}/documentos`;
+	const docContatoEnvio = await fetch(`${base}${docsContato}?tipo=identidade`, {
+		method: "POST",
+		headers: {
+			"Origin": base,
+			"Cookie": cookies.gerente,
+			"Content-Type": "application/pdf",
+			"X-File-Name": "Documento-teste.pdf",
+		},
+		body: pdf,
+	});
+	assert.equal(docContatoEnvio.status, 201);
+	const docContatoId = checked(
+		await readResponse(docContatoEnvio),
+		201,
+		contactDocumentCreatedResponse,
+	).dados.id;
+	const fotoContato = png;
+	const fotoUrl = `/api/contatos/${contatoId}/foto`;
+	assert.equal(
+		(
+			await fetch(base + fotoUrl, {
+				method: "PUT",
+				headers: { "Origin": base, "Cookie": cookies.gerente, "Content-Type": "image/png" },
+				body: fotoContato,
+			})
+		).status,
+		200,
+	);
+	const fotoLida = await chamar(fotoUrl, { cookie: cookies.gerente });
+	assert.equal(fotoLida.status, 200);
+	assert.deepEqual(Buffer.from(await fotoLida.arrayBuffer()), fotoContato);
+	assert.equal((await chamar(fotoUrl)).status, 401);
+	const docContatoLido = await chamar(`${docsContato}/${docContatoId}`, {
+		cookie: cookies.gerente,
+	});
+	assert.equal(docContatoLido.status, 200);
+	assert.equal(docContatoLido.headers.get("cache-control"), "no-store");
+	assert.deepEqual(Buffer.from(await docContatoLido.arrayBuffer()), pdf);
+	assert.equal(
+		(await chamar(`${docsContato}/${docContatoId}`, { cookie: cookies.marketing })).status,
+		403,
+	);
+	assert.equal((await chamar(`${docsContato}/${docContatoId}`)).status, 401);
+	assert.equal(
+		(
+			await chamar(`${docsContato}/${docContatoId}`, {
+				cookie: cookies.gerente,
+				method: "DELETE",
+				origin: "https://outro.example",
+			})
+		).status,
+		403,
+	);
 	const contatosHtml = await (
-		await chamar("/contatos?tipo=lead", { cookie: cookies.gerente })
+		await chamar("/contatos?tipo=recentes", { cookie: cookies.gerente })
 	).text();
 	assert.ok(contatosHtml.includes("Marina Almeida"));
 	assert.ok(contatosHtml.includes("Recentes"));

@@ -1,4 +1,4 @@
-import { CONTACT_ROLES, type ContactInput } from "@crm/shared";
+import type { ContactInput } from "@crm/shared";
 import { cnpj, cpf, phone } from "../documents";
 import { faker } from "../faker";
 
@@ -31,7 +31,7 @@ export function uniqueEmail(name: string): string {
 
 /**
  * A contact body for creation: an individual (80%) with a valid CPF, or a company with a
- * valid CNPJ, with phone, e-mail and one or two roles.
+ * valid CNPJ, with phone and e-mail. Roles are not sent: the API derives them from links.
  *
  * @param overrides - Fields that replace the generated ones.
  *
@@ -46,7 +46,6 @@ export function buildContact(overrides: Partial<ContactInput> = {}): ContactInpu
 		telefone: phone(),
 		email: uniqueEmail(name),
 		...(company ? { cnpj: cnpj() } : { cpf: cpf() }),
-		papeis: faker.helpers.arrayElements(CONTACT_ROLES, { min: 1, max: 2 }),
 		...overrides,
 	};
 }
