@@ -44,6 +44,10 @@ test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ 
 	await page.getByRole("spinbutton", { name: "Posição da foto 2" }).fill("1");
 	await page.getByRole("spinbutton", { name: "Posição da foto 2" }).blur();
 	await expect.poll(async () => (await fotos())[0]?.id).toBe(presente(segunda).id);
+	// A API muda antes de o painel atualizar; espera a nova ordem aparecer na tela.
+	await expect(
+		page.getByRole("article").nth(1).getByRole("img", { name: "Sala de estar" }),
+	).toBeVisible();
 
 	// A segunda da lista (a primeira enviada) vira a capa por escolha do usuário.
 	await page.getByRole("article").nth(1).getByRole("button", { name: "Definir capa" }).click();
