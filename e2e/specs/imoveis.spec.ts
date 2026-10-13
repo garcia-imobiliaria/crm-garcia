@@ -24,5 +24,10 @@ test("corretor cadastra um imóvel, abre a ficha e o encontra na listagem @smoke
 		.getByRole("navigation", { name: "Navegação principal" })
 		.getByRole("link", { name: "Imóveis" })
 		.click();
-	await expect(page.getByText(titulo)).toBeVisible();
+	await expect(page).toHaveURL((url) => url.pathname === "/");
+	await expect(
+		page
+			.getByRole("region", { name: "Imóveis encontrados" })
+			.getByRole("heading", { level: 2, name: titulo, exact: true }),
+	).toHaveCount(1);
 });
