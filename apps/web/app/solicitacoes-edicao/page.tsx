@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buscarApi, exigirPerfil } from "@/lib/api-server";
+import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import RevisarEdicao from "@/app/components/RevisarEdicao";
 import type { ParametrosBusca } from "@/lib/tipos";
@@ -46,10 +46,10 @@ export default async function SolicitacoesEdicao({
 		: "pendente";
 	const page =
 		typeof params.page === "string" && /^[1-9]\d{0,5}$/.test(params.page) ? Number(params.page) : 1;
-	const resultado = (await buscarApi(
+	const resultado = await buscarApiObrigatoria(
 		`/solicitacoes-edicao?status=${status}&page=${page}`,
 		editRequestListResponse,
-	))!;
+	);
 	return (
 		<>
 			<CabecalhoPainel />
@@ -129,10 +129,10 @@ export default async function SolicitacoesEdicao({
 									</div>
 								))}
 							</div>
-							{s.revisor && (
+							{s.revisor && s.revisado_em && (
 								<p className="crm-review-by">
 									Decisão de {s.revisor} ·{" "}
-									{new Date(s.revisado_em as string).toLocaleString("pt-BR", {
+									{new Date(s.revisado_em).toLocaleString("pt-BR", {
 										timeZone: "America/Sao_Paulo",
 									})}
 								</p>

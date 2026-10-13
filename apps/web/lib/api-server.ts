@@ -49,6 +49,28 @@ export async function buscarApi<S extends z.ZodType>(
 	return schema.parse(json);
 }
 
+/**
+ * Reads a resource that always exists, such as a list or the feature catalog. Same as
+ * {@link buscarApi}, but a 404 is an error (shown on the error page) instead of null.
+ *
+ * @param caminho - Path below `/api`, starting with `/`.
+ * @param schema - Contract of the success body.
+ * @param opcoes - Options passed to {@link buscarApi}.
+ * @param opcoes.aceitarFiltrosInvalidos - Return the 400 body instead of throwing.
+ *
+ * @returns The parsed body.
+ */
+export async function buscarApiObrigatoria<S extends z.ZodType>(
+	caminho: string,
+	schema: S,
+	opcoes: { aceitarFiltrosInvalidos?: boolean } = {},
+): Promise<z.output<S>> {
+	const resposta = await buscarApi(caminho, schema, opcoes);
+	if (resposta === null)
+		throw new Error("Não foi possível carregar os dados. Tente novamente em instantes.");
+	return resposta;
+}
+
 /** The API could not be reached (network failure or timeout), as opposed to answering with an error. */
 export class ErroConexaoApi extends Error {
 	/**

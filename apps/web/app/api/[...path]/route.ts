@@ -110,19 +110,19 @@ async function encaminhar(
 			(caminho.startsWith("arquivos/") || caminho.startsWith("documentos/")) &&
 			resposta.ok &&
 			request.method === "GET"
-		)
+		) {
+			const disposicao = resposta.headers.get("content-disposition");
 			return new Response(resposta.body, {
 				status: 200,
 				headers: {
 					"Content-Type": resposta.headers.get("content-type") ?? "application/octet-stream",
-					...(resposta.headers.get("content-disposition")
-						? { "Content-Disposition": resposta.headers.get("content-disposition") as string }
-						: {}),
+					...(disposicao ? { "Content-Disposition": disposicao } : {}),
 					"Cache-Control": "no-store",
 					"X-Content-Type-Options": "nosniff",
 					"Content-Security-Policy": "default-src 'none'",
 				},
 			});
+		}
 		const dados: unknown = await resposta.json();
 		if (caminho === "redefinir-senha" && resposta.ok)
 			jar.set(COOKIE_SESSAO, "", { ...opcoesCookie(), maxAge: 0 });
@@ -133,8 +133,8 @@ async function encaminhar(
 			return json({ sucesso: true, usuario: sessao.data.usuario });
 		}
 		const retorno = json(dados, resposta.status);
-		if (resposta.headers.has("retry-after"))
-			retorno.headers.set("Retry-After", resposta.headers.get("retry-after") as string);
+		const novaTentativa = resposta.headers.get("retry-after");
+		if (novaTentativa !== null) retorno.headers.set("Retry-After", novaTentativa);
 		return retorno;
 	} catch {
 		return json(

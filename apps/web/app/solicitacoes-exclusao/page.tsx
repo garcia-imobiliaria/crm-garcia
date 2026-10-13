@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buscarApi, exigirPerfil } from "@/lib/api-server";
+import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import RevisarExclusao from "@/app/components/RevisarExclusao";
 import type { ParametrosBusca } from "@/lib/tipos";
@@ -21,10 +21,10 @@ export default async function Solicitacoes({
 		Number(params.page) <= 1000000
 			? Number(params.page)
 			: 1;
-	const resultado = (await buscarApi(
+	const resultado = await buscarApiObrigatoria(
 		`/solicitacoes-exclusao?status=${status}&page=${page}`,
 		deletionRequestListResponse,
-	))!;
+	);
 	return (
 		<>
 			<CabecalhoPainel />
@@ -70,10 +70,10 @@ export default async function Solicitacoes({
 							<p className="mt-2 whitespace-pre-wrap break-words">
 								{s.motivo || "Sem motivo informado."}
 							</p>
-							{s.revisor && (
+							{s.revisor && s.revisado_em && (
 								<p className="text-sm mt-2">
 									Revisado por {s.revisor} em{" "}
-									{new Date(s.revisado_em as string).toLocaleString("pt-BR", {
+									{new Date(s.revisado_em).toLocaleString("pt-BR", {
 										timeZone: "America/Sao_Paulo",
 									})}
 								</p>

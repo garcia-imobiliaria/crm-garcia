@@ -1,4 +1,4 @@
-import { buscarApi, obterUsuario } from "@/lib/api-server";
+import { buscarApiObrigatoria, obterUsuario } from "@/lib/api-server";
 import CabecalhoPainel from "./components/CabecalhoPainel";
 import CatalogoImoveis from "./components/CatalogoImoveis";
 import { parametrosFiltros } from "@/lib/filtros-imoveis";
@@ -14,8 +14,10 @@ export default async function PaginaInicial({
 	if (!filtros.has("status")) filtros.set("status", "disponivel");
 	const usuario = await obterUsuario();
 	const [resultado, catalogo] = await Promise.all([
-		buscarApi(`/imoveis?${filtros}`, propertyListResponse, { aceitarFiltrosInvalidos: true }),
-		buscarApi("/caracteristicas", featureCatalogResponse),
+		buscarApiObrigatoria(`/imoveis?${filtros}`, propertyListResponse, {
+			aceitarFiltrosInvalidos: true,
+		}),
+		buscarApiObrigatoria("/caracteristicas", featureCatalogResponse),
 	]);
 	return (
 		<>
@@ -23,9 +25,9 @@ export default async function PaginaInicial({
 			<main className="crm-catalog-main">
 				<CatalogoImoveis
 					key={filtros.toString()}
-					inicial={resultado!}
+					inicial={resultado}
 					filtrosIniciais={filtros.toString()}
-					catalogo={catalogo!}
+					catalogo={catalogo}
 					usuario={usuario}
 					mapsKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ""}
 				/>

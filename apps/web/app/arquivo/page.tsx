@@ -1,6 +1,6 @@
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import CatalogoImoveis from "@/app/components/CatalogoImoveis";
-import { buscarApi, exigirPerfil } from "@/lib/api-server";
+import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import { parametrosFiltros } from "@/lib/filtros-imoveis";
 import type { ParametrosBusca } from "@/lib/tipos";
 import { archiveListResponse, featureCatalogResponse } from "@crm/shared";
@@ -18,8 +18,10 @@ export default async function Arquivo({
 	if (!filtros.has("status")) filtros.set("status", "todos");
 	if (!filtros.has("periodo")) filtros.set("periodo", "5anos");
 	const [resultado, catalogo] = await Promise.all([
-		buscarApi(`/arquivo?${filtros}`, archiveListResponse, { aceitarFiltrosInvalidos: true }),
-		buscarApi("/caracteristicas", featureCatalogResponse),
+		buscarApiObrigatoria(`/arquivo?${filtros}`, archiveListResponse, {
+			aceitarFiltrosInvalidos: true,
+		}),
+		buscarApiObrigatoria("/caracteristicas", featureCatalogResponse),
 	]);
 	return (
 		<>
@@ -27,9 +29,9 @@ export default async function Arquivo({
 			<main className="crm-catalog-main">
 				<CatalogoImoveis
 					arquivo
-					inicial={resultado!}
+					inicial={resultado}
 					filtrosIniciais={filtros.toString()}
-					catalogo={catalogo!}
+					catalogo={catalogo}
 					usuario={usuario}
 					mapsKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ""}
 				/>
