@@ -1,0 +1,19 @@
+# HTTPS do painel. Certificado automático (Let's Encrypt) para o domínio público; para nomes
+# locais como crm.localhost o Caddy usa a própria autoridade interna.
+{
+	email {$ACME_EMAIL}
+}
+
+{$CRM_DOMINIO} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# Sem trusted_proxies, o Caddy descarta X-Forwarded-For vindo do cliente e grava o endereço
+	# real da conexão; o painel repassa esse valor à API (limite de tentativas de login).
+	# Sem log de acesso (IPs de clientes são dados pessoais); erros do Caddy saem em `logs caddy`.
+	reverse_proxy web:3000
+}
