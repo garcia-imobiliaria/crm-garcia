@@ -1,6 +1,9 @@
 // Leitura e validação das variáveis de ambiente da API. Funções puras: recebem o ambiente.
 import net from "node:net";
 
+/** Variáveis de ambiente, como `process.env`. */
+export type Ambiente = Readonly<Partial<Record<string, string>>>;
+
 /** Valor de `trust proxy` do Express: saltos, lista de endereços ou nenhuma confiança. */
 export type ConfiancaProxy = number | string[] | false;
 
@@ -85,4 +88,58 @@ export function confiancaProxy(valor: string | undefined): ConfiancaProxy {
 export function origensCors(valor: string | undefined): string[] {
 	const origens = lista(valor);
 	return origens.length > 0 ? origens : [ORIGEM_LOCAL];
+}
+
+/**
+ * Indica se o texto é uma URL HTTPS.
+ *
+ * @param texto - Texto a conferir.
+ *
+ * @returns Verdadeiro para `https://...` válido.
+ */
+function https(texto: string | undefined): boolean {
+	return URL.canParse(texto ?? "") && new URL(texto ?? "").protocol === "https:";
+}
+
+/**
+ * Problemas do ambiente que impedem a API de iniciar com segurança. O segredo dos tokens e o
+ * formato de `TRUST_PROXY` valem sempre; com `NODE_ENV=production` também o banco, o endereço
+ * do painel, o CORS e a confiança no proxy.
+ *
+ * @param env - Variáveis de ambiente.
+ *
+ * @returns Mensagens em pt-BR, uma por problema; vazia quando tudo está certo.
+ */
+export function problemasDeConfiguracao(env: Ambiente): string[] {
+	const problemas: string[] = [];
+	if (Buffer.byteLength(env.JWT_SECRET ?? "") < 32)
+		problemas.push("Configure JWT_SECRET com pelo menos 32 bytes.");
+	const proxy = lerProxy(env.TRUST_PROXY);
+	if ("erro" in proxy) problemas.push(proxy.erro);
+	if (env.NODE_ENV !== "production") return problemas;
+
+	const faltando = ["DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME"].filter(
+		(nome) => !env[nome]?.trim(),
+	);
+	if (!env.DATABASE_URL?.trim() && faltando.length > 0)
+		problemas.push(
+			`Configure DATABASE_URL ou DB_HOST, DB_USER, DB_PASSWORD e DB_NAME (faltando: ${faltando.join(", ")}).`,
+		);
+	if (!https(env.WEB_APP_URL))
+		problemas.push(
+			"WEB_APP_URL deve ser o endereço HTTPS do painel (ex.: https://crm.garciaimoveis.com.br).",
+		);
+	const cors = lista(env.CORS_ORIGINS);
+	if (
+		cors.length === 0 ||
+		!cors.every((origem) => https(origem) && new URL(origem).origin === origem)
+	)
+		problemas.push(
+			"Configure CORS_ORIGINS com as origens HTTPS autorizadas, separadas por vírgula.",
+		);
+	if ("valor" in proxy && proxy.valor === false)
+		problemas.push(
+			"Configure TRUST_PROXY com os saltos ou endereços dos proxies à frente da API (ex.: 1).",
+		);
+	return problemas;
 }
