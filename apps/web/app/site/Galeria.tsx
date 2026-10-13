@@ -2,6 +2,16 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import type { ImovelVitrine } from "@/lib/tipos";
+
+/**
+ * Photo gallery of a showcase property with a full-screen viewer.
+ *
+ * @param props - Component props.
+ * @param props.fotos - Photos to show.
+ * @param props.titulo - Property title, for alternative texts.
+ *
+ * @returns The rendered element.
+ */
 export default function Galeria({
 	fotos,
 	titulo,

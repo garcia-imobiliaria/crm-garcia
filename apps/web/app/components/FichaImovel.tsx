@@ -25,6 +25,16 @@ const status: Record<StatusImovel, string> = {
 	vendido: "Vendido",
 	inativo: "Inativo",
 };
+
+/**
+ * Property file: gallery, prices, features, location, links, documents and the actions allowed to the user.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property file.
+ * @param props.usuario - Logged-in user.
+ *
+ * @returns The rendered element.
+ */
 export default function FichaImovel({
 	imovel,
 	usuario,

@@ -6,6 +6,14 @@ import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import type { ParametrosBusca } from "@/lib/tipos";
 import { archiveDetailResponse, featureCatalogResponse, formOptionsResponse } from "@crm/shared";
 
+/**
+ * New property page, optionally prefilled from an archive event.
+ *
+ * @param props - Page props.
+ * @param props.searchParams - Query string of the request.
+ *
+ * @returns The page.
+ */
 export default async function PaginaNovoImovel({
 	searchParams,
 }: {

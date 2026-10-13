@@ -15,6 +15,20 @@ import {
 	type LimitesMapa,
 	type ResultadoCatalogo,
 } from "./tipos";
+
+/**
+ * Property or archive catalog: filters, infinite list and map, with the filters kept in the URL.
+ *
+ * @param props - Component props.
+ * @param props.inicial - First page, rendered on the server.
+ * @param props.filtrosIniciais - Query string of the first page.
+ * @param props.catalogo - Feature catalog for the filters.
+ * @param props.usuario - Logged-in user.
+ * @param props.mapsKey - Google Maps key; empty hides the map.
+ * @param props.arquivo - Whether this is the archive catalog.
+ *
+ * @returns The rendered element.
+ */
 export default function CatalogoImoveis({
 	inicial,
 	filtrosIniciais,

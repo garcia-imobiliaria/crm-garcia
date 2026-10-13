@@ -4,6 +4,15 @@ import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import { parametrosFiltros } from "@/lib/filtros-imoveis";
 import type { ParametrosBusca } from "@/lib/tipos";
 import { archiveListResponse, featureCatalogResponse } from "@crm/shared";
+
+/**
+ * Archive catalog: closed and withdrawn properties, filtered by period and the catalog filters.
+ *
+ * @param props - Page props.
+ * @param props.searchParams - Query string of the request.
+ *
+ * @returns The page.
+ */
 export default async function Arquivo({
 	searchParams,
 }: {

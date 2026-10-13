@@ -7,6 +7,16 @@ import ContatoEditor, { papeisContato } from "./ContatoEditor";
 import { enviarApi } from "@/lib/api-client";
 import { mensagemDeErro, type ContatoFicha, type ImovelOpcao } from "./tipos";
 const data = (v: string) => new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+
+/**
+ * Contact file: details, notes and property links; opens the editor for a new contact.
+ *
+ * @param props - Component props.
+ * @param props.contato - Contact; absent for a new one.
+ * @param props.opcoes - Properties offered when linking.
+ *
+ * @returns The rendered element.
+ */
 export default function FichaContato({
 	contato,
 	opcoes = [],

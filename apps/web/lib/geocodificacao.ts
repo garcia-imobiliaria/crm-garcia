@@ -39,6 +39,16 @@ export function enderecoGeocodificacao(i: EnderecoGeocodificacao) {
 		.filter(Boolean)
 		.join(", ");
 }
+
+/**
+ * Point of a geocoding answer, accepted only for a single exact street-level match.
+ *
+ * @param results - Geocoder results.
+ *
+ * @returns The coordinates.
+ *
+ * @throws {Error} When the match is missing, partial, ambiguous or out of range.
+ */
 export function pontoGeocodificado(results?: ResultadoGeocodificacao[] | null) {
 	const r = results?.[0];
 	if (

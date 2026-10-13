@@ -1,5 +1,15 @@
 "use client";
 import Link from "next/link";
+
+/**
+ * Error page of the panel, with retry and a link to the login.
+ *
+ * @param props - Component props.
+ * @param props.error - Error thrown; not shown, the message stays generic.
+ * @param props.reset - Renders the segment again.
+ *
+ * @returns The error page.
+ */
 export default function Erro({ reset }: { error: Error; reset: () => void }) {
 	return (
 		<main className="p-6 max-w-xl mx-auto">

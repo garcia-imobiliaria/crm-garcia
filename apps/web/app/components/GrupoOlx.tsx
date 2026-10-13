@@ -3,6 +3,15 @@ import { useState } from "react";
 import Link from "next/link";
 import { olxFeedAnswer } from "@crm/shared";
 import { mensagemDeErro, type DadosGrupoOlx } from "./tipos";
+
+/**
+ * OLX feed check: listings ready for the portal, problems found and the XML export.
+ *
+ * @param props - Component props.
+ * @param props.inicial - Check result rendered on the server.
+ *
+ * @returns The rendered element.
+ */
 export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 	const [dados, setDados] = useState<DadosGrupoOlx>(inicial),
 		[ocupado, setOcupado] = useState(false),

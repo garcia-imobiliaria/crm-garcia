@@ -1,5 +1,10 @@
-// Somente o formato de CDN efetivamente encontrado na importação.
-// URLs assinadas, outros hosts e uploads locais permanecem intactos.
+/**
+ * Large version of an imported photo. Only the CDN format found in the import is changed; signed URLs, other hosts and local uploads are kept.
+ *
+ * @param url - Photo URL.
+ *
+ * @returns The URL of the large version, or the original URL.
+ */
 export function fotoAmpliada(url: string) {
 	try {
 		const u = new URL(url);

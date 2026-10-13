@@ -9,6 +9,13 @@ export const FINALIDADES = [
 	},
 ];
 
+/**
+ * Modalities contained in a stored purpose such as `venda_aluguel`.
+ *
+ * @param finalidade - Stored purpose.
+ *
+ * @returns The matching modalities, in display order.
+ */
 export function finalidadesDoImovel(finalidade?: string | null) {
 	const codigos = (finalidade || "").split("_");
 	return FINALIDADES.filter((item) => codigos.includes(item.codigo));

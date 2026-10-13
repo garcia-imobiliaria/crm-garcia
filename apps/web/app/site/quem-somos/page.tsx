@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { contato } from "@/lib/vitrine";
 export const metadata = { title: "Quem somos" };
+
+/**
+ * About-us page of the showcase.
+ *
+ * @returns The page.
+ */
 export default function QuemSomos() {
 	return (
 		<main id="conteudo" className="g-institutional">

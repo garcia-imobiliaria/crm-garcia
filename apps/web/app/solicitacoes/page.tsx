@@ -2,6 +2,12 @@ import Link from "next/link";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import { exigirPerfil, buscarApi } from "@/lib/api-server";
 import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
+
+/**
+ * Broker's request hub: own edit and deletion requests.
+ *
+ * @returns The page.
+ */
 export default async function Gestao() {
 	const u = await exigirPerfil(["corretor"]);
 	const [a, e] = await Promise.all([

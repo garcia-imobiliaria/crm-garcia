@@ -5,6 +5,15 @@ import FatosImovel from "./FatosImovel";
 import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
 import { showcaseListResponse } from "@crm/shared";
 import type { ParametrosBusca, RespostaVitrine } from "@/lib/tipos";
+
+/**
+ * Showcase home: hero, filters, region map and the property list.
+ *
+ * @param props - Page props.
+ * @param props.searchParams - Query string of the request.
+ *
+ * @returns The page.
+ */
 export default async function Site({ searchParams }: { searchParams: Promise<ParametrosBusca> }) {
 	const s = await searchParams,
 		p = new URLSearchParams();

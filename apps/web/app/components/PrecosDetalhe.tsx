@@ -3,6 +3,15 @@ import type { ComparacaoMercado, ImovelCompleto } from "./tipos";
 import { areaReferencia } from "@/lib/apresentacao-imovel";
 const moeda = (n: unknown) =>
 	Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/**
+ * Prices of a property per modality, with the price per m² and the market comparison.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property with its market comparisons.
+ *
+ * @returns The rendered element.
+ */
 export default function PrecosDetalhe({
 	imovel: i,
 }: {

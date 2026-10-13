@@ -14,6 +14,15 @@ const tipos: Record<string, string> = {
 	captador: "Captadores",
 	duplicados: "Dados repetidos",
 };
+
+/**
+ * Contact list with search, role tabs and pages.
+ *
+ * @param props - Page props.
+ * @param props.searchParams - Query string of the request.
+ *
+ * @returns The page.
+ */
 export default async function Contatos({
 	searchParams,
 }: {

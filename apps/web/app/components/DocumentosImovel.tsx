@@ -13,6 +13,16 @@ const nomes = {
 	inteiro_teor: "Certidão de Inteiro Teor",
 	outros: "Outros",
 };
+
+/**
+ * Documents of a property: completeness, PDF upload by type and the attached files.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property file.
+ * @param props.onRefresh - Reloads the property after an upload.
+ *
+ * @returns The rendered element.
+ */
 export default function DocumentosImovel({
 	imovel,
 	onRefresh,

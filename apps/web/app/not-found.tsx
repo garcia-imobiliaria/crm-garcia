@@ -1,4 +1,10 @@
 import Link from "next/link";
+
+/**
+ * Not-found page of the panel.
+ *
+ * @returns The page.
+ */
 export default function NaoEncontrado() {
 	return (
 		<main className="p-8">

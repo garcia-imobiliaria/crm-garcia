@@ -34,6 +34,15 @@ const formatar = (valor: unknown, campo: string) =>
 				: campo.startsWith("valor_")
 					? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 					: String(valor);
+
+/**
+ * Edit requests with the changed fields, filtered by status.
+ *
+ * @param props - Page props.
+ * @param props.searchParams - Query string of the request.
+ *
+ * @returns The page.
+ */
 export default async function SolicitacoesEdicao({
 	searchParams,
 }: {

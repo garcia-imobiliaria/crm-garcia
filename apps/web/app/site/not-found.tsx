@@ -1,4 +1,10 @@
 import Link from "next/link";
+
+/**
+ * Not-found page of the showcase.
+ *
+ * @returns The page.
+ */
 export default function NaoEncontrado() {
 	return (
 		<main id="conteudo" className="g-empty">

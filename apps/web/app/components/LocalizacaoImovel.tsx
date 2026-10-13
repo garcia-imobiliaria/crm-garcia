@@ -3,6 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import type { Coordenada } from "@/lib/tipos";
 import { carregarGoogle } from "./MapaImoveis";
 import type { PontoEndereco } from "./tipos";
+
+/**
+ * Map with the property's point; in edit mode a click or drag sets the point.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Address and coordinate fields.
+ * @param props.editar - Whether the point can be changed.
+ * @param props.onChange - Receives the new point.
+ *
+ * @returns The rendered element.
+ */
 export default function LocalizacaoImovel({
 	imovel,
 	editar = false,

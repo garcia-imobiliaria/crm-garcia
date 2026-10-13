@@ -19,6 +19,15 @@ const opcoesCookie = () => ({
 	path: "/",
 });
 
+/**
+ * Forwards a panel request to the API: checks the route, origin, session and body size, and keeps the session token in an httpOnly cookie.
+ *
+ * @param request - Incoming request.
+ * @param context - Route context.
+ * @param context.params - Path segments after `/api`.
+ *
+ * @returns The API's answer, or the proxy's own error.
+ */
 async function encaminhar(
 	request: NextRequest,
 	{ params }: { params: Promise<{ path: string[] }> },

@@ -1,6 +1,15 @@
 "use client";
 import type { Imovel } from "@/lib/tipos";
 import { useState } from "react";
+
+/**
+ * Public link of a property: open or copy it when the property is published on the site.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property being shown.
+ *
+ * @returns The rendered element.
+ */
 export default function LinkPublicoImovel({ imovel }: { imovel: Imovel }) {
 	const [mensagem, setMensagem] = useState("");
 	const publicado =

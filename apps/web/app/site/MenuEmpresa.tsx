@@ -1,6 +1,12 @@
 "use client";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+
+/**
+ * Company menu of the showcase header; closes on outside click and Escape.
+ *
+ * @returns The rendered element.
+ */
 export default function MenuEmpresa() {
 	const menu = useRef<HTMLDetailsElement>(null);
 	useEffect(() => {

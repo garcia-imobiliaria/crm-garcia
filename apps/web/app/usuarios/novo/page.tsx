@@ -1,6 +1,12 @@
 import { exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import UsuarioForm from "@/app/components/UsuarioForm";
+
+/**
+ * New user page, for administrators.
+ *
+ * @returns The page.
+ */
 export default async function NovoUsuario() {
 	await exigirPerfil(["administrador"]);
 	return (

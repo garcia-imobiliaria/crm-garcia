@@ -14,7 +14,13 @@ declare global {
 
 let carregamento: Promise<typeof google.maps> | null | undefined;
 
-/** Carrega o script do Google Maps uma única vez e devolve o namespace `google.maps`. */
+/**
+ * Carrega o script do Google Maps uma única vez e devolve o namespace `google.maps`.
+ *
+ * @param key - Google Maps API key.
+ *
+ * @returns The `google.maps` namespace once the script is ready.
+ */
 export function carregarGoogle(key: string): Promise<typeof google.maps> {
 	// The types declare `google` always present; before the script loads it is not.
 	const pagina: { google?: { maps?: { importLibrary?: unknown } } } = window;
@@ -41,6 +47,21 @@ function enquadrar(mapa: google.maps.Map | null, itens: Imovel[]) {
 		mapa.setZoom(16);
 	} else mapa.fitBounds(b, 45);
 }
+
+/**
+ * Catalog map: loads every point matching the filters, groups them by zoom and reports the visible bounds.
+ *
+ * @param props - Component props.
+ * @param props.mapsKey - Google Maps key.
+ * @param props.filtros - Query string of the catalog filters.
+ * @param props.onBounds - Receives the visible bounds, or null when the map shows everything.
+ * @param props.restrito - Whether the list is restricted to the visible area.
+ * @param props.visaoGeral - Changing it re-frames the whole collection.
+ * @param props.endpoint - API list the points come from.
+ * @param props.destino - Path of the file a point links to.
+ *
+ * @returns The rendered element.
+ */
 export default function MapaImoveis({
 	mapsKey,
 	filtros,

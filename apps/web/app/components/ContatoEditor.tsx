@@ -21,6 +21,18 @@ export const papeisContato: Record<string, string> = {
 	captador: "Captador",
 	outro: "Outro",
 };
+
+/**
+ * Create or edit form for a contact, with roles and documents.
+ *
+ * @param props - Component props.
+ * @param props.inicial - Initial values; empty for a new contact.
+ * @param props.compacto - Compact layout for use inside another form.
+ * @param props.onSalvar - Called with the saved contact.
+ * @param props.onCancelar - Called when the user cancels.
+ *
+ * @returns The rendered element.
+ */
 export default function ContatoEditor({
 	inicial = {},
 	compacto = false,

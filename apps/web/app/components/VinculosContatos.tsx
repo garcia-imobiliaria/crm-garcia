@@ -63,6 +63,20 @@ const dividir = (ids: string[]) =>
 		id,
 		percentual: (Math.floor(10000 / ids.length) + (n < 10000 % ids.length ? 1 : 0)) / 100,
 	}));
+
+/**
+ * Owner, broker and capturer links of the property form, with inline contact creation.
+ *
+ * @param props - Component props.
+ * @param props.dados - Complementary data being edited.
+ * @param props.extra - Sets a complementary field.
+ * @param props.opcoes - Contacts offered.
+ * @param props.legados - Broker and capturer from the old single-name fields.
+ * @param props.legados.captador - Old capturer name.
+ * @param props.legados.corretor - Old broker name.
+ *
+ * @returns The rendered element.
+ */
 export default function VinculosContatos({
 	dados,
 	extra,

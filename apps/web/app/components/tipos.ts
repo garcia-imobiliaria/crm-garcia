@@ -15,7 +15,14 @@ import type {
 import type { ContatoOpcao, Foto } from "@/lib/tipos";
 import type { EnderecoGeocodificacao } from "@/lib/geocodificacao";
 
-/** Mensagem legível de um erro capturado, com texto padrão quando não for um `Error`. */
+/**
+ * Mensagem legível de um erro capturado, com texto padrão quando não for um `Error`.
+ *
+ * @param erro - Caught value.
+ * @param padrao - Message when the value is not an `Error` or has no message.
+ *
+ * @returns The message to show.
+ */
 export function mensagemDeErro(erro: unknown, padrao = "Não foi possível concluir a operação.") {
 	return erro instanceof Error ? erro.message || padrao : padrao;
 }
@@ -144,7 +151,13 @@ export interface OpcoesVinculos {
 	imoveis?: ImovelOpcao[];
 }
 
-/** Dados da resposta de uma gravação; falha quando a API não os devolve. */
+/**
+ * Dados da resposta de uma gravação; falha quando a API não os devolve.
+ *
+ * @param resposta - Parsed response body.
+ *
+ * @returns The `dados` of the response.
+ */
 export function dadosDaResposta<T>(resposta: { dados?: T } | null | undefined): T {
 	if (resposta?.dados === undefined) throw new Error("A API não devolveu os dados esperados.");
 	return resposta.dados;

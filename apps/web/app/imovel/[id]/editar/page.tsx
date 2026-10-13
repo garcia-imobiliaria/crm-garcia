@@ -11,6 +11,14 @@ async function buscarImovel(id: string) {
 	return dados?.dados ?? null;
 }
 
+/**
+ * Property edit page; brokers editing someone else's property send an edit request.
+ *
+ * @param props - Page props.
+ * @param props.params - Route parameters; `id` is the record's UUID.
+ *
+ * @returns The page.
+ */
 export default async function PaginaEditarImovel({ params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params;
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);

@@ -6,6 +6,16 @@ import type { Coordenada } from "@/lib/tipos";
 import type { PontoEndereco } from "./tipos";
 import { geocodingResponse } from "@crm/shared";
 
+/**
+ * Fills the coordinates from the address through the API's geocoding, unless the user set the point by hand.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Address and coordinate fields.
+ * @param props.onChange - Receives the point found.
+ * @param props.onBusy - Reports whether a lookup is running.
+ *
+ * @returns The rendered element.
+ */
 export default function GeocodificacaoEndereco({
 	imovel,
 	onChange,

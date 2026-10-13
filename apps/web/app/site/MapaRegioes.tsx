@@ -3,6 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { carregarGoogle } from "@/app/components/MapaImoveis";
 import type { RegiaoVitrine } from "@/lib/tipos";
+
+/**
+ * Map of approximate regions: a circle per region that filters the list, or the single region of a property.
+ *
+ * @param props - Component props.
+ * @param props.regioes - Regions to draw.
+ * @param props.filtros - Current query string, kept when a region is chosen.
+ * @param props.detalhe - Whether it shows one property's region.
+ *
+ * @returns The rendered element.
+ */
 export default function MapaRegioes({
 	regioes = [],
 	filtros = "",

@@ -44,6 +44,14 @@ export const STATUS = {
 	inativo: "Inativos",
 	todos: "Todos",
 };
+
+/**
+ * Known catalog filters from the page's search parameters, trimmed and without empty values.
+ *
+ * @param parametros - Search parameters of the page.
+ *
+ * @returns The filters as a query string.
+ */
 export function parametrosFiltros(parametros: ParametrosBusca) {
 	const filtros = new URLSearchParams();
 	for (const chave of [...Object.keys(ROTULOS), "caracteristicas", "page"]) {
@@ -53,6 +61,16 @@ export function parametrosFiltros(parametros: ParametrosBusca) {
 	}
 	return filtros;
 }
+
+/**
+ * Catalog URL with some filters changed; the page is always reset.
+ *
+ * @param filtros - Current filters.
+ * @param mudar - Filters to replace; null or empty removes one.
+ * @param base - Path of the catalog.
+ *
+ * @returns The new URL.
+ */
 export function urlFiltros(
 	filtros: URLSearchParams | string,
 	mudar: Record<string, string | string[] | null> = {},

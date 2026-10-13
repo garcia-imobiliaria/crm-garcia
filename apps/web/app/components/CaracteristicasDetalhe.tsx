@@ -1,5 +1,14 @@
 import type { Imovel } from "@/lib/tipos";
 const CATEGORIAS = { imovel: "Do imóvel", condominio: "Área Comum", gerais: "Informações gerais" };
+
+/**
+ * Features of a property file by category, plus sun orientation, nearby places, furniture and pets.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property being shown.
+ *
+ * @returns The rendered element.
+ */
 export default function CaracteristicasDetalhe({ imovel }: { imovel: Imovel }) {
 	const caracteristicas = imovel.caracteristicas_detalhes ?? [];
 	return (

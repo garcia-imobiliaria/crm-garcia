@@ -2,7 +2,14 @@ import type { Imovel } from "@/lib/tipos";
 import { formatarValor } from "@/lib/formatacao";
 import { finalidadesDoImovel } from "@/lib/finalidades";
 
-// Somente finalidades ativas são anunciadas; preços antigos continuam no cadastro.
+/**
+ * Prices of the active modalities; prices of inactive ones stay stored but are not shown.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property being shown.
+ *
+ * @returns One line per active modality.
+ */
 export default function ValoresImovel({ imovel }: { imovel: Imovel }) {
 	const valores: Record<string, unknown> = imovel;
 	return finalidadesDoImovel(imovel.finalidade).map(({ codigo, nome, campo }) => (

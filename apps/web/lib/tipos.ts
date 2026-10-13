@@ -25,11 +25,13 @@ import type {
 /** Logged-in user as the panel shows it. */
 export type Usuario = SessionUser & { ativo?: boolean; criado_em?: string };
 
+/** Status of a property (`disponivel`, `reservado`, `vendido`, ...). */
 export type StatusImovel = PropertyStatus;
 
 /** Business modality, as stored (`venda`, `aluguel_temporada`, ...). */
 export type Finalidade = Purpose;
 
+/** Photo of a property gallery. */
 export type Foto = PhotoRecord;
 
 /** Complementary data stored in `imoveis.dados_complementares`. */
@@ -38,21 +40,28 @@ export type DadosComplementares = PropertyDetails;
 /** Property as lists and forms receive it. */
 export type Imovel = PropertySnapshotJson;
 
+/** Role of a contact (owner, tenant, broker, ...). */
 export type PapelContato = ContactRole;
 
 /** Contact as the forms and cards receive it. */
 export type Contato = ContactSnapshot;
 
+/** Feature of the catalog. */
 export type Caracteristica = FeatureRecord;
 
+/** Status of an edit or deletion request. */
 export type StatusSolicitacao = RequestStatus;
 
+/** Edit request with the proposed changes. */
 export type SolicitacaoEdicao = EditRequestRecord;
 
+/** Deletion request of a property. */
 export type SolicitacaoExclusao = DeletionRequestRecord;
 
+/** Archive event with its property snapshot. */
 export type EventoArquivo = ArchiveEventRecord;
 
+/** Latitude and longitude in degrees. */
 export interface Coordenada {
 	lat: number;
 	lng: number;

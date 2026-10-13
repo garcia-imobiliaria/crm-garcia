@@ -4,6 +4,15 @@ import CatalogoImoveis from "./components/CatalogoImoveis";
 import { parametrosFiltros } from "@/lib/filtros-imoveis";
 import type { ParametrosBusca } from "@/lib/tipos";
 import { featureCatalogResponse, propertyListResponse } from "@crm/shared";
+
+/**
+ * Property catalog, the panel's home page.
+ *
+ * @param props - Page props.
+ * @param props.searchParams - Query string of the request.
+ *
+ * @returns The page.
+ */
 export default async function PaginaInicial({
 	searchParams,
 }: {

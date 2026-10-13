@@ -4,6 +4,15 @@ import { buscarApi, obterUsuario } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import GaleriaImovel from "@/app/components/GaleriaImovel";
 import { propertyDetailResponse } from "@crm/shared";
+
+/**
+ * Photo management page of a property.
+ *
+ * @param props - Page props.
+ * @param props.params - Route parameters; `id` is the record's UUID.
+ *
+ * @returns The page.
+ */
 export default async function Midia({ params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params;
 	const usuario = await obterUsuario();

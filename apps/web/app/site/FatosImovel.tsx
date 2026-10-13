@@ -7,6 +7,15 @@ const paths: Record<string, string> = {
 	vagas:
 		"M4 17H2v-6l3-6h14l3 6v6h-2 M4 17v3 M20 17v3 M2 12h20 M5 15h2 M17 15h2 M6 5l-2 7 M18 5l2 7",
 };
+
+/**
+ * Area, bedrooms, suites, bathrooms and parking of a showcase card.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Showcase property.
+ *
+ * @returns The rendered element.
+ */
 export default function FatosImovel({ imovel: i }: { imovel: ImovelVitrine }) {
 	const area = Number(i.area_util || i.area_total);
 	return (

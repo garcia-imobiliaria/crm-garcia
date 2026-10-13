@@ -5,6 +5,15 @@ import { useState, type SubmitEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
 import { acknowledgement } from "@crm/shared";
 
+/**
+ * Registers a sale or rental closing of an available property.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property being closed.
+ * @param props.onRefresh - Reloads the property after the closing.
+ *
+ * @returns The rendered element.
+ */
 export default function RegistrarFechamento({
 	imovel,
 	onRefresh,

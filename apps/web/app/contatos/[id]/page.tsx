@@ -3,6 +3,15 @@ import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import FichaContato from "@/app/components/FichaContato";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import { contactDetailResponse, formOptionsResponse } from "@crm/shared";
+
+/**
+ * Contact file page.
+ *
+ * @param props - Page props.
+ * @param props.params - Route parameters; `id` is the record's UUID.
+ *
+ * @returns The page.
+ */
 export default async function Contato({ params }: { params: Promise<{ id: string }> }) {
 	await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const { id } = await params;

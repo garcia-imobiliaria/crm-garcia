@@ -8,6 +8,14 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./AutenticacaoLayout.module.css";
 
+/**
+ * Login form with field validation and the links to the terms and privacy policy.
+ *
+ * @param props - Component props.
+ * @param props.config - Links to the legal documents.
+ *
+ * @returns The rendered element.
+ */
 export default function LoginForm({
 	config,
 }: {

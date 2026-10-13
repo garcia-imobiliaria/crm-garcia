@@ -12,6 +12,15 @@ export const metadata = {
 		"Desde 1977, conectando pessoas e imóveis na Paraíba. Conheça as opções da Garcia para comprar e alugar.",
 	robots: { index: false, follow: false },
 };
+
+/**
+ * Showcase layout: header, menu and footer with the contact links.
+ *
+ * @param props - Component props.
+ * @param props.children - Page content.
+ *
+ * @returns The layout.
+ */
 export default function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="garcia-site">

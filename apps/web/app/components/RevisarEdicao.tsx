@@ -4,6 +4,15 @@ import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
 import { mensagemDeErro } from "./tipos";
 import { acknowledgement } from "@crm/shared";
+
+/**
+ * Approve and deny buttons of an edit request.
+ *
+ * @param props - Component props.
+ * @param props.id - Edit request ID.
+ *
+ * @returns The rendered element.
+ */
 export default function RevisarEdicao({ id }: { id: string }) {
 	const router = useRouter();
 	const [enviando, setEnviando] = useState(false),

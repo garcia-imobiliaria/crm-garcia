@@ -1,4 +1,10 @@
 export const metadata = { title: "Política de privacidade" };
+
+/**
+ * Privacy policy of the showcase.
+ *
+ * @returns The page.
+ */
 export default function Privacidade() {
 	return (
 		<main id="conteudo" className="g-institutional g-privacy">

@@ -1,6 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
+/**
+ * Catalog URL with the filters the user last used, or the catalog root.
+ *
+ * @returns The catalog path to go back to.
+ */
 export function retornoCatalogo() {
 	try {
 		const value = sessionStorage.getItem("crm-catalogo-retorno");
@@ -9,6 +15,12 @@ export function retornoCatalogo() {
 		return "/";
 	}
 }
+
+/**
+ * Back link to the catalog that restores the last filters.
+ *
+ * @returns The rendered element.
+ */
 export default function VoltarImoveis() {
 	const router = useRouter();
 	return (

@@ -4,6 +4,16 @@ import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
 import { acknowledgement, noContent, type Perfil } from "@crm/shared";
 import { mensagemDeErro } from "./tipos";
+
+/**
+ * Delete action of a property file: managers delete after confirming, brokers request deletion with a reason.
+ *
+ * @param props - Component props.
+ * @param props.id - Property ID.
+ * @param props.perfil - Role of the logged-in user.
+ *
+ * @returns The rendered element.
+ */
 export default function ExcluirImovel({ id, perfil }: { id: string; perfil: Perfil }) {
 	const router = useRouter();
 	const [motivo, setMotivo] = useState("");

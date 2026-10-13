@@ -12,6 +12,15 @@ import { dadosDaResposta, mensagemDeErro, type FotoGaleria, type RegistroArquivo
 import { tituloImovel, endereco } from "@/lib/apresentacao-imovel";
 import { formatarValor } from "@/lib/formatacao";
 import { createdIdResponse } from "@crm/shared";
+
+/**
+ * Archive event file: snapshot, photos and the action that reopens it as a property.
+ *
+ * @param props - Component props.
+ * @param props.registro - Archive event.
+ *
+ * @returns The rendered element.
+ */
 export default function FichaArquivo({ registro }: { registro: RegistroArquivo }) {
 	const router = useRouter(),
 		[busy, setBusy] = useState(false),

@@ -4,6 +4,15 @@ import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import RevisarExclusao from "@/app/components/RevisarExclusao";
 import type { ParametrosBusca } from "@/lib/tipos";
 import { deletionRequestListResponse } from "@crm/shared";
+
+/**
+ * Deletion requests, filtered by status.
+ *
+ * @param props - Page props.
+ * @param props.searchParams - Query string of the request.
+ *
+ * @returns The page.
+ */
 export default async function Solicitacoes({
 	searchParams,
 }: {

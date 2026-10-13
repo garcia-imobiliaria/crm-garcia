@@ -2,6 +2,12 @@ import Link from "next/link";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
 import { exigirPerfil, buscarApi } from "@/lib/api-server";
 import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
+
+/**
+ * Management hub for administrators and managers: request counters and, for administrators, the new-user shortcut.
+ *
+ * @returns The page.
+ */
 export default async function Gestao() {
 	const u = await exigirPerfil(["administrador", "gerente"]);
 	const [a, e] = await Promise.all([

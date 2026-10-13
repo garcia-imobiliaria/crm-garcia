@@ -9,6 +9,18 @@ import type { MouseEvent } from "react";
 import type { Usuario } from "@/lib/tipos";
 import type { Perfil } from "@crm/shared";
 type ItemMenu = [href: string, rotulo: string, desenho: string];
+
+/**
+ * Side menu of the panel with the sections the role may open and the pending request counts.
+ *
+ * @param props - Component props.
+ * @param props.usuario - Logged-in user.
+ * @param props.perfil - Role of the user.
+ * @param props.pendentes - Pending edit requests.
+ * @param props.exclusoes - Pending deletion requests.
+ *
+ * @returns The rendered element.
+ */
 export default function MenuPainel({
 	usuario,
 	perfil,

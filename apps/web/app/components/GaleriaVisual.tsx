@@ -3,6 +3,16 @@ import { useEffect, useRef, useState, type TouchEvent } from "react";
 import Image from "next/image";
 import FotoAmpliada from "./FotoAmpliada";
 import type { FotoGaleria } from "./tipos";
+
+/**
+ * Photo gallery of a property file with a full-screen viewer.
+ *
+ * @param props - Component props.
+ * @param props.fotos - Photos to show.
+ * @param props.titulo - Property title, for alternative texts.
+ *
+ * @returns The rendered element.
+ */
 export default function GaleriaVisual({ fotos, titulo }: { fotos: FotoGaleria[]; titulo: string }) {
 	const [indice, setIndice] = useState(0),
 		dialog = useRef<HTMLDialogElement>(null),

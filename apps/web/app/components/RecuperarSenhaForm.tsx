@@ -6,6 +6,14 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./AutenticacaoLayout.module.css";
 
+/**
+ * Password recovery: asks for the e-mail, or sets the new password from the e-mail link.
+ *
+ * @param props - Component props.
+ * @param props.redefinir - Whether this is the new-password step.
+ *
+ * @returns The rendered element.
+ */
 export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: boolean }) {
 	const [email, setEmail] = useState("");
 	const [senha, setSenha] = useState("");

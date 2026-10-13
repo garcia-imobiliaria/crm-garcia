@@ -50,6 +50,14 @@ function motivoIncompatibilidade(
 	return "";
 }
 
+/**
+ * Selected features that do not fit the property's type, condominium or use.
+ *
+ * @param catalogo - Feature catalog with the type groups.
+ * @param dados - Form fields that decide compatibility.
+ *
+ * @returns The incompatible selected features; empty when all fit.
+ */
 export function incompatibilidadesCaracteristicas(
 	catalogo: CatalogoCaracteristicas,
 	dados: DadosCaracteristicas,
@@ -59,6 +67,16 @@ export function incompatibilidadesCaracteristicas(
 	);
 }
 
+/**
+ * Feature checkboxes of the property form, grouped by category, with incompatible choices flagged.
+ *
+ * @param props - Component props.
+ * @param props.catalogo - Feature catalog with the type groups.
+ * @param props.dados - Current form fields.
+ * @param props.atualizarCampo - Sets a form field by name.
+ *
+ * @returns The rendered element.
+ */
 export default function CaracteristicasCampos({
 	catalogo,
 	dados,

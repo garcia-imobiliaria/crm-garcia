@@ -3,6 +3,12 @@ import { useState, type SubmitEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
 import { mensagemDeErro } from "./tipos";
 import { createUserResponse } from "@crm/shared";
+
+/**
+ * Form that creates a team member's account.
+ *
+ * @returns The rendered element.
+ */
 export default function UsuarioForm() {
 	const [enviando, setEnviando] = useState(false);
 	const [erro, setErro] = useState("");

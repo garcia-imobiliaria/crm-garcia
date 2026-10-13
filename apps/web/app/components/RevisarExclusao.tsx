@@ -4,6 +4,15 @@ import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
 import { mensagemDeErro } from "./tipos";
 import { acknowledgement } from "@crm/shared";
+
+/**
+ * Approve and deny buttons of a deletion request; approving asks for confirmation.
+ *
+ * @param props - Component props.
+ * @param props.id - Deletion request ID.
+ *
+ * @returns The rendered element.
+ */
 export default function RevisarExclusao({ id }: { id: string }) {
 	const router = useRouter();
 	const [erro, setErro] = useState("");

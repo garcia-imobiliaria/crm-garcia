@@ -4,6 +4,15 @@ import { buscarVitrine, moeda, contato } from "@/lib/vitrine";
 import { showcaseDetailResponse } from "@crm/shared";
 import Galeria from "../../Galeria";
 import MapaRegioes from "../../MapaRegioes";
+
+/**
+ * Title and description of a showcase property page.
+ *
+ * @param props - Page props.
+ * @param props.params - Route parameters; `id` is the property's UUID.
+ *
+ * @returns The page metadata.
+ */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
 	const r = await buscarVitrine(showcaseDetailResponse, "/" + (await params).id);
 	return {
@@ -13,6 +22,15 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 			: "Imóvel indisponível",
 	};
 }
+
+/**
+ * Showcase property page: gallery, facts, prices, region and contact.
+ *
+ * @param props - Page props.
+ * @param props.params - Route parameters; `id` is the property's UUID.
+ *
+ * @returns The page.
+ */
 export default async function Imovel({ params }: { params: Promise<{ id: string }> }) {
 	const r = await buscarVitrine(showcaseDetailResponse, "/" + (await params).id);
 	if (!r) notFound();

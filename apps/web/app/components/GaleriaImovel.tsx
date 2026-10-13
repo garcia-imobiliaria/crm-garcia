@@ -6,6 +6,17 @@ import Image from "next/image";
 import type { Foto } from "@/lib/tipos";
 import { mensagemDeErro } from "./tipos";
 
+/**
+ * Photo manager of a property: upload, order, cover, titles and deletion.
+ *
+ * @param props - Component props.
+ * @param props.id - Property ID.
+ * @param props.fotos - Current photos.
+ * @param props.titulo - Property title, for alternative texts.
+ * @param props.podeEditar - Whether the user may change the photos.
+ *
+ * @returns The rendered element.
+ */
 export default function GaleriaImovel({
 	id,
 	fotos,

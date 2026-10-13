@@ -4,6 +4,18 @@ import { FAIXAS, MINIMOS, BOOLEANOS, ROTULOS, STATUS, urlFiltros } from "@/lib/f
 
 const rotulosStatus: Record<string, string> = STATUS;
 const input = "mt-1 w-full min-w-0 border rounded p-2 bg-white";
+
+/**
+ * Active filter chips with links that remove each filter.
+ *
+ * @param props - Component props.
+ * @param props.filtros - Current filters.
+ * @param props.catalogo - Feature catalog, for feature names.
+ * @param props.publico - Whether it renders on the public showcase.
+ * @param props.base - Path the links point to.
+ *
+ * @returns The rendered element.
+ */
 export default function FiltrosImoveis({
 	filtros,
 	catalogo,

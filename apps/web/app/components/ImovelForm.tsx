@@ -173,6 +173,22 @@ function normalizar(dados: DadosForm): Payload {
 		),
 	};
 }
+
+/**
+ * Create and edit form of a property, also used to register and edit archive events.
+ *
+ * @param props - Component props.
+ * @param props.imovelId - ID of the property being edited; absent when creating.
+ * @param props.valoresIniciais - Initial field values.
+ * @param props.catalogo - Feature catalog.
+ * @param props.solicitarAprovacao - Whether saving becomes an edit request.
+ * @param props.opcoes - Contacts and properties for the link pickers.
+ * @param props.registroArquivo - Archive event being edited.
+ * @param props.arquivoInicial - Whether the form starts as an archive registration.
+ * @param props.origemArquivo - Archive event the new property is created from.
+ *
+ * @returns The rendered element.
+ */
 export default function ImovelForm({
 	imovelId,
 	valoresIniciais = {},

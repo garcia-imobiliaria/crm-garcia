@@ -3,6 +3,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
 import { acknowledgement } from "@crm/shared";
+
+/**
+ * Logout button.
+ *
+ * @returns The rendered element.
+ */
 export default function Sair() {
 	const router = useRouter();
 	const [erro, setErro] = useState("");

@@ -6,9 +6,19 @@ interface ComCoordenadas {
 	longitude?: number | string | null;
 }
 type Ponto<T> = T & Coordenada & { x: number; y: number };
+
+/** Group of map points close together at one zoom, with its centre in pixels and coordinates. */
 export type Grupo<T> = Coordenada & { x: number; y: number; itens: Ponto<T>[] };
 
-// Grupos por distância em pixels; o mesmo conjunto divide-se ao aproximar o mapa.
+/**
+ * Groups points by pixel distance; the same set splits as the map zooms in.
+ *
+ * @param itens - Items with coordinates; items without valid ones are skipped.
+ * @param zoom - Map zoom level.
+ * @param raio - Distance in pixels that joins two points.
+ *
+ * @returns The groups, each with its items and centre.
+ */
 export function agruparPontos<T extends ComCoordenadas>(
 	itens: T[],
 	zoom: number,
@@ -43,7 +53,14 @@ export function agruparPontos<T extends ComCoordenadas>(
 	}
 	return grupos;
 }
-// Enquadra a concentração predominante, sem fixar o mapa em um estado ou cidade.
+
+/**
+ * Frames the main concentration of points without fixing the map on one state or city.
+ *
+ * @param itens - Items with coordinates.
+ *
+ * @returns The items within 25 km of the densest point when they are the majority, otherwise all items.
+ */
 export function focoInicial<T extends ComCoordenadas>(itens: T[]): T[] {
 	if (itens.length < 3) return itens;
 	const rad = (x: number) => (x * Math.PI) / 180;
@@ -64,6 +81,14 @@ export function focoInicial<T extends ComCoordenadas>(itens: T[]): T[] {
 	}
 	return maior.length > itens.length / 2 ? maior : itens;
 }
+
+/**
+ * Outline of a group for the map highlight: the convex hull, or a small box when the points are aligned.
+ *
+ * @param itens - Points of the group.
+ *
+ * @returns The polygon vertices.
+ */
 export function contornoGrupo(itens: Coordenada[]): Coordenada[] {
 	const p = [
 		...new Map(itens.map((i) => [`${i.lat},${i.lng}`, { lat: i.lat, lng: i.lng }])).values(),

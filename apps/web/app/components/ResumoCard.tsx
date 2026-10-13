@@ -7,6 +7,15 @@ const estados: Record<string, [string, string]> = {
 	alugado: ["Alug.", "Alugado"],
 	inativo: ["Inat.", "Inativo"],
 };
+
+/**
+ * Status tag of a catalog card.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property of the card.
+ *
+ * @returns The rendered element.
+ */
 export function TagsImovel({ imovel }: { imovel: Imovel }) {
 	const estado = imovel.ativo === false ? "inativo" : imovel.status;
 	const s = (estado ? estados[estado] : undefined) ?? [estado ?? "", estado ?? ""];
@@ -38,6 +47,15 @@ export function TagsImovel({ imovel }: { imovel: Imovel }) {
 		</div>
 	);
 }
+
+/**
+ * Prices of a catalog card, one per active modality.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property of the card.
+ *
+ * @returns One price line per active modality.
+ */
 export function PrecosCard({ imovel }: { imovel: Imovel }) {
 	const valores: Record<string, unknown> = imovel;
 	return finalidadesDoImovel(imovel.finalidade).map((f) => (
