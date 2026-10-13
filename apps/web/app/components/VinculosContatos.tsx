@@ -74,10 +74,10 @@ export default function VinculosContatos({
 	opcoes: OpcoesVinculos;
 	legados?: { captador?: string | null; corretor?: string | null };
 }) {
-	const [contatos, setContatos] = useState<ContatoOpcao[]>(opcoes.contatos || []),
+	const [contatos, setContatos] = useState<ContatoOpcao[]>(opcoes.contatos ?? []),
 		[editor, setEditor] = useState<Partial<Contato> | null>(null);
-	const proprietarios = dados.proprietarios || [],
-		corretores = dados.corretores || [];
+	const proprietarios = dados.proprietarios ?? [],
+		corretores = dados.corretores ?? [];
 	const nome = (id?: string | null) =>
 		contatos.find((c) => c.id === id)?.nome || "Contato vinculado";
 	const editar = (id?: string | null) => {

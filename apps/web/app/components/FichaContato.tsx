@@ -55,7 +55,7 @@ export default function FichaContato({
 			</nav>
 			{editando || !contato ? (
 				<ContatoEditor
-					inicial={contato || { papeis: ["lead"] }}
+					inicial={contato ?? { papeis: ["lead"] }}
 					onSalvar={aposSalvar}
 					onCancelar={() => (contato ? setEditando(false) : router.push("/contatos"))}
 				/>

@@ -8,6 +8,7 @@ import {
 	dadosDaResposta,
 	mensagemDeErro,
 } from "./tipos";
+import * as z from "zod";
 import { useState, type SubmitEvent, type InputHTMLAttributes } from "react";
 import VinculosContatos from "./VinculosContatos";
 import { useRouter } from "next/navigation";
@@ -23,8 +24,17 @@ import {
 	propertyWriteResponse,
 } from "@crm/shared";
 
+/** ViaCEP answer: the address of a CEP, or `erro` when the CEP does not exist. */
+const enderecoViaCep = z.object({
+	erro: z.union([z.boolean(), z.string()]).optional(),
+	logradouro: z.string().optional(),
+	bairro: z.string().optional(),
+	localidade: z.string().optional(),
+	uf: z.string().optional(),
+});
+
 /** Estado do formulário: textos e valores monetários como string, para edição. */
-type DadosForm = {
+interface DadosForm {
 	titulo: string;
 	descricao: string;
 	logradouro: string;
@@ -50,9 +60,13 @@ type DadosForm = {
 	em_condominio: boolean | null;
 	caracteristicas: string[];
 	dados_complementares: DadosComplementaresForm;
-};
+}
 type Payload = Record<string, unknown> & { dados_complementares: Record<string, unknown> };
-type EventoForm = { data_evento: string; origem: string; imovel_id: string };
+interface EventoForm {
+	data_evento: string;
+	origem: string;
+	imovel_id: string;
+}
 const ROTULOS_TIPO: Record<string, string> = { galpao: "Galpão", sala_comercial: "Sala comercial" };
 const textos = [
 	"titulo",
@@ -123,7 +137,7 @@ function iniciar(v: Partial<ImovelCompleto>, padrao = false): DadosForm {
 		finalidade: v.finalidade || "venda",
 		status: v.ativo === false ? "inativo" : v.status || "disponivel",
 		em_condominio: v.em_condominio ?? null,
-		caracteristicas: v.caracteristicas || [],
+		caracteristicas: v.caracteristicas ?? [],
 		dados_complementares: {
 			...(padrao ? { uso: "residencial", etapa: "pronto" } : {}),
 			...v.dados_complementares,
@@ -141,7 +155,7 @@ function iniciar(v: Partial<ImovelCompleto>, padrao = false): DadosForm {
 	} as DadosForm;
 }
 function normalizar(dados: DadosForm): Payload {
-	const d: Record<string, unknown> = dados;
+	const d: Record<string, unknown> = { ...dados };
 	return {
 		...dados,
 		...Object.fromEntries(numeros.map((c) => [c, d[c] === "" ? null : Number(d[c])])),
@@ -192,7 +206,7 @@ export default function ImovelForm({
 		[proximo, setProximo] = useState(""),
 		[cepBusy, setCepBusy] = useState(false),
 		[geoBusy, setGeoBusy] = useState(false);
-	const registro: Record<string, unknown> = dados,
+	const registro: Record<string, unknown> = { ...dados },
 		d = dados.dados_complementares,
 		terreno = /terreno|lote/i.test(dados.tipo_imovel),
 		comercial = d.uso?.includes("comercial") || /comercial|galpao|loja/.test(dados.tipo_imovel),
@@ -289,13 +303,7 @@ export default function ImovelForm({
 				signal: AbortSignal.timeout(8000),
 			});
 			if (!r.ok) throw Error();
-			const v: {
-				erro?: boolean;
-				logradouro?: string;
-				bairro?: string;
-				localidade?: string;
-				uf?: string;
-			} = await r.json();
+			const v = enderecoViaCep.parse(await r.json());
 			if (v.erro) throw Error();
 			setDados((a) =>
 				a.cep.replace(/\D/g, "") !== limpo
@@ -392,10 +400,10 @@ export default function ImovelForm({
 		const nome = proximo.trim();
 		if (
 			nome &&
-			!(d.proximidades || []).some((x) => x.toLocaleLowerCase() === nome.toLocaleLowerCase()) &&
-			(d.proximidades || []).length < 30
+			!(d.proximidades ?? []).some((x) => x.toLocaleLowerCase() === nome.toLocaleLowerCase()) &&
+			(d.proximidades ?? []).length < 30
 		)
-			extra("proximidades", [...(d.proximidades || []), nome]);
+			extra("proximidades", [...(d.proximidades ?? []), nome]);
 		setProximo("");
 	}
 	const tipos = [
@@ -465,7 +473,7 @@ export default function ImovelForm({
 								onChange={(e) => setEvento((a) => ({ ...a, imovel_id: e.target.value }))}
 							>
 								<option value="">Sem vínculo</option>
-								{(opcoes.imoveis || []).map((i) => (
+								{(opcoes.imoveis ?? []).map((i) => (
 									<option key={i.id} value={i.id}>
 										{i.titulo || i.tipo_imovel} · cód. {i.codigo_referencia}
 									</option>
@@ -484,7 +492,7 @@ export default function ImovelForm({
 							placeholder="Avenida Rio Grande do Norte, 69"
 							onChange={(e) => {
 								const texto = e.target.value,
-									m = texto.match(/^(.*),\s*(\d[\w/ -]*)$/);
+									m = /^(.*),\s*(\d[\w/ -]*)$/.exec(texto);
 								setDados((a) => ({ ...a, logradouro: m ? m[1] : texto, numero: m ? m[2] : "" }));
 							}}
 						/>
@@ -710,13 +718,13 @@ export default function ImovelForm({
 							className="crm-secondary"
 							type="button"
 							onClick={adicionarProximo}
-							disabled={!proximo.trim() || (d.proximidades || []).length >= 30}
+							disabled={!proximo.trim() || (d.proximidades ?? []).length >= 30}
 						>
 							Adicionar
 						</button>
 					</div>
 					<div className="crm-proximity-tags">
-						{(d.proximidades || []).map((p) => (
+						{(d.proximidades ?? []).map((p) => (
 							<span className="crm-room-chip" key={p}>
 								{p}
 								<button

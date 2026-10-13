@@ -1,7 +1,7 @@
 import type { Imovel } from "@/lib/tipos";
 const CATEGORIAS = { imovel: "Do imóvel", condominio: "Área Comum", gerais: "Informações gerais" };
 export default function CaracteristicasDetalhe({ imovel }: { imovel: Imovel }) {
-	const caracteristicas = imovel.caracteristicas_detalhes || [];
+	const caracteristicas = imovel.caracteristicas_detalhes ?? [];
 	return (
 		<section className="mt-6 border-t pt-5" aria-label="Características adicionais">
 			{!caracteristicas.length && (

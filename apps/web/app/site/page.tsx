@@ -16,7 +16,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 	} catch (e) {
 		erro = e instanceof Error ? e.message : String(e);
 	}
-	const fotos = r?.dados.flatMap((i) => i.fotos) || [],
+	const fotos = r?.dados.flatMap((i) => i.fotos) ?? [],
 		capa = fotos[0]?.url;
 	const pagina = (n: number) => {
 		const q = new URLSearchParams(p);
@@ -92,7 +92,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 						<select name="tipo" defaultValue={s.tipo || ""}>
 							<option value="">Todos os tipos</option>
 							{(
-								r?.tipos || [
+								r?.tipos ?? [
 									"apartamento",
 									"casa",
 									"terreno",
@@ -198,7 +198,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 							</nav>
 						)}
 					</div>
-					<MapaRegioes regioes={r?.regioes || []} filtros={p.toString()} />
+					<MapaRegioes regioes={r?.regioes ?? []} filtros={p.toString()} />
 				</div>
 			</section>
 			<section className="g-contact">

@@ -9,7 +9,7 @@ const estados: Record<string, [string, string]> = {
 };
 export function TagsImovel({ imovel }: { imovel: Imovel }) {
 	const estado = imovel.ativo === false ? "inativo" : imovel.status;
-	const s = (estado && estados[estado]) || [estado ?? "", estado ?? ""];
+	const s = (estado ? estados[estado] : undefined) ?? [estado ?? "", estado ?? ""];
 	return (
 		<div className="crm-card-tags">
 			{[

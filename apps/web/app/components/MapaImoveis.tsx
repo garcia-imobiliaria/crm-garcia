@@ -19,18 +19,17 @@ export function carregarGoogle(key: string): Promise<typeof google.maps> {
 	// The types declare `google` always present; before the script loads it is not.
 	const pagina: { google?: { maps?: { importLibrary?: unknown } } } = window;
 	if (typeof pagina.google?.maps?.importLibrary === "function") return Promise.resolve(google.maps);
-	if (!carregamento)
-		carregamento = new Promise<typeof google.maps>((resolve, reject) => {
-			window.crmGoogleReady = () => resolve(google.maps);
-			const s = document.createElement("script");
-			s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=crmGoogleReady&v=weekly&language=pt-BR&region=BR`;
-			s.async = true;
-			s.onerror = () => {
-				carregamento = null;
-				reject(Error("Não foi possível carregar o Google Maps."));
-			};
-			document.head.appendChild(s);
-		});
+	carregamento ??= new Promise<typeof google.maps>((resolve, reject) => {
+		window.crmGoogleReady = () => resolve(google.maps);
+		const s = document.createElement("script");
+		s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=crmGoogleReady&v=weekly&language=pt-BR&region=BR`;
+		s.async = true;
+		s.onerror = () => {
+			carregamento = null;
+			reject(Error("Não foi possível carregar o Google Maps."));
+		};
+		document.head.appendChild(s);
+	});
 	return carregamento;
 }
 function enquadrar(mapa: google.maps.Map | null, itens: Imovel[]) {

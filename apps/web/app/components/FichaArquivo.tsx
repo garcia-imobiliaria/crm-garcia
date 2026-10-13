@@ -18,7 +18,7 @@ export default function FichaArquivo({ registro }: { registro: RegistroArquivo }
 		[erro, setErro] = useState(""),
 		[expandido, setExpandido] = useState(false);
 	const i = registro.dados;
-	const fotos: FotoGaleria[] = ((i.fotos || []) as (Foto | string)[]).map((f, n) =>
+	const fotos: FotoGaleria[] = ((i.fotos ?? []) as (Foto | string)[]).map((f, n) =>
 		typeof f === "string" ? { id: n, url: f } : f,
 	);
 	async function reabrir() {
@@ -134,7 +134,7 @@ export default function FichaArquivo({ registro }: { registro: RegistroArquivo }
 										<dd>{typeof v === "boolean" ? (v ? "Sim" : "Não") : String(v)}</dd>
 									</div>
 								))}
-							{Object.entries(i.dados_complementares || {})
+							{Object.entries(i.dados_complementares ?? {})
 								.filter(([, v]) => v != null && typeof v !== "object")
 								.map(([k, v]) => (
 									<div key={k}>

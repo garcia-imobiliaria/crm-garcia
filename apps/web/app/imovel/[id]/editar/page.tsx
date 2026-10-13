@@ -8,7 +8,7 @@ import { featureCatalogResponse, formOptionsResponse, propertyDetailResponse } f
 
 async function buscarImovel(id: string) {
 	const dados = await buscarApi(`/imoveis/${id}`, propertyDetailResponse);
-	return dados?.dados || null;
+	return dados?.dados ?? null;
 }
 
 export default async function PaginaEditarImovel({ params }: { params: Promise<{ id: string }> }) {
@@ -39,7 +39,7 @@ export default async function PaginaEditarImovel({ params }: { params: Promise<{
 				</Link>
 				<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">Editar imóvel</h1>
 				<ImovelForm
-					opcoes={opcoes || {}}
+					opcoes={opcoes ?? {}}
 					imovelId={id}
 					valoresIniciais={imovel}
 					catalogo={catalogo}

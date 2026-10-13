@@ -42,7 +42,7 @@ export default async function PaginaNovoImovel({
 				<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">Novo imóvel</h1>
 				<ImovelForm
 					catalogo={catalogo}
-					opcoes={opcoes || {}}
+					opcoes={opcoes ?? {}}
 					arquivoInicial={consulta.tipo === "arquivo" && !origem}
 					origemArquivo={origem}
 					valoresIniciais={iniciais}

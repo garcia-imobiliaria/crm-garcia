@@ -65,7 +65,7 @@ export default function DocumentosImovel({
 			setBusy(false);
 		}
 	}
-	const q = imovel.qualidade_documental || { percentual: 0, aplicaveis: [] };
+	const q = imovel.qualidade_documental ?? { percentual: 0, aplicaveis: [] };
 	return (
 		<details className="crm-sheet crm-documents-collapsible">
 			<summary>
@@ -87,7 +87,7 @@ export default function DocumentosImovel({
 						{Object.entries(nomes)
 							.filter(([t]) => q.aplicaveis.includes(t))
 							.map(([t, n]) => {
-								const docs = (imovel.documentos || []).filter((d) => d.tipo === t);
+								const docs = (imovel.documentos ?? []).filter((d) => d.tipo === t);
 								return (
 									<div key={t}>
 										<h3>
@@ -120,7 +120,7 @@ export default function DocumentosImovel({
 								);
 							})}
 					</div>
-					{(imovel.documentos || [])
+					{(imovel.documentos ?? [])
 						.filter((d) => d.tipo === "outros")
 						.map((d) => (
 							<div className="crm-document" key={d.id}>

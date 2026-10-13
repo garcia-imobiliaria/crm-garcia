@@ -5,7 +5,6 @@ import { chamarApi } from "@/lib/api-client";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./AutenticacaoLayout.module.css";
-import { mensagemDeErro } from "./tipos";
 
 export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: boolean }) {
 	const [email, setEmail] = useState("");

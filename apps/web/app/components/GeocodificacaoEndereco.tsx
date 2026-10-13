@@ -6,7 +6,6 @@ import type { Coordenada } from "@/lib/tipos";
 import type { PontoEndereco } from "./tipos";
 import { geocodingResponse } from "@crm/shared";
 
-type PontoGeocodificado = { ponto: Coordenada; aproximado?: boolean };
 export default function GeocodificacaoEndereco({
 	imovel,
 	onChange,

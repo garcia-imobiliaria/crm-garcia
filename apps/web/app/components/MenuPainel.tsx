@@ -107,7 +107,7 @@ export default function MenuPainel({
 							? pathname === "/" || pathname.startsWith("/imovel/")
 							: pathname.startsWith(href) ||
 								(href === "/administracao" &&
-									(/^\/solicitacoes-/.test(pathname) || pathname.startsWith("/usuarios/")));
+									(pathname.startsWith("/solicitacoes-") || pathname.startsWith("/usuarios/")));
 					const quantidade = ["/administracao", "/solicitacoes"].includes(href)
 						? pendentes + exclusoes
 						: 0;

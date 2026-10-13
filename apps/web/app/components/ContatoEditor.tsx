@@ -35,7 +35,7 @@ export default function ContatoEditor({
 	const [d, setD] = useState<ContatoEditavel>({
 			...inicial,
 			tipo_pessoa: inicial.tipo_pessoa || "fisica",
-			papeis: inicial.papeis || [],
+			papeis: inicial.papeis ?? [],
 		}),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);

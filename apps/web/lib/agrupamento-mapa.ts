@@ -1,10 +1,10 @@
 import type { Coordenada } from "@/lib/tipos";
 
-type ComCoordenadas = {
+interface ComCoordenadas {
 	id?: string | number;
 	latitude?: number | string | null;
 	longitude?: number | string | null;
-};
+}
 type Ponto<T> = T & Coordenada & { x: number; y: number };
 export type Grupo<T> = Coordenada & { x: number; y: number; itens: Ponto<T>[] };
 

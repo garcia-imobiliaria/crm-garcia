@@ -2,14 +2,14 @@
 import type { CatalogoCaracteristicas, CaracteristicaCatalogo } from "./tipos";
 
 /** Parte dos dados do formulário usada na validação e na seleção de características. */
-export type DadosCaracteristicas = {
+export interface DadosCaracteristicas {
 	tipo_imovel: string;
 	caracteristicas: string[];
 	nome_condominio: string;
 	mobiliado: boolean;
 	aceita_pet: boolean;
 	dados_complementares: { uso?: string };
-};
+}
 
 export const CATEGORIAS_CARACTERISTICAS: Record<string, string> = {
 	imovel: "Características do imóvel",
@@ -34,7 +34,7 @@ function motivoIncompatibilidade(
 			? "terreno"
 			: /comercial|galpao|loja/.test(normal)
 				? "comercial"
-				: /rural/.test(normal)
+				: normal.includes("rural")
 					? "rural"
 					: "residencial");
 	const uso = dados.dados_complementares.uso;

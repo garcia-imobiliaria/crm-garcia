@@ -43,7 +43,7 @@ export default function FichaImovel({
 		proprio = usuario.perfil === "corretor" && i.criado_por === usuario.id,
 		podeEditar = gestao || proprio,
 		podeMidia = podeEditar || usuario.perfil === "marketing";
-	const requisitos = i.qualidade?.pendencias || [],
+	const requisitos = i.qualidade?.pendencias ?? [],
 		qualidade = i.qualidade?.percentual ?? 0;
 	async function atualizar() {
 		const r = await enviarApi(`/imoveis/${i.id}`, propertyDetailResponse, { method: "GET" });

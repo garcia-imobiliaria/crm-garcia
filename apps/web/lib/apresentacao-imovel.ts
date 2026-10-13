@@ -15,7 +15,7 @@ export function endereco(i: DadosImovel) {
 	);
 }
 export function areaReferencia(i: DadosImovel) {
-	const d = i.dados_complementares || {};
+	const d = i.dados_complementares ?? {};
 	const areas = /terreno|lote/i.test(i.tipo_imovel || "")
 		? [d.area_terreno, i.area_total, i.area_util]
 		: [i.area_util, d.area_construida, i.area_total];
