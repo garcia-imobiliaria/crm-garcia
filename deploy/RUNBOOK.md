@@ -15,12 +15,14 @@ navegador ──HTTPS──> caddy (80/443) ──> web (painel Next, :3000) ─
 | `deploy/web.Dockerfile` | Imagem do painel (saída standalone do Next).                                          |
 | `deploy/Caddyfile`      | HTTPS automático (Let's Encrypt) e repasse ao painel com o IP real do cliente.        |
 | `deploy/.env.example`   | Modelo do arquivo de ambiente do servidor.                                            |
+| `deploy/backup.sh`, `deploy/restore.sh` | Backup noturno para o Google Drive e restauração (seção 8).          |
+| `deploy/crm-backup.service`, `.timer`   | Agendamento do backup no systemd (todo dia às 2h30, horário de Brasília). |
 
 - **Só o Caddy publica portas** (80 e 443). Banco, API e painel ficam numa rede interna do Docker; o Caddy alcança apenas o painel.
 - **Dados em volumes nomeados:** `pgdata` (banco), `uploads` (fotos e documentos), `caddy_data` (certificados). `docker compose down` preserva os volumes; **nunca** use `down -v` em produção.
 - **Segredos** num único arquivo fora do repositório: `/etc/crm-garcia/producao.env`.
 - Logs de cada contêiner limitados a 5 arquivos de 10 MB.
-- **Backups:** ainda não configurados (fatia M1-05). Não carregue dados reais antes disso.
+- **Backups:** banco e fotos toda noite, 14 cópias no servidor e 14 no Google Drive da imobiliária (seção 8). **Não carregue dados reais antes do primeiro backup bem-sucedido no servidor** (seção 8.4).
 
 ## 1. Preparar o servidor (uma vez)
 
@@ -188,6 +190,7 @@ O comando pergunta nome, e-mail e senha (a senha não aparece na tela) e só fun
 2. Entre com o administrador; erre a senha uma vez e confira a mensagem; saia.
 3. Cadastre um imóvel de teste, envie uma foto, confira a foto na ficha e exclua o imóvel.
 4. Configure o monitor (seção 7).
+5. Configure o backup e confira o primeiro (seção 8). Só depois carregue dados reais.
 
 ## 3. Atualização regular
 
@@ -200,7 +203,7 @@ crm ps
 docker image prune -f                             # remove imagens antigas sem uso
 ```
 
-O `up --build` constrói as imagens novas antes de trocar os contêineres; o painel fica fora do ar por alguns segundos. Migrações novas rodam quando a API reinicia; se uma falhar, a API não sobe e o motivo aparece em `crm logs api`. Antes de uma atualização com migração, faça um backup (M1-05).
+O `up --build` constrói as imagens novas antes de trocar os contêineres; o painel fica fora do ar por alguns segundos. Migrações novas rodam quando a API reinicia; se uma falhar, a API não sobe e o motivo aparece em `crm logs api`. Antes de uma atualização com migração, faça um backup: `sudo systemctl start crm-backup.service` (seção 8.4).
 
 Mudou só o arquivo de ambiente? `crm up -d` recria os serviços afetados. Mudou uma variável `NEXT_PUBLIC_*`? Ela é embutida no build: `crm up -d --build`.
 
@@ -251,7 +254,130 @@ Serviço: **UptimeRobot**, plano gratuito (verificação a cada 5 minutos, alert
 
 Alertas: e-mail do proprietário (garcia@garciaimoveis.com.br) e de quem mantém o sistema; o proprietário confirma a lista. Os termos atuais do UptimeRobot permitem uso comercial no plano gratuito; confira em [uptimerobot.com/terms](https://uptimerobot.com/terms) ao criar a conta. O certificado HTTPS é renovado pelo Caddy; se a renovação falhar, o Let's Encrypt avisa o `ACME_EMAIL`.
 
-## 8. Testar a pilha localmente
+## 8. Backups
+
+Toda noite, às 2h30 (horário de Brasília), o systemd roda `deploy/backup.sh` como o usuário `crm`. Cada backup é uma pasta `AAAA-MM-DD_HHMMSS` com:
+
+| Arquivo         | Conteúdo                                                                         |
+| --------------- | -------------------------------------------------------------------------------- |
+| `banco.dump`    | Banco inteiro (`pg_dump -Fc`), conferido com `pg_restore --list` logo após gerar. |
+| `uploads.tar`   | Volume `uploads` (fotos e documentos).                                           |
+| `contagens.txt` | Imóveis, fotos, contatos, usuários e arquivos no momento do backup.              |
+| `SHA256SUMS`    | Somas dos três arquivos; a restauração confere antes de usar.                    |
+
+A pasta fica em `/var/backups/crm-garcia` e é copiada com `rclone` para a pasta `crm-garcia-backups` no Google Drive do proprietário. Ficam os 14 backups mais novos em cada lugar; os mais antigos são apagados só depois que a cópia do dia deu certo (no Drive, vão para a lixeira, esvaziada pelo Google em 30 dias). Qualquer falha encerra o script com erro e avisa o monitor (8.3).
+
+Não entram no backup: `/etc/crm-garcia/producao.env`, `/etc/crm-garcia/backup.env` e a autorização do `rclone`. Guarde uma cópia dos dois arquivos no gerenciador de senhas da empresa.
+
+### 8.1 Google Drive (uma vez)
+
+Use a conta Google Workspace do **proprietário** (garcia@garciaimoveis.com.br, a confirmar com ele): a pasta fica no "Meu Drive" dele, só ele a abre, e não deve ser compartilhada. No servidor:
+
+```bash
+sudo apt install -y rclone
+rclone config
+```
+
+Responda:
+
+1. `n` (novo remoto), nome **`gdrive-crm`**, tipo **`drive`** (Google Drive).
+2. `client_id` e `client_secret`: deixe em branco (Enter).
+3. `scope`: escolha **`drive.file`** (o rclone só enxerga o que ele mesmo criou, não o resto do Drive).
+4. `service_account_file`: em branco. "Edit advanced config?": `n`.
+5. "Use web browser to automatically authenticate?": **`n`** (o servidor não tem navegador). O rclone mostra um comando `rclone authorize "drive" "..."`.
+6. Num computador com navegador, instale o rclone ([rclone.org/downloads](https://rclone.org/downloads/)), rode esse comando, entre com a conta do proprietário e autorize. Copie o código que aparece no terminal e cole no servidor.
+7. "Configure this as a Shared Drive?": `n`. Confirme com `y` e saia com `q`.
+
+Se o Google recusar com "app bloqueado", o administrador do Workspace precisa liberar o rclone em Admin → Segurança → Controles de API. Depois:
+
+```bash
+rclone mkdir gdrive-crm:crm-garcia-backups
+rclone lsd gdrive-crm:                     # deve listar crm-garcia-backups
+```
+
+A autorização fica em `~/.config/rclone/rclone.conf` do usuário `crm` (dá acesso à pasta; não copie para fora do servidor). Se o proprietário trocar a senha ou revogar o acesso, refaça: `rclone config reconnect gdrive-crm:`.
+
+### 8.2 Configurar e agendar
+
+```bash
+sudo install -d -m 700 -o crm -g crm /var/backups/crm-garcia
+install -m 600 /dev/null /etc/crm-garcia/backup.env
+nano /etc/crm-garcia/backup.env
+```
+
+Conteúdo (a URL do monitor vem da seção 8.3):
+
+```bash
+BACKUP_REMOTO=gdrive-crm:crm-garcia-backups
+BACKUP_AVISO_URL=https://hc-ping.com/COLE-O-CODIGO-DO-MONITOR
+# Opcionais: BACKUP_DIR=/var/backups/crm-garcia  BACKUP_MANTER=14
+```
+
+Instale o agendamento e rode o primeiro backup na hora:
+
+```bash
+sudo cp /opt/crm-garcia/deploy/crm-backup.service /opt/crm-garcia/deploy/crm-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start crm-backup.service     # primeiro backup; espera terminar
+systemctl status crm-backup.service         # deve dizer "status=0/SUCCESS"
+sudo systemctl enable --now crm-backup.timer
+systemctl list-timers crm-backup.timer      # próxima execução
+```
+
+Se os arquivos `crm-backup.*` mudarem no repositório, repita o `cp` e o `daemon-reload`.
+
+### 8.3 Aviso de falha
+
+Serviço: **Healthchecks.io**, plano gratuito. O backup avisa o monitor a cada execução: sucesso pinga a URL, falha pinga `URL/fail`. O monitor manda e-mail na hora em caso de falha, e também se nenhum aviso chegar no prazo (servidor desligado, timer parado). O monitor de "heartbeat" do UptimeRobot (seção 7) não faz parte do plano gratuito, por isso este serviço à parte; confira ao criar.
+
+1. Crie a conta em [healthchecks.io](https://healthchecks.io) com o e-mail da imobiliária.
+2. Adicione um check "CRM backup": **Schedule** cron `30 2 * * *`, fuso `America/Sao_Paulo`, **Grace time** 2 horas.
+3. Em **Integrations**, deixe o e-mail do proprietário e o de quem mantém o sistema.
+4. Copie a URL de ping (`https://hc-ping.com/...`) para `BACKUP_AVISO_URL` em `/etc/crm-garcia/backup.env`.
+5. Teste: `sudo systemctl start crm-backup.service` e confira que o check ficou verde.
+
+### 8.4 Conferir o último backup
+
+```bash
+systemctl list-timers crm-backup.timer              # última e próxima execução
+systemctl status crm-backup.service                 # resultado da última
+journalctl -u crm-backup.service -n 40 --no-pager   # mensagens da última
+ls -l /var/backups/crm-garcia                       # 14 pastas, a mais nova de hoje
+cat /var/backups/crm-garcia/$(ls /var/backups/crm-garcia | tail -n 1)/contagens.txt
+rclone lsd gdrive-crm:crm-garcia-backups            # as mesmas pastas no Drive
+df -h /                                             # espaço livre no servidor
+```
+
+Para rodar um backup fora do horário (antes de uma atualização, por exemplo): `sudo systemctl start crm-backup.service`. Rode sempre pelo systemd, que fixa o horário de Brasília nos nomes das pastas.
+
+### 8.5 Restaurar
+
+`deploy/restore.sh` restaura um backup no banco e no volume de uploads da pilha e no fim compara as contagens com as de `contagens.txt`:
+
+```bash
+cd /opt/crm-garcia
+deploy/restore.sh ultimo                  # o mais novo
+deploy/restore.sh 2026-10-12              # o mais novo daquele dia
+deploy/restore.sh 2026-10-12_023412       # um backup exato
+deploy/restore.sh /caminho/da/pasta       # uma pasta copiada à mão
+```
+
+O backup é procurado em `/var/backups/crm-garcia` e, se não estiver lá, baixado do Drive. O script para o painel e a API, restaura e sobe tudo de novo. Ele **se recusa** a restaurar sobre um banco com tabelas ou um volume de uploads com arquivos.
+
+- **Servidor novo** (o antigo se perdeu): faça as seções 1, 2.1 a 2.3 (pode gerar segredos novos), 8.1 e 8.2 **sem** o `start` e o `enable`, depois `crm build` e `deploy/restore.sh ultimo`. **Não** rode `db:init` nem `usuario:inicial`: o backup já tem o schema e os usuários. Confira o painel e só então ative o timer (`sudo systemctl enable --now crm-backup.timer`).
+- **Mesmo servidor, dados estragados:** primeiro guarde o estado atual (`sudo systemctl start crm-backup.service`); depois `deploy/restore.sh --substituir 2026-10-12`. O `--substituir` **apaga** o banco e os uploads atuais antes de restaurar.
+
+O fim da saída mostra as contagens restauradas. Se diferirem das gravadas no backup, o script avisa e sai com erro (pode acontecer se alguém gravou dados durante o backup; confira no painel). As sessões abertas continuam válidas só se o `JWT_SECRET` for o mesmo; com segredo novo, todos entram de novo.
+
+### 8.6 Registro de ensaios
+
+Uma restauração por trimestre, numa pilha local ou num servidor de teste, nunca sobre a produção.
+
+| Data       | Onde                                      | Resultado |
+| ---------- | ----------------------------------------- | --------- |
+| 2026-10-13 | Local (WSL2), duas pilhas do `compose.yml` com projetos `crm-backup-local` (origem) e `crm-backup-restore` (destino vazio); rclone 1.71.1 com uma pasta local como remoto. | **OK.** Origem semeada pelo painel (HTTPS via Caddy): 40 imóveis, 71 fotos, 80 contatos, 3 usuários, 71 arquivos. `backup.sh` gerou e copiou o backup; `restore.sh 2026-10-13` no destino vazio baixou do "remoto" e restaurou com as mesmas contagens. SHA-256 dos 71 arquivos igual nas duas pilhas; uma foto baixada pelo painel de cada pilha idêntica (`cmp`); login do administrador restaurado funcionou. Também conferidos: recusa sem `--substituir` (código 1), `--substituir` (contagens iguais), retenção (17 pastas → 14 aqui e no remoto, `.parcial` removida) e falha com remoto inválido (código 1, ping em `/fail`). |
+
+## 9. Testar a pilha localmente
 
 Para conferir mudanças nestes arquivos sem servidor, use um nome local (o Caddy usa a própria autoridade de certificação para `*.localhost`), outras portas e outro nome de projeto, para não tocar no banco de desenvolvimento:
 
@@ -273,3 +399,17 @@ crm-local exec -it api bun run usuario:inicial
 ```
 
 Abra `https://crm.localhost:8443` (o navegador alerta sobre o certificado local; para confiar, importe o arquivo de `crm-local cp caddy:/data/caddy/pki/authorities/local/root.crt .`). Ao terminar: `crm-local down -v` (apaga só os volumes deste projeto local).
+
+Para ensaiar backup e restauração nessa pilha, aponte os scripts para ela e use uma pasta local como "remoto" (o rclone aceita um caminho no lugar de `remoto:pasta`):
+
+```bash
+cat > /tmp/crm-local-backup.env <<EOF
+CRM_ENV_FILE=/tmp/crm-local.env
+CRM_PROJETO=crm-prod-local
+BACKUP_DIR=/tmp/crm-local-backups
+BACKUP_REMOTO=/tmp/crm-local-remoto
+EOF
+CRM_BACKUP_CONFIG=/tmp/crm-local-backup.env deploy/backup.sh
+```
+
+Restaure numa segunda pilha (outro `-p`, outras portas e outro `CRM_BACKUP_CONFIG` com `CRM_PROJETO` e `CRM_ENV_FILE` dela) com `deploy/restore.sh ultimo`, sem `db:init`.
