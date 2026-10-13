@@ -83,6 +83,12 @@ export const CONTACT_ROLES = [
 /** Zod schema for the roles a contact can have. */
 export const contactRoleSchema = z.enum(CONTACT_ROLES);
 
+/**
+ * Roles the API derives for a contact: the stored ones plus `interessado`, which comes from a
+ * property link (`contato_imoveis.papel`) and is never stored on the contact itself.
+ */
+export const effectiveContactRoleSchema = z.enum([...CONTACT_ROLES, "interessado"]);
+
 /** Role of a contact linked to a property. */
 export const linkRoleSchema = z.enum(["inquilino", "fiador", "interessado", "comprador"]);
 

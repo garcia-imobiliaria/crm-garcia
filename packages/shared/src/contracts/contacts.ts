@@ -1,5 +1,10 @@
 import * as z from "zod";
-import { contactRoleSchema, personTypeSchema, linkRoleSchema } from "./enums";
+import {
+	contactRoleSchema,
+	effectiveContactRoleSchema,
+	personTypeSchema,
+	linkRoleSchema,
+} from "./enums";
 import { propertySnapshot } from "./properties";
 
 const nullableText = z.string().nullable();
@@ -64,7 +69,7 @@ export const contactListItem = z.object({
 	telefone: nullableText,
 	tipo_pessoa: personTypeSchema,
 	criado_em: z.string(),
-	papeis: z.array(contactRoleSchema),
+	papeis: z.array(effectiveContactRoleSchema),
 	conflitos: z.array(z.string()),
 });
 
@@ -87,7 +92,7 @@ export const contactDetail = contactRecord.partial().extend({
 	nome: z.string(),
 	criado_em: z.string(),
 	atualizado_em: z.string(),
-	papeis_efetivos: z.array(contactRoleSchema),
+	papeis_efetivos: z.array(effectiveContactRoleSchema),
 	conflitos: z.array(z.string()),
 	imoveis: z.array(contactLinkedProperty),
 	historico: z.array(contactHistoryEntry),

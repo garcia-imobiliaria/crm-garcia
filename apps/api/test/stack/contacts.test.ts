@@ -181,3 +181,33 @@ test("contatos: duplicidade normalizada, concorrência, edição parcial e dados
 	).dados;
 	expect(depois.imoveis.some((x) => x.id === im.id)).toBe(false);
 });
+
+test("contato vinculado como interessado aparece na lista e na ficha conforme o contrato", async () => {
+	const gerente = como("gerente");
+	const c = checked(
+		await gerente.post("/api/contatos", { nome: "Interessado no imóvel" }),
+		201,
+		contactWriteResponse,
+	).dados;
+	const im = await novoImovel("gerente", { titulo: "Imóvel de interesse" });
+	checked(
+		await gerente.post(`/api/contatos/${c.id}/vinculos`, {
+			imovel_id: im.id,
+			papel: "interessado",
+		}),
+		200,
+		acknowledgement,
+	);
+	const lista = checked(
+		await gerente.get("/api/contatos?busca=Interessado%20no%20im%C3%B3vel"),
+		200,
+		contactListResponse,
+	).dados;
+	expect(lista.find((x) => x.id === c.id)?.papeis).toEqual(["interessado"]);
+	const detalhe = checked(
+		await gerente.get(`/api/contatos/${c.id}`),
+		200,
+		contactDetailResponse,
+	).dados;
+	expect(detalhe.papeis_efetivos).toEqual(["interessado"]);
+});
