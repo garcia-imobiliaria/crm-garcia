@@ -101,7 +101,7 @@ Uma solicitação pendente mantém o imóvel disponível para operação. A apro
 - `GET /api/me` confirma a sessão. Toda requisição protegida consulta usuário ativo e perfil atuais no banco; desativação ou troca de perfil passa a valer imediatamente.
 - O painel valida a origem das operações de escrita. Em proxy reverso, configure `APP_ORIGIN` com a origem pública exata (por exemplo, `https://crm.exemplo.com`).
 - `CORS_ORIGINS` controla navegadores que acessam diretamente a API. Aplicativos futuros podem usar `Authorization: Bearer <token>`.
-- Login tem limite local por IP, 20 tentativas em 15 minutos. Como o painel encaminha requisições, a API normalmente enxerga o IP do servidor Next. Antes de produção, configurar limitação no proxy de entrada e revisar o limite para a equipe; múltiplas instâncias exigem controle compartilhado.
+- Login tem limite local por IP do cliente, 20 tentativas em 15 minutos. O painel repassa à API o `X-Forwarded-For` que o proxy de entrada (Caddy) grava, e a API só confia nele vindo dos proxies configurados em `TRUST_PROXY` (em produção, `1`: o painel). Múltiplas instâncias da API exigem controle compartilhado.
 - JWT emitido para outro cliente permanece válido até expirar, a conta ser desativada ou a senha ser redefinida. A redefinição invalida todas as sessões anteriores. O logout do painel remove seu cookie; ainda não existe revogação individual de tokens.
 
 Endpoints de imóveis: `GET/POST /api/imoveis`, `GET/PUT/DELETE /api/imoveis/:id`. Atualizações são parciais e só aceitam campos permitidos. `GET /api/imoveis` usa disponíveis como padrão, `status=todos` inclui todos, e aceita `cidade`, `busca`, `tipo_imovel`, `finalidade`, `page` e `limit` (1–100). Venda/aluguel também incluem imóveis de dupla finalidade. A resposta informa `total` e `total_paginas`.
@@ -152,7 +152,7 @@ Integração, smoke, e2e e o ambiente manual criam um schema `crm_teste_<aleató
 ## Publicação e operação
 
 - Use HTTPS e `SESSION_COOKIE_SECURE=true`. Para testar `bun run start` localmente por HTTP, configure `SESSION_COOKIE_SECURE=false` somente no ambiente local. Em produção, o padrão é cookie Secure.
-- Na raiz: `bun run build` e, em `apps/web`, `bun run start:production`; em `apps/api`: `bun run start`. Configure `API_URL`, `APP_ORIGIN`, banco e segredo no ambiente de implantação.
+- Na raiz: `bun run build` e, em `apps/web`, `bun run start:production`; em `apps/api`: `bun run start`. As variáveis de produção estão marcadas em `apps/api/.env.example` e `apps/web/.env.example`. Com `NODE_ENV=production`, a API não inicia sem banco, `JWT_SECRET`, `WEB_APP_URL` e `CORS_ORIGINS` em HTTPS e `TRUST_PROXY`; o painel não inicia sem `API_URL` e `APP_ORIGIN`. A mensagem lista o que corrigir.
 - Antes de migrações fora do desenvolvimento, mantenha backup verificado. Não edite uma migração já aplicada: crie a próxima.
 - A API atual é interna e autenticada. Site público e feed de portais precisam de endpoints separados, restritos aos campos e imóveis autorizados para publicação.
 - Importadores do Imobzi são manuais e podem sobrescrever dados locais. Não os agende como sincronização antes de definir qual sistema é a fonte oficial e como tratar conflitos.
