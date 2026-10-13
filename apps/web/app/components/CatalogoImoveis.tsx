@@ -6,6 +6,7 @@ import { TagsImovel, PrecosCard } from "./ResumoCard";
 import MapaImoveis from "./MapaImoveis";
 import { FAIXAS, MINIMOS, BOOLEANOS, STATUS } from "@/lib/filtros-imoveis";
 import { enderecoCard, tituloImovel, areaReferencia } from "@/lib/apresentacao-imovel";
+import { lerPaginaCatalogo } from "@/lib/catalogo";
 import type { Usuario } from "@/lib/tipos";
 import {
 	mensagemDeErro,
@@ -67,8 +68,7 @@ export default function CatalogoImoveis({
 				const res = await fetch(`${endpoint}?${query}&page=${pagina}`, {
 					signal: controller.signal,
 				});
-				const json: ResultadoCatalogo = await res.json();
-				if (!res.ok || !json.sucesso) throw Error(json.erros?.join(" ") || json.mensagem);
+				const json = await lerPaginaCatalogo(res, "Não foi possível carregar os imóveis.");
 				if (controller.signal.aborted) return;
 				setResultado((prev) => ({
 					...json,

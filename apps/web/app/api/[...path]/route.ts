@@ -1,10 +1,14 @@
 import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
+import * as z from "zod";
 import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
 import { ROTAS_API } from "@/lib/rotas-api";
 
 export const runtime = "nodejs";
-const json = (dados: Record<string, unknown>, status = 200) =>
+
+/** Login body from the API: the session token goes to the cookie, never to the browser. */
+const sessaoCriada = z.object({ token: z.string().min(1), usuario: z.unknown() });
+const json = (dados: unknown, status = 200) =>
 	Response.json(dados, { status, headers: { "Cache-Control": "no-store" } });
 const opcoesCookie = () => ({
 	httpOnly: true,
@@ -119,13 +123,14 @@ async function encaminhar(
 					"Content-Security-Policy": "default-src 'none'",
 				},
 			});
-		const dados: Record<string, unknown> & { token?: string } = await resposta.json();
+		const dados: unknown = await resposta.json();
 		if (caminho === "redefinir-senha" && resposta.ok)
 			jar.set(COOKIE_SESSAO, "", { ...opcoesCookie(), maxAge: 0 });
 		if (resposta.status === 401) jar.set(COOKIE_SESSAO, "", { ...opcoesCookie(), maxAge: 0 });
-		if (caminho === "login" && resposta.ok && dados.token) {
-			jar.set(COOKIE_SESSAO, dados.token, { ...opcoesCookie(), maxAge: 8 * 60 * 60 });
-			return json({ sucesso: true, usuario: dados.usuario });
+		const sessao = caminho === "login" && resposta.ok ? sessaoCriada.safeParse(dados) : undefined;
+		if (sessao?.success) {
+			jar.set(COOKIE_SESSAO, sessao.data.token, { ...opcoesCookie(), maxAge: 8 * 60 * 60 });
+			return json({ sucesso: true, usuario: sessao.data.usuario });
 		}
 		const retorno = json(dados, resposta.status);
 		if (resposta.headers.has("retry-after"))

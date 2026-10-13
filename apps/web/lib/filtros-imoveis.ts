@@ -1,19 +1,19 @@
 import type { ParametrosBusca } from "@/lib/tipos";
 
-export const FAIXAS = [
+export const FAIXAS: [campo: string, rotulo: string][] = [
 	["valor_venda", "Venda (R$)"],
 	["valor_aluguel", "Aluguel (R$)"],
 	["valor_temporada", "Diária (R$)"],
 	["area_util", "Área útil (m²)"],
 	["area_total", "Área total (m²)"],
 ];
-export const MINIMOS = [
+export const MINIMOS: [campo: string, rotulo: string][] = [
 	["quartos", "Quartos"],
 	["suites", "Suítes"],
 	["banheiros", "Banheiros"],
 	["vagas_garagem", "Vagas"],
 ];
-export const BOOLEANOS = [
+export const BOOLEANOS: [campo: string, rotulo: string][] = [
 	["mobiliado", "Mobiliado"],
 	["aceita_pet", "Aceita pet"],
 	["em_condominio", "Em condomínio"],

@@ -1,5 +1,6 @@
 "use client";
-import { LimitesMapa, ResultadoCatalogo, mensagemDeErro } from "./tipos";
+import { LimitesMapa, mensagemDeErro } from "./tipos";
+import { lerPaginaCatalogo } from "@/lib/catalogo";
 import type { Imovel } from "@/lib/tipos";
 import { useEffect, useRef, useState } from "react";
 import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-mapa";
@@ -145,9 +146,7 @@ export default function MapaImoveis({
 				do {
 					p.set("page", String(page));
 					const response = await fetch(`${endpoint}?${p}`, { signal: abort.signal });
-					const data: ResultadoCatalogo = await response.json();
-					if (!response.ok || !data.sucesso)
-						throw Error(data.mensagem || "Não foi possível carregar os pontos.");
+					const data = await lerPaginaCatalogo(response, "Não foi possível carregar os pontos.");
 					if (abort.signal.aborted) return;
 					pages = data.total_paginas;
 					imoveis.push(

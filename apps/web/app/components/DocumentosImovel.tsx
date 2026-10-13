@@ -3,7 +3,7 @@ import type { ImovelCompleto } from "./tipos";
 import { mensagemDeErro } from "./tipos";
 import { useState, type ChangeEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
-import { messageResponse } from "@crm/shared";
+import { failureEnvelope, messageResponse } from "@crm/shared";
 const nomes = {
 	termo_venda: "Termo de Venda",
 	termo_locacao: "Termo de Locação",
@@ -42,8 +42,9 @@ export default function DocumentosImovel({
 				},
 				body: file,
 			});
-			const j = await r.json();
-			if (!r.ok) throw Error(j.mensagem || "Falha ao anexar documento.");
+			const falha = failureEnvelope.safeParse(await r.json());
+			if (!r.ok)
+				throw Error((falha.success && falha.data.mensagem) || "Falha ao anexar documento.");
 			await onRefresh();
 		} catch (e) {
 			setErro(mensagemDeErro(e));
