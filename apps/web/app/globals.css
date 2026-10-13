@@ -572,6 +572,28 @@ body {
 	border-radius: 9px;
 	margin-bottom: 22px;
 }
+/* Aviso deixado por um redirecionamento: flutua sobre o painel sem empurrar o catálogo. */
+.crm-panel-notice {
+	position: fixed;
+	z-index: 60;
+	top: 96px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: max-content;
+	max-width: calc(100vw - 32px);
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin: 0;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+.crm-panel-notice p {
+	margin: 0;
+}
+.crm-panel-notice .crm-text-button {
+	margin-top: 0;
+	flex: none;
+}
 .crm-visibility {
 	border: 1px solid #e1e9d9;
 	padding: 18px;
