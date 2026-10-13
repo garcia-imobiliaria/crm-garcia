@@ -1,0 +1,3 @@
+module.exports=[68788,a=>{"use strict";var b=a.i(87924);a.s(["default",0,function({reset:a}){return(0,b.jsxs)("main",{id:"conteudo",className:"g-empty",children:[(0,b.jsx)("h1",{children:"Não foi possível carregar esta página"}),(0,b.jsx)("p",{children:"Tente novamente em alguns instantes."}),(0,b.jsx)("button",{className:"g-button",onClick:a,children:"Tentar novamente"})]})}])}];
+
+//# sourceMappingURL=app_site_error_0lkd74h.js.map

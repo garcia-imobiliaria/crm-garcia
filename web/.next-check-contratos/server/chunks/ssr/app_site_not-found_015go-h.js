@@ -1,0 +1,3 @@
+module.exports=[93804,a=>{"use strict";var b=a.i(7997),c=a.i(95936);a.s(["default",0,function(){return(0,b.jsxs)("main",{id:"conteudo",className:"g-empty",children:[(0,b.jsx)("h1",{children:"Este imóvel não está disponível na vitrine."}),(0,b.jsx)("p",{children:"Conheça outras opções da Garcia."}),(0,b.jsx)(c.default,{className:"g-button",href:"/site",children:"Explorar imóveis"})]})}])},86408,function(a){a.n(a.i(93804))}];
+
+//# sourceMappingURL=app_site_not-found_015go-h.js.map

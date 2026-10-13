@@ -7,7 +7,7 @@ const rotas = [
  ...['GET','PUT'].map(m=>[m,/^contratos\/configuracao$/]),
  ['GET',new RegExp(`^contatos/${uuid}/conjuges$`)],
  ...['GET','POST'].map(m=>[m,/^contratos$/]),
- ...['GET','PUT'].map(m=>[m,new RegExp(`^contratos/${uuid}$`)]),
+ ...['GET','PUT','DELETE'].map(m=>[m,new RegExp(`^contratos/${uuid}$`)]),
  ['GET',new RegExp(`^contratos/${uuid}/baixar/(pdf|docx)$`)],
  ['POST',new RegExp(`^contratos/${uuid}/documentos$`)],
  ['GET',new RegExp(`^contratos/${uuid}/documentos/${uuid}$`)],
@@ -62,7 +62,7 @@ async function encaminhar(request, { params }) {
   if (!['login', 'login/config', 'esqueci-senha', 'redefinir-senha'].includes(caminho) && !token) return json({ sucesso: false, mensagem: 'Faça login para continuar.' }, 401);
   let body;
   let contentType = 'application/json';
-  if (['POST', 'PUT'].includes(request.method)) {
+  if (['POST', 'PUT'].includes(request.method) || request.method==='DELETE' && /^contratos\//.test(caminho)) {
     const documento = request.method === 'POST' && caminho.endsWith('/documentos');
     const upload = (request.method === 'PUT' && caminho.endsWith('/foto')) || request.method === 'POST' && (caminho.endsWith('/fotos') || documento);
     contentType = request.headers.get('content-type')?.toLowerCase().split(';')[0] || '';

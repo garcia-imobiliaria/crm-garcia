@@ -1,0 +1,272 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/api/[...path]",
+      "regex": "^/api/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPpath": "nxtPpath"
+      },
+      "namedRegex": "^/api/(?<nxtPpath>.+?)(?:/)?$"
+    },
+    {
+      "page": "/arquivo/[id]",
+      "regex": "^/arquivo/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/arquivo/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/contatos/[id]",
+      "regex": "^/contatos/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/contatos/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/contratos/[id]",
+      "regex": "^/contratos/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/contratos/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/contratos/[id]/ver",
+      "regex": "^/contratos/([^/]+?)/ver(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/contratos/(?<nxtPid>[^/]+?)/ver(?:/)?$"
+    },
+    {
+      "page": "/contratos/[id]/visualizar",
+      "regex": "^/contratos/([^/]+?)/visualizar(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/contratos/(?<nxtPid>[^/]+?)/visualizar(?:/)?$"
+    },
+    {
+      "page": "/imovel/[id]",
+      "regex": "^/imovel/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/imovel/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/imovel/[id]/editar",
+      "regex": "^/imovel/([^/]+?)/editar(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/imovel/(?<nxtPid>[^/]+?)/editar(?:/)?$"
+    },
+    {
+      "page": "/imovel/[id]/midia",
+      "regex": "^/imovel/([^/]+?)/midia(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/imovel/(?<nxtPid>[^/]+?)/midia(?:/)?$"
+    },
+    {
+      "page": "/site/imovel/[id]",
+      "regex": "^/site/imovel/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/site/imovel/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/site/midia/[nome]",
+      "regex": "^/site/midia/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPnome": "nxtPnome"
+      },
+      "namedRegex": "^/site/midia/(?<nxtPnome>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/administracao",
+      "regex": "^/administracao(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/administracao(?:/)?$"
+    },
+    {
+      "page": "/arquivo",
+      "regex": "^/arquivo(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/arquivo(?:/)?$"
+    },
+    {
+      "page": "/contatos",
+      "regex": "^/contatos(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/contatos(?:/)?$"
+    },
+    {
+      "page": "/contatos/novo",
+      "regex": "^/contatos/novo(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/contatos/novo(?:/)?$"
+    },
+    {
+      "page": "/contratos",
+      "regex": "^/contratos(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/contratos(?:/)?$"
+    },
+    {
+      "page": "/contratos/configuracao",
+      "regex": "^/contratos/configuracao(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/contratos/configuracao(?:/)?$"
+    },
+    {
+      "page": "/contratos/novo",
+      "regex": "^/contratos/novo(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/contratos/novo(?:/)?$"
+    },
+    {
+      "page": "/esqueci-senha",
+      "regex": "^/esqueci\\-senha(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/esqueci\\-senha(?:/)?$"
+    },
+    {
+      "page": "/favicon.ico",
+      "regex": "^/favicon\\.ico(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/favicon\\.ico(?:/)?$"
+    },
+    {
+      "page": "/imovel/novo",
+      "regex": "^/imovel/novo(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/imovel/novo(?:/)?$"
+    },
+    {
+      "page": "/integracoes/grupo-olx",
+      "regex": "^/integracoes/grupo\\-olx(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/integracoes/grupo\\-olx(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/redefinir-senha",
+      "regex": "^/redefinir\\-senha(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/redefinir\\-senha(?:/)?$"
+    },
+    {
+      "page": "/site",
+      "regex": "^/site(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/site(?:/)?$"
+    },
+    {
+      "page": "/site/privacidade",
+      "regex": "^/site/privacidade(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/site/privacidade(?:/)?$"
+    },
+    {
+      "page": "/site/quem-somos",
+      "regex": "^/site/quem\\-somos(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/site/quem\\-somos(?:/)?$"
+    },
+    {
+      "page": "/solicitacoes",
+      "regex": "^/solicitacoes(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/solicitacoes(?:/)?$"
+    },
+    {
+      "page": "/solicitacoes-edicao",
+      "regex": "^/solicitacoes\\-edicao(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/solicitacoes\\-edicao(?:/)?$"
+    },
+    {
+      "page": "/solicitacoes-exclusao",
+      "regex": "^/solicitacoes\\-exclusao(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/solicitacoes\\-exclusao(?:/)?$"
+    },
+    {
+      "page": "/usuarios/novo",
+      "regex": "^/usuarios/novo(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/usuarios/novo(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

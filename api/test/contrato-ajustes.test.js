@@ -8,8 +8,8 @@ test('contato e cônjuge preservam telefone, email e RG opcional no contrato',()
  d.locatarios[0].conjuge={...d.locatarios[0],nome:'Pessoa D',cpf:'99422233344',telefone:'(83) 98888-0000',email:'conjuge@example.com',rg:'1234',orgao_expedidor:'SSP/PB'};
  const normalizado=validar(d),texto=gerar(normalizado).substituicoes[9];
  assert.equal(normalizado.locatarios[0].email,'locatario@example.com');
- assert.ok(texto.includes('(83) 98888-0000'));assert.ok(texto.includes('conjuge@example.com'));
- assert.ok(texto.includes('RG 1234 / SSP/PB'));assert.ok(!texto.includes('Rua de Teste'));
+ assert.ok(texto.includes('(83) 99999-0000'));assert.ok(texto.includes('locatario@example.com'));assert.ok(!texto.includes('conjuge@example.com'));assert.ok(!texto.includes('(83) 98888-0000'));
+ assert.ok(texto.includes('RG nº 1234 SSP/PB'));assert.ok(!texto.includes('Rua de Teste'));
  assert.ok(!qualificar(normalizado.locatarios[0].conjuge).includes('undefined'));
 });
 test('fiador usa endereço e elimina os dois parágrafos removidos',()=>{

@@ -240,7 +240,7 @@ after(async () => {
 });
 
 test('migração repetível e índice de e-mail sem distinção de caixa', async () => {
-  assert.equal((await pool.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n, 17);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n, 18);
   await assert.rejects(pool.query("INSERT INTO usuarios (nome,email,senha_hash) VALUES ('Duplicado','CORRETOR@example.com','hash')"), { code: '23505' });
 });
 
@@ -831,11 +831,11 @@ test('contratos: versões, acesso, geração e arquivos externos',async()=>{
  const detail=(await request('/contratos/'+id,'gerente')).dados.dados;assert.equal(detail.versoes.length,2);
  assert.equal((await pool.query('SELECT dados FROM contrato_versoes WHERE contrato_id=$1 AND versao=1',[id])).rows[0].dados.titulo,'Locação QA');
  async function download(tipo,perfil='gerente'){return fetch(base+'/api/contratos/'+id+'/baixar/'+tipo,{headers:{Authorization:'Bearer '+tokens[perfil]}});}
- assert.equal((await download('pdf','corretor')).status,403);const pdf=await download('pdf');assert.equal(pdf.status,200);const buffer=Buffer.from(await pdf.arrayBuffer());assert.equal(buffer.subarray(0,5).toString(),'%PDF-');const word=await download('docx');assert.equal(word.status,200);const docx=Buffer.from(await word.arrayBuffer());assert.equal(docx.subarray(0,2).toString(),'PK');
+ assert.equal((await download('pdf','corretor')).status,403);const pdf=await download('pdf');assert.equal(pdf.status,200);assert.ok(pdf.headers.get('content-disposition').includes(encodeURIComponent('Versão nova.pdf')));const buffer=Buffer.from(await pdf.arrayBuffer());assert.equal(buffer.subarray(0,5).toString(),'%PDF-');const word=await download('docx');assert.equal(word.status,200);const docx=Buffer.from(await word.arrayBuffer());assert.equal(docx.subarray(0,2).toString(),'PK');
  const anexar=body=>fetch(base+'/api/contratos/'+id+'/documentos',{method:'POST',headers:{Authorization:'Bearer '+tokens.gerente,'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','X-File-Name':'contrato.docx'},body});assert.equal((await anexar(Buffer.from('falso'))).status,400);const anexo=await anexar(docx);assert.equal(anexo.status,201);const arq=(await anexo.json()).dados;const dl=await fetch(base+'/api/contratos/'+id+'/documentos/'+arq.id,{headers:{Authorization:'Bearer '+tokens.gerente}});assert.deepEqual(Buffer.from(await dl.arrayBuffer()),docx);
  const privado=await request('/contratos','corretor','POST',{dados});assert.equal(privado.status,404);
  const ruim=await request('/contratos','gerente','POST',{dados:{...dados,aluguel:'NaN'}});assert.equal(ruim.status,400);
- const incompleto=await request('/contratos','gerente','POST',{dados:{...dados,locatarios:[]}});assert.equal(incompleto.status,201);assert.equal((await fetch(base+'/api/contratos/'+incompleto.dados.dados.id+'/baixar/pdf',{headers:{Authorization:'Bearer '+tokens.gerente}})).status,422);
+ const incompleto=await request('/contratos','gerente','POST',{dados:{...dados,imovel_id:(await criar('gerente')).id,locatarios:[]}});assert.equal(incompleto.status,201);assert.equal((await fetch(base+'/api/contratos/'+incompleto.dados.dados.id+'/baixar/pdf',{headers:{Authorization:'Bearer '+tokens.gerente}})).status,422);
 });
 
 
@@ -876,9 +876,47 @@ test('contratos por modalidade: metadados, PDF inline e histórico após anexo',
  const r=await request('/contratos','gerente','POST',{dados:d});assert.equal(r.status,201,JSON.stringify(r.dados));const id=r.dados.dados.id;
  const sale=await request('/contratos?modalidade=venda','gerente');assert.ok(sale.dados.dados.some(c=>c.id===id&&c.valor==='200000.00'));assert.ok(!(await request('/contratos?modalidade=locacao','gerente')).dados.dados.some(c=>c.id===id));
  const upload=await fetch(base+'/api/contratos/'+id+'/documentos',{method:'POST',headers:{Authorization:'Bearer '+tokens.gerente,'Content-Type':'application/pdf','X-File-Name':'Externo.pdf'},body:Buffer.from('%PDF-1.4\nfixture')});assert.equal(upload.status,201);const file=(await upload.json()).dados;
- const view=await fetch(base+'/api/contratos/'+id+'/documentos/'+file.id+'?visualizar=1',{headers:{Authorization:'Bearer '+tokens.gerente}});assert.equal(view.status,200);assert.ok(view.headers.get('content-disposition').startsWith('inline'));
+ const view=await fetch(base+'/api/contratos/'+id+'/documentos/'+file.id+'?visualizar=1',{headers:{Authorization:'Bearer '+tokens.gerente}});assert.equal(view.status,200);assert.ok(view.headers.get('content-disposition').startsWith('inline'));assert.ok(view.headers.get('content-disposition').includes(encodeURIComponent('Venda externa QA.pdf')));
  assert.equal((await request('/contratos/'+id,'corretor')).status,404);
  assert.equal((await request('/contratos/'+id,'gerente','PUT',{dados:{...d,titulo:'Metadados atualizados'},versao:1})).status,200);
  const atual=(await request('/contratos?modalidade=venda','gerente')).dados.dados.find(c=>c.id===id);assert.equal(atual.arquivo.id,file.id);
  const h=(await request('/contratos/'+id,'gerente')).dados.dados;assert.equal(h.versoes.length,2);assert.equal(h.arquivos.length,1);
+});
+
+test('contratos: confirmação, concorrência, exclusão e liberação do imóvel',async()=>{
+ const im=await criar('gerente'),a=(await request('/contatos','gerente','POST',{nome:'Exclusão vendedor'})).dados.dados,b=(await request('/contatos','gerente','POST',{nome:'Exclusão comprador'})).dados.dados;
+ const dados={externo:true,modalidade:'venda',imovel_id:im.id,titulo:'Excluir QA',locadores:[{contato_id:a.id,nome:a.nome}],locatarios:[{contato_id:b.id,nome:b.nome}],aluguel:'200000',inicio:'2026-10-11'};
+ const tentativas=await Promise.all([request('/contratos','gerente','POST',{dados}),request('/contratos','gerente','POST',{dados})]);
+ assert.deepEqual(tentativas.map(r=>r.status).sort(),[201,409]);const c=tentativas.find(r=>r.status===201).dados.dados;
+ assert.equal((await request('/opcoes-cadastro','gerente')).dados.imoveis.find(i=>i.id===im.id).possui_contrato,true);
+ assert.equal((await request('/contratos/'+c.id,'gerente','PUT',{dados,versao:1})).status,200);
+ const upload=await fetch(base+'/api/contratos/'+c.id+'/documentos',{method:'POST',headers:{Authorization:'Bearer '+tokens.gerente,'Content-Type':'application/pdf','X-File-Name':'Teste.pdf'},body:Buffer.from('%PDF-1.4 fixture')});assert.equal(upload.status,201);const arquivo=(await upload.json()).dados;
+ assert.equal((await request('/contratos/'+c.id,'corretor','DELETE',{confirmar:true,versao:2})).status,403);
+ assert.equal((await request('/contratos/'+c.id,'gerente','DELETE',{versao:2})).status,400);
+ assert.equal((await request('/contratos/'+c.id,'gerente','DELETE',{confirmar:true,versao:1})).status,409);
+ assert.equal((await request('/contratos/'+c.id,'gerente','DELETE',{confirmar:true,versao:2})).status,204);
+ assert.equal((await request('/contratos/'+c.id,'gerente')).status,404);
+ assert.equal((await request('/contratos/'+c.id+'/documentos/'+arquivo.id,'gerente')).status,404);
+ assert.ok(!(await request('/contratos','gerente')).dados.dados.some(x=>x.id===c.id));
+ assert.equal((await pool.query('SELECT count(*)::int n FROM contrato_versoes WHERE contrato_id=$1',[c.id])).rows[0].n,2);
+ assert.equal((await pool.query('SELECT count(*)::int n FROM contrato_arquivos WHERE contrato_id=$1',[c.id])).rows[0].n,1);
+ assert.equal((await request('/opcoes-cadastro','gerente')).dados.imoveis.find(i=>i.id===im.id).possui_contrato,false);
+ assert.equal((await request('/contratos','gerente','POST',{dados})).status,201);
+});
+test('dados de teste: repetíveis, completos, cônjuges e contratos aleatórios sem reutilizar imóvel',async()=>{
+ const seed=require('../../scripts/dados-teste-contratos');
+ const primeiro=await seed.inserir(usuarios.gerente);assert.equal(primeiro.novosContatos,25);assert.equal(primeiro.novosImoveis,10);
+ const segundo=await seed.inserir(usuarios.gerente);assert.equal(segundo.novosContatos,0);assert.equal(segundo.novosImoveis,0);
+ const pessoas=(await pool.query('SELECT * FROM contatos WHERE id=ANY($1::uuid[])',[seed.idsPessoas])).rows;assert.equal(pessoas.length,25);
+ for(const p of pessoas)for(const k of ['cpf','rg','telefone','email','endereco_completo','nacionalidade','estado_civil','profissao'])assert.ok(p[k],p.nome+': '+k);
+ assert.equal((await pool.query('SELECT count(*)::int n FROM contato_conjuges WHERE contato_id=ANY($1::uuid[])',[seed.idsPessoas])).rows[0].n,12);
+ const imoveis=(await pool.query('SELECT * FROM imoveis WHERE id=ANY($1::uuid[])',[seed.idsImoveis])).rows;assert.equal(imoveis.length,10);assert.ok(imoveis.every(i=>!i.publicado_site&&!i.publicar_portais));
+ for(const garantia of ['fiador','seguro','caucao']){
+  const p=await seed.prepararContrato(garantia,usuarios.gerente);assert.ok(seed.idsImoveis.includes(p.dados.imovel_id));
+  p.dados.locatarios.forEach(x=>{x.endereco='';if(x.conjuge)x.conjuge.endereco='';});
+  assert.deepEqual(require('../../src/services/contratoBase').pendencias(p.dados),[]);
+  const formulario=await import('../../../web/lib/contrato-formulario.js');assert.deepEqual(formulario.validarFormulario(p.dados),{});
+  const r=await request('/contratos','gerente','POST',{dados:p.dados});assert.equal(r.status,201,JSON.stringify(r.dados));
+  const outro=await seed.prepararContrato(garantia,usuarios.gerente);assert.notEqual(outro.dados.imovel_id,p.dados.imovel_id);
+ }
 });

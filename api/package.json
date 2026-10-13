@@ -13,7 +13,9 @@
     "check": "node scripts/verificar-sintaxe.js",
     "db:init": "node scripts/migrar.js --init",
     "db:migrate": "node scripts/migrar.js",
-    "usuario:inicial": "node scripts/criar-admin.js"
+    "usuario:inicial": "node scripts/criar-admin.js",
+    "teste:dados": "node scripts/dados-teste-contratos.js",
+    "teste:contrato": "node scripts/dados-teste-contratos.js --contrato"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

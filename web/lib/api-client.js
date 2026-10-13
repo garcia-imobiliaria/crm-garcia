@@ -1,7 +1,7 @@
 'use client';
-export async function enviarApi(caminho, { method = 'POST', body } = {}) {
+export async function enviarApi(caminho, { method = 'POST', body, timeout = 30000 } = {}) {
   const resposta = await fetch(`/api${caminho}`, {
-    method, headers: { 'Content-Type': 'application/json' },
+    method, signal: AbortSignal.timeout(timeout), headers: { 'Content-Type': 'application/json' },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   if (resposta.status === 401) {

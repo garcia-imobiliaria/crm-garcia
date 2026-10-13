@@ -27,6 +27,7 @@ router.get('/contatos/:id/conjuges',autorizar('administrador','gerente','correto
 router.get('/contratos',autorizar('administrador','gerente','corretor'),contratos.listar);
 router.post('/contratos',autorizar('administrador','gerente','corretor'),contratos.salvar);
 router.get('/contratos/:id',autorizar('administrador','gerente','corretor'),validarId,contratos.detalhe);
+router.delete('/contratos/:id',autorizar('administrador','gerente'),validarId,contratos.excluir);
 router.put('/contratos/:id',autorizar('administrador','gerente','corretor'),validarId,contratos.salvar);
 router.get('/contratos/:id/baixar/:formato',autorizar('administrador','gerente'),validarId,contratos.baixar);
 router.post('/contratos/:id/documentos',autorizar('administrador','gerente','corretor'),validarId,express.raw({type:['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],limit:'10mb'}),contratos.anexar);

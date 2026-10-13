@@ -9,7 +9,7 @@ async function opcoes(req,res,next){try{
  const contatos={rows:await contatosDisponiveis(req.usuario)};
  const usuarios=await pool.query("SELECT id,nome FROM usuarios WHERE ativo=TRUE AND perfil IN ('administrador','gerente','corretor') ORDER BY nome");
  const valores=[];const where=require('../services/acessoImoveis').filtrarConsulta('WHERE TRUE',valores,req.usuario);
- const imoveis=await pool.query(`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia FROM imoveis i ${where} ORDER BY i.codigo_referencia`,valores);
+ const imoveis=await pool.query(`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia,EXISTS(SELECT 1 FROM contratos_base cb WHERE cb.imovel_id=i.id AND cb.excluido_em IS NULL) possui_contrato FROM imoveis i ${where} ORDER BY i.codigo_referencia`,valores);
  res.json({sucesso:true,contatos:contatos.rows,usuarios:usuarios.rows,imoveis:imoveis.rows,cota_destaque:null});
  }catch(e){next(e);}}
 async function contatosDisponiveis(usuario){
