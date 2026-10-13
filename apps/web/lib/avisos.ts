@@ -26,3 +26,26 @@ export function semParametro(endereco: string, nome: string): string {
 	url.searchParams.delete(nome);
 	return `${url.pathname}${url.search}${url.hash}`;
 }
+
+/** Status que um fechamento deixa no imóvel, por modalidade, e o texto que o confirma. */
+const FECHAMENTOS = new Map([
+	["venda", { status: "vendido", texto: "Venda registrada e enviada ao Arquivo." }],
+	["aluguel", { status: "alugado", texto: "Locação registrada e enviada ao Arquivo." }],
+]);
+
+/**
+ * Confirmação por escrito de um fechamento, mostrada só quando o status atual do imóvel
+ * comprova a modalidade registrada (um endereço antigo com o parâmetro não engana a ficha).
+ *
+ * @param modalidade - Modalidade registrada (`venda` ou `aluguel`), lida da URL.
+ * @param status - Status atual do imóvel.
+ *
+ * @returns O texto da confirmação, ou null quando não se aplica.
+ */
+export function confirmacaoFechamento(
+	modalidade: string | null,
+	status: string | null | undefined,
+): string | null {
+	const fechamento = modalidade === null ? undefined : FECHAMENTOS.get(modalidade);
+	return fechamento !== undefined && fechamento.status === status ? fechamento.texto : null;
+}
