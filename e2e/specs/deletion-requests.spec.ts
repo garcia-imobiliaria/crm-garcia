@@ -60,10 +60,14 @@ test("corretor solicita a exclusão; o gerente nega um pedido e aprova outro", a
 
 test("o gerente exclui direto, sem pedido", async ({ page, api }) => {
 	const imovel = await imovelDoCorretor(await api.como("corretor"));
+	expect(imovel.titulo).toBeTruthy();
 	await entrar(page, "gerente");
 	await page.goto(`/imovel/${imovel.id}`);
 	page.once("dialog", (dialogo) => void dialogo.accept());
 	await page.getByRole("button", { name: "Excluir imóvel" }).click();
-	await expect(page).toHaveURL(/\/$/);
+	// A listagem acrescenta os filtros padrão (`?status=disponivel`) à URL ao montar.
+	await expect(page).toHaveURL((url) => url.pathname === "/");
+	await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
+	await expect(page.getByRole("link", { name: imovel.titulo ?? "" })).toBeHidden();
 	expect((await (await api.como("gerente")).get(`/api/imoveis/${imovel.id}`)).status).toBe(404);
 });
