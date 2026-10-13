@@ -69,6 +69,46 @@ export async function enviarApi<S extends z.ZodType>(
 	return interpretar(schema, json);
 }
 
+/**
+ * Sends a file as the raw request body (photo or document) and parses the answer with `schema`.
+ * Throws with the API message on failure, like `enviarApi`.
+ *
+ * @param caminho - Path below `/api`, starting with `/`, with any query string.
+ * @param schema - Contract of the success body.
+ * @param arquivo - File to send; its type becomes the `Content-Type`.
+ * @param method - HTTP method, POST by default.
+ *
+ * @returns The parsed body.
+ */
+export async function enviarArquivo<S extends z.ZodType>(
+	caminho: string,
+	schema: S,
+	arquivo: File,
+	method = "POST",
+): Promise<z.output<S>> {
+	const resposta = await fetch(`/api${caminho}`, {
+		method,
+		headers: {
+			"Content-Type": arquivo.type,
+			"X-File-Name": encodeURIComponent(arquivo.name),
+		},
+		body: arquivo,
+	});
+	if (resposta.status === 401) {
+		window.location.assign(new URL("/login", window.location.origin).href);
+		throw new Error("Sua sessão expirou. Entre novamente.");
+	}
+	let json: unknown;
+	try {
+		json = await resposta.json();
+	} catch {
+		throw new Error(MENSAGEM_INESPERADA);
+	}
+	const mensagem = mensagemDaFalha(json);
+	if (!resposta.ok || mensagem !== undefined) throw new Error(mensagem ?? MENSAGEM_PADRAO);
+	return interpretar(schema, json);
+}
+
 /** Result of a request whose failure is shown inline instead of thrown. */
 export type ResultadoApi<T> =
 	{ ok: true; dados: T } | { ok: false; status: number; mensagem: string };

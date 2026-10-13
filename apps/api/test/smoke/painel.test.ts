@@ -469,6 +469,28 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	).text();
 	assert.ok(contatosHtml.includes("Marina Almeida"));
 	assert.ok(contatosHtml.includes("Recentes"));
+	const listaContatosHtml = await (await chamar("/contatos", { cookie: cookies.gerente })).text();
+	assert.ok(listaContatosHtml.includes("Nenhum contato selecionado"));
+	assert.ok(listaContatosHtml.includes("crm-contacts-split"));
+	// Bandeiras do seletor de país vêm do pacote country-flag-icons, servidas pelo painel.
+	for (const pais of ["BR", "AR", "DE", "US", "PT", "JP"]) {
+		const bandeira = await chamar(`/flags/${pais}.svg`);
+		assert.equal(bandeira.status, 200, pais);
+		assert.equal(bandeira.headers.get("content-type"), "image/svg+xml");
+	}
+	assert.equal((await chamar("/flags/XX.svg")).status, 404);
+	const novoContatoHtml = await (
+		await chamar("/contatos/novo", { cookie: cookies.gerente })
+	).text();
+	for (const texto of [
+		"Nome completo",
+		"Conta bancária",
+		"Tipo de chave",
+		"Foto do contato",
+		"Adicionar Documento",
+		"Contato privado",
+	])
+		assert.ok(novoContatoHtml.includes(texto), texto);
 	const contatoHtml = await (
 		await chamar("/contatos/" + contatoId, { cookie: cookies.gerente })
 	).text();

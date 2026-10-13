@@ -64,6 +64,7 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 		[`/imovel/${imovel.id}/midia`, "Editar mídia"],
 		["/contatos", "Contatos"],
 		[`/contatos/${contato.id}`, contato.nome],
+		[`/contatos/${contato.id}?editar=1`, "Editar contato"],
 		["/contatos/novo", "Novo contato"],
 	];
 	for (const [caminho, titulo] of paginas) {
@@ -71,6 +72,22 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 		await expect(page.getByRole("heading", { name: titulo }).first()).toBeVisible();
 		await expectAccessible(page);
 	}
+
+	// Lista com a ficha aberta ao lado e o enquadramento da foto de um contato novo.
+	await page.goto(`/contatos?busca=${encodeURIComponent(contato.nome)}`);
+	await page.getByRole("button", { name: contato.nome }).click();
+	await expect(
+		page.getByRole("region", { name: "Detalhes do contato" }).getByRole("heading", { level: 1 }),
+	).toBeVisible();
+	await expectAccessible(page);
+	await page.goto("/contatos/novo");
+	await page.getByLabel("Foto do contato").setInputFiles({
+		name: "rosto.png",
+		mimeType: "image/png",
+		buffer: Buffer.from(png({ width: 300, height: 400 })),
+	});
+	await expect(page.getByRole("dialog", { name: "Centralizar foto" })).toBeVisible();
+	await expectAccessible(page);
 });
 
 test("painel: arquivo, Grupo OLX e solicitações", async ({ page, api }) => {

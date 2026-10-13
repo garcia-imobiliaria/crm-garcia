@@ -9,8 +9,7 @@ import {
 	dadosDaResposta,
 	mensagemDeErro,
 } from "./tipos";
-import * as z from "zod";
-import { useState, type SubmitEvent, type InputHTMLAttributes } from "react";
+import { useCallback, useState, type SubmitEvent, type InputHTMLAttributes } from "react";
 import VinculosContatos from "./VinculosContatos";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
@@ -18,21 +17,13 @@ import { FINALIDADES } from "@/lib/finalidades";
 import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
 import LocalizacaoImovel from "./LocalizacaoImovel";
 import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
+import EnderecoCampos from "./EnderecoCampos";
 import {
 	archiveWriteResponse,
 	createdIdResponse,
 	propertyCreatedResponse,
 	propertyWriteResponse,
 } from "@crm/shared";
-
-/** ViaCEP answer: the address of a CEP, or `erro` when the CEP does not exist. */
-const enderecoViaCep = z.object({
-	erro: z.union([z.boolean(), z.string()]).optional(),
-	logradouro: z.string().optional(),
-	bairro: z.string().optional(),
-	localidade: z.string().optional(),
-	uf: z.string().optional(),
-});
 
 /** Estado do formulário: textos e valores monetários como string, para edição. */
 interface DadosForm {
@@ -218,8 +209,11 @@ export default function ImovelForm({
 		[erro, setErro] = useState(""),
 		[enviando, setEnviando] = useState(false),
 		[proximo, setProximo] = useState(""),
-		[cepBusy, setCepBusy] = useState(false),
 		[geoBusy, setGeoBusy] = useState(false);
+	const atualizarEndereco = useCallback(
+		(atualizar: (atual: DadosForm) => DadosForm) => setDados(atualizar),
+		[],
+	);
 	const registro: Record<string, unknown> = { ...dados },
 		d = dados.dados_complementares,
 		terreno = /terreno|lote/i.test(dados.tipo_imovel),
@@ -307,34 +301,6 @@ export default function ImovelForm({
 				</div>
 			</label>
 		);
-	}
-	async function cep() {
-		const limpo = dados.cep.replace(/\D/g, "");
-		if (limpo.length !== 8) return;
-		setCepBusy(true);
-		try {
-			const r = await fetch(`https://viacep.com.br/ws/${limpo}/json/`, {
-				signal: AbortSignal.timeout(8000),
-			});
-			if (!r.ok) throw Error();
-			const v = enderecoViaCep.parse(await r.json());
-			if (v.erro) throw Error();
-			setDados((a) =>
-				a.cep.replace(/\D/g, "") !== limpo
-					? a
-					: {
-							...a,
-							logradouro: v.logradouro || a.logradouro,
-							bairro: v.bairro || a.bairro,
-							cidade: v.localidade || a.cidade,
-							estado: v.uf || a.estado,
-						},
-			);
-		} catch {
-			setErro("Não foi possível consultar o CEP. Preencha o endereço manualmente.");
-		} finally {
-			setCepBusy(false);
-		}
 	}
 	async function salvar(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
@@ -496,39 +462,7 @@ export default function ImovelForm({
 						</label>
 					</div>
 				)}
-				<div className="crm-form-grid crm-address-street">
-					<label className="crm-field crm-span-2">
-						<span>Logradouro e número {!arquivo && "*"}</span>
-						<input
-							required={!arquivo}
-							maxLength={220}
-							value={[dados.logradouro, dados.numero].filter(Boolean).join(", ")}
-							placeholder="Avenida Rio Grande do Norte, 69"
-							onChange={(e) => {
-								const texto = e.target.value,
-									m = /^(.*),\s*(\d[\w/ -]*)$/.exec(texto);
-								setDados((a) => ({ ...a, logradouro: m ? m[1] : texto, numero: m ? m[2] : "" }));
-							}}
-						/>
-					</label>
-					{campo("complemento", "Complemento", "text", false, { maxLength: 100 })}
-				</div>
-				<div className="crm-form-grid crm-address-local">
-					{campo("cidade", "Cidade *", "text", false, { required: true, maxLength: 100 })}
-					{campo("bairro", "Bairro *", "text", false, { required: true, maxLength: 100 })}
-					{campo("estado", "UF *", "text", false, {
-						required: true,
-						maxLength: 2,
-						style: { textTransform: "uppercase" },
-					})}
-					{campo(
-						"cep",
-						cepBusy ? "CEP · consultando…" : `CEP ${arquivo ? "" : "*"}`,
-						"text",
-						false,
-						{ required: !arquivo, maxLength: 9, onBlur: () => void cep() },
-					)}
-				</div>
+				<EnderecoCampos valor={dados} setValor={atualizarEndereco} obrigatorio={!arquivo} />
 				<GeocodificacaoEndereco
 					imovel={dados}
 					onBusy={setGeoBusy}
