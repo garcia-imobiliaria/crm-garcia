@@ -11,7 +11,7 @@ Update at the end of every slice: status, commits, and anything the next slice n
 | M1-03 | Production-safe configuration          | todo   |         |                                |
 | M1-04 | Deployable stack                       | todo   |         | Needs M1-03. User creates the VPS and DNS record. |
 | M1-05 | Backups that restore                   | todo   |         | Needs M1-04. User authorizes rclone. |
-| M1-06 | Two known UX gaps                      | todo   |         |                                |
+| M1-06 | Two known UX gaps | done | 82320eb, 0f54119, e0511ed | Notice on `/?aviso=sem-permissao` (`AvisoPainel`, `lib/avisos.ts`); closing confirmation via `?fechamento=` checked against the status. Pre-existing flaky e2e: `deletion-requests` "o gerente exclui direto" races the list rewriting `/` to `/?status=disponivel`. |
 | M1-07 | Real data and accounts                 | todo   |         | Needs M1-02, M1-04, M1-05. User runs the import. |
 | M1-08 | Acceptance with the team               | todo   |         |                                |
 
