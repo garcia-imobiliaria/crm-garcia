@@ -10,7 +10,6 @@ import os from "node:os";
 import path from "node:path";
 import { PERFIS } from "@crm/shared";
 import { Pool } from "pg";
-import app from "../../src/app";
 import pool from "../../src/db/pool";
 import { OPCOES_SENHA } from "../../src/services/senhas";
 import migrar from "../../scripts/migrar";
@@ -83,6 +82,10 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	process.env.LOGIN_TERMOS_URL = "https://teste.example/termos";
 	process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
 	process.env.LOGIN_LEGAL_REVISAO = "teste-1";
+	// Como em produção: o painel é o único salto à frente da API e repassa X-Forwarded-For.
+	process.env.TRUST_PROXY = "1";
+	// A API lê TRUST_PROXY ao ser importada.
+	const { default: app } = await import("../../src/app");
 	const schema = `crm_teste_${randomBytes(8).toString("hex")}`;
 	const admin = new Pool({ ...pool.options, password: pool.options.password, max: 1 });
 	pool.options.options = `-c search_path=${schema}`;
