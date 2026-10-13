@@ -1,5 +1,7 @@
+import { PROPERTY_STAGES } from "@crm/shared";
 import type { DadosImovel } from "../tipos";
 import * as complementosImovel from "../services/complementosImovel";
+import * as contatosVinculados from "../services/contatosVinculados";
 const STATUS = ["disponivel", "reservado", "alugado", "vendido", "inativo"];
 const FINALIDADES = [
 	"venda",
@@ -33,7 +35,10 @@ const VALORES = [
 	"valor_condominio",
 	"valor_iptu",
 ];
-const AREAS = ["area_util", "area_total"];
+const AREAS = ["area_util", "area_total", "area_terreno"];
+
+/** Situação da obra aceita pela constraint `imoveis_situacao_check`. */
+const SITUACOES: readonly string[] = PROPERTY_STAGES;
 const BOOLEANOS = [
 	"mobiliado",
 	"aceita_pet",
@@ -51,6 +56,7 @@ const CAMPOS = [
 	...Object.keys(TEXTOS),
 	"finalidade",
 	"status",
+	"situacao",
 	...INTEIROS,
 	...VALORES,
 	...AREAS,
@@ -60,7 +66,14 @@ const CAMPOS = [
 	"dados_complementares",
 ];
 
-/** Valida e normaliza o corpo de criação (completo) ou edição (`parcial`) de um imóvel. */
+/**
+ * Valida e normaliza o corpo de criação (completo) ou edição (`parcial`) de um imóvel.
+ *
+ * @param corpo - Corpo JSON recebido.
+ * @param parcial - Verdadeiro para edição (campos opcionais).
+ *
+ * @returns Os dados normalizados e os erros encontrados.
+ */
 function validarDadosImovel(
 	corpo: unknown,
 	parcial = false,
@@ -70,7 +83,12 @@ function validarDadosImovel(
 	if (!corpo || typeof corpo !== "object" || Array.isArray(corpo))
 		return { dados, erros: ["Informe um objeto JSON."] };
 	const body = corpo as Record<string, unknown>;
-	const permitidos = [...CAMPOS, "caracteristicas", ...(!parcial ? ["fotos"] : [])];
+	const permitidos = [
+		...CAMPOS,
+		"caracteristicas",
+		"proprietarios",
+		...(!parcial ? ["fotos"] : []),
+	];
 	for (const campo of Object.keys(body))
 		if (!permitidos.includes(campo)) erros.push(`Campo não permitido: ${campo}.`);
 	for (const campo of CAMPOS) {
@@ -124,6 +142,9 @@ function validarDadosImovel(
 		} else if (BOOLEANOS.includes(campo)) {
 			if (typeof valor !== "boolean" && !(campo === "em_condominio" && valor === null))
 				erros.push(`${campo} deve ser verdadeiro ou falso.`);
+		} else if (campo === "situacao") {
+			if (valor !== null && (typeof valor !== "string" || !SITUACOES.includes(valor)))
+				erros.push("situacao inválida.");
 		} else if (campo === "finalidade" || campo === "status") {
 			if (!(campo === "status" ? STATUS : FINALIDADES).includes(valor as string))
 				erros.push(`${campo} inválido.`);
@@ -205,12 +226,25 @@ function validarDadosImovel(
 			erros.push("Características devem ser uma lista de até 100 códigos únicos válidos.");
 		else dados.caracteristicas = body.caracteristicas;
 	}
+	if ("proprietarios" in body) {
+		if (!contatosVinculados.validarProprietarios(body.proprietarios))
+			erros.push(
+				"Proprietários inválidos: informe contatos distintos com participações que somem 100%.",
+			);
+		else dados.proprietarios = body.proprietarios;
+	}
 	if (parcial && !Object.keys(dados).length) erros.push("Nenhum campo válido para atualizar.");
 	if (!parcial) erros.push(...validarCoordenadas(dados));
 	return { dados: dados, erros };
 }
 
-/** Exige valor maior que zero para cada finalidade escolhida. */
+/**
+ * Exige valor maior que zero para cada finalidade escolhida.
+ *
+ * @param dados - Imóvel com finalidade e valores.
+ *
+ * @returns Uma mensagem por valor ausente.
+ */
 function validarValoresFinalidade(dados: DadosImovel): string[] {
 	const erros: string[] = [];
 	const finalidades = typeof dados.finalidade === "string" ? dados.finalidade.split("_") : [];
@@ -223,7 +257,13 @@ function validarValoresFinalidade(dados: DadosImovel): string[] {
 	return erros;
 }
 
-/** Exige latitude e longitude juntas, ou nenhuma das duas. */
+/**
+ * Exige latitude e longitude juntas, ou nenhuma das duas.
+ *
+ * @param dados - Imóvel com latitude e longitude.
+ *
+ * @returns Uma mensagem quando só uma coordenada foi informada.
+ */
 function validarCoordenadas(dados: DadosImovel): string[] {
 	const temLatitude = dados.latitude !== null && dados.latitude !== undefined;
 	const temLongitude = dados.longitude !== null && dados.longitude !== undefined;

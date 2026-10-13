@@ -12,6 +12,7 @@ import {
 	propertyWriteResponse,
 	PURPOSES,
 	type PropertyInput,
+	type PropertyOwnerShare,
 } from "@crm/shared";
 import { presente } from "./assert";
 import { buildArchiveEvent } from "./builders/archive";
@@ -180,9 +181,9 @@ function pickFeatures(
  *
  * @param ids - Contact ids; one or two.
  *
- * @returns The `proprietarios` list of the complementary data.
+ * @returns The `proprietarios` list of the property body.
  */
-function ownerShares(ids: string[]): { id: string; percentual: number }[] {
+function ownerShares(ids: string[]): PropertyOwnerShare[] {
 	return ids.length === 1
 		? ids.map((id) => ({ id, percentual: 100 }))
 		: ids.map((id, i) => ({ id, percentual: i === 0 ? 60 : 40 }));
@@ -266,9 +267,7 @@ export async function seedBaseline(
 			...(plan.features > 0
 				? { caracteristicas: pickFeatures(catalog, plan.tipo_imovel, plan.features) }
 				: {}),
-			...(owners.length > 0
-				? { dados_complementares: { proprietarios: ownerShares(owners) } }
-				: {}),
+			...(owners.length > 0 ? { proprietarios: ownerShares(owners) } : {}),
 		};
 		const created = checked(
 			await session.post("/api/imoveis", buildProperty(input)),

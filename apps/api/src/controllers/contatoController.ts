@@ -55,7 +55,7 @@ const CAMPOS = [
 	"conjuge_nome",
 ];
 const papeisSql = `ARRAY(SELECT DISTINCT papel FROM (
- SELECT unnest(c.papeis) papel UNION ALL SELECT 'proprietario' WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.contato_id=c.id) OR EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->>'proprietario_id'=c.id::text)
+ SELECT unnest(c.papeis) papel UNION ALL SELECT 'proprietario' WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.contato_id=c.id)
  UNION ALL SELECT 'captador' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->>'captador_contato_id'=c.id::text)
  UNION ALL SELECT 'corretor' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->'corretores' ? c.id::text)
  UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.contato_id=c.id) p ORDER BY papel)`;
@@ -73,7 +73,15 @@ async function acessivel(
 	).rows[0];
 }
 
-/** GET /contatos: busca paginada de contatos acessíveis ao usuário. */
+/**
+ * GET /contatos: busca paginada de contatos acessíveis ao usuário.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function listar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -114,7 +122,15 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/** GET /contatos/:id: ficha do contato com vínculos e histórico. */
+/**
+ * GET /contatos/:id: ficha do contato com vínculos e histórico.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function detalhe(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -128,11 +144,11 @@ async function detalhe(req: Request, res: Response, next: NextFunction) {
 		).rows[0];
 		const relacionados = await pool.query(
 			`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia,i.status,i.bairro,i.cidade,i.criado_por,i.visivel_corretores,
- ARRAY(SELECT DISTINCT papel FROM(SELECT 'proprietario' papel WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id=i.id AND ip.contato_id=$1) OR i.dados_complementares->>'proprietario_id'=$1::text
+ ARRAY(SELECT DISTINCT papel FROM(SELECT 'proprietario' papel WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id=i.id AND ip.contato_id=$1)
  UNION ALL SELECT 'captador' WHERE i.dados_complementares->>'captador_contato_id'=$1::text
  UNION ALL SELECT 'corretor' WHERE i.dados_complementares->'corretores' ? $1::text
  UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.imovel_id=i.id AND ci.contato_id=$1) v) papeis
- FROM imoveis i WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id=i.id AND ip.contato_id=$1) OR i.dados_complementares->>'proprietario_id'=$1::text OR i.dados_complementares->>'captador_contato_id'=$1::text OR i.dados_complementares->'corretores' ? $1::text OR EXISTS(SELECT 1 FROM contato_imoveis ci WHERE ci.imovel_id=i.id AND ci.contato_id=$1)`,
+ FROM imoveis i WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id=i.id AND ip.contato_id=$1) OR i.dados_complementares->>'captador_contato_id'=$1::text OR i.dados_complementares->'corretores' ? $1::text OR EXISTS(SELECT 1 FROM contato_imoveis ci WHERE ci.imovel_id=i.id AND ci.contato_id=$1)`,
 			[c.id],
 		);
 		const imoveis = relacionados.rows
@@ -150,7 +166,15 @@ async function detalhe(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/** POST /contatos e PUT /contatos/:id: cria ou edita um contato, rejeitando duplicidades normalizadas. */
+/**
+ * POST /contatos e PUT /contatos/:id: cria ou edita um contato, rejeitando duplicidades normalizadas.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function salvar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -223,7 +247,15 @@ async function salvar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/** POST /contatos/:id/historico: registra uma anotação no histórico do contato. */
+/**
+ * POST /contatos/:id/historico: registra uma anotação no histórico do contato.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function historico(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -244,7 +276,15 @@ async function historico(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/** POST /contatos/:id/vinculos: vincula ou desvincula o contato de um imóvel num papel. */
+/**
+ * POST /contatos/:id/vinculos: vincula ou desvincula o contato de um imóvel num papel.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function vincular(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {

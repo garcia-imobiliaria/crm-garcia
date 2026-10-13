@@ -1,14 +1,10 @@
 import * as z from "zod";
 
-/** Owner entry inside `details.owners`. `share_percent` is a number from 0 to 100 with at most two decimals. */
-const ownerEntry = z.object({
-	id: z.uuid(),
-	percentual: z.number().positive().max(100),
-});
-
 /**
- * Open-ended complementary data stored in `imoveis.dados_complementares`.
- * T18 turns this into the strict schema; until then every key is known and unknown keys are rejected.
+ * Complementary data stored in `imoveis.dados_complementares`. Every key is known and unknown
+ * keys are rejected. Lot area, construction stage and owners are not here: they live in the
+ * `area_terreno` and `situacao` columns and in `imovel_proprietarios`, and the database rejects
+ * the old keys.
  */
 export const propertyDetailsSchema = z
 	.object({
@@ -16,10 +12,8 @@ export const propertyDetailsSchema = z
 			.enum(["residencial", "comercial", "residencial_comercial", "rural"])
 			.nullable()
 			.optional(),
-		proprietarios: z.array(ownerEntry).optional(),
 		corretores: z.array(z.uuid()).optional(),
 		captador_contato_id: z.uuid().nullable().optional(),
-		proprietario_id: z.uuid().nullable().optional(),
 		captador_id: z.uuid().nullable().optional(),
 		corretor_id: z.uuid().nullable().optional(),
 		salas: z.number().int().nonnegative().nullable().optional(),
@@ -28,13 +22,11 @@ export const propertyDetailsSchema = z
 		areas_servico: z.number().int().nonnegative().nullable().optional(),
 		dependencias: z.number().int().nonnegative().nullable().optional(),
 		area_construida: z.number().nonnegative().nullable().optional(),
-		area_terreno: z.number().nonnegative().nullable().optional(),
 		proximidades: z.array(z.string()).optional(),
 		orientacao_solar: z
 			.enum(["norte", "sul", "leste", "oeste", "nordeste", "noroeste", "sudeste", "sudoeste"])
 			.nullable()
 			.optional(),
-		etapa: z.enum(["projeto", "construcao", "pronto"]).nullable().optional(),
 		alto_padrao: z.boolean().optional(),
 		aceita_permuta: z.boolean().optional(),
 		esquina: z.boolean().optional(),
@@ -57,17 +49,5 @@ export const propertyDetailsSchema = z
 	})
 	.strict();
 
-/** Strict shape of the complementary data stored in `imoveis.dados_complementares`. */
-
-/** Validated complementary data for writes (strict: unknown keys are rejected). */
-export type PropertyDetailsInput = z.infer<typeof propertyDetailsSchema>;
-
-/**
- * Read-side shape of `dados_complementares`. Stored rows and archive snapshots can
- * carry legacy keys that the strict write schema rejects; reads must still succeed.
- * Remove this once T18 migrates the legacy keys.
- */
-export const propertyDetailsRead = propertyDetailsSchema.loose();
-
-/** Type of the complementary data as read from storage (lenient about legacy keys). */
-export type PropertyDetails = z.infer<typeof propertyDetailsRead>;
+/** Validated complementary data (strict: unknown keys are rejected). */
+export type PropertyDetails = z.infer<typeof propertyDetailsSchema>;

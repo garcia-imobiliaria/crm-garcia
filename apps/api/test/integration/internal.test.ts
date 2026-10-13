@@ -253,7 +253,7 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 });
 
 test("migração repetível e índice de e-mail sem distinção de caixa", async () => {
-	expect(await contar("SELECT count(*)::int AS n FROM schema_migrations")).toBe(10);
+	expect(await contar("SELECT count(*)::int AS n FROM schema_migrations")).toBe(11);
 	await expect(
 		pool.query(
 			"INSERT INTO usuarios (nome,email,senha_hash) VALUES ('Duplicado','CORRETOR@example.com','hash')",

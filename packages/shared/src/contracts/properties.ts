@@ -1,6 +1,6 @@
 import * as z from "zod";
-import { propertyStatusSchema, purposeSchema, stateSchema } from "./enums";
-import { propertyDetailsRead, propertyDetailsSchema } from "./property-details";
+import { propertyStageSchema, propertyStatusSchema, purposeSchema, stateSchema } from "./enums";
+import { propertyDetailsSchema } from "./property-details";
 
 /**
  * Numeric columns: `pg` returns `numeric` values as strings (no type parser is
@@ -72,12 +72,12 @@ export const propertyRecord = z.object({
 	medida_raio: numericText,
 	unidade_medida_terreno: nullableText,
 	parcelas_iptu: z.number().int().nullable(),
-	situacao: nullableText,
+	situacao: propertyStageSchema.nullable(),
 	imobzi_id: nullableText,
 	criado_por: z.uuid().nullable(),
 	criado_em: z.string(),
 	atualizado_em: z.string(),
-	dados_complementares: propertyDetailsRead,
+	dados_complementares: propertyDetailsSchema,
 });
 
 /** Property row as returned by the API. */
@@ -111,6 +111,32 @@ export const propertyDetail = propertyRecord.extend({
 
 /** Property detail: the row with its gallery and feature codes. */
 export type PropertyDetail = z.infer<typeof propertyDetail>;
+
+/** One owner of a property (`imovel_proprietarios`): contact id and share, above 0 up to 100 with at most two decimals. */
+export const propertyOwnerShare = z.object({
+	id: z.uuid(),
+	percentual: z.number().positive().max(100).multipleOf(0.01),
+});
+
+/** Type of one owner share in a property body. */
+export type PropertyOwnerShare = z.infer<typeof propertyOwnerShare>;
+
+/**
+ * Owners of a property, replacing the stored list: distinct contacts whose shares add up to 100,
+ * or an empty list to remove every owner.
+ */
+export const propertyOwnersInput = z
+	.array(propertyOwnerShare)
+	.max(30)
+	.refine((donos) => new Set(donos.map((d) => d.id)).size === donos.length, {
+		message: "Cada proprietário aparece uma só vez.",
+	})
+	.refine(
+		(donos) =>
+			donos.length === 0 ||
+			Math.abs(donos.reduce((soma, d) => soma + d.percentual, 0) - 100) < 0.001,
+		{ message: "As participações dos proprietários devem somar 100%." },
+	);
 
 /**
  * Body to create or edit a property. Field types and limits mirror `validacoes/imovel.ts`.
@@ -147,6 +173,8 @@ export const propertyInput = z
 		valor_iptu: z.number().nonnegative().nullish(),
 		area_util: z.number().nonnegative().nullish(),
 		area_total: z.number().nonnegative().nullish(),
+		area_terreno: z.number().nonnegative().multipleOf(0.01).nullish(),
+		situacao: propertyStageSchema.nullish(),
 		mobiliado: z.boolean().nullish(),
 		aceita_pet: z.boolean().nullish(),
 		publicado_site: z.boolean().nullish(),
@@ -159,6 +187,7 @@ export const propertyInput = z
 		exclusividade_venda: z.boolean().nullish(),
 		publicar_portais: z.boolean().nullish(),
 		dados_complementares: propertyDetailsSchema.nullish(),
+		proprietarios: propertyOwnersInput.optional(),
 		caracteristicas: z.array(z.string()).max(200).optional(),
 		fotos: z.array(z.url()).max(100).optional(),
 	})

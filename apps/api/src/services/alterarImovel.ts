@@ -9,16 +9,23 @@ import {
 } from "./caracteristicas";
 import { unico } from "../db/unico";
 
-/** Valida alterações parciais contra o imóvel atual e devolve os códigos de características anteriores. */
+/**
+ * Valida alterações parciais contra o imóvel atual e devolve os códigos de características anteriores.
+ *
+ * @param client - Transação em curso.
+ * @param atual - Imóvel como está gravado.
+ * @param dados - Alterações enviadas, já normalizadas.
+ * @param usuario - Usuário que altera.
+ *
+ * @returns Os erros encontrados e os códigos de características atuais.
+ */
 async function validar(
 	client: Executor,
 	atual: Imovel,
 	dados: DadosImovel,
 	usuario: Usuario,
 ): Promise<{ erros: string[]; anteriores: string[] }> {
-	const erros: string[] = [
-		...(await contatosVinculados.validar(client, dados.dados_complementares, usuario)),
-	];
+	const erros: string[] = [...(await contatosVinculados.validar(client, dados, usuario))];
 	if (["vendido", "alugado"].includes(dados.status!) && dados.status !== atual.status)
 		erros.push(
 			"Use Registrar fechamento na ficha do imóvel para confirmar data e valor e gerar o Arquivo.",
@@ -55,7 +62,16 @@ type ResultadoAlteracao =
 	| { status: 400; erros: string[]; mensagem: string; dados?: undefined }
 	| { dados: Imovel & { caracteristicas: string[] }; status?: undefined };
 
-/** Valida e grava as alterações do imóvel (colunas, características e proprietários). */
+/**
+ * Valida e grava as alterações do imóvel (colunas, características e proprietários).
+ *
+ * @param client - Transação em curso, com o imóvel travado.
+ * @param atual - Imóvel como está gravado.
+ * @param dados - Alterações enviadas, já normalizadas.
+ * @param usuario - Usuário que altera.
+ *
+ * @returns O imóvel atualizado ou o erro de validação.
+ */
 async function aplicar(
 	client: Executor,
 	atual: Imovel,
@@ -64,12 +80,11 @@ async function aplicar(
 ): Promise<ResultadoAlteracao> {
 	const { erros, anteriores } = await validar(client, atual, dados, usuario);
 	if (erros.length) return { status: 400, erros, mensagem: erros.join(" ") };
-	const { caracteristicas, ...alteracoes }: DadosImovel = dados;
+	const { caracteristicas, proprietarios, ...alteracoes }: DadosImovel = dados;
 	if (alteracoes.status !== undefined) alteracoes.ativo = alteracoes.status !== "inativo";
 	const novos = dados.dados_complementares;
 	if (novos) {
 		const mesclados = { ...atual.dados_complementares, ...novos };
-		if (novos.proprietarios) delete mesclados.proprietario_id;
 		if (Object.hasOwn(novos, "captador_contato_id")) delete mesclados.captador_id;
 		if (Object.hasOwn(novos, "corretores")) delete mesclados.corretor_id;
 		alteracoes.dados_complementares = mesclados;
@@ -85,7 +100,7 @@ async function aplicar(
 		[...Object.values(alteracoes), atual.id],
 	);
 	if (caracteristicas !== undefined) await salvarCaracteristicas(client, atual.id, caracteristicas);
-	await contatosVinculados.salvar(client, atual.id, dados.dados_complementares);
+	await contatosVinculados.salvarProprietarios(client, atual.id, proprietarios);
 	return { dados: { ...unico({ rows }), caracteristicas: caracteristicas ?? anteriores } };
 }
 export { validar, aplicar };
