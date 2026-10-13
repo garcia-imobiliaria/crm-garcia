@@ -1,24 +1,28 @@
 import { buscarApiObrigatoria, obterUsuario } from "@/lib/api-server";
+import AvisoPainel from "./components/AvisoPainel";
 import CabecalhoPainel from "./components/CabecalhoPainel";
 import CatalogoImoveis from "./components/CatalogoImoveis";
+import { textoAviso } from "@/lib/avisos";
 import { parametrosFiltros } from "@/lib/filtros-imoveis";
 import type { ParametrosBusca } from "@/lib/tipos";
 import { featureCatalogResponse, propertyListResponse } from "@crm/shared";
 
 /**
- * Property catalog, the panel's home page.
+ * Listagem de imóveis, página inicial do painel. Mostra o aviso deixado por um
+ * redirecionamento (`?aviso=sem-permissao`).
  *
- * @param props - Page props.
- * @param props.searchParams - Query string of the request.
+ * @param props - Propriedades da página.
+ * @param props.searchParams - Filtros da listagem e o código do aviso, vindos da URL.
  *
- * @returns The page.
+ * @returns A página.
  */
 export default async function PaginaInicial({
 	searchParams,
 }: {
 	searchParams: Promise<ParametrosBusca>;
 }) {
-	const filtros = parametrosFiltros(await searchParams);
+	const parametros = await searchParams;
+	const filtros = parametrosFiltros(parametros);
 	filtros.delete("page");
 	if (!filtros.has("status")) filtros.set("status", "disponivel");
 	const usuario = await obterUsuario();
@@ -32,6 +36,7 @@ export default async function PaginaInicial({
 		<>
 			<CabecalhoPainel />
 			<main className="crm-catalog-main">
+				<AvisoPainel texto={textoAviso(parametros.aviso)} />
 				<CatalogoImoveis
 					key={filtros.toString()}
 					inicial={resultado}

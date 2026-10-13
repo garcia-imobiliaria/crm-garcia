@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Contato, ContatoOpcao } from "@/lib/tipos";
 import ContatoEditor from "./ContatoEditor";
-import type { DadosComplementaresForm, OpcoesVinculos } from "./tipos";
+import type { DadosComplementaresForm, OpcoesVinculos, VinculoProprietario } from "./tipos";
 
 function Pesquisa({
 	titulo,
@@ -70,6 +70,8 @@ const dividir = (ids: string[]) =>
  * @param props - Component props.
  * @param props.dados - Complementary data being edited.
  * @param props.extra - Sets a complementary field.
+ * @param props.proprietarios - Owners linked to the property, with their shares.
+ * @param props.alterarProprietarios - Replaces the owner list.
  * @param props.opcoes - Contacts offered.
  * @param props.legados - Broker and capturer from the old single-name fields.
  * @param props.legados.captador - Old capturer name.
@@ -80,18 +82,21 @@ const dividir = (ids: string[]) =>
 export default function VinculosContatos({
 	dados,
 	extra,
+	proprietarios,
+	alterarProprietarios,
 	opcoes,
 	legados = {},
 }: {
 	dados: DadosComplementaresForm;
 	extra: (campo: string, valor: unknown) => void;
+	proprietarios: VinculoProprietario[];
+	alterarProprietarios: (lista: VinculoProprietario[]) => void;
 	opcoes: OpcoesVinculos;
 	legados?: { captador?: string | null; corretor?: string | null };
 }) {
 	const [contatos, setContatos] = useState<ContatoOpcao[]>(opcoes.contatos ?? []),
 		[editor, setEditor] = useState<Partial<Contato> | null>(null);
-	const proprietarios = dados.proprietarios ?? [],
-		corretores = dados.corretores ?? [];
+	const corretores = dados.corretores ?? [];
 	const nome = (id?: string | null) =>
 		contatos.find((c) => c.id === id)?.nome || "Contato vinculado";
 	const editar = (id?: string | null) => {
@@ -126,9 +131,7 @@ export default function VinculosContatos({
 					titulo="Proprietários"
 					contatos={contatos}
 					excluir={proprietarios.map((p) => p.id)}
-					escolher={(c) =>
-						extra("proprietarios", dividir([...proprietarios.map((p) => p.id), c.id]))
-					}
+					escolher={(c) => alterarProprietarios(dividir([...proprietarios.map((p) => p.id), c.id]))}
 				/>
 				{proprietarios.map((p) => (
 					<div className="crm-contact-item" key={p.id}>
@@ -145,8 +148,7 @@ export default function VinculosContatos({
 								step="0.01"
 								value={p.percentual ?? ""}
 								onChange={(e) =>
-									extra(
-										"proprietarios",
+									alterarProprietarios(
 										proprietarios.map((x) =>
 											x.id === p.id
 												? {
@@ -163,8 +165,7 @@ export default function VinculosContatos({
 							type="button"
 							aria-label={`Remover vínculo de ${nome(p.id)}`}
 							onClick={() =>
-								extra(
-									"proprietarios",
+								alterarProprietarios(
 									dividir(proprietarios.filter((x) => x.id !== p.id).map((x) => x.id)),
 								)
 							}

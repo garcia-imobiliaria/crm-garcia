@@ -4,14 +4,16 @@ import cors from "cors";
 import imovelRoutes from "./routes/imovelRoutes";
 import usuarioRoutes from "./routes/usuarioRoutes";
 import type { ErroComCodigo } from "./controllers/erros";
+import { confiancaProxy, origensCors } from "./configuracao";
 
 const app = express();
 // Express 5 usa o parser "simple" por padrão; mantemos o "extended" (qs) para que `page[]=1` e similares sigam sendo validados.
 app.set("query parser", "extended");
 app.disable("x-powered-by");
-const origens = (process.env.CORS_ORIGINS || "http://localhost:3001")
-	.split(",")
-	.map((s) => s.trim());
+// `req.ip` (limite de login) vem de X-Forwarded-For só quando a conexão chega pelos proxies de
+// TRUST_PROXY; sem a variável, vale o endereço da conexão.
+app.set("trust proxy", confiancaProxy(process.env.TRUST_PROXY));
+const origens = origensCors(process.env.CORS_ORIGINS);
 app.use(
 	cors({ origin: (origin, callback) => callback(null, !origin || origens.includes(origin)) }),
 );

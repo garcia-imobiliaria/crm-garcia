@@ -42,6 +42,19 @@ test("qualidade pondera os itens críticos e não soma suítes duas vezes", () =
 		["fotos"],
 	);
 	assert.equal(qualidade({ ...i, tipo_imovel: "terreno" }).fotos_minimas, 2);
+	const terreno = { ...i, tipo_imovel: "terreno", area_util: null, area_total: null };
+	assert.deepEqual(
+		qualidade({ ...terreno, area_terreno: "300.00" }).pendencias.map((p) => p.codigo),
+		[],
+	);
+	assert.deepEqual(
+		qualidade(terreno).pendencias.map((p) => p.codigo),
+		["comodos", "area"],
+	);
+	assert.deepEqual(
+		qualidade({ ...i, proprietarios: [] }).pendencias.map((p) => p.codigo),
+		["proprietario"],
+	);
 	const pesos = qualidade(i).pesos;
 	assert.ok(presente(pesos.valores, "peso de valores") > presente(pesos.titulo, "peso de título"));
 });
@@ -82,7 +95,12 @@ test("complementos são validados e endereço de Arquivo tem obrigatoriedade pr�
 		{ cozinhas: -1 },
 		{ uso: "outro" },
 		{ salas: 1.5 },
-		{ proprietario_id: "erro" },
+		{ captador_id: "erro" },
+		// Fontes únicas fora dos complementos: colunas e `imovel_proprietarios`.
+		{ area_terreno: 300 },
+		{ etapa: "pronto" },
+		{ proprietarios: [] },
+		{ proprietario_id: "0f8fad5b-d9cb-469f-a165-70867728950e" },
 		{ observacoes_internas: 5 },
 		{ aceita_permuta: "sim" },
 		{ desconhecido: 1 },

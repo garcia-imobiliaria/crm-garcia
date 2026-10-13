@@ -1,14 +1,22 @@
 import * as z from "zod";
 import { archiveOriginSchema } from "./enums";
-import { propertyInput, propertySnapshotJson } from "./properties";
+import { propertyInput, propertyOwnerShare, propertySnapshotJson } from "./properties";
 
 const numericText = z.string().nullable();
+
+/**
+ * Snapshot stored in an archive event. A manually registered event keeps the owners entered with
+ * it (contact id and share); a closing never copies them.
+ */
+export const archiveSnapshot = propertySnapshotJson.extend({
+	proprietarios: z.array(propertyOwnerShare).optional(),
+});
 
 /** Archive event row: a snapshot of a property at the time of a deal. */
 export const archiveEventRecord = z.object({
 	id: z.uuid(),
 	imovel_id: z.uuid().nullable(),
-	dados: propertySnapshotJson,
+	dados: archiveSnapshot,
 	data_evento: z.string(),
 	origem: archiveOriginSchema,
 	criado_por: z.uuid().nullable(),

@@ -87,7 +87,7 @@ export default function FichaArquivo({ registro }: { registro: RegistroArquivo }
 				{[
 					["Área útil", i.area_util, "m²"],
 					["Área construída", i.dados_complementares?.area_construida, "m²"],
-					["Área do terreno", i.dados_complementares?.area_terreno || i.area_total, "m²"],
+					["Área do terreno", i.area_terreno ?? i.area_total, "m²"],
 					["Quartos", i.quartos],
 					["Suítes", i.suites],
 					["Banheiros", i.banheiros],

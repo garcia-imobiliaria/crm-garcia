@@ -2,7 +2,6 @@ import type { DadosComplementares, Executor, Imovel } from "../tipos";
 import * as contatosVinculados from "./contatosVinculados";
 const ENUMS: Record<string, string[]> = {
 	uso: ["residencial", "comercial", "residencial_comercial", "rural"],
-	etapa: ["projeto", "construcao", "pronto"],
 	orientacao_solar: [
 		"norte",
 		"sul",
@@ -32,7 +31,6 @@ const NUMEROS: string[] = [
 	"areas_servico",
 	"dependencias",
 	"area_construida",
-	"area_terreno",
 	"taxas_extras",
 ];
 const TEXTOS: Record<string, number> = {
@@ -43,7 +41,7 @@ const TEXTOS: Record<string, number> = {
 	chave_telefone: 30,
 	observacoes_internas: 10000,
 };
-const IDS: string[] = ["proprietario_id", "captador_id", "corretor_id"];
+const IDS: string[] = ["captador_id", "corretor_id"];
 const PRIVADOS: string[] = [
 	...IDS,
 	...contatosVinculados.campos,
@@ -55,7 +53,13 @@ const PRIVADOS: string[] = [
 	"observacoes_internas",
 ];
 
-/** Valida `dados_complementares` campo a campo. */
+/**
+ * Valida `dados_complementares` campo a campo.
+ *
+ * @param d - Valor recebido em `dados_complementares`.
+ *
+ * @returns Mensagens de erro; vazia quando tudo é válido.
+ */
 function validarComplementos(d: unknown): string[] {
 	const erros: string[] = [];
 	if (!d || typeof d !== "object" || Array.isArray(d)) return ["Dados complementares inválidos."];
@@ -74,8 +78,7 @@ function validarComplementos(d: unknown): string[] {
 					!Number.isFinite(v) ||
 					v < 0 ||
 					v > 999999999 ||
-					(!["area_construida", "area_terreno", "taxas_extras"].includes(k) &&
-						!Number.isInteger(v)))
+					(!["area_construida", "taxas_extras"].includes(k) && !Number.isInteger(v)))
 			)
 				erros.push(`${k}: número inválido.`);
 		} else if (k in TEXTOS) {
@@ -99,7 +102,14 @@ function validarComplementos(d: unknown): string[] {
 	return erros;
 }
 
-/** Confere se proprietário e responsáveis informados existem e estão ativos. */
+/**
+ * Confere se os responsáveis (usuários) informados existem e estão ativos.
+ *
+ * @param client - Conexão ou transação.
+ * @param d - Dados complementares enviados.
+ *
+ * @returns Mensagens de erro; vazia quando todos existem.
+ */
 async function validarVinculos(
 	client: Executor,
 	d: Partial<DadosComplementares> | null | undefined,
@@ -107,9 +117,8 @@ async function validarVinculos(
 	const erros: string[] = [];
 	for (const c of IDS) {
 		if (!d?.[c]) continue;
-		const tabela = c === "proprietario_id" ? "contatos" : "usuarios";
 		const r = await client.query(
-			`SELECT id FROM ${tabela} WHERE id=$1${tabela === "usuarios" ? " AND ativo=TRUE AND perfil IN ('administrador','gerente','corretor')" : ""}`,
+			"SELECT id FROM usuarios WHERE id=$1 AND ativo=TRUE AND perfil IN ('administrador','gerente','corretor')",
 			[d[c]],
 		);
 		if (!r.rows.length) erros.push(`${c}: cadastro não encontrado ou inativo.`);
@@ -118,7 +127,14 @@ async function validarVinculos(
 }
 type Endereco = Partial<Pick<Imovel, "logradouro" | "bairro" | "cidade" | "estado" | "cep">>;
 
-/** Lista os campos de endereço ausentes (no Arquivo, só bairro, cidade e UF). */
+/**
+ * Lista os campos de endereço ausentes (no Arquivo, só bairro, cidade e UF).
+ *
+ * @param d - Campos de endereço do imóvel.
+ * @param arquivo - Verdadeiro para um registro do Arquivo.
+ *
+ * @returns Uma mensagem por campo ausente.
+ */
 function enderecoObrigatorio(d: Endereco, arquivo = false): string[] {
 	return (
 		arquivo ? ["bairro", "cidade", "estado"] : ["logradouro", "bairro", "cidade", "estado", "cep"]
@@ -127,7 +143,13 @@ function enderecoObrigatorio(d: Endereco, arquivo = false): string[] {
 		.map((c) => `Informe ${c}.`);
 }
 
-/** Gera a metadescrição (até 160 caracteres) a partir da descrição ou do título, sem HTML. */
+/**
+ * Gera a metadescrição (até 160 caracteres) a partir da descrição ou do título, sem HTML.
+ *
+ * @param d - Descrição e título do imóvel.
+ *
+ * @returns O texto da metadescrição.
+ */
 function metaDescricao(d: Partial<Pick<Imovel, "descricao" | "titulo">>): string {
 	return String(d.descricao || d.titulo || "")
 		.replace(/<[^>]*>/g, " ")

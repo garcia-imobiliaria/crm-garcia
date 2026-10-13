@@ -45,16 +45,43 @@ describe("property contracts", () => {
 		expect(propertyInput.safeParse({ estado: "PB", titulo: "Casa" }).success).toBe(true);
 	});
 
-	test("owner shares must be positive and at most 100", () => {
+	test("owners are distinct contacts whose positive shares add up to 100", () => {
 		const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+		const outro = "1f8fad5b-d9cb-469f-a165-70867728950e";
+		const aceita = (proprietarios: unknown) => propertyInput.safeParse({ proprietarios }).success;
+		expect(aceita([{ id, percentual: 0 }])).toBe(false);
+		expect(aceita([{ id, percentual: 50 }])).toBe(false);
+		expect(aceita([{ id, percentual: 33.333 }])).toBe(false);
 		expect(
-			propertyInput.safeParse({ dados_complementares: { proprietarios: [{ id, percentual: 0 }] } })
-				.success,
+			aceita([
+				{ id, percentual: 50 },
+				{ id, percentual: 50 },
+			]),
 		).toBe(false);
 		expect(
-			propertyInput.safeParse({ dados_complementares: { proprietarios: [{ id, percentual: 50 }] } })
-				.success,
+			aceita([
+				{ id, percentual: 66.67 },
+				{ id: outro, percentual: 33.33 },
+			]),
 		).toBe(true);
+		expect(aceita([])).toBe(true);
+	});
+
+	test("lot area, stage and owners have one source, outside the complementary data", () => {
+		const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+		expect(
+			propertyInput.safeParse({ area_terreno: 350.5, situacao: "em_construcao" }).success,
+		).toBe(true);
+		expect(propertyInput.safeParse({ area_terreno: 10.555 }).success).toBe(false);
+		for (const situacao of ["projeto", "construcao"])
+			expect(propertyInput.safeParse({ situacao }).success).toBe(false);
+		for (const dados_complementares of [
+			{ area_terreno: 300 },
+			{ etapa: "pronto" },
+			{ proprietarios: [{ id, percentual: 100 }] },
+			{ proprietario_id: id },
+		])
+			expect(propertyInput.safeParse({ dados_complementares }).success).toBe(false);
 	});
 });
 

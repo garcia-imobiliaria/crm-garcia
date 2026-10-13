@@ -7,7 +7,13 @@ type ImovelQualificavel = Partial<Imovel> & {
 	proprietarios?: unknown[];
 };
 
-/** Pontua o cadastro (0-100) e lista as pendências por regra. */
+/**
+ * Pontua o cadastro (0-100) e lista as pendências por regra.
+ *
+ * @param i - Imóvel com fotos, características e proprietários.
+ *
+ * @returns Percentual, fotos mínimas, pendências e pesos por regra.
+ */
 function qualidade(i: ImovelQualificavel) {
 	const d = i.dados_complementares ?? {},
 		c = i.caracteristicas ?? [],
@@ -62,14 +68,14 @@ function qualidade(i: ImovelQualificavel) {
 			terreno ? "Área do terreno" : "Quantidades de cômodos preenchidas",
 			12,
 			terreno
-				? Number(d.area_terreno || i.area_total) > 0
+				? Number(i.area_terreno || i.area_total) > 0
 				: i.quartos != null && i.banheiros != null && i.vagas_garagem != null,
 		],
 		[
 			"area",
 			terreno ? "Área do terreno" : "Área útil",
 			8,
-			Number(terreno ? d.area_terreno || i.area_total : i.area_util) > 0,
+			Number(terreno ? i.area_terreno || i.area_total : i.area_util) > 0,
 		],
 		[
 			"valores",
@@ -79,7 +85,7 @@ function qualidade(i: ImovelQualificavel) {
 		],
 		["iptu", "IPTU anual informado (zero se isento)", 4, i.valor_iptu != null],
 		["condominio", "Condomínio informado (zero se isento)", 3, i.valor_condominio != null],
-		["proprietario", "Proprietário vinculado", 5, !!(d.proprietario_id || i.proprietarios?.length)],
+		["proprietario", "Proprietário vinculado", 5, !!i.proprietarios?.length],
 		["caracteristicas", "Características preenchidas", 5, c.length > 0],
 	];
 	const aplicaveis = regras.filter(
@@ -107,7 +113,13 @@ const TIPOS_DOC: Record<string, string> = {
 	outros: "Outros",
 };
 
-/** Tipos de documento exigidos para a finalidade, o tipo e o status do imóvel. */
+/**
+ * Tipos de documento exigidos para a finalidade, o tipo e o status do imóvel.
+ *
+ * @param i - Finalidade, tipo e status do imóvel.
+ *
+ * @returns Os códigos dos tipos de documento exigidos.
+ */
 function documentosAplicaveis(i: Pick<Imovel, "finalidade" | "tipo_imovel" | "status">): string[] {
 	const modalidades = (i.finalidade || "").split("_");
 	return [

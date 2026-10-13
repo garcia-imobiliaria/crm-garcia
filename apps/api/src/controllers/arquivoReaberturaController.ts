@@ -27,7 +27,13 @@ interface Resultado {
 	dados?: { id: string };
 }
 
-/** POST /arquivo/:id/reabrir: recria um imóvel a partir de um evento do Arquivo, com os dados revisados enviados. */
+/**
+ * POST /arquivo/:id/reabrir: recria um imóvel a partir de um evento do Arquivo, com os dados revisados enviados.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ */
 async function reabrir(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -70,11 +76,11 @@ async function reabrir(req: Request, res: Response, next: NextFunction) {
 			const erros = [...v.erros, ...validarValoresFinalidade(d), ...enderecoObrigatorio(d)];
 			erros.push(
 				...(await validarCaracteristicas(client, d.caracteristicas ?? [], d)),
-				...(await contatosVinculados.validar(client, d.dados_complementares, usuario)),
+				...(await contatosVinculados.validar(client, d, usuario)),
 				...(await complementosImovel.validarVinculos(client, d.dados_complementares)),
 			);
 			if (erros.length) return { status: 400, erros, mensagem: erros.join(" ") };
-			const { fotos: novasFotos, caracteristicas = [], ...campos } = d;
+			const { fotos: novasFotos, caracteristicas = [], proprietarios, ...campos } = d;
 			const fotos =
 				novasFotos ?? (evento.dados.fotos ?? []).map((f) => (typeof f === "string" ? f : f.url));
 			Object.assign(campos, {
@@ -99,7 +105,7 @@ async function reabrir(req: Request, res: Response, next: NextFunction) {
 					[i.id, fotos[n], n, n === 0],
 				);
 			await salvarCaracteristicas(client, i.id, caracteristicas);
-			await contatosVinculados.salvar(client, i.id, d.dados_complementares);
+			await contatosVinculados.salvarProprietarios(client, i.id, proprietarios);
 			await client.query(
 				"UPDATE arquivo_eventos SET reaberto_imovel_id=$2,reaberto_em=now() WHERE id=$1",
 				[evento.id, i.id],

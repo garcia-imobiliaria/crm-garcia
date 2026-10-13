@@ -98,10 +98,15 @@ async function encaminhar(
 		}
 		body = Buffer.concat(partes, tamanho);
 	}
+	// Endereço do cliente para o limite de login da API: o X-Forwarded-For que o Caddy grava (ou,
+	// sem proxy à frente, o endereço da conexão, que o Next preenche). A API só confia nele vindo
+	// deste painel (TRUST_PROXY).
+	const encaminhadoPara = request.headers.get("x-forwarded-for");
 	try {
 		const resposta = await fetch(`${API_URL}/api/${caminho}${new URL(request.url).search}`, {
 			method: request.method,
 			headers: {
+				...(encaminhadoPara ? { "X-Forwarded-For": encaminhadoPara } : {}),
 				"Content-Type": contentType,
 				"X-File-Name": request.headers.get("x-file-name") || "Documento.pdf",
 				...(token && caminho !== "login" ? { Authorization: `Bearer ${token}` } : {}),

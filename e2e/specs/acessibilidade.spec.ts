@@ -102,3 +102,14 @@ test("painel do administrador: novo usuário", async ({ page }) => {
 	await expect(page.getByRole("heading", { name: "Novo usuário" })).toBeVisible();
 	await expectAccessible(page);
 });
+
+test("listagem com o aviso de falta de permissão", async ({ page }) => {
+	await entrar(page, "marketing");
+	await page.goto("/solicitacoes-edicao");
+	await expect(
+		page
+			.getByRole("status")
+			.filter({ hasText: "Você não tem permissão para acessar aquela página." }),
+	).toBeVisible();
+	await expectAccessible(page);
+});

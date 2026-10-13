@@ -21,7 +21,15 @@ export interface FichaImovel extends Imovel {
 	comparacoes?: Record<string, Record<string, unknown>>;
 }
 
-/** Acrescenta ao imóvel responsáveis, fechamentos, documentos, qualidade e comparações de preço. */
+/**
+ * Acrescenta ao imóvel responsáveis, fechamentos, documentos, qualidade e comparações de preço.
+ *
+ * @param client - Conexão ou transação.
+ * @param i - Ficha a completar; alterada no lugar.
+ * @param usuario - Usuário que lê a ficha.
+ * @param fotos - Galeria do imóvel.
+ * @param caracteristicas - Códigos das características do imóvel.
+ */
 async function completar(
 	client: Executor,
 	i: FichaImovel,
@@ -66,12 +74,6 @@ async function completar(
 				)
 			).rows
 		: [];
-	if (privado && d.proprietario_id && !i.proprietarios.some((p) => p.id === d.proprietario_id)) {
-		const p = await client.query<Nomeado>("SELECT id,nome FROM contatos WHERE id=$1", [
-			d.proprietario_id,
-		]);
-		i.proprietarios.push(...p.rows);
-	}
 	const vinculo = await client.query<{ tem: boolean }>(
 		"SELECT EXISTS(SELECT 1 FROM imovel_proprietarios WHERE imovel_id=$1) AS tem",
 		[i.id],
@@ -104,7 +106,7 @@ async function completar(
 	);
 	i.valor_referencia_venda = efetivo.rows[0]?.valor || null;
 	const area =
-		"(CASE WHEN lower(i.tipo_imovel) ~ 'terreno|lote' THEN COALESCE(NULLIF((i.dados_complementares->>'area_terreno')::numeric,0),NULLIF(i.area_total,0),NULLIF(i.area_util,0)) ELSE COALESCE(NULLIF(i.area_util,0),NULLIF((i.dados_complementares->>'area_construida')::numeric,0),NULLIF(i.area_total,0)) END)";
+		"(CASE WHEN lower(i.tipo_imovel) ~ 'terreno|lote' THEN COALESCE(NULLIF(i.area_terreno,0),NULLIF(i.area_total,0),NULLIF(i.area_util,0)) ELSE COALESCE(NULLIF(i.area_util,0),NULLIF((i.dados_complementares->>'area_construida')::numeric,0),NULLIF(i.area_total,0)) END)";
 	const valores: unknown[] = [i.id, i.tipo_imovel, i.cidade];
 	let where =
 		"WHERE i.id<>$1 AND lower(i.tipo_imovel)=lower($2) AND lower(i.cidade)=lower($3) AND i.status='disponivel' AND i.ativo IS DISTINCT FROM FALSE AND " +

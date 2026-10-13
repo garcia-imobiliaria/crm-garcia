@@ -1,18 +1,24 @@
 "use client";
 import { mensagemDeErro } from "./tipos";
 import type { Imovel } from "@/lib/tipos";
+import { useSearchParams } from "next/navigation";
 import { useState, type SubmitEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
+import { confirmacaoFechamento } from "@/lib/avisos";
 import { acknowledgement } from "@crm/shared";
 
 /**
- * Registers a sale or rental closing of an available property.
+ * Registro do negócio fechado (venda ou locação) na ficha do imóvel, só para a gestão.
  *
- * @param props - Component props.
- * @param props.imovel - Property being closed.
- * @param props.onRefresh - Reloads the property after the closing.
+ * A ficha remonta este componente quando o status muda, então a confirmação não pode viver no
+ * estado dele: a modalidade registrada vai para a URL (`?fechamento=venda`) e a confirmação por
+ * escrito aparece enquanto o status do imóvel a comprovar, inclusive depois de recarregar.
  *
- * @returns The rendered element.
+ * @param props - Propriedades do componente.
+ * @param props.imovel - Imóvel da ficha.
+ * @param props.onRefresh - Recarrega a ficha depois do registro.
+ *
+ * @returns O botão, o formulário e a confirmação do fechamento.
  */
 export default function RegistrarFechamento({
 	imovel,
@@ -31,6 +37,7 @@ export default function RegistrarFechamento({
 		[ocupado, setOcupado] = useState(false),
 		[erro, setErro] = useState(""),
 		[concluido, setConcluido] = useState(false);
+	const confirmacao = confirmacaoFechamento(useSearchParams().get("fechamento"), imovel.status);
 	const disponivel =
 		(imovel.status === "disponivel" || imovel.status === "reservado") && imovel.ativo !== false;
 	async function salvar(e: SubmitEvent<HTMLFormElement>) {
@@ -49,6 +56,9 @@ export default function RegistrarFechamento({
 			});
 			setConcluido(true);
 			setAberto(false);
+			const endereco = new URL(window.location.href);
+			endereco.searchParams.set("fechamento", modalidade);
+			window.history.replaceState(null, "", endereco);
 			try {
 				await onRefresh();
 			} catch {
@@ -62,7 +72,7 @@ export default function RegistrarFechamento({
 	}
 	return (
 		<div className="crm-closing">
-			{concluido && <p role="status">✓ Fechamento registrado no Arquivo.</p>}
+			{confirmacao && <p role="status">✓ {confirmacao}</p>}
 			{disponivel && !concluido && (
 				<button className="crm-secondary" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
 					Registrar fechamento {aberto ? "⌃" : "⌄"}

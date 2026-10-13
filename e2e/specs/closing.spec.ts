@@ -1,6 +1,6 @@
 import { propertyCreatedResponse, propertyDetailResponse } from "@crm/shared";
 import { buildProperty, checked, png } from "@crm/testing";
-import { entrar, expect, test } from "../fixtures";
+import { entrar, expect, expectAccessible, test } from "../fixtures";
 
 test("gerente registra uma venda: o status muda e o imóvel sai do site", async ({ page, api }) => {
 	const gerente = await api.como("gerente");
@@ -33,8 +33,16 @@ test("gerente registra uma venda: o status muda e o imóvel sai do site", async 
 	await page.getByLabel(/Valor efetivo da venda/).fill("340000");
 	await page.getByLabel(/Comissão acordada/).fill("17000");
 	await page.getByRole("button", { name: "Confirmar fechamento" }).click();
-	// A ficha recarrega com o novo status (a mensagem do formulário some junto com ele).
+	// A ficha recarrega com o novo status e mantém a confirmação por escrito, mesmo recarregando a página.
+	const confirmacao = page
+		.getByRole("status")
+		.filter({ hasText: "Venda registrada e enviada ao Arquivo." });
 	await expect(page.getByLabel("Situação do imóvel")).toHaveValue("vendido");
+	await expect(confirmacao).toBeVisible();
+	await page.reload();
+	await expect(page.getByLabel("Situação do imóvel")).toHaveValue("vendido");
+	await expect(confirmacao).toBeVisible();
+	await expectAccessible(page);
 
 	const ficha = checked(
 		await gerente.get(`/api/imoveis/${imovel.id}`),

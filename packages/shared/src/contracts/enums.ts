@@ -32,6 +32,15 @@ export const PROPERTY_STATUSES = [
 /** Zod schema for property availability. */
 export const propertyStatusSchema = z.enum(PROPERTY_STATUSES);
 
+/** Construction stage (`imoveis.situacao`), checked by the database. */
+export const PROPERTY_STAGES = ["lancamento", "em_construcao", "pronto"] as const;
+
+/** Zod schema for the construction stage. */
+export const propertyStageSchema = z.enum(PROPERTY_STAGES);
+
+/** Construction stage; one of `PROPERTY_STAGES`. */
+export type PropertyStage = z.infer<typeof propertyStageSchema>;
+
 /** Business modality, as stored: single values and combinations joined with `_`. */
 export const PURPOSES = [
 	"venda",
