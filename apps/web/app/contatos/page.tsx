@@ -25,9 +25,9 @@ export default async function Contatos({
 		tipo = typeof s.tipo === "string" && tipos[s.tipo] ? s.tipo : "",
 		page = typeof s.page === "string" && /^\d+$/.test(s.page) ? Number(s.page) : 1;
 	const q = new URLSearchParams({ busca, tipo, page: String(page) });
-	const r = (await buscarApi("/contatos?" + q, contactListResponse))!;
+	const r = (await buscarApi(`/contatos?${q.toString()}`, contactListResponse))!;
 	const pagina = (n: number) =>
-		"/contatos?" + new URLSearchParams({ busca, tipo, page: String(n) });
+		`/contatos?${new URLSearchParams({ busca, tipo, page: String(n) }).toString()}`;
 	return (
 		<>
 			<CabecalhoPainel />

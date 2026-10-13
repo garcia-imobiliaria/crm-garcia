@@ -96,7 +96,7 @@ export default function GaleriaImovel({
 	}
 	function mover(indice: number, destino: number) {
 		if (!Number.isInteger(destino) || destino < 0 || destino >= fotos.length) {
-			setErro("Informe uma posição entre 1 e " + fotos.length + ".");
+			setErro(`Informe uma posição entre 1 e ${fotos.length}.`);
 			return;
 		}
 		if (indice === destino) return;

@@ -12,7 +12,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 		if (typeof s[k] === "string" && s[k]) p.set(k, s[k]);
 	let r: RespostaVitrine | null | undefined, erro: string | undefined;
 	try {
-		r = await buscarVitrine(showcaseListResponse, "?" + p);
+		r = await buscarVitrine(showcaseListResponse, `?${p.toString()}`);
 	} catch (e) {
 		erro = e instanceof Error ? e.message : String(e);
 	}
@@ -21,7 +21,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 	const pagina = (n: number) => {
 		const q = new URLSearchParams(p);
 		q.set("page", String(n));
-		return "/site?" + q + "#imoveis";
+		return `/site?${q.toString()}#imoveis`;
 	};
 	return (
 		<main id="conteudo">

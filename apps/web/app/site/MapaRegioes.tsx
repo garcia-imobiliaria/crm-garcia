@@ -23,7 +23,7 @@ export default function MapaRegioes({
 		if (p.has("regiao")) {
 			p.delete("regiao");
 			p.delete("page");
-			router.replace("/site?" + p + "#imoveis");
+			router.replace(`/site?${p.toString()}#imoveis`);
 		}
 	}
 	useEffect(() => {
@@ -73,7 +73,7 @@ export default function MapaRegioes({
 							const p = new URLSearchParams(filtros);
 							p.set("regiao", r.codigo);
 							p.delete("page");
-							router.push("/site?" + p + "#imoveis");
+							router.push(`/site?${p.toString()}#imoveis`);
 						};
 						circulo.addListener("click", selecionar);
 						const overlay = new g.OverlayView();
@@ -91,8 +91,8 @@ export default function MapaRegioes({
 						overlay.draw = function () {
 							const p = this.getProjection()?.fromLatLngToDivPixel(new g.LatLng(centro));
 							if (!p || !el) return;
-							el.style.left = p.x + "px";
-							el.style.top = p.y + "px";
+							el.style.left = `${p.x}px`;
+							el.style.top = `${p.y}px`;
 						};
 						overlay.onRemove = function () {
 							el?.remove();
