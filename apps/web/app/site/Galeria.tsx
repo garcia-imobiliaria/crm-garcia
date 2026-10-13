@@ -40,7 +40,7 @@ export default function Galeria({
 				fill
 				unoptimized
 				sizes="100vw"
-				priority
+				preload
 			/>
 			<button className="g-gallery-next" onClick={() => mover(1)} aria-label="Próxima foto">
 				›

@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
 import { mensagemDeErro } from "./tipos";
 import { createUserResponse } from "@crm/shared";
@@ -7,7 +7,7 @@ export default function UsuarioForm() {
 	const [enviando, setEnviando] = useState(false);
 	const [erro, setErro] = useState("");
 	const [sucesso, setSucesso] = useState("");
-	async function salvar(e: FormEvent<HTMLFormElement>) {
+	async function salvar(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
 		const form = e.currentTarget;
 		const dados = Object.fromEntries(new FormData(form));

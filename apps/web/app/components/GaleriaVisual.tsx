@@ -73,7 +73,7 @@ export default function GaleriaVisual({ fotos, titulo }: { fotos: FotoGaleria[];
 					alt={alt}
 					width={1600}
 					height={1000}
-					priority
+					preload
 					className="crm-gallery-original"
 				/>
 				<button

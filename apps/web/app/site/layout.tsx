@@ -25,7 +25,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 						alt="Garcia Imóveis"
 						width={220}
 						height={106}
-						priority
+						preload
 						className="g-logo"
 					/>
 				</Link>

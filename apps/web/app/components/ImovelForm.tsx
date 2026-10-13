@@ -8,7 +8,7 @@ import {
 	dadosDaResposta,
 	mensagemDeErro,
 } from "./tipos";
-import { useState, type FormEvent, type InputHTMLAttributes } from "react";
+import { useState, type SubmitEvent, type InputHTMLAttributes } from "react";
 import VinculosContatos from "./VinculosContatos";
 import { useRouter } from "next/navigation";
 import { enviarApi } from "@/lib/api-client";
@@ -314,7 +314,7 @@ export default function ImovelForm({
 			setCepBusy(false);
 		}
 	}
-	async function salvar(e: FormEvent<HTMLFormElement>) {
+	async function salvar(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
 		if (geoBusy) {
 			setErro("Aguarde a busca de coordenadas terminar.");

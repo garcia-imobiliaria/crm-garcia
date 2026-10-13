@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { messageResponse } from "@crm/shared";
 import { chamarApi } from "@/lib/api-client";
 import Image from "next/image";
@@ -16,7 +16,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 	const [erro, setErro] = useState("");
 	const [mensagem, setMensagem] = useState("");
 
-	async function enviar(evento: FormEvent<HTMLFormElement>) {
+	async function enviar(evento: SubmitEvent<HTMLFormElement>) {
 		evento.preventDefault();
 		if (enviando) return;
 		setErro("");
@@ -62,7 +62,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 					width={8000}
 					height={4500}
 					sizes="(max-width: 480px) 65vw, 276px"
-					priority
+					preload
 					className={styles.logo}
 				/>
 				<h1 className={styles.titulo}>

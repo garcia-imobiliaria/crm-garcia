@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef, useCallback, type FormEvent } from "react";
+import { useState, useEffect, useRef, useCallback, type SubmitEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { TagsImovel, PrecosCard } from "./ResumoCard";
@@ -123,7 +123,7 @@ export default function CatalogoImoveis({
 		} catch {}
 		window.history.replaceState(null, "", base + "?" + filtros);
 	}, [filtros, base, arquivo]);
-	function aplicar(e: FormEvent<HTMLFormElement>) {
+	function aplicar(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
 		const p = new URLSearchParams();
 		for (const [k, v] of new FormData(e.currentTarget))

@@ -48,7 +48,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 							alt="Conheça os imóveis disponíveis na Garcia"
 							fill
 							unoptimized
-							priority
+							preload
 							sizes="50vw"
 						/>
 					) : (

@@ -1,7 +1,7 @@
 "use client";
 import { mensagemDeErro } from "./tipos";
 import type { Imovel } from "@/lib/tipos";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { enviarApi } from "@/lib/api-client";
 import { acknowledgement } from "@crm/shared";
 
@@ -24,7 +24,7 @@ export default function RegistrarFechamento({
 		[concluido, setConcluido] = useState(false);
 	const disponivel =
 		(imovel.status === "disponivel" || imovel.status === "reservado") && imovel.ativo !== false;
-	async function salvar(e: FormEvent<HTMLFormElement>) {
+	async function salvar(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
 		setOcupado(true);
 		setErro("");

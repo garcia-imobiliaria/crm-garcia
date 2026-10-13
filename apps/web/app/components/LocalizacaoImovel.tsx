@@ -69,12 +69,14 @@ export default function LocalizacaoImovel({
 							gmpDraggable: editar,
 							title: "Localização do imóvel",
 						});
-						if (editar)
-							listeners.push(
-								marcador.addListener("dragend", (e: google.maps.MapMouseEvent) => {
-									if (e.latLng) callback.current?.(e.latLng.toJSON());
-								}),
-							);
+						// The listener goes away with the marker, which the cleanup takes off the map.
+						if (editar) {
+							const arrastavel = marcador;
+							arrastavel.addEventListener("gmp-dragend", () => {
+								const solto = arrastavel.position;
+								if (solto) callback.current?.(new window.google.maps.LatLng(solto).toJSON());
+							});
+						}
 					} else marcador.position = p;
 				};
 				if (temPonto) definir(pos);

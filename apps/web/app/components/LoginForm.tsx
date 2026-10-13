@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 
 import { loginResponse, type LoginConfig } from "@crm/shared";
 import { chamarApi } from "@/lib/api-client";
@@ -29,7 +29,7 @@ export default function LoginForm({
 	const erroSenha = !senha ? "Senha é obrigatória." : "";
 	const tocar = (campo: "email" | "senha") => setTocados((atual) => ({ ...atual, [campo]: true }));
 
-	async function entrar(evento: FormEvent<HTMLFormElement>) {
+	async function entrar(evento: SubmitEvent<HTMLFormElement>) {
 		evento.preventDefault();
 		if (entrando) return;
 		setTocados({ email: true, senha: true });
@@ -72,7 +72,7 @@ export default function LoginForm({
 					alt="Garcia Negócios Imobiliários Ltda"
 					width={8000}
 					height={4500}
-					priority
+					preload
 					sizes="(max-width: 480px) 65vw, 276px"
 					className={styles.logo}
 				/>
