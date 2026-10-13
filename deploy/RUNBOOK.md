@@ -1,6 +1,6 @@
 # Operação do CRM Garcia em produção
 
-Roteiro para publicar e manter o painel em `https://crm.garciaimoveis.com.br` num servidor próprio (VPS), conforme a decisão D1 de `docs/plan/README.md`. Comandos para Ubuntu 24.04 LTS.
+Roteiro para publicar e manter o painel em `https://crm.garciaimoveis.com.br` numa VM gratuita da Oracle Cloud (Always Free), conforme a decisão D1 de `docs/plan/README.md`. Comandos para Ubuntu 24.04 LTS.
 
 ## Como funciona
 
@@ -26,7 +26,17 @@ navegador ──HTTPS──> caddy (80/443) ──> web (painel Next, :3000) ─
 
 ## 1. Preparar o servidor (uma vez)
 
-Servidor recomendado: 2 vCPU, 4 GB de RAM, região São Paulo, Ubuntu 24.04 LTS. Você precisa do IP e do acesso inicial (root ou usuário com sudo) fornecido pela hospedagem.
+Servidor: VM Arm (Ampere A1) gratuita da Oracle Cloud, região São Paulo, Ubuntu 24.04 LTS. As imagens usadas (`oven/bun`, `postgres`, `caddy`) existem para Arm; nada muda na pilha.
+
+### 1.0 Criar a VM na Oracle Cloud (grátis)
+
+1. Crie a conta em <https://signup.cloud.oracle.com>. Escolha **Brazil East (São Paulo)** como região inicial: os recursos gratuitos só existem na região inicial, e ela não pode ser trocada depois. O cartão é pedido só para verificação; nada é cobrado dentro do limite gratuito.
+2. **Compute → Instances → Create instance:** imagem **Canonical Ubuntu 24.04**, shape **VM.Standard.A1.Flex** com **2 OCPU e 12 GB** (cabe no limite gratuito), disco de boot de 100 GB (o gratuito vai até 200 GB). Em _Add SSH keys_, cole a sua chave pública. Se aparecer _Out of capacity_, tente outro _availability domain_ ou de novo mais tarde.
+3. **Networking → Virtual cloud networks → (a VCN criada) → Security lists → Default:** adicione regras de entrada para TCP 80, TCP 443 e UDP 443 a partir de `0.0.0.0/0`.
+4. A imagem Ubuntu da Oracle traz regras de `iptables` próprias que bloqueiam tudo além do 22. Remova-as antes de usar o ufw (1.2): `sudo apt purge -y netfilter-persistent iptables-persistent && sudo reboot`.
+5. **Instâncias gratuitas ociosas podem ser recuperadas pela Oracle** (uso de CPU, rede e memória muito baixo por 7 dias). Para evitar isso sem custo, converta a conta para **Pay As You Go** (Billing → Upgrade): os recursos Always Free continuam gratuitos. Configure um alerta de orçamento de R$ 1 em **Billing → Budgets** para saber de qualquer cobrança.
+
+O usuário inicial da imagem é `ubuntu` (com sudo), não root: nos comandos de 1.1, use `sudo` antes de cada linha.
 
 ### 1.1 Usuário e acesso só por chave SSH
 

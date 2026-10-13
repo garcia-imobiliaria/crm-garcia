@@ -59,7 +59,7 @@ Scope cut: the **internal panel only**. Imobzi keeps feeding OLX and the current
 | M1-01 | Green CI                              | Lint at zero (210 web errors today), guard paths match the code, pipeline green on GitHub.    |
 | M1-02 | One source of truth for property data | Lot area, stage and owners stored once, fixed before real data makes it a data migration.     |
 | M1-03 | Production-safe configuration         | Login limiter sees real client IPs; the apps refuse to start with unsafe production settings. |
-| M1-04 | Deployable stack                      | Compose + Caddy on the VPS, only HTTPS exposed, uploads on a volume, pt-BR runbook.           |
+| M1-04 | Deployable stack                      | Compose + Caddy on the free VM, only HTTPS exposed, uploads on a volume, pt-BR runbook.           |
 | M1-05 | Backups that restore                  | Nightly dump and uploads to the agency's Google Drive, 14 days, one restore rehearsed.        |
 | M1-06 | Two known UX gaps                     | "No permission" notice shown; closing confirmation survives the refresh.                      |
 | M1-07 | Real data and accounts                | One-time Imobzi import, one account per person, reset e-mails from the agency.                |
@@ -107,7 +107,7 @@ Accepted by the user on 2026-10-13.
 
 | ID  | Decision                                                                                                                                                                                                                                  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | **Hosting:** one small VPS in a São Paulo region (2 vCPU, 4 GB) with Docker Compose and Caddy for HTTPS; uploads on a disk volume. Lowest cost for about 8 users; the trade-off is that OS security updates must be automatic. |
+| D1  | **Hosting (revised 2026-10-14, budget is zero):** an Oracle Cloud Always Free Arm VM in São Paulo (2 OCPU, 12 GB) with Docker Compose and Caddy for HTTPS; uploads on a disk volume. Free services only (Let's Encrypt, Google Drive backups, Healthchecks.io, UptimeRobot). OS security updates must be automatic. SST/serverless rejected: it would need S3 uploads, a managed database (not free) and a rewrite of the deploy. |
 | D2  | **Source of truth:** the CRM, from go-live. Properties that must be published are also entered in Imobzi until M3. The Imobzi import runs once into the empty production database and never again (it has no conflict policy). |
 | D3  | **Address:** `crm.garciaimoveis.com.br`. The public site keeps its current address until M3.                                                                                                                                      |
 
