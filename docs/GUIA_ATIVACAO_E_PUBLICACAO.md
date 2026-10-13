@@ -88,6 +88,8 @@ Publicar XML não faz os leads entrarem automaticamente no CRM. Ainda precisamos
 
 ## 3. Hospedagem e transição do site
 
+> **Decidido em 13/10/2026 (D1 em `docs/plan/README.md`):** o painel vai para um servidor próprio (VPS em São Paulo) com Docker Compose e Caddy, banco PostgreSQL e fotos em volumes do próprio servidor, em `crm.garciaimoveis.com.br`. O passo a passo está em [`deploy/RUNBOOK.md`](../deploy/RUNBOOK.md). A proposta com Render e R2 abaixo fica como referência para a vitrine pública e o armazenamento público de fotos (M3).
+
 ### Proposta inicial, ainda sem contratação
 
 Para a equipe inicial, uma opção de operação simples é **Render para os serviços Node/Next e PostgreSQL gerenciado**, com **Cloudflare R2 para as fotos de divulgação**. É uma recomendação de arquitetura, não uma compra realizada. Antes de contratar, comparar o custo conjunto, região disponível/latência, capacidade de armazenamento e restauração.
