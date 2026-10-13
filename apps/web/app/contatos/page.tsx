@@ -1,5 +1,6 @@
 import Link from "next/link";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
+import ContatosPainel from "@/app/components/ContatosPainel";
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import type { ParametrosBusca } from "@/lib/tipos";
 import { contactListResponse } from "@crm/shared";
@@ -16,7 +17,7 @@ const tipos: Record<string, string> = {
 };
 
 /**
- * Contact list with search, role tabs and pages.
+ * Contact list with search, role filter and pages; the chosen contact opens beside the list.
  *
  * @param props - Page props.
  * @param props.searchParams - Query string of the request.
@@ -71,48 +72,7 @@ export default async function Contatos({
 					<button className="crm-secondary">Filtrar</button>
 					{(busca || tipo) && <Link href="/contatos">Limpar filtros</Link>}
 				</form>
-				<div className="crm-contacts-grid">
-					{r.dados.map((c) => (
-						<Link href={`/contatos/${c.id}`} key={c.id} className="crm-sheet crm-contact-card">
-							<div className="crm-contact-card-title">
-								<span className="crm-contact-avatar">{c.nome.slice(0, 2).toUpperCase()}</span>
-								<div>
-									<h2>{c.nome}</h2>
-									<small>
-										{c.tipo_pessoa === "juridica" ? "Pessoa jurídica" : "Pessoa física"}
-									</small>
-								</div>
-							</div>
-							<p>{c.telefone || "Telefone não informado"}</p>
-							<p>{c.email || "E-mail não informado"}</p>
-							<div className="crm-contact-tags">
-								{c.papeis.map((t) => (
-									<span key={t}>
-										{(
-											{
-												lead: "Lead",
-												proprietario: "Proprietário",
-												inquilino: "Inquilino",
-												fiador: "Fiador",
-												corretor: "Corretor",
-												captador: "Captador",
-												comprador: "Comprador",
-												interessado: "Interessado",
-												outro: "Outro",
-											} as Record<string, string>
-										)[t] || t}
-									</span>
-								))}
-							</div>
-							{!!c.conflitos.length && (
-								<p className="crm-conflict-label">
-									Revisar dados repetidos: {c.conflitos.join(", ")}
-								</p>
-							)}
-							<small>Ver detalhes e imóveis ↗</small>
-						</Link>
-					))}
-				</div>
+				<ContatosPainel key={q.toString()} contatos={r.dados} />
 				{!r.total && (
 					<div className="crm-empty">
 						<h2>Nenhum contato encontrado</h2>

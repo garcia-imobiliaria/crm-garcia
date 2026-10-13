@@ -4,6 +4,7 @@ import { lerPaginaCatalogo } from "@/lib/catalogo";
 import type { Imovel } from "@/lib/tipos";
 import { useEffect, useRef, useState } from "react";
 import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-mapa";
+import { fecharAoInteragirFora } from "@/lib/janela-mapa";
 
 declare global {
 	interface Window {
@@ -149,6 +150,12 @@ export default function MapaImoveis({
 		let idle: google.maps.MapsEventListener | undefined,
 			area: google.maps.Polygon | undefined,
 			info: google.maps.InfoWindow | undefined;
+		// Fecha a janela ao tocar fora dela (inclusive no mapa e nos controles) ou com Escape.
+		const pararFechamento = fecharAoInteragirFora(
+			document,
+			() => info?.getContent(),
+			() => info?.close(),
+		);
 		const limpar = () => {
 			markers.splice(0).forEach((m) => (m.map = null));
 			area?.setMap(null);
@@ -284,6 +291,7 @@ export default function MapaImoveis({
 		return () => {
 			abort.abort();
 			idle?.remove();
+			pararFechamento();
 			limpar();
 		};
 	}, [pronto, filtros, endpoint, destino]);

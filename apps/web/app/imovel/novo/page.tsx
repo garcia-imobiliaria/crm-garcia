@@ -1,5 +1,5 @@
 // app/imovel/novo/page.js
-import Link from "next/link";
+import VoltarImoveis from "@/app/components/VoltarImoveis";
 import ImovelForm from "@/app/components/ImovelForm";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import CabecalhoPainel from "@/app/components/CabecalhoPainel";
@@ -44,9 +44,7 @@ export default async function PaginaNovoImovel({
 		<>
 			<CabecalhoPainel />
 			<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
-				<Link href="/" className="text-blue-600 underline text-sm">
-					← Voltar para a listagem
-				</Link>
+				<VoltarImoveis />
 				<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">Novo imóvel</h1>
 				<ImovelForm
 					catalogo={catalogo}

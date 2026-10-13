@@ -11,6 +11,7 @@ import path from "node:path";
 import express from "express";
 import { Pool } from "pg";
 import {
+	contactWriteResponse,
 	type Perfil,
 	PERFIS,
 	propertyCreatedResponse,
@@ -27,6 +28,7 @@ import app from "../../src/app";
 import email from "../../src/services/email";
 import * as imovelController from "../../src/controllers/imovelController";
 import { OPCOES_SENHA } from "../../src/services/senhas";
+import { excluirVencidos } from "../../src/services/retencaoDocumentosContatos";
 
 // Todas as escritas são restritas a um schema e a uma pasta criados exclusivamente por este arquivo.
 const pastaFotosTeste = fs.mkdtempSync(path.join(os.tmpdir(), "crm-fotos-teste-"));
@@ -252,8 +254,96 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 	expect((await publico(`/publico/imoveis/${i.id}`)).status).toBe(404);
 });
 
+test("retenção: documento de contato sem vínculo por 45 dias é excluído, com histórico", async () => {
+	const contato = checked(
+		await request("/contatos", "gerente", "POST", { nome: "Contato retenção QA" }),
+		201,
+		contactWriteResponse,
+	).dados;
+	const autor = presente(usuarios.get("gerente"), "gerente");
+	const anexar = async () =>
+		presente(
+			(
+				await pool.query<{ id: string }>(
+					"INSERT INTO contato_documentos(contato_id,nome,tipo,mime,conteudo,criado_por) VALUES($1,'Renda.pdf','renda','application/pdf',$2,$3) RETURNING id",
+					[contato.id, Buffer.from("%PDF-1.4\n%%EOF"), autor],
+				)
+			).rows[0],
+			"documento",
+		).id;
+	const inicioDoPrazo = async (id: string) =>
+		(
+			await pool.query<{ sem_vinculo_desde: Date | null }>(
+				"SELECT sem_vinculo_desde FROM contato_documentos WHERE id=$1",
+				[id],
+			)
+		).rows[0]?.sem_vinculo_desde;
+	const recente = async (id: string) =>
+		Date.now() - presente((await inicioDoPrazo(id)) ?? undefined, "prazo").getTime() < 10_000;
+	const envelhecer = (id: string, dias: number) =>
+		pool.query(
+			"UPDATE contato_documentos SET sem_vinculo_desde=now()-make_interval(days=>$2) WHERE id=$1",
+			[id, dias],
+		);
+	const existe = async (id: string) =>
+		await contar("SELECT count(*)::int AS n FROM contato_documentos WHERE id=$1", [id]);
+
+	// Sem vínculo, o prazo começa no envio e só vence depois de 45 dias.
+	const doc = await anexar();
+	expect(await recente(doc)).toBe(true);
+	await envelhecer(doc, 44);
+	expect(await excluirVencidos()).toBe(0);
+
+	// Um vínculo atual suspende a contagem, mesmo com um prazo antigo gravado.
+	const imovel = await criar("gerente");
+	await pool.query(
+		"INSERT INTO contato_imoveis(contato_id,imovel_id,papel) VALUES($1,$2,'inquilino')",
+		[contato.id, imovel.id],
+	);
+	expect(await inicioDoPrazo(doc)).toBeNull();
+	await envelhecer(doc, 46);
+	expect(await excluirVencidos()).toBe(0);
+	await pool.query("UPDATE contato_documentos SET sem_vinculo_desde=NULL WHERE id=$1", [doc]);
+
+	// Remover o último vínculo inicia um novo prazo.
+	await pool.query("DELETE FROM contato_imoveis WHERE contato_id=$1", [contato.id]);
+	expect(await recente(doc)).toBe(true);
+
+	// Proprietário e captador também são vínculos.
+	await pool.query(
+		"INSERT INTO imovel_proprietarios(imovel_id,contato_id,percentual) VALUES($1,$2,100)",
+		[imovel.id, contato.id],
+	);
+	expect(await inicioDoPrazo(doc)).toBeNull();
+	await pool.query("DELETE FROM imovel_proprietarios WHERE contato_id=$1", [contato.id]);
+	expect(await recente(doc)).toBe(true);
+	await pool.query(
+		"UPDATE imoveis SET dados_complementares=jsonb_build_object('captador_contato_id',$2::text) WHERE id=$1",
+		[imovel.id, contato.id],
+	);
+	expect(await inicioDoPrazo(doc)).toBeNull();
+	await pool.query("UPDATE imoveis SET dados_complementares='{}' WHERE id=$1", [imovel.id]);
+
+	// Vencido: duas execuções simultâneas excluem uma única vez e registram no histórico.
+	const vencido = await anexar();
+	await envelhecer(vencido, 46);
+	const excluidos = await Promise.all([excluirVencidos(), excluirVencidos()]);
+	expect(excluidos.reduce((a, b) => a + b, 0)).toBe(1);
+	expect(await existe(vencido)).toBe(0);
+	expect(await existe(doc)).toBe(1);
+	const historico = (
+		await pool.query<{ texto: string | null }>(
+			"SELECT texto FROM contato_historico WHERE contato_id=$1",
+			[contato.id],
+		)
+	).rows.map((h) => h.texto);
+	expect(historico).toContain(
+		`Documento excluído automaticamente após 45 dias sem vínculo: ${vencido}`,
+	);
+});
+
 test("migração repetível e índice de e-mail sem distinção de caixa", async () => {
-	expect(await contar("SELECT count(*)::int AS n FROM schema_migrations")).toBe(11);
+	expect(await contar("SELECT count(*)::int AS n FROM schema_migrations")).toBe(15);
 	await expect(
 		pool.query(
 			"INSERT INTO usuarios (nome,email,senha_hash) VALUES ('Duplicado','CORRETOR@example.com','hash')",

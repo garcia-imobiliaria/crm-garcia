@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
 	contactInput,
+	contactListItem,
 	closingInput,
 	createUserInput,
 	loginInput,
@@ -90,6 +91,22 @@ describe("contact contracts", () => {
 		expect(contactInput.safeParse({ nome: "Ana", cpf: "x".repeat(20) }).success).toBe(true);
 		expect(contactInput.safeParse({ nome: "Ana", cpf: "x".repeat(21) }).success).toBe(false);
 		expect(contactInput.safeParse({ nome: "Ana", rg: "x".repeat(30) }).success).toBe(true);
+	});
+
+	test("derived roles include a property link as interessado", () => {
+		const item = {
+			id: "7d0f3f5e-8c1a-4c2b-9a39-3f4f6f1d2b10",
+			nome: "Ana",
+			email: null,
+			telefone: null,
+			tipo_pessoa: "fisica",
+			criado_em: "2026-10-13T12:00:00.000Z",
+			papeis: ["interessado"],
+			conflitos: [],
+			tem_foto: false,
+		};
+		expect(contactListItem.safeParse(item).success).toBe(true);
+		expect(contactListItem.safeParse({ ...item, papeis: ["desconhecido"] }).success).toBe(false);
 	});
 });
 

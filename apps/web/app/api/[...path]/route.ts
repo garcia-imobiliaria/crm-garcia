@@ -2,7 +2,8 @@ import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import * as z from "zod";
 import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
-import { ROTAS_API } from "@/lib/rotas-api";
+import { arquivoBinario, ROTAS_API } from "@/lib/rotas-api";
+import { CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
 export const runtime = "nodejs";
 
@@ -53,23 +54,21 @@ async function encaminhar(
 	let contentType = "application/json";
 	if (["POST", "PUT"].includes(request.method)) {
 		const documento = request.method === "POST" && caminho.endsWith("/documentos");
-		const upload = request.method === "POST" && (caminho.endsWith("/fotos") || documento);
+		const upload =
+			(request.method === "PUT" && caminho.endsWith("/foto")) ||
+			(request.method === "POST" && (caminho.endsWith("/fotos") || documento));
 		contentType = request.headers.get("content-type")?.toLowerCase().split(";")[0] || "";
-		if (
-			upload
-				? !(documento ? ["application/pdf"] : ["image/jpeg", "image/png", "image/webp"]).includes(
-						contentType,
-					)
-				: contentType !== "application/json"
-		)
+		// Documentos de contatos aceitam também imagens (RG, comprovantes fotografados).
+		const formatos: readonly string[] = documento
+			? caminho.startsWith("contatos/")
+				? CONTACT_DOCUMENT_TYPES
+				: ["application/pdf"]
+			: CONTACT_PHOTO_TYPES;
+		if (upload ? !formatos.includes(contentType) : contentType !== "application/json")
 			return json(
 				{
 					sucesso: false,
-					mensagem: upload
-						? documento
-							? "Envie PDF."
-							: "Envie JPEG, PNG ou WebP."
-						: "Envie JSON.",
+					mensagem: upload ? "Formato de arquivo não permitido." : "Envie JSON.",
 				},
 				415,
 			);
@@ -118,11 +117,7 @@ async function encaminhar(
 		});
 		if (resposta.status === 204)
 			return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
-		if (
-			(caminho.startsWith("arquivos/") || caminho.startsWith("documentos/")) &&
-			resposta.ok &&
-			request.method === "GET"
-		) {
+		if (arquivoBinario(caminho) && resposta.ok && request.method === "GET") {
 			const disposicao = resposta.headers.get("content-disposition");
 			return new Response(resposta.body, {
 				status: 200,
@@ -131,7 +126,7 @@ async function encaminhar(
 					...(disposicao ? { "Content-Disposition": disposicao } : {}),
 					"Cache-Control": "no-store",
 					"X-Content-Type-Options": "nosniff",
-					"Content-Security-Policy": "default-src 'none'",
+					"Content-Security-Policy": "default-src 'none'; sandbox",
 				},
 			});
 		}

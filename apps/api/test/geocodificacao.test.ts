@@ -45,6 +45,7 @@ test("Geocoding v4: valida entrada, precisão, erros e limite sem expor chave", 
 		assert.deepEqual((await run()).dados.dados, {
 			ponto: { lat: -7.1, lng: -34.8 },
 			aproximado: false,
+			endereco: { logradouro: "", numero: "", bairro: "", cidade: "", estado: "", cep: "" },
 		});
 		data = { results: [{ ...result, types: ["locality"] }] };
 		assert.equal((await run()).status, 422);

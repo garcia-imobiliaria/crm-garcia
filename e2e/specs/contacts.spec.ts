@@ -1,5 +1,14 @@
-import { propertyCreatedResponse } from "@crm/shared";
-import { buildContact, buildProperty, checked, cpf, presente } from "@crm/testing";
+import { contactDetailResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
+import {
+	buildContact,
+	buildDocumentPdf,
+	buildProperty,
+	checked,
+	cpf,
+	phone,
+	png,
+	presente,
+} from "@crm/testing";
 import { entrar, expect, test } from "../fixtures";
 
 test("gerente cadastra, edita, registra atividade, vincula a um imóvel e encontra o contato @smoke", async ({
@@ -17,19 +26,21 @@ test("gerente cadastra, edita, registra atividade, vincula a um imóvel e encont
 
 	await entrar(page, "gerente");
 	await page.goto("/contatos/novo");
-	await page.getByLabel("Nome", { exact: true }).fill(contato.nome);
-	await page.getByLabel("Telefone").fill(contato.telefone ?? "");
-	await page.getByLabel("E-mail").fill(contato.email ?? "");
-	await page.getByLabel("CPF").fill(cpf());
-	await page.getByRole("checkbox", { name: "Proprietário" }).check();
+	await page.getByLabel("Nome completo").fill(contato.nome);
+	const telefone = presente(contato.telefone ?? undefined, "telefone");
+	await page.getByLabel("DDD e número").fill(telefone);
+	await page.getByLabel("E-mail", { exact: true }).fill(contato.email ?? "");
+	await page.getByLabel("CPF", { exact: true }).fill(cpf());
 	await page.getByRole("button", { name: "Salvar contato" }).click();
 	await expect(page).toHaveURL(/\/contatos\/[0-9a-f-]{36}$/);
 	await expect(page.getByRole("heading", { level: 1, name: contato.nome })).toBeVisible();
+	await expect(page.getByText(`+55 ${telefone}`)).toBeVisible();
 
 	// Edição.
 	const novoNome = `${contato.nome} Revisado`;
 	await page.getByRole("button", { name: "Editar contato" }).click();
-	await page.getByLabel("Nome", { exact: true }).fill(novoNome);
+	await expect(page.getByRole("heading", { level: 1, name: "Editar contato" })).toBeVisible();
+	await page.getByLabel("Nome completo").fill(novoNome);
 	await page.getByRole("button", { name: "Salvar contato" }).click();
 	await expect(page.getByRole("heading", { level: 1, name: novoNome })).toBeVisible();
 
@@ -56,14 +67,180 @@ test("gerente cadastra, edita, registra atividade, vincula a um imóvel e encont
 	await expect(page.getByRole("heading", { level: 2, name: novoNome })).toBeVisible();
 });
 
-test("corretor não vê contatos de outros usuários", async ({ page, api }) => {
-	const contato = buildContact();
+test("cadastro completo: foto enquadrada, endereço, banco, Pix, documentos e privacidade", async ({
+	page,
+	api,
+}) => {
+	const nome = buildContact({ tipo_pessoa: "fisica" }).nome;
+	await entrar(page, "gerente");
+	await page.goto("/contatos/novo");
+
+	// Foto: o enquadramento abre num diálogo e só é enviado ao salvar.
+	await page.getByLabel("Foto do contato").setInputFiles({
+		name: "rosto.png",
+		mimeType: "image/png",
+		buffer: Buffer.from(png({ width: 300, height: 400 })),
+	});
+	const enquadrar = page.getByRole("dialog", { name: "Centralizar foto" });
+	await expect(enquadrar).toBeVisible();
+	await enquadrar.getByRole("button", { name: "Usar foto" }).click();
+	await expect(enquadrar).toBeHidden();
+	await expect(page.getByRole("img", { name: "Foto do contato" })).toBeVisible();
+
+	await page.getByLabel("Nome completo").fill(nome);
+	await page.getByLabel("Sexo").selectOption("feminino");
+	await page.getByLabel("CPF", { exact: true }).fill(cpf());
+	const [celular, outro] = [phone(), phone()];
+	await page.getByLabel("DDD e número").fill(celular);
+	await page.getByRole("button", { name: "Adicionar telefone" }).click();
+	await page.getByLabel("DDD e número").nth(1).fill(outro);
+
+	await page.getByText("Endereço", { exact: true }).click();
+	await page.getByRole("combobox", { name: "Logradouro e número" }).fill("Rua das Flores, 120");
+	await page.getByLabel("Cidade").fill("João Pessoa");
+	await page.getByLabel("Bairro").fill("Tambaú");
+	await page.getByLabel("UF").fill("pb");
+
+	await page.getByText("Conta bancária", { exact: true }).click();
+	await page.getByRole("button", { name: "Banco" }).click();
+	await page.getByRole("combobox", { name: "Pesquisar Banco" }).fill("banco do brasil s.a");
+	await page.getByRole("option", { name: "001 - Banco do Brasil S.A." }).click();
+	await page.getByLabel("Agência").fill("1234");
+	await page.getByLabel("Conta e dígito").fill("123456");
+	await page.getByLabel("Conta e dígito").blur();
+	await expect(page.getByLabel("Conta e dígito")).toHaveValue("12345-6");
+
+	await page.getByText("Pix", { exact: true }).click();
+	await page.getByLabel("Tipo de chave").selectOption("email");
+	await page.getByLabel("Chave Pix").fill("pix.contato@teste.example");
+
+	// Documentos escolhidos antes de existir o contato são enviados ao salvar.
+	await page.getByLabel("Categoria").selectOption("renda");
+	await page.getByLabel("Adicionar Documento").setInputFiles({
+		name: "renda.pdf",
+		mimeType: "application/pdf",
+		buffer: Buffer.from(buildDocumentPdf()),
+	});
+	await expect(page.getByText("renda.pdf")).toBeVisible();
+
+	await page.getByRole("switch", { name: "Contato privado" }).check();
+	await page.getByRole("button", { name: "Salvar contato" }).click();
+	await expect(page).toHaveURL(/\/contatos\/[0-9a-f-]{36}$/);
+	await expect(page.getByRole("heading", { level: 1, name: nome })).toBeVisible();
+	await expect(page.getByRole("img", { name: "Foto do contato" })).toBeVisible();
+	const informacoes = page.getByRole("region", { name: "Informações do contato" });
+	for (const texto of ["Feminino", "Privado", `+55 ${outro}`, "Rua das Flores"])
+		await expect(informacoes.getByText(texto, { exact: false })).toBeVisible();
+	await page.getByText("Documentos", { exact: true }).click();
+	await expect(page.getByText("Comprovante de renda")).toBeVisible();
+	await expect(page.getByText("renda.pdf")).toBeVisible();
+
+	const id = presente(/\/contatos\/([0-9a-f-]{36})$/.exec(page.url())?.[1], "id do contato");
+	const salvo = checked(
+		await (await api.como("gerente")).get(`/api/contatos/${id}`),
+		200,
+		contactDetailResponse,
+	).dados;
+	expect(salvo).toMatchObject({
+		sexo: "feminino",
+		privado: true,
+		tem_foto: true,
+		telefone: `+55${celular.replace(/\D/g, "")}`,
+		endereco: { logradouro: "Rua das Flores", numero: "120", cidade: "João Pessoa", estado: "PB" },
+		dados_bancarios: {
+			banco: "001 - Banco do Brasil S.A.",
+			agencia: "1234",
+			conta: "12345-6",
+			tipo: "corrente",
+			pix_tipo: "email",
+			pix: "pix.contato@teste.example",
+		},
+	});
+	expect(salvo.telefones).toHaveLength(2);
+});
+
+test("edição: vínculo pessoal recíproco e documentos anexados e excluídos", async ({
+	page,
+	api,
+}) => {
 	const gerente = await api.como("gerente");
-	const criado = await gerente.post("/api/contatos", contato);
-	expect(criado.status).toBe(201);
+	const criar = async (nome: string) =>
+		checked(await gerente.post("/api/contatos", { nome }), 201, contactWriteResponse).dados;
+	const a = await criar(buildContact({ tipo_pessoa: "fisica" }).nome);
+	const b = await criar(buildContact({ tipo_pessoa: "fisica" }).nome);
+
+	await entrar(page, "gerente");
+	await page.goto(`/contatos/${a.id}`);
+	await page.getByRole("button", { name: "Editar contato" }).click();
+
+	await page.getByLabel("Este contato é").selectOption("irma");
+	await page.getByLabel("Buscar pessoa ou empresa").fill(b.nome);
+	await page.getByLabel("Vincular com").selectOption({ label: b.nome });
+	await page.getByRole("button", { name: "Adicionar vínculo" }).click();
+	await expect(page.getByText(`Este contato é irmã de ${b.nome}`)).toBeVisible();
+
+	await page.getByText("Documentos", { exact: true }).click();
+	await page.getByLabel("Categoria").selectOption("identidade");
+	await page.getByLabel("Adicionar Documento").setInputFiles({
+		name: "rg.png",
+		mimeType: "image/png",
+		buffer: Buffer.from(png()),
+	});
+	await page.getByRole("button", { name: "Anexar documento" }).click();
+	await expect(page.getByText("rg.png")).toBeVisible();
+	await page.getByRole("button", { name: "Salvar contato" }).click();
+	await expect(page.getByRole("heading", { level: 1, name: a.nome })).toBeVisible();
+
+	await page.getByText("Documentos", { exact: true }).click();
+	await expect(page.getByRole("link", { name: "Visualizar ↗" })).toHaveAttribute(
+		"href",
+		/\/api\/contatos\/.+\/documentos\/.+\?visualizar=1$/,
+	);
+	page.once("dialog", (dialogo) => void dialogo.accept());
+	await page.getByRole("button", { name: "Excluir" }).click();
+	await expect(page.getByText("Nenhum documento anexado.")).toBeVisible();
+
+	await page.goto(`/contatos/${b.id}`);
+	await expect(page.getByText(`${a.nome} é irmã deste contato`)).toBeVisible();
+});
+
+test("lista mostra a ficha ao lado e leva à edição", async ({ page, api }) => {
+	const contato = checked(
+		await (
+			await api.como("gerente")
+		).post("/api/contatos", buildContact({ tipo_pessoa: "fisica" })),
+		201,
+		contactWriteResponse,
+	).dados;
+	await entrar(page, "gerente");
+	await page.goto(`/contatos?busca=${encodeURIComponent(contato.nome)}`);
+	await expect(page.getByText("Nenhum contato selecionado")).toBeVisible();
+	await page.getByRole("button", { name: contato.nome }).click();
+	const ficha = page.getByRole("region", { name: "Detalhes do contato" });
+	await expect(ficha.getByRole("heading", { level: 1, name: contato.nome })).toBeVisible();
+	await ficha.getByRole("link", { name: "Editar contato" }).click();
+	await expect(page).toHaveURL(new RegExp(`/contatos/${contato.id}\\?editar=1$`));
+	await expect(page.getByRole("heading", { level: 1, name: "Editar contato" })).toBeVisible();
+	await expect(page.getByLabel("Nome completo")).toHaveValue(contato.nome);
+});
+
+test("corretor vê contatos compartilhados e não vê os privados de outros usuários", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const privado = buildContact();
+	expect((await gerente.post("/api/contatos", privado)).status).toBe(201);
+	const compartilhado = buildContact();
+	expect((await gerente.post("/api/contatos", { ...compartilhado, privado: false })).status).toBe(
+		201,
+	);
 	await entrar(page, "corretor");
 	await page.goto("/contatos");
-	await page.getByRole("searchbox", { name: "Buscar contato" }).fill(contato.nome);
+	await page.getByRole("searchbox", { name: "Buscar contato" }).fill(privado.nome);
 	await page.getByRole("button", { name: "Filtrar" }).click();
 	await expect(page.getByText("0 contato(s) no seu acesso.")).toBeVisible();
+	await page.getByRole("searchbox", { name: "Buscar contato" }).fill(compartilhado.nome);
+	await page.getByRole("button", { name: "Filtrar" }).click();
+	await expect(page.getByText("1 contato(s) no seu acesso.")).toBeVisible();
 });

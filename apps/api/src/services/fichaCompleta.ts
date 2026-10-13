@@ -1,5 +1,6 @@
 import type { Executor, Imovel, Usuario } from "../tipos";
 import * as acesso from "./acessoImoveis";
+import { filtro, parametrosFiltro } from "./acessoContatos";
 import { qualidade, documentosAplicaveis } from "./qualidadeImovel";
 import { unico } from "../db/unico";
 interface Nomeado {
@@ -51,9 +52,10 @@ async function completar(
 	const idsContatos = [d.captador_contato_id, ...(d.corretores ?? [])].filter(Boolean);
 	const contatosResponsaveis = privado
 		? (
-				await client.query<Nomeado>("SELECT id,nome FROM contatos WHERE id=ANY($1::uuid[])", [
-					idsContatos,
-				])
+				await client.query<Nomeado>(
+					`SELECT c.id,c.nome FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${filtro(usuario, "c", "$2")}`,
+					[idsContatos, ...parametrosFiltro(usuario)],
+				)
 			).rows
 		: [];
 	if (privado) {
