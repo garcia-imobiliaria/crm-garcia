@@ -137,6 +137,9 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	process.env.UPLOAD_DIR = pastaFotos;
 	const jwtSecret = randomBytes(48).toString("hex");
 	process.env.JWT_SECRET = jwtSecret;
+	// A porta do painel é escolhida antes: os links dos e-mails de recuperação apontam para ele.
+	const portaPainel = portaWeb ?? (await portaLivre());
+	process.env.WEB_APP_URL = `http://localhost:${String(portaPainel)}`;
 	// E-mails de recuperação vão para o Mailpit do docker compose (ver `bun run db:up`).
 	process.env.SMTP_HOST = "127.0.0.1";
 	process.env.SMTP_PORT = process.env.CRM_SMTP_PORT ?? "1025";
@@ -199,7 +202,7 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 				// Ambiente de teste por HTTP; o cookie Secure de produção tem teste próprio (smoke).
 				SESSION_COOKIE_SECURE: "false",
 			}),
-			portaWeb,
+			portaPainel,
 		);
 		painel = iniciado;
 		return {

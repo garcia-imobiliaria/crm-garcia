@@ -2,7 +2,7 @@ import { messageResponse } from "@crm/shared";
 import { buildUser, latestMessageTo, parsed } from "@crm/testing";
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { db, novaConta, stack } from "../support/stack";
+import { baseUrl, db, novaConta, stack } from "../support/stack";
 
 describe("recuperação de senha", () => {
 	// A falha de envio e o 503 sem SMTP ficam em integration/internal.test.ts (precisam de spies).
@@ -21,6 +21,8 @@ describe("recuperação de senha", () => {
 		const email = await latestMessageTo(conta.email);
 		const token = /token=([A-Za-z0-9_-]+)/.exec(`${email.Text}\n${email.HTML}`)?.[1];
 		expect(token).toBeDefined();
+		// O link leva ao painel desta pilha, não a um endereço herdado de um .env local.
+		expect(email.Text).toContain(`${baseUrl}/redefinir-senha#token=${token ?? ""}`);
 		const { rows } = await db.query<{ token_hash: string }>(
 			"SELECT token_hash FROM usuario_recuperacoes WHERE usuario_id = $1",
 			[conta.id],
