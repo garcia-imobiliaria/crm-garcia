@@ -26,12 +26,7 @@ export default async function Midia({ params }: { params: Promise<{ id: string }
 						<p>{i.titulo}</p>
 					</div>
 				</div>
-				<GaleriaImovel
-					id={id}
-					fotos={i.fotos || []}
-					titulo={i.titulo ?? ""}
-					podeEditar={podeEditar}
-				/>
+				<GaleriaImovel id={id} fotos={i.fotos} titulo={i.titulo ?? ""} podeEditar={podeEditar} />
 			</main>
 		</>
 	);

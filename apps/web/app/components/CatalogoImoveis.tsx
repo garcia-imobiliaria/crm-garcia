@@ -77,9 +77,7 @@ export default function CatalogoImoveis({
 							? json.dados
 							: [
 									...new Map<string, ItemCatalogo>(
-										[...(prev.dados ?? []), ...(json.dados ?? [])].map(
-											(i): [string, ItemCatalogo] => [i.id, i],
-										),
+										[...prev.dados, ...json.dados].map((i): [string, ItemCatalogo] => [i.id, i]),
 									).values(),
 								],
 				}));
@@ -230,7 +228,7 @@ export default function CatalogoImoveis({
 						</div>
 					)}
 					<div className="crm-compact-grid">
-						{(resultado.dados || []).map((i) => (
+						{resultado.dados.map((i) => (
 							<Link className="crm-property" href={`${destino}/${i.id}`} key={i.id}>
 								{arquivo && (
 									<small className="crm-archive-date">
@@ -284,7 +282,7 @@ export default function CatalogoImoveis({
 							</Link>
 						))}
 					</div>
-					{!carregando && !resultado.dados?.length && (
+					{!carregando && !resultado.dados.length && (
 						<div className="crm-empty">
 							<h2>Nenhum imóvel encontrado</h2>
 							<p>Ajuste a busca ou retorne à visão geral do mapa.</p>

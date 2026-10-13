@@ -183,7 +183,7 @@ export default function ImovelForm({
 		[originais] = useState(() => iniciar(valoresIniciais, !imovelId && !registroArquivo)),
 		[arquivo, setArquivo] = useState(!!registroArquivo || arquivoInicial),
 		[evento, setEvento] = useState<EventoForm>({
-			data_evento: registroArquivo?.data_evento?.slice(0, 10) || "",
+			data_evento: registroArquivo?.data_evento.slice(0, 10) || "",
 			origem: registroArquivo?.origem || "imobiliaria",
 			imovel_id: registroArquivo?.imovel_id || "",
 		}),
@@ -411,7 +411,7 @@ export default function ImovelForm({
 			"loja",
 			"rural",
 			dados.tipo_imovel,
-			...(catalogo.tipos || []).map((t) => t.valor),
+			...catalogo.tipos.map((t) => t.valor),
 		]),
 	];
 	return (

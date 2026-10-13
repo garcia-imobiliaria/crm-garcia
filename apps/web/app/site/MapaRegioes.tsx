@@ -89,7 +89,7 @@ export default function MapaRegioes({
 							g.OverlayView.preventMapHitsAndGesturesFrom(el);
 						};
 						overlay.draw = function () {
-							const p = this.getProjection()?.fromLatLngToDivPixel(new g.LatLng(centro));
+							const p = this.getProjection().fromLatLngToDivPixel(new g.LatLng(centro));
 							if (!p || !el) return;
 							el.style.left = `${p.x}px`;
 							el.style.top = `${p.y}px`;
@@ -111,7 +111,7 @@ export default function MapaRegioes({
 		return () => {
 			disposed = true;
 			objetos.forEach((o) => o.setMap(null));
-			if (mapa) window.google.maps.event.clearInstanceListeners(mapa);
+			if (mapa) google.maps.event.clearInstanceListeners(mapa);
 			mapRef.current = null;
 			boundsRef.current = null;
 		};

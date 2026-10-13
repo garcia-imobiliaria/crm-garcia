@@ -95,9 +95,9 @@ export default async function Contatos({
 									</span>
 								))}
 							</div>
-							{!!c.conflitos?.length && (
+							{!!c.conflitos.length && (
 								<p className="crm-conflict-label">
-									Revisar dados repetidos: {c.conflitos?.join(", ")}
+									Revisar dados repetidos: {c.conflitos.join(", ")}
 								</p>
 							)}
 							<small>Ver detalhes e imóveis ↗</small>

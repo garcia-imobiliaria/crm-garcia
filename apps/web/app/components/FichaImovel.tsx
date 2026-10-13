@@ -38,7 +38,7 @@ export default function FichaImovel({
 		[salvando, setSalvando] = useState(false),
 		[mensagem, setMensagem] = useState(""),
 		[falha, setFalha] = useState(false);
-	const fotos = i.fotos || [],
+	const fotos = i.fotos,
 		gestao = ["administrador", "gerente"].includes(usuario.perfil),
 		proprio = usuario.perfil === "corretor" && i.criado_por === usuario.id,
 		podeEditar = gestao || proprio,
@@ -139,7 +139,7 @@ export default function FichaImovel({
 					<p className="crm-permuta">
 						{i.dados_complementares?.aceita_permuta === undefined
 							? "Permuta: não informada"
-							: i.dados_complementares?.aceita_permuta
+							: i.dados_complementares.aceita_permuta
 								? "⇄ Aceita permuta"
 								: "Permuta: não aceita"}
 					</p>
@@ -197,7 +197,7 @@ export default function FichaImovel({
 						<div className={features ? "" : "crm-features-collapsed"}>
 							<CaracteristicasDetalhe imovel={i} />
 						</div>
-						{!!i.caracteristicas?.length && (
+						{!!i.caracteristicas.length && (
 							<button
 								className="crm-text-button"
 								aria-expanded={features}

@@ -37,7 +37,7 @@ function motivoIncompatibilidade(
 				: /rural/.test(normal)
 					? "rural"
 					: "residencial");
-	const uso = dados.dados_complementares?.uso;
+	const uso = dados.dados_complementares.uso;
 	const grupos = ["terreno", "rural"].includes(grupo)
 		? [grupo]
 		: uso === "residencial_comercial"

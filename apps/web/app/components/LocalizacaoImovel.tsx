@@ -50,8 +50,8 @@ export default function LocalizacaoImovel({
 		const listeners: google.maps.MapsEventListener[] = [];
 		carregarGoogle(chave)
 			.then(async () => {
-				const { Map } = await window.google.maps.importLibrary("maps");
-				const { AdvancedMarkerElement } = await window.google.maps.importLibrary("marker");
+				const { Map } = await google.maps.importLibrary("maps");
+				const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
 				if (cancelado) return;
 				const pos = temPonto ? { lat: Number(lat), lng: Number(lng) } : { lat: -7.12, lng: -36.2 };
 				mapa = new Map(elemento, {
@@ -74,7 +74,7 @@ export default function LocalizacaoImovel({
 							const arrastavel = marcador;
 							arrastavel.addEventListener("gmp-dragend", () => {
 								const solto = arrastavel.position;
-								if (solto) callback.current?.(new window.google.maps.LatLng(solto).toJSON());
+								if (solto) callback.current?.(new google.maps.LatLng(solto).toJSON());
 							});
 						}
 					} else marcador.position = p;

@@ -20,7 +20,7 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 				throw Error(("mensagem" in j && j.mensagem) || "Não foi possível conferir os anúncios.");
 			if (exportar) {
 				const url = URL.createObjectURL(
-					new Blob([j.dados?.xml ?? ""], { type: "application/xml;charset=utf-8" }),
+					new Blob([j.dados.xml ?? ""], { type: "application/xml;charset=utf-8" }),
 				);
 				const a = document.createElement("a");
 				a.href = url;

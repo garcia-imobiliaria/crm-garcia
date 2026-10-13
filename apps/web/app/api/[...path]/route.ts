@@ -73,15 +73,13 @@ async function encaminhar(
 		if (request.body) {
 			const leitor = request.body.getReader();
 			try {
-				while (true) {
-					const { done, value } = await leitor.read();
-					if (done) break;
-					tamanho += value.byteLength;
+				for (let parte = await leitor.read(); !parte.done; parte = await leitor.read()) {
+					tamanho += parte.value.byteLength;
 					if (tamanho > limite) {
 						await leitor.cancel();
 						return json({ sucesso: false, mensagem: "Requisição muito grande." }, 413);
 					}
-					partes.push(value);
+					partes.push(parte.value);
 				}
 			} catch {
 				return json({ sucesso: false, mensagem: "Envio interrompido. Tente novamente." }, 400);

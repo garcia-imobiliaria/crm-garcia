@@ -48,9 +48,9 @@ export default function PrecosDetalhe({
 										<div key={k}>
 											<dt>
 												m² {n}
-												<small>{c?.[`amostra_${k}`] ?? 0} anúncios comparáveis</small>
+												<small>{c[`amostra_${k}`] ?? 0} anúncios comparáveis</small>
 											</dt>
-											<dd>{Number(c?.[k]) > 0 ? moeda(c?.[k]) : "Sem amostra"}</dd>
+											<dd>{Number(c[k]) > 0 ? moeda(c[k]) : "Sem amostra"}</dd>
 										</div>
 									))}
 								</dl>

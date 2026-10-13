@@ -7,7 +7,6 @@ import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-map
 
 declare global {
 	interface Window {
-		google: typeof google;
 		crmGoogleReady?: () => void;
 		gm_authFailure?: () => void;
 	}
@@ -17,11 +16,12 @@ let carregamento: Promise<typeof google.maps> | null | undefined;
 
 /** Carrega o script do Google Maps uma única vez e devolve o namespace `google.maps`. */
 export function carregarGoogle(key: string): Promise<typeof google.maps> {
-	if (typeof window.google?.maps?.importLibrary === "function")
-		return Promise.resolve(window.google.maps);
+	// The types declare `google` always present; before the script loads it is not.
+	const pagina: { google?: { maps?: { importLibrary?: unknown } } } = window;
+	if (typeof pagina.google?.maps?.importLibrary === "function") return Promise.resolve(google.maps);
 	if (!carregamento)
 		carregamento = new Promise<typeof google.maps>((resolve, reject) => {
-			window.crmGoogleReady = () => resolve(window.google.maps);
+			window.crmGoogleReady = () => resolve(google.maps);
 			const s = document.createElement("script");
 			s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=crmGoogleReady&v=weekly&language=pt-BR&region=BR`;
 			s.async = true;
@@ -35,7 +35,7 @@ export function carregarGoogle(key: string): Promise<typeof google.maps> {
 }
 function enquadrar(mapa: google.maps.Map | null, itens: Imovel[]) {
 	if (!mapa || !itens.length) return;
-	const b = new window.google.maps.LatLngBounds();
+	const b = new google.maps.LatLngBounds();
 	itens.forEach((i) => b.extend({ lat: Number(i.latitude), lng: Number(i.longitude) }));
 	if (b.getNorthEast().equals(b.getSouthWest())) {
 		mapa.setCenter(b.getCenter());
@@ -136,7 +136,7 @@ export default function MapaImoveis({
 		};
 		void (async () => {
 			try {
-				const { AdvancedMarkerElement } = await window.google.maps.importLibrary("marker");
+				const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
 				const p = new URLSearchParams(filtros);
 				["north", "south", "east", "west"].forEach((c) => p.delete(c));
 				p.set("localizacao", "com");
@@ -147,16 +147,14 @@ export default function MapaImoveis({
 					p.set("page", String(page));
 					const response = await fetch(`${endpoint}?${p}`, { signal: abort.signal });
 					const data = await lerPaginaCatalogo(response, "Não foi possível carregar os pontos.");
-					if (abort.signal.aborted) return;
+					abort.signal.throwIfAborted();
 					pages = data.total_paginas;
-					imoveis.push(
-						...(data.dados ?? []).filter((i) => i.latitude != null && i.longitude != null),
-					);
+					imoveis.push(...data.dados.filter((i) => i.latitude != null && i.longitude != null));
 					page++;
 				} while (page <= pages);
 				if (!abort.signal.aborted) {
-					const { Polygon, InfoWindow } = await window.google.maps.importLibrary("maps");
-					if (abort.signal.aborted) return;
+					const { Polygon, InfoWindow } = await google.maps.importLibrary("maps");
+					abort.signal.throwIfAborted();
 					const desenhar = () => {
 						limpar();
 						for (const grupo of agruparPontos(imoveis, mapa.getZoom() || 7)) {
@@ -239,7 +237,7 @@ export default function MapaImoveis({
 									if (mesmo || (mapa.getZoom() || 7) >= 19) {
 										mostrar();
 									} else {
-										const b = new window.google.maps.LatLngBounds();
+										const b = new google.maps.LatLngBounds();
 										grupo.itens.forEach((i) => b.extend({ lat: i.lat, lng: i.lng }));
 										mapa.fitBounds(b, 70);
 									}

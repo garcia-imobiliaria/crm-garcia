@@ -51,7 +51,7 @@ export function pontoGeocodificado(results?: ResultadoGeocodificacao[] | null) {
 		throw Error(
 			"O endereço não foi localizado com precisão. Confira o número e ajuste o ponto no mapa.",
 		);
-	const p = r.geometry?.location?.toJSON();
+	const p = r.geometry?.location.toJSON();
 	if (
 		!p ||
 		!Number.isFinite(p.lat) ||
