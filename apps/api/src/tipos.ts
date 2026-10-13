@@ -23,13 +23,11 @@ export interface ProprietarioVinculado {
 	percentual: number;
 }
 
-/** Conteúdo livre (JSONB) de `imoveis.dados_complementares`. */
+/** Conteúdo (JSONB) de `imoveis.dados_complementares`; área do terreno, situação e proprietários ficam fora dele. */
 export interface DadosComplementares {
 	uso?: string | null;
-	proprietarios?: ProprietarioVinculado[];
 	corretores?: string[];
 	captador_contato_id?: string | null;
-	proprietario_id?: string | null;
 	captador_id?: string | null;
 	corretor_id?: string | null;
 	salas?: number | null;
@@ -38,10 +36,8 @@ export interface DadosComplementares {
 	areas_servico?: number | null;
 	dependencias?: number | null;
 	area_construida?: number | null;
-	area_terreno?: number | null;
 	proximidades?: string[];
 	orientacao_solar?: string | null;
-	etapa?: string | null;
 	[campo: string]: unknown;
 }
 
@@ -70,6 +66,8 @@ export interface Imovel {
 	vagas_garagem: number | null;
 	area_util: Numerico;
 	area_total: Numerico;
+	area_terreno: Numerico;
+	situacao: string | null;
 	valor_venda: Numerico;
 	valor_aluguel: Numerico;
 	valor_temporada: Numerico;
@@ -87,6 +85,7 @@ export interface Imovel {
 export type DadosImovel = Partial<Imovel> & {
 	caracteristicas?: string[];
 	fotos?: string[];
+	proprietarios?: ProprietarioVinculado[];
 };
 
 /** Característica do catálogo (`caracteristicas`). */

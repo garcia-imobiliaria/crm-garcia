@@ -2,6 +2,7 @@ import {
 	archiveDetailResponse,
 	archiveListResponse,
 	archiveWriteResponse,
+	contactWriteResponse,
 	createdIdResponse,
 	propertyWriteResponse,
 } from "@crm/shared";
@@ -67,6 +68,12 @@ test("Arquivo aceita endereço reduzido, cria eventos independentes e mantém im
 
 test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () => {
 	const titulo = "Registro histórico preservado";
+	const dono = checked(
+		await como("gerente").post("/api/contatos", { nome: "Dono do histórico" }),
+		201,
+		contactWriteResponse,
+	).dados.id;
+	const proprietarios = [{ id: dono, percentual: 100 }];
 	const entrada = {
 		dados: buildProperty({
 			tipo_imovel: "casa",
@@ -74,6 +81,9 @@ test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () 
 			titulo,
 			numero: "42",
 			area_util: 70,
+			area_terreno: 480,
+			situacao: "lancamento",
+			proprietarios,
 			caracteristicas: ["cozinha"],
 		}),
 		data_evento: "2025-01-10",
@@ -96,8 +106,14 @@ test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () 
 	const salvo = await ficha("gerente", reaberto.id);
 	expect(salvo.status).toBe("disponivel");
 	expect(salvo.publicar_portais).toBe(false);
+	expect(salvo.area_terreno).toBe("480.00");
+	expect(salvo.situacao).toBe("lancamento");
+	expect(salvo.proprietarios?.map((p) => [p.id, Number(p.percentual)])).toEqual([[dono, 100]]);
 	const original = checked(await gerente.get(evento), 200, archiveDetailResponse).dados;
 	expect(original.dados.titulo).toBe(titulo);
+	expect(original.dados.area_terreno).toBe(480);
+	expect(original.dados.situacao).toBe("lancamento");
+	expect(original.dados.proprietarios).toEqual(proprietarios);
 	expect(original.reaberto_imovel_id).toBe(salvo.id);
 	expect(item(original.dados.caracteristicas_detalhes ?? []).nome).toBe("Cozinha");
 	expect((await gerente.post(`${evento}/reabrir`, { dados: entrada.dados })).status).toBe(409);

@@ -162,18 +162,59 @@ test("atributos públicos adicionais são preservados sem converter condições 
 			aceita_permuta: true,
 			esquina: true,
 			orientacao_solar: "norte",
-			etapa: "pronto",
 			proximidades: ["Praia"],
 			chave_nome: "SEGREDO",
 		},
+		situacao: "em_construcao",
 	});
 	for (const texto of [
 		"Alto padrão",
 		"Aceita permuta",
 		"Corner Property",
 		"Face norte",
+		"Em construção",
 		"Próximo a Praia",
 	])
-		assert.ok(r.fragmento.includes(texto));
+		assert.ok(r.fragmento.includes(texto), texto);
 	assert.ok(!r.fragmento.includes("SEGREDO"));
+	assert.ok(prepararImovel({ ...base, situacao: "lancamento" }).fragmento.includes("Lançamento"));
+});
+
+test("terreno exporta a área da coluna area_terreno", () => {
+	const terreno = {
+		...base,
+		tipo_imovel: "terreno",
+		finalidade: "venda",
+		quartos: 0,
+		banheiros: 0,
+		suites: 0,
+		vagas_garagem: 0,
+		area_util: null,
+		area_total: null,
+	};
+	const r = prepararImovel({ ...terreno, area_terreno: "360.75" });
+	assert.ok(r.fragmento.includes('<LotArea unit="square metres">360</LotArea>'), r.fragmento);
+	assert.ok(
+		prepararImovel({ ...terreno, area_terreno: null }).erros.includes(
+			"Informe a área do terreno em m².",
+		),
+	);
+});
+
+test("caracteres de controle proibidos no XML bloqueiam a exportação; quebras de linha não", () => {
+	const erro = "Há caracteres de controle incompatíveis com XML. Revise os textos.";
+	assert.ok(
+		prepararImovel({ ...base, titulo: "Apartamento \u0001 de teste" }).erros.includes(erro),
+	);
+	assert.ok(
+		!prepararImovel({
+			...base,
+			descricao: `${base.descricao}\n\tSegunda linha.\r\n`,
+		}).erros.includes(erro),
+	);
+	assert.ok(
+		prepararFeed([base], { ...config, nome: "Imobiliária\u0007" }).erros.includes(
+			"Contato público contém caracteres inválidos.",
+		),
+	);
 });

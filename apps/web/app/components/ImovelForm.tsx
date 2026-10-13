@@ -5,6 +5,7 @@ import {
 	DadosComplementaresForm,
 	OpcoesVinculos,
 	RegistroArquivo,
+	VinculoProprietario,
 	dadosDaResposta,
 	mensagemDeErro,
 } from "./tipos";
@@ -47,8 +48,10 @@ type DadosForm = {
 	tipo_imovel: string;
 	finalidade: string;
 	status: string;
+	situacao: string;
 	em_condominio: boolean | null;
 	caracteristicas: string[];
+	proprietarios: VinculoProprietario[];
 	dados_complementares: DadosComplementaresForm;
 };
 type Payload = Record<string, unknown> & { dados_complementares: Record<string, unknown> };
@@ -76,6 +79,7 @@ const numeros = [
 	"vagas_garagem",
 	"area_util",
 	"area_total",
+	"area_terreno",
 	"latitude",
 	"longitude",
 ];
@@ -104,7 +108,6 @@ const numeroExtra = [
 	"areas_servico",
 	"dependencias",
 	"area_construida",
-	"area_terreno",
 	"taxas_extras",
 ];
 const monetario = (n: unknown) =>
@@ -113,7 +116,6 @@ const monetario = (n: unknown) =>
 		: Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function iniciar(v: Partial<ImovelCompleto>, padrao = false): DadosForm {
 	const campos: Record<string, unknown> = v;
-	const proprietarioLegado = v.dados_complementares?.proprietario_id as string | undefined;
 	return {
 		...Object.fromEntries(textos.map((c) => [c, campos[c] ?? ""])),
 		...Object.fromEntries(numeros.map((c) => [c, campos[c] ?? ""])),
@@ -122,21 +124,16 @@ function iniciar(v: Partial<ImovelCompleto>, padrao = false): DadosForm {
 		tipo_imovel: v.tipo_imovel || "apartamento",
 		finalidade: v.finalidade || "venda",
 		status: v.ativo === false ? "inativo" : v.status || "disponivel",
+		situacao: v.situacao ?? (padrao ? "pronto" : ""),
 		em_condominio: v.em_condominio ?? null,
 		caracteristicas: v.caracteristicas || [],
+		proprietarios: (v.proprietarios ?? []).map((p) => ({
+			id: p.id,
+			percentual: p.percentual == null ? null : Number(p.percentual),
+		})),
 		dados_complementares: {
-			...(padrao ? { uso: "residencial", etapa: "pronto" } : {}),
+			...(padrao ? { uso: "residencial" } : {}),
 			...v.dados_complementares,
-			...(v.proprietarios?.length
-				? {
-						proprietarios: v.proprietarios.map((p) => ({
-							id: p.id,
-							percentual: p.percentual == null ? null : Number(p.percentual),
-						})),
-					}
-				: proprietarioLegado
-					? { proprietarios: [{ id: proprietarioLegado, percentual: 100 }] }
-					: {}),
 		},
 	} as DadosForm;
 }
@@ -151,6 +148,7 @@ function normalizar(dados: DadosForm): Payload {
 				d[c] === "" ? null : Number(String(d[c]).replaceAll(".", "").replace(",", ".")),
 			]),
 		),
+		situacao: dados.situacao === "" ? null : dados.situacao,
 		dados_complementares: Object.fromEntries(
 			Object.entries(dados.dados_complementares).map(([k, v]) => [
 				k,
@@ -571,16 +569,11 @@ export default function ImovelForm({
 							ROTULOS_TIPO[t] || t.replaceAll("_", " ").replace(/^./, (x) => x.toUpperCase()),
 						]),
 					)}
-					{select(
-						"etapa",
-						"Etapa da construção",
-						[
-							["projeto", "Em projeto"],
-							["construcao", "Em construção"],
-							["pronto", "Pronto"],
-						],
-						true,
-					)}
+					{select("situacao", "Etapa da construção", [
+						["lancamento", "Lançamento"],
+						["em_construcao", "Em construção"],
+						["pronto", "Pronto"],
+					])}
 					{select(
 						"status",
 						"Status",
@@ -663,7 +656,7 @@ export default function ImovelForm({
 								{campo("area_construida", "Área construída (m²)", "number", true, { step: "0.01" })}
 							</>
 						)}
-						{campo("area_terreno", "Área do terreno (m²)", "number", true, { step: "0.01" })}
+						{campo("area_terreno", "Área do terreno (m²)", "number", false, { step: "0.01" })}
 						{campo("dimensoes_terreno", "Dimensões do terreno", "text", true, { maxLength: 100 })}
 					</div>
 				</div>
@@ -748,6 +741,8 @@ export default function ImovelForm({
 					<VinculosContatos
 						dados={d}
 						extra={extra}
+						proprietarios={dados.proprietarios}
+						alterarProprietarios={(lista) => set("proprietarios", lista)}
 						opcoes={opcoes}
 						legados={valoresIniciais.responsaveis}
 					/>

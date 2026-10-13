@@ -39,11 +39,11 @@ test("contatos únicos em vários papéis, percentuais e edição de cônjuge", 
 		contactWriteResponse,
 	).dados;
 	const i = await novoImovel("corretor", {
+		proprietarios: [
+			{ id: a.id, percentual: 50 },
+			{ id: b.id, percentual: 50 },
+		],
 		dados_complementares: {
-			proprietarios: [
-				{ id: a.id, percentual: 50 },
-				{ id: b.id, percentual: 50 },
-			],
 			captador_contato_id: a.id,
 			corretores: [a.id, b.id],
 		},
@@ -53,11 +53,11 @@ test("contatos únicos em vários papéis, percentuais e edição de cônjuge", 
 	expect(salvo.proprietarios).toHaveLength(2);
 	expect(salvo.responsaveis?.corretor).toBe("Contato A, Contato B");
 	expect(salvo.responsaveis?.captador).toBe("Contato A");
-	for (const dados_complementares of [
+	for (const corpo of [
 		{ proprietarios: [{ id: a.id, percentual: 40 }] },
-		{ corretores: [a.id, a.id] },
+		{ dados_complementares: { corretores: [a.id, a.id] } },
 	])
-		expect((await corretor.put(url, { dados_complementares })).status).toBe(400);
+		expect((await corretor.put(url, corpo)).status).toBe(400);
 
 	const privado = checked(
 		await como("gerente").post("/api/contatos", { nome: "Contato privado" }),
@@ -83,8 +83,8 @@ test("contatos únicos em vários papéis, percentuais e edição de cônjuge", 
 
 	checked(
 		await corretor.put(url, {
+			proprietarios: [{ id: b.id, percentual: 100 }],
 			dados_complementares: {
-				proprietarios: [{ id: b.id, percentual: 100 }],
 				corretores: [],
 				captador_contato_id: null,
 			},

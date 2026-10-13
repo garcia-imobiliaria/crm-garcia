@@ -1,5 +1,5 @@
 "use client";
-import type { ImovelCompleto } from "./tipos";
+import type { DadosComplementaresDetalhe, ImovelCompleto } from "./tipos";
 import { mensagemDeErro } from "./tipos";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
@@ -88,7 +88,7 @@ export default function FichaImovel({
 			</div>
 		);
 	}
-	function toggleExtra(campo: string, nome: string) {
+	function toggleExtra(campo: keyof DadosComplementaresDetalhe, nome: string) {
 		return (
 			<div className="crm-toggle-row" key={campo}>
 				<span>{nome}</span>
@@ -150,11 +150,7 @@ export default function FichaImovel({
 			<div className="crm-detail-facts">
 				{(/terreno|lote/i.test(i.tipo_imovel || "")
 					? [
-							[
-								"Área do terreno",
-								i.dados_complementares?.area_terreno || i.area_total || i.area_util,
-								"m²",
-							],
+							["Área do terreno", i.area_terreno ?? i.area_total ?? i.area_util, "m²"],
 							["Área total", i.area_total, "m²"],
 						]
 					: [

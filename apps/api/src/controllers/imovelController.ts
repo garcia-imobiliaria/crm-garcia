@@ -21,17 +21,29 @@ import {
 import { parametro } from "../validacoes/parametros";
 import { unico } from "../db/unico";
 
-/** POST /imoveis: cadastra um imóvel com fotos, características e contatos vinculados. */
+/**
+ * POST /imoveis: cadastra um imóvel com fotos, características, proprietários e contatos vinculados.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function criarImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
 		const criado = await transacao(
 			async (client): Promise<{ erros: string[] } | { imovel: Imovel }> => {
-				const { fotos = [], caracteristicas = [], ...dados }: DadosImovel = req.body;
+				const { fotos = [], caracteristicas = [], proprietarios, ...dados }: DadosImovel = req.body;
 				const erros = [
 					...(await validarCaracteristicas(client, caracteristicas, dados)),
 					...(await complementosImovel.validarVinculos(client, dados.dados_complementares)),
-					...(await contatosVinculados.validar(client, dados.dados_complementares, usuario)),
+					...(await contatosVinculados.validar(
+						client,
+						{ proprietarios, dados_complementares: dados.dados_complementares },
+						usuario,
+					)),
 				];
 				dados.meta_descricao_site = complementosImovel.metaDescricao(dados);
 				if (erros.length) return { erros };
@@ -52,7 +64,7 @@ async function criarImovel(req: Request, res: Response, next: NextFunction) {
 					);
 				}
 				await salvarCaracteristicas(client, criado.id, caracteristicas);
-				await contatosVinculados.salvar(client, criado.id, dados.dados_complementares);
+				await contatosVinculados.salvarProprietarios(client, criado.id, proprietarios);
 				return { imovel: { ...criado, caracteristicas } };
 			},
 		);
@@ -64,7 +76,15 @@ async function criarImovel(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/** GET /imoveis: listagem paginada e filtrada dos imóveis visíveis ao usuário. */
+/**
+ * GET /imoveis: listagem paginada e filtrada dos imóveis visíveis ao usuário.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function listarImoveis(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -118,7 +138,15 @@ async function listarImoveis(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/** GET /imoveis/:id: ficha completa do imóvel. */
+/**
+ * GET /imoveis/:id: ficha completa do imóvel.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -170,7 +198,15 @@ async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/** PUT /imoveis/:id: edita o imóvel ou, sem permissão direta, registra um pedido de edição. */
+/**
+ * PUT /imoveis/:id: edita o imóvel ou, sem permissão direta, registra um pedido de edição.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function atualizarImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -194,7 +230,15 @@ async function atualizarImovel(req: Request, res: Response, next: NextFunction) 
 	}
 }
 
-/** DELETE /imoveis/:id: exclui o imóvel e aprova os pedidos de exclusão pendentes dele. */
+/**
+ * DELETE /imoveis/:id: exclui o imóvel e aprova os pedidos de exclusão pendentes dele.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function removerImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {

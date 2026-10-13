@@ -13,7 +13,15 @@ interface Resultado {
 	status_imovel?: string;
 }
 
-/** POST /imoveis/:id/fechamento: registra a venda ou locação no Arquivo, atualiza o status e tira o imóvel do site e dos portais. */
+/**
+ * POST /imoveis/:id/fechamento: registra a venda ou locação no Arquivo, atualiza o status e tira o imóvel do site e dos portais.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function fechar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -90,7 +98,7 @@ async function fechar(req: Request, res: Response, next: NextFunction) {
 				).map((c) => [c, i[c]]),
 			);
 			dados.dados_complementares = Object.fromEntries(
-				["area_terreno", "area_construida", "uso"]
+				["area_construida", "uso"]
 					.filter((c) => i.dados_complementares?.[c] != null)
 					.map((c) => [c, i.dados_complementares?.[c]]),
 			);

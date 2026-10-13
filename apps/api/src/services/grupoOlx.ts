@@ -37,9 +37,29 @@ const normalizar = (v: unknown): string =>
 		.replace(/[_/]/g, " ")
 		.replace(/\s+/g, " ")
 		.trim();
-// XML 1.0 forbids these control characters.
-// eslint-disable-next-line no-control-regex
-const CONTROLE_XML = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/;
+
+/**
+ * Indica se o texto tem caractere de controle proibido no XML 1.0 (abaixo de U+0020, exceto
+ * tabulação, quebra de linha e retorno de carro).
+ *
+ * @param texto - Texto a conferir.
+ *
+ * @returns Verdadeiro quando há caractere proibido.
+ */
+function temControleXml(texto: string): boolean {
+	for (let n = 0; n < texto.length; n++) {
+		const codigo = texto.charCodeAt(n);
+		if (codigo < 0x20 && codigo !== 0x09 && codigo !== 0x0a && codigo !== 0x0d) return true;
+	}
+	return false;
+}
+
+/** Rótulo público da situação da obra (`imoveis.situacao`). */
+const ROTULOS_SITUACAO: Record<string, string> = {
+	lancamento: "Lançamento",
+	em_construcao: "Em construção",
+	pronto: "Pronto",
+};
 const TIPOS: Record<string, string> = {
 	"apartamento": "Residential / Apartment",
 	"apartamento duplex": "Residential / Apartment",
@@ -175,7 +195,13 @@ function urlPublica(valor: string): boolean {
 	}
 }
 
-/** Converte um imóvel em fragmento VRSync, listando erros que impedem a exportação e avisos. */
+/**
+ * Converte um imóvel em fragmento VRSync, listando erros que impedem a exportação e avisos.
+ *
+ * @param i - Imóvel com fotos, mídias e características.
+ *
+ * @returns O fragmento XML, o mapeamento de características, erros e avisos.
+ */
 function prepararImovel(i: ImovelPortal) {
 	const erros: string[] = [],
 		avisos: string[] = [],
@@ -237,16 +263,10 @@ function prepararImovel(i: ImovelPortal) {
 			categoria: "imovel",
 			destino: null,
 		});
-	if (d.etapa)
+	if (i.situacao)
 		mapeamento.push({
-			codigo: "etapa",
-			nome:
-				(
-					{ projeto: "Em projeto", construcao: "Em construção", pronto: "Pronto" } as Record<
-						string,
-						string
-					>
-				)[d.etapa] || d.etapa,
+			codigo: "situacao",
+			nome: ROTULOS_SITUACAO[i.situacao] ?? i.situacao,
 			categoria: "imovel",
 			destino: null,
 		});
@@ -330,7 +350,7 @@ function prepararImovel(i: ImovelPortal) {
 	numero("valor_condominio", "PropertyAdministrationFee", ' currency="BRL"');
 	numero("valor_iptu", "Iptu", ' currency="BRL" period="Yearly"');
 	const terreno = /Land Lot|Agricultural|Farm Ranch|Industrial/.test(tipo || "");
-	const area = terreno ? d.area_terreno || i.area_terreno || i.area_total : i.area_util;
+	const area = terreno ? i.area_terreno || i.area_total : i.area_util;
 	if (!(Number(area) >= 1))
 		erros.push(terreno ? "Informe a área do terreno em m²." : "Informe a área útil em m².");
 	else {
@@ -454,12 +474,20 @@ function prepararImovel(i: ImovelPortal) {
 		tag("TransactionType", transacao) +
 		tag("PublicationType", "STANDARD") +
 		`<Media>${media}${video}</Media><Details>${detalhes}</Details><Location displayAddress="Neighborhood">${local}</Location>`;
-	if (CONTROLE_XML.test(fragmento))
+	if (temControleXml(fragmento))
 		erros.push("Há caracteres de controle incompatíveis com XML. Revise os textos.");
 	return { id: i.id, codigo, titulo, transacao, mapeamento, erros, avisos, fragmento };
 }
 
-/** Monta o feed VRSync com os imóveis marcados para portais; só é exportável sem erros. */
+/**
+ * Monta o feed VRSync com os imóveis marcados para portais; só é exportável sem erros.
+ *
+ * @param imoveis - Imóveis candidatos.
+ * @param config - Contato público da imobiliária.
+ * @param agora - Data de geração do feed.
+ *
+ * @returns O XML (quando exportável), os erros gerais e o resultado de cada imóvel.
+ */
 function prepararFeed(imoveis: ImovelPortal[], config: ConfigFeed = {}, agora = new Date()) {
 	const selecionados = imoveis.filter(
 		(i) =>
@@ -467,7 +495,7 @@ function prepararFeed(imoveis: ImovelPortal[], config: ConfigFeed = {}, agora = 
 	);
 	const registros = selecionados.map(prepararImovel),
 		erros = [];
-	if (CONTROLE_XML.test([config.nome, config.email, config.telefone].join("")))
+	if (temControleXml([config.nome, config.email, config.telefone].join("")))
 		erros.push("Contato público contém caracteres inválidos.");
 	if (!config.nome?.trim())
 		erros.push("O nome público da imobiliária ainda precisa ser configurado.");

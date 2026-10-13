@@ -9,6 +9,8 @@ test("fechamento: transação, valor confirmado, concorrência, sigilo e novos c
 		valor_aluguel: 2000,
 		publicado_site: true,
 		publicar_portais: true,
+		area_terreno: 250,
+		situacao: "pronto",
 		dados_complementares: { observacoes_internas: "Não copiar" },
 	});
 	const caminho = `/api/imoveis/${i.id}/fechamento`;
@@ -45,7 +47,13 @@ test("fechamento: transação, valor confirmado, concorrência, sigilo e novos c
 	expect(eventos).toHaveLength(1);
 	const evento = item(eventos);
 	expect(evento.origem).toBe("imobiliaria");
-	expect(evento.dados).toMatchObject({ valor_aluguel: 1900, valor_venda: null });
+	expect(evento.dados).toMatchObject({
+		valor_aluguel: 1900,
+		valor_venda: null,
+		area_terreno: "250.00",
+		situacao: "pronto",
+	});
+	expect(evento.dados).not.toHaveProperty("proprietarios");
 	expect(evento.dados).not.toHaveProperty(["dados_complementares", "observacoes_internas"]);
 
 	const salvo = await ficha("gerente", i.id);

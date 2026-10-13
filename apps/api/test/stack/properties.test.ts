@@ -95,12 +95,12 @@ describe("cadastro", () => {
 			titulo: "",
 			visivel_corretores: true,
 			descricao: "<b>Apartamento</b> completo",
+			proprietarios: [{ id: contato.id, percentual: 100 }],
 			dados_complementares: {
 				aceita_permuta: true,
 				uso: "residencial",
 				cozinhas: 1,
 				salas: 1,
-				proprietario_id: contato.id,
 				captador_id: await idDe("corretor"),
 				corretor_id: await idDe("gerente"),
 				observacoes_internas: "Nota privada",
@@ -191,6 +191,198 @@ describe("cadastro", () => {
 			).status,
 		).toBe(400);
 		expect((await ficha("gerente", i.id)).dados_complementares?.uso).toBe("comercial");
+	});
+});
+
+describe("fonte única dos dados do imóvel", () => {
+	/**
+	 * Creates a contact as one profile.
+	 *
+	 * @param perfil - Profile of the seeded account that creates it.
+	 * @param nome - Contact name.
+	 *
+	 * @returns The new contact id.
+	 */
+	async function contato(perfil: Parameters<typeof como>[0], nome: string): Promise<string> {
+		return checked(await como(perfil).post("/api/contatos", { nome }), 201, contactWriteResponse)
+			.dados.id;
+	}
+
+	/**
+	 * Owner shares stored for a property, read straight from the link table.
+	 *
+	 * @param id - Property id.
+	 *
+	 * @returns `[contact id, share]` pairs sorted by contact id.
+	 */
+	async function vinculos(id: string): Promise<[string, number][]> {
+		const { rows } = await db.query<{ contato_id: string; percentual: string }>(
+			"SELECT contato_id, percentual FROM imovel_proprietarios WHERE imovel_id = $1 ORDER BY contato_id",
+			[id],
+		);
+		return rows.map((r) => [r.contato_id, Number(r.percentual)]);
+	}
+
+	test("área do terreno, situação e proprietários vão e voltam por uma única fonte", async () => {
+		const [a, b] = [await contato("corretor", "Dona A"), await contato("corretor", "Dono B")];
+		const criado = await novoImovel("corretor", {
+			tipo_imovel: "terreno",
+			area_terreno: 350.5,
+			situacao: "em_construcao",
+			proprietarios: [
+				{ id: a, percentual: 60 },
+				{ id: b, percentual: 40 },
+			],
+		});
+		expect(criado.area_terreno).toBe("350.50");
+		expect(criado.situacao).toBe("em_construcao");
+		expect(await vinculos(criado.id)).toEqual(
+			[
+				[a, 60],
+				[b, 40],
+			].sort(),
+		);
+
+		const url = `/api/imoveis/${criado.id}`;
+		const lido = await como("corretor").get(url);
+		const salvo = checked(lido, 200, propertyDetailResponse).dados;
+		expect(salvo.area_terreno).toBe("350.50");
+		expect(salvo.situacao).toBe("em_construcao");
+		expect(salvo.proprietarios?.map((p) => [p.id, Number(p.percentual)]).sort()).toEqual(
+			[
+				[a, 60],
+				[b, 40],
+			].sort(),
+		);
+		expect(salvo.qualidade?.pendencias.map((p) => p.codigo)).not.toContain("proprietario");
+		expect(salvo.qualidade?.pendencias.map((p) => p.codigo)).not.toContain("area");
+		for (const chave of ["area_terreno", "etapa", "proprietarios", "proprietario_id"])
+			expect(rawData(lido).dados_complementares).not.toHaveProperty(chave);
+
+		checked(
+			await como("corretor").put(url, {
+				area_terreno: 410,
+				situacao: "pronto",
+				proprietarios: [{ id: b, percentual: 100 }],
+			}),
+			200,
+			propertyWriteResponse,
+		);
+		const editado = await ficha("corretor", criado.id);
+		expect(editado.area_terreno).toBe("410.00");
+		expect(editado.situacao).toBe("pronto");
+		expect(editado.proprietarios?.map((p) => p.id)).toEqual([b]);
+		expect(await vinculos(criado.id)).toEqual([[b, 100]]);
+
+		// Uma edição que não envia proprietários não mexe nos vínculos.
+		checked(
+			await como("corretor").put(url, { titulo: "Sem tocar nos donos" }),
+			200,
+			propertyWriteResponse,
+		);
+		expect(await vinculos(criado.id)).toEqual([[b, 100]]);
+		checked(await como("corretor").put(url, { proprietarios: [] }), 200, propertyWriteResponse);
+		expect(await vinculos(criado.id)).toEqual([]);
+		expect((await ficha("corretor", criado.id)).proprietarios).toEqual([]);
+	});
+
+	test("chaves antigas em dados complementares e valores fora da regra são recusados", async () => {
+		const dono = await contato("gerente", "Dono legado");
+		const i = await novoImovel("gerente");
+		const url = `/api/imoveis/${i.id}`;
+		for (const dados_complementares of [
+			{ area_terreno: 300 },
+			{ etapa: "pronto" },
+			{ proprietarios: [{ id: dono, percentual: 100 }] },
+			{ proprietario_id: dono },
+		]) {
+			expect(
+				(await como("gerente").post("/api/imoveis", { ...buildProperty(), dados_complementares }))
+					.status,
+				JSON.stringify(dados_complementares),
+			).toBe(400);
+			expect(
+				(await como("gerente").put(url, { dados_complementares })).status,
+				JSON.stringify(dados_complementares),
+			).toBe(400);
+		}
+		for (const invalido of [
+			{ situacao: "projeto" },
+			{ situacao: "construcao" },
+			{ area_terreno: -1 },
+			{ area_terreno: 10.555 },
+			{ area_terreno: "muito" },
+			{ proprietarios: [{ id: dono, percentual: 40 }] },
+			{ proprietarios: [{ id: dono, percentual: 0 }] },
+			{
+				proprietarios: [
+					{ id: dono, percentual: 50 },
+					{ id: dono, percentual: 50 },
+				],
+			},
+			{ proprietarios: [{ id: "nao-e-uuid", percentual: 100 }] },
+			{ proprietarios: { id: dono, percentual: 100 } },
+		])
+			expect((await como("gerente").put(url, invalido)).status, JSON.stringify(invalido)).toBe(400);
+		const ausente = "0f8fad5b-d9cb-469f-a165-70867728950e";
+		expect(
+			(await como("gerente").put(url, { proprietarios: [{ id: ausente, percentual: 100 }] }))
+				.status,
+		).toBe(400);
+		expect(await vinculos(i.id)).toEqual([]);
+
+		// O banco também recusa as chaves antigas e situações fora da lista.
+		for (const chave of ["area_terreno", "etapa", "proprietarios", "proprietario_id"])
+			await expect(
+				db.query(
+					"UPDATE imoveis SET dados_complementares = jsonb_build_object($2::text, 1) WHERE id = $1",
+					[i.id, chave],
+				),
+				chave,
+			).rejects.toThrow(/check constraint/);
+		await expect(
+			db.query("UPDATE imoveis SET situacao = 'construcao' WHERE id = $1", [i.id]),
+		).rejects.toThrow(/check constraint/);
+	});
+
+	test("proprietários seguem a matriz de perfis e gravações simultâneas não se misturam", async () => {
+		const [a, b] = [await contato("gerente", "Dono G1"), await contato("gerente", "Dono G2")];
+		const doGerente = await novoImovel("gerente", { visivel_corretores: true });
+		const url = `/api/imoveis/${doGerente.id}`;
+		const proprietarios = [{ id: a, percentual: 100 }];
+		for (const perfil of ["financeiro", "marketing"] as const)
+			expect((await como(perfil).put(url, { proprietarios })).status, perfil).toBe(403);
+		// O corretor que não criou o imóvel não pode propor donos (dado privado).
+		expect((await como("corretor").put(url, { proprietarios })).status).toBe(403);
+		for (const perfil of ["administrador", "gerente"] as const)
+			checked(await como(perfil).put(url, { proprietarios }), 200, propertyWriteResponse);
+		expect(await vinculos(doGerente.id)).toEqual([[a, 100]]);
+		// Quem não é da gestão nem criou o imóvel não vê os proprietários.
+		for (const perfil of ["corretor", "financeiro", "marketing"] as const)
+			expect((await ficha(perfil, doGerente.id)).proprietarios ?? []).toEqual([]);
+		expect(
+			(
+				await como("gerente").put("/api/imoveis/0f8fad5b-d9cb-469f-a165-70867728950e", {
+					proprietarios,
+				})
+			).status,
+		).toBe(404);
+
+		const conjuntos = [
+			[{ id: a, percentual: 100 }],
+			[
+				{ id: a, percentual: 30 },
+				{ id: b, percentual: 70 },
+			],
+		];
+		const respostas = await Promise.all(
+			conjuntos.map((p) => como("gerente").put(url, { proprietarios: p })),
+		);
+		for (const r of respostas) checked(r, 200, propertyWriteResponse);
+		const final = await vinculos(doGerente.id);
+		expect(
+			conjuntos.map((c) => c.map((p): [string, number] => [p.id, p.percentual]).sort()),
+		).toContainEqual(final);
 	});
 });
 
@@ -377,19 +569,19 @@ describe("busca e filtros", () => {
 		} as const;
 		const a = await novoImovel("gerente", {
 			...terreno,
-			dados_complementares: { area_terreno: 300 },
+			area_terreno: 300,
 			valor_venda: 300000,
 			visivel_corretores: true,
 		});
 		await novoImovel("gerente", {
 			...terreno,
-			dados_complementares: { area_terreno: 200 },
+			area_terreno: 200,
 			valor_venda: 400000,
 			visivel_corretores: true,
 		});
 		await novoImovel("gerente", {
 			...terreno,
-			dados_complementares: { area_terreno: 100 },
+			area_terreno: 100,
 			valor_venda: 900000,
 			visivel_corretores: false,
 		});

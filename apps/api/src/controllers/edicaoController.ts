@@ -27,7 +27,16 @@ interface SolicitacaoEdicao {
 	alteracoes: DadosImovel;
 }
 
-/** Registra uma proposta de alteração para aprovação da gestão. */
+/**
+ * Registra uma proposta de alteração para aprovação da gestão.
+ *
+ * @param client - Transação em curso, com o imóvel travado.
+ * @param atual - Imóvel como está gravado.
+ * @param body - Alterações propostas, já validadas.
+ * @param usuario - Corretor que propõe a alteração.
+ *
+ * @returns O pedido registrado (`pendente`) ou o erro com seu status HTTP.
+ */
 async function solicitar(
 	client: PoolClient,
 	atual: Imovel,
@@ -45,7 +54,10 @@ async function solicitar(
 			status: 403,
 			mensagem: "A visibilidade só pode ser definida pelo criador ou pela gestão.",
 		};
-	if (dados_complementares && complementosImovel.PRIVADOS.some((k) => k in dados_complementares))
+	if (
+		"proprietarios" in body ||
+		(dados_complementares && complementosImovel.PRIVADOS.some((k) => k in dados_complementares))
+	)
 		return {
 			status: 403,
 			mensagem: "Dados operacionais privados só podem ser alterados pelo criador ou pela gestão.",
@@ -90,7 +102,15 @@ async function solicitar(
 	};
 }
 
-/** GET /solicitacoes-edicao: pedidos de edição de imóveis, filtrados por status. */
+/**
+ * GET /solicitacoes-edicao: pedidos de edição de imóveis, filtrados por status.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function listar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
@@ -131,7 +151,15 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-/** POST /solicitacoes-edicao/:id/revisao: aprova ou recusa um pedido de edição; recusa a aprovação se o imóvel mudou desde o pedido. */
+/**
+ * POST /solicitacoes-edicao/:id/revisao: aprova ou recusa um pedido de edição; recusa a aprovação se o imóvel mudou desde o pedido.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
 async function revisar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	if (!["aprovar", "negar"].includes(req.body?.decisao))

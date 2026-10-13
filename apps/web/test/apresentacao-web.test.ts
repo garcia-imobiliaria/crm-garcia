@@ -38,7 +38,7 @@ test("imagem maior preserva uploads, URLs assinadas e outros hosts", async () =>
 test("área do terreno e construída alimentam o valor por m²", async () => {
 	const { areaReferencia } = await import("../lib/apresentacao-imovel");
 	assert.equal(
-		areaReferencia({ tipo_imovel: "terreno", dados_complementares: { area_terreno: 300 } }),
+		areaReferencia({ tipo_imovel: "terreno", area_terreno: "300.00", area_total: "500" }),
 		300,
 	);
 	assert.equal(

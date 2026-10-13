@@ -3,6 +3,7 @@
 // no nosso banco de dados. Pode ser rodado várias vezes sem duplicar
 // (usa o imobzi_id para saber se já existe).
 
+import type { PropertyStage } from "@crm/shared";
 import type { PoolClient } from "pg";
 import pool from "../../src/db/pool";
 import { unico } from "../../src/db/unico";
@@ -177,9 +178,48 @@ function traduzirStatus(statusOriginal?: string) {
 	return traduzido;
 }
 
+// A coluna `situacao` só aceita lancamento, em_construcao e pronto. Os valores
+// reais do Imobzi ainda não foram vistos: só a grafia desses três (e os nomes
+// antigos do campo `etapa` do CRM) é aceita; o resto fica nulo, com aviso no
+// terminal, até alguém confirmar o mapeamento.
+const MAPA_SITUACAO: Record<string, PropertyStage> = {
+	lancamento: "lancamento",
+	projeto: "lancamento",
+	em_construcao: "em_construcao",
+	construcao: "em_construcao",
+	pronto: "pronto",
+};
+
+/**
+ * Traduz a situação da obra do Imobzi para um valor aceito por `imoveis.situacao`.
+ *
+ * @param original - `property_situation` do Imobzi.
+ *
+ * @returns A situação traduzida, ou nulo quando ausente ou desconhecida (com aviso).
+ */
+function traduzirSituacao(original?: string): PropertyStage | null {
+	const chave = (original ?? "")
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.trim()
+		.toLowerCase()
+		.replace(/[\s-]+/g, "_");
+	if (!chave) return null;
+	const traduzida = MAPA_SITUACAO[chave];
+	if (!traduzida)
+		console.warn(`   ⚠ situação desconhecida do Imobzi: "${String(original)}" → gravada como nula`);
+	return traduzida ?? null;
+}
+
 // 2) Converte um imóvel do formato Imobzi para o formato da nossa tabela
 
-/** Converte um imóvel da API do Imobzi para as colunas da tabela `imoveis`. */
+/**
+ * Converte um imóvel da API do Imobzi para as colunas da tabela `imoveis`.
+ *
+ * @param p - Detalhe do imóvel no Imobzi.
+ *
+ * @returns As colunas a gravar; área do terreno e situação vão para as próprias colunas.
+ */
 function mapearImovel(p: ImovelImobzi) {
 	return {
 		imobzi_id: String(p.db_id),
@@ -195,7 +235,7 @@ function mapearImovel(p: ImovelImobzi) {
 					? "aluguel"
 					: "venda",
 		status: traduzirStatus(p.status),
-		situacao: p.property_situation || null,
+		situacao: traduzirSituacao(p.property_situation),
 		ativo: p.active !== undefined ? p.active : true,
 		cep: p.zipcode || null,
 		logradouro: p.address || null,
@@ -227,7 +267,15 @@ function mapearImovel(p: ImovelImobzi) {
 
 // 3) Grava (ou atualiza) um imóvel no banco, usando imobzi_id como chave
 
-/** Insere ou atualiza o imóvel pelo `imobzi_id` e sincroniza suas fotos; imóveis com Temporada no CRM não são sobrescritos. */
+/**
+ * Insere ou atualiza o imóvel pelo `imobzi_id` e sincroniza suas fotos; imóveis com Temporada no CRM não são sobrescritos.
+ *
+ * @param client - Transação em curso.
+ * @param imovel - Colunas mapeadas por `mapearImovel`.
+ * @param detalhe - Galeria e capa do imóvel no Imobzi.
+ *
+ * @returns O id da linha gravada.
+ */
 async function gravarImovel(
 	client: PoolClient,
 	imovel: Record<string, unknown>,
@@ -327,4 +375,4 @@ if (import.meta.main)
 			process.exitCode = 1;
 		})
 		.finally(() => pool.end());
-export { gravarImovel, mapearImovel };
+export { gravarImovel, mapearImovel, traduzirSituacao };
