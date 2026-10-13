@@ -1,8 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import type { Foto } from "@/lib/tipos";
-export default function Galeria({ fotos, titulo }: { fotos: Foto[]; titulo?: string | null }) {
+import type { ImovelVitrine } from "@/lib/tipos";
+export default function Galeria({
+	fotos,
+	titulo,
+}: {
+	fotos: ImovelVitrine["fotos"];
+	titulo?: string | null;
+}) {
 	const [indice, setIndice] = useState(0),
 		[aberta, setAberta] = useState(false);
 	const mover = (n: number) => setIndice((i) => (i + n + fotos.length) % fotos.length);

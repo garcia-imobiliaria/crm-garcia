@@ -1,3 +1,10 @@
+import type * as z from "zod";
+import type {
+	showcaseDetailResponse,
+	showcaseListResponse,
+	showcaseRegion,
+	showcaseRegionGroup,
+} from "@crm/shared";
 import type {
 	ArchiveEventRecord,
 	ContactSnapshot,
@@ -60,40 +67,15 @@ export type ContatoOpcao = FormOptions["contatos"][number];
 /** Opções de vínculo devolvidas por `/opcoes-cadastro`. */
 export type OpcoesCadastro = FormOptions;
 
-/** Imóvel exibido na vitrine pública. */
+/** Página da vitrine pública (`GET /publico/imoveis`), conforme o contrato da API. */
+export type RespostaVitrine = z.infer<typeof showcaseListResponse>;
 
-/**
- * Property as the public showcase receives it. The showcase still reads its own endpoint
- * (moved to contracts in T14), so the fields it always required stay required here.
- */
-export type ImovelVitrine = Imovel & {
-	tipo_imovel: string;
-	finalidade: string;
-	fotos: Foto[];
-	caracteristicas: string[];
-};
+/** Imóvel exibido na vitrine pública: só os campos que a API publica. */
+export type ImovelVitrine = RespostaVitrine["dados"][number];
 
-/** Detalhe público: inclui a região aproximada para o mapa. */
-export type ImovelDetalheVitrine = ImovelVitrine & { regiao?: RegiaoVitrine };
+/** Detalhe de um imóvel da vitrine pública (`GET /publico/imoveis/:id`). */
+export type DetalheVitrine = z.infer<typeof showcaseDetailResponse>;
 
-export interface RegiaoVitrine {
-	codigo: string;
-	quantidade: number;
-	bairros: string[];
-	lat: number;
-	lng: number;
-	raio: number;
-}
-
-export interface RespostaVitrine {
-	dados: ImovelVitrine[];
-	total: number;
-	page: number;
-	paginas: number;
-	tipos?: string[];
-	regioes?: RegiaoVitrine[];
-}
-
-export interface DetalheVitrine {
-	dados: ImovelDetalheVitrine;
-}
+/** Região aproximada do mapa público; a listagem acrescenta a contagem e os bairros. */
+export type RegiaoVitrine = z.infer<typeof showcaseRegion> &
+	Partial<Pick<z.infer<typeof showcaseRegionGroup>, "quantidade" | "bairros">>;

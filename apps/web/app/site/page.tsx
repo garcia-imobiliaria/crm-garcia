@@ -3,6 +3,7 @@ import Image from "next/image";
 import MapaRegioes from "./MapaRegioes";
 import FatosImovel from "./FatosImovel";
 import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
+import { showcaseListResponse } from "@crm/shared";
 import type { ParametrosBusca, RespostaVitrine } from "@/lib/tipos";
 export default async function Site({ searchParams }: { searchParams: Promise<ParametrosBusca> }) {
 	const s = await searchParams,
@@ -11,7 +12,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 		if (typeof s[k] === "string" && s[k]) p.set(k, s[k]);
 	let r: RespostaVitrine | null | undefined, erro: string | undefined;
 	try {
-		r = await buscarVitrine("?" + p);
+		r = await buscarVitrine(showcaseListResponse, "?" + p);
 	} catch (e) {
 		erro = e instanceof Error ? e.message : String(e);
 	}

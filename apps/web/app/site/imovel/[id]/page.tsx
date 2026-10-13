@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buscarVitrine, moeda, contato } from "@/lib/vitrine";
-import type { DetalheVitrine } from "@/lib/tipos";
+import { showcaseDetailResponse } from "@crm/shared";
 import Galeria from "../../Galeria";
 import MapaRegioes from "../../MapaRegioes";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-	const r = await buscarVitrine<DetalheVitrine>("/" + (await params).id);
+	const r = await buscarVitrine(showcaseDetailResponse, "/" + (await params).id);
 	return {
 		title: r?.dados.titulo || "Imóvel",
 		description: r
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 	};
 }
 export default async function Imovel({ params }: { params: Promise<{ id: string }> }) {
-	const r = await buscarVitrine<DetalheVitrine>("/" + (await params).id);
+	const r = await buscarVitrine(showcaseDetailResponse, "/" + (await params).id);
 	if (!r) notFound();
 	const i = r.dados;
 	const titulo = i.titulo || `${i.tipo_imovel} · ${i.codigo_referencia}`;

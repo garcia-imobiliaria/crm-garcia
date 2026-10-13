@@ -82,7 +82,7 @@ export default function MapaRegioes({
 							el = document.createElement("button");
 							el.className = "g-region-count";
 							el.textContent = String(r.quantidade);
-							el.title = `${r.quantidade} imóveis · ${r.bairros.join(", ")}`;
+							el.title = `${r.quantidade} imóveis · ${(r.bairros ?? []).join(", ")}`;
 							el.setAttribute("aria-label", el.title);
 							el.addEventListener("click", selecionar);
 							this.getPanes()?.overlayMouseTarget.appendChild(el);

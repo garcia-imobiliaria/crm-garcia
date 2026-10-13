@@ -1,4 +1,4 @@
-import type { Imovel } from "@/lib/tipos";
+import type { ImovelVitrine } from "@/lib/tipos";
 const paths: Record<string, string> = {
 	area: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M4 4l16 16",
 	quartos: "M3 18V7 M21 18V11H3 M6 11V7h6v4 M12 7h6a3 3 0 0 1 3 3 M3 16h18",
@@ -7,7 +7,7 @@ const paths: Record<string, string> = {
 	vagas:
 		"M4 17H2v-6l3-6h14l3 6v6h-2 M4 17v3 M20 17v3 M2 12h20 M5 15h2 M17 15h2 M6 5l-2 7 M18 5l2 7",
 };
-export default function FatosImovel({ imovel: i }: { imovel: Partial<Imovel> }) {
+export default function FatosImovel({ imovel: i }: { imovel: ImovelVitrine }) {
 	const area = Number(i.area_util || i.area_total);
 	return (
 		<div className="g-facts">
