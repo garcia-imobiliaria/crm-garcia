@@ -14,6 +14,7 @@ Update at the end of every slice: status, commits, and anything the next slice n
 | M1-06 | Two known UX gaps | done | 82320eb, 0f54119, e0511ed | Notice on `/?aviso=sem-permissao` (`AvisoPainel`, `lib/avisos.ts`); closing confirmation via `?fechamento=` checked against the status. Pre-existing flaky e2e: `deletion-requests` "o gerente exclui direto" races the list rewriting `/` to `/?status=disponivel`. |
 | M1-07 | Real data and accounts                 | todo   |         | Needs M1-04, M1-05 and the two M1-02 import questions. User runs the import. |
 | M1-08 | Acceptance with the team               | todo   |         |                                |
+| port  | Hermano's `main` work (b058c06, 2bad5b9) | done | 87d5e60 … c8ee303 | Map info window fix; complete contacts (documents with 45-day retention, photo, privacy, links, address suggestions via `GOOGLE_PLACES_API_KEY`), migrations 015–018. 5 bugs fixed with regression tests. **Pending:** user answers on contact visibility and retention; manual check of inline PDF view under the download CSP `sandbox`. Contracts (3394baa, d0bc734) not ported: they drive Microsoft Word through PowerShell. |
 
 ## Done in the previous cycle
 
