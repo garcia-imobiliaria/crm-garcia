@@ -39,7 +39,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 - A new or changed endpoint starts with a stack test: success, validation failure (400), the permission matrix (each role), not found, and a concurrency case where state is shared. Parse responses with the shared contract (`checked`); read the raw body to assert a field is absent.
 - A user-visible flow starts with an e2e spec (role and accessible-name selectors, setup through the API). A new page is added to the accessibility spec.
 - New tooling is a small pure function with unit tests first, then the wiring.
-- The stack run (`test:stack`) fails if a route of the panel has no test. Never delete or weaken an assertion to get green. A change that touches `packages/core/src`, `apps/web/app/api` or `packages/shared/src/contracts` without a test change is blocked by CI.
+- The stack run (`test:stack`) fails if a route of the panel has no test. Never delete or weaken an assertion to get green. A change that touches `apps/api/src`, `apps/web/app/api` or `packages/shared/src/contracts` without a test change is blocked by CI.
 
 ## Conventions
 

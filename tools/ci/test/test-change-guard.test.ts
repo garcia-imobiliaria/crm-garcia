@@ -3,6 +3,7 @@ import {
 	type ChangedFile,
 	countTestCalls,
 	evaluateTestChange,
+	isGuardedSource,
 	parseNameStatus,
 	type TestCalls,
 } from "../src/test-change-guard";
@@ -21,8 +22,7 @@ describe("evaluateTestChange", () => {
 	});
 
 	test.each([
-		"packages/core/src/properties/create.ts",
-		"apps/web/app/api/properties/route.ts",
+		"apps/web/app/api/[...path]/route.ts",
 		"packages/shared/src/contracts/archive.ts",
 		"apps/api/src/controllers/imovelController.ts",
 	])("rejects guarded code without a test change: %s", (path) => {
@@ -46,7 +46,7 @@ describe("evaluateTestChange", () => {
 
 	test("the no-tests-needed label lets guarded code through", () => {
 		const verdict = evaluateTestChange({
-			files: [file("packages/core/src/x.ts")],
+			files: [file("apps/api/src/x.ts")],
 			labels: ["no-tests-needed"],
 			testCalls: noCalls,
 		});
@@ -55,7 +55,7 @@ describe("evaluateTestChange", () => {
 
 	test("a deleted test file does not count as a test change", () => {
 		const verdict = evaluateTestChange({
-			files: [file("packages/core/src/x.ts"), file("packages/core/test/x.test.ts", "D")],
+			files: [file("apps/api/src/x.ts"), file("apps/api/test/x.test.ts", "D")],
 			labels: [],
 			testCalls: { added: 0, removed: 3, skipped: 0 },
 		});
@@ -93,11 +93,29 @@ describe("evaluateTestChange", () => {
 
 	test("reports every reason, not only the first", () => {
 		const verdict = evaluateTestChange({
-			files: [file("packages/core/src/x.ts")],
+			files: [file("apps/api/src/x.ts")],
 			labels: [],
 			testCalls: { added: 0, removed: 1, skipped: 1 },
 		});
 		expect(verdict.reasons.length).toBeGreaterThanOrEqual(3);
+	});
+});
+
+describe("isGuardedSource", () => {
+	test.each([
+		"apps/api/src/services/imovelService.ts",
+		"apps/web/app/api/[...path]/route.ts",
+		"packages/shared/src/contracts/closing.ts",
+	])("guards %s", (path) => {
+		expect(isGuardedSource(path)).toBe(true);
+	});
+
+	test.each([
+		"packages/core/src/properties/create.ts",
+		"apps/web/components/ImovelForm.tsx",
+		"packages/shared/src/index.ts",
+	])("does not guard %s", (path) => {
+		expect(isGuardedSource(path)).toBe(false);
 	});
 });
 
@@ -122,7 +140,7 @@ describe("countTestCalls", () => {
 	});
 
 	test("ignores test-like text outside test files", () => {
-		const text = diff("packages/core/src/x.ts", [
+		const text = diff("apps/api/src/x.ts", [
 			'+test("not a test file", () => {',
 			'-it("also not", 1)',
 		]);

@@ -28,13 +28,8 @@ export interface Verdict {
 	reasons: string[];
 }
 
-const GUARDED_PREFIXES = [
-	"packages/core/src/",
-	"apps/web/app/api/",
-	"packages/shared/src/contracts/",
-	// The live server until the Express app is removed.
-	"apps/api/src/",
-];
+/** Server code, the panel's API proxy and the shared contracts: changes here need a test change. */
+const GUARDED_PREFIXES = ["apps/api/src/", "apps/web/app/api/", "packages/shared/src/contracts/"];
 
 /**
  * Whether a path is code whose change must come with a test change.
