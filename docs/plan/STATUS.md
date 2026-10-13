@@ -7,12 +7,12 @@ Update at the end of every slice: status, commits, and anything the next slice n
 | ID    | Slice                                  | Status | Commits | Notes                          |
 | ----- | -------------------------------------- | ------ | ------- | ------------------------------ |
 | M1-01 | Green CI                               | todo   |         |                                |
-| M1-02 | One source of truth for property data  | todo   |         |                                |
+| M1-02 | One source of truth for property data | done | 1ae9cae, c027179, 9c5b4e0 | Migration `014_fonte_unica_imovel.sql`: `dados_complementares` rejects `area_terreno`, `etapa`, `proprietarios`, `proprietario_id`; `situacao` limited to `lancamento`/`em_construcao`/`pronto`. Property body takes `area_terreno`, `situacao`, `proprietarios` (shares sum 100) at the top level. **Open before M1-07:** Imobzi's real `property_situation` values are unknown (unknown ones import as empty with a warning); `importar-proprietarios.ts` leaves every owner at 100 %, so co-owned properties sum over 100 and fail on edit. |
 | M1-03 | Production-safe configuration | done | 61024df, 9e987c2, d9390ce, bb384db | Panel proxy forwards `X-Forwarded-For`; API trusts it via `TRUST_PROXY` (set `1` in production: client → Caddy → web → api). Both apps exit at boot with pt-BR problems on unsafe production config (`apps/api/src/configuracao.ts`, `apps/web/lib/configuracao.ts` + `instrumentation.ts`). For M1-04: `NODE_ENV=production` on api, never publish the api port, leave `SESSION_COOKIE_SECURE` unset. |
 | M1-04 | Deployable stack                       | todo   |         | Ready. User creates the VPS and DNS record. |
 | M1-05 | Backups that restore                   | todo   |         | Needs M1-04. User authorizes rclone. |
 | M1-06 | Two known UX gaps | done | 82320eb, 0f54119, e0511ed | Notice on `/?aviso=sem-permissao` (`AvisoPainel`, `lib/avisos.ts`); closing confirmation via `?fechamento=` checked against the status. Pre-existing flaky e2e: `deletion-requests` "o gerente exclui direto" races the list rewriting `/` to `/?status=disponivel`. |
-| M1-07 | Real data and accounts                 | todo   |         | Needs M1-02, M1-04, M1-05. User runs the import. |
+| M1-07 | Real data and accounts                 | todo   |         | Needs M1-04, M1-05 and the two M1-02 import questions. User runs the import. |
 | M1-08 | Acceptance with the team               | todo   |         |                                |
 
 ## Done in the previous cycle
