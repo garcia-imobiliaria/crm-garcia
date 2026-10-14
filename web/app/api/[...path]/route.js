@@ -4,6 +4,7 @@ import { API_URL, COOKIE_SESSAO } from '@/lib/api-server';
 export const runtime = 'nodejs';
 const uuid = '[0-9a-fA-F-]{36}';
 const rotas = [
+ ['GET',/^contratos\/modelo-base$/],
  ...['GET','PUT'].map(m=>[m,/^contratos\/configuracao$/]),
  ['GET',new RegExp(`^contatos/${uuid}/conjuges$`)],
  ...['GET','POST'].map(m=>[m,/^contratos$/]),
@@ -97,7 +98,7 @@ async function encaminhar(request, { params }) {
       body, cache: 'no-store', signal: AbortSignal.timeout(pdfContrato ? 180000 : 20000), redirect: 'error',
     });
     if (resposta.status === 204) return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
-    if (((caminho.startsWith('contratos/')&&(caminho.includes('/baixar/')||caminho.includes('/documentos/'))) || new RegExp(`^contatos/${uuid}/foto$`).test(caminho) || caminho.startsWith('arquivos/') || caminho.startsWith('documentos/') || new RegExp(`^contatos/${uuid}/documentos/${uuid}$`).test(caminho)) && resposta.ok && request.method === 'GET') return new Response(resposta.body, { status: 200, headers: { 'Content-Type': resposta.headers.get('content-type'), ...(resposta.headers.get('content-disposition')?{'Content-Disposition':resposta.headers.get('content-disposition')}:{}), 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'Content-Security-Policy':"default-src 'none'; sandbox" } });
+    if (((caminho.startsWith('contratos/')&&(caminho.includes('/baixar/')||caminho.includes('/documentos/')||caminho==='contratos/modelo-base')) || new RegExp(`^contatos/${uuid}/foto$`).test(caminho) || caminho.startsWith('arquivos/') || caminho.startsWith('documentos/') || new RegExp(`^contatos/${uuid}/documentos/${uuid}$`).test(caminho)) && resposta.ok && request.method === 'GET') return new Response(resposta.body, { status: 200, headers: { 'Content-Type': resposta.headers.get('content-type'), ...(resposta.headers.get('content-disposition')?{'Content-Disposition':resposta.headers.get('content-disposition')}:{}), 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', 'Content-Security-Policy':"default-src 'none'; sandbox" } });
     const dados = await resposta.json();
     if (caminho === 'redefinir-senha' && resposta.ok) jar.set(COOKIE_SESSAO, '', { ...opcoesCookie(), maxAge: 0 });
     if (resposta.status === 401) jar.set(COOKIE_SESSAO, '', { ...opcoesCookie(), maxAge: 0 });

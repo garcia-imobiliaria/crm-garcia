@@ -19,4 +19,5 @@ async function excluir(req,res,next){try{
  await transacao(async db=>{const c=await obter(db,req.usuario,req.params.id,true);if(c.versao!==req.body.versao)throw erro('O contrato foi alterado. Atualize a lista antes de excluir.',409);await db.query('UPDATE contratos_base SET excluido_em=now(),excluido_por=$2 WHERE id=$1',[c.id,req.usuario.id]);});
  res.status(204).end();
  }catch(e){if(e.status)return res.status(e.status).json({sucesso:false,mensagem:e.message});next(e);}}
-module.exports={persistir,excluir,configuracao,listar,detalhe,salvar,baixar,anexar,arquivo};
+async function baixarBase(req,res,next){try{const r=await require('../services/contratoModeloBase').baixar(req.query.modalidade,req.query.garantia);enviar(res,r.buffer,'application/vnd.openxmlformats-officedocument.wordprocessingml.document',r.nome);}catch(e){if(e.status)return res.status(e.status).json({sucesso:false,mensagem:e.message});next(e);}}
+module.exports={baixarBase,persistir,excluir,configuracao,listar,detalhe,salvar,baixar,anexar,arquivo};

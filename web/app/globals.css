@@ -201,3 +201,5 @@ body {
 
 /* Contratos: leitura e ações centralizadas. */
 .crm-contract-table th,.crm-contract-table td{text-align:center;vertical-align:middle}.crm-contract-table .crm-contract-actions{justify-content:center;flex-direction:column}.crm-contract-table button.crm-contract-actions{margin-inline:auto}.crm-contract-remove{display:block;margin:20px 0 0 auto}
+
+.crm-base-download{position:relative}.crm-base-download-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(340px,calc(100vw - 40px));padding:18px;border:1px solid #d9e2dc;border-radius:14px;background:#fff;box-shadow:0 12px 32px #183d2926}.crm-base-download-panel .crm-muted{margin:12px 0;font-size:13px;line-height:1.5}.crm-base-download-panel select{width:100%}

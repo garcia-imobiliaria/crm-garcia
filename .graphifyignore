@@ -27,3 +27,6 @@ api/explorar-*.js
 api/importar-*.js
 api/test-api.js
 .env.example
+
+web/.next-check-contratos/
+web/.next-*/

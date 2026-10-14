@@ -46,6 +46,11 @@ if($Modelo){
   if($qualification){$patterns+='^[IVX]+\s*[–-]';foreach($name in $j.nomes){if($name){$patterns+=[regex]::Escape([string]$name)}}}
   if($rent){$patterns+='no dia \d+ de todo mês mediante [^,]+';$patterns+='R\$\s*[\d.,]+(?:\s*\([^)]*\))?';$patterns+='(?:já incluso|não incluso) o condomínio(?:, no valor de R\$\s*[\d.,]+)?(?:\s*\([^)]*\))?';$patterns+='Água (?:não )?inclusa e gás (?:não )?incluso'}
   if($term){$patterns+='\d+\s*\([^)]*\)\s*meses';$patterns+='\d{2}/\d{2}/\d{4}(?:\s*\([^)]*\))?'}
+  # Valores, datas e durações calculados permanecem inteiramente em negrito.
+  $patterns+='R\$\s*[\d.,]+(?:\s*\([^)]*\))?'
+  $patterns+='\d{2}/\d{2}/\d{4}(?:\s*\([^)]*\))?'
+  $patterns+='\d+\s*\([^)]*\)\s*(?:meses|mês|dias|dia)\b'
+  if($j.modeloBase){foreach($m in [regex]::Matches($text,'\[[^\]]+\]')){[void]$spans.Add(@{start=$m.Index;end=$m.Index+$m.Length;kind='campo'});[void]$spans.Add(@{start=$m.Index;end=$m.Index+$m.Length;kind='bold'})}}
   foreach($pattern in $patterns){foreach($m in [regex]::Matches($text,$pattern,[Text.RegularExpressions.RegexOptions]::IgnoreCase)){[void]$spans.Add(@{start=$m.Index;end=$m.Index+$m.Length;kind='bold'})}}
   if($address){[void]$spans.Add(@{start=0;end='Endereço do Imóvel:'.Length;kind='label'});$start=$text.IndexOf([string]$j.enderecoImovel);if($j.enderecoImovel -and $start -ge 0){[void]$spans.Add(@{start=$start;end=$start+$j.enderecoImovel.Length;kind='address'});[void]$spans.Add(@{start=$start;end=$start+$j.enderecoImovel.Length;kind='bold'})}}
   if($heading){[void]$spans.Add(@{start=0;end=$text.Length;kind='bold'})}
@@ -67,6 +72,10 @@ if($Modelo){
     if($qualification -or $address -or $rent -or $term -or $heading -or $active.Count){
      foreach($b in @($pr.SelectNodes('w:b|w:bCs',$ns))){[void]$pr.RemoveChild($b)}
      foreach($name in @('b','bCs')){$b=$xml.CreateElement('w',$name,$uri);$b.SetAttribute('val',$uri,([int](@($active|Where-Object{$_.kind -eq 'bold'}).Count -gt 0)).ToString())|Out-Null;[void]$pr.AppendChild($b)}
+    }
+    if($j.modeloBase){
+     foreach($color in @($pr.SelectNodes('w:color',$ns))){[void]$pr.RemoveChild($color)}
+     $color=$xml.CreateElement('w','color',$uri);$valueColor=if(@($active|Where-Object{$_.kind -eq 'campo'}).Count){'FF0000'}else{'000000'};$color.SetAttribute('val',$uri,$valueColor)|Out-Null;[void]$pr.AppendChild($color)
     }
     if($address){
      foreach($n in @($pr.SelectNodes('w:i|w:iCs|w:u',$ns))){[void]$pr.RemoveChild($n)}
@@ -150,13 +159,15 @@ foreach($p in @($body.SelectNodes('.//w:p',$ns))){
  if($text.TrimStart() -match '^(CONTRATO|CL[ÁA]USULA)\b'){
   Texto $p $text.Trim();foreach($tab in @($p.SelectNodes('.//w:tab',$ns))){[void]$tab.ParentNode.RemoveChild($tab)}
   Propriedade $p 'jc' 'center';Propriedade $p 'keepNext' '1'
-  $spacing.SetAttribute('before',$uri,'0')|Out-Null
+  $gapBefore=if($text.TrimStart() -match '^CL[ÁA]USULA\b'){'300'}else{'0'}
+  $spacing.SetAttribute('before',$uri,$gapBefore)|Out-Null
   $gap=if($text.TrimStart() -match '^(CONTRATO|CL[ÁA]USULA PRIMEIRA)\b'){'600'}else{'300'}
   $spacing.SetAttribute('after',$uri,$gap)|Out-Null
   # Remove quebras de linha herdadas para o espaço ser controlado pelo parágrafo.
   foreach($br in @($p.SelectNodes('.//w:br',$ns))){[void]$br.ParentNode.RemoveChild($br)}
  }
 }
+ if($j.modeloBase){foreach($p in @($body.SelectNodes('w:tbl//w:p',$ns))){Formatar $p}}
  $e.Delete();$entry=$zip.CreateEntry('word/document.xml');$writer=[IO.StreamWriter]::new($entry.Open(),[Text.UTF8Encoding]::new($false));$writer.Write($xml.OuterXml);$writer.Dispose()
  }finally{$zip.Dispose()}
 }

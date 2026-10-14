@@ -920,3 +920,13 @@ test('dados de teste: repetíveis, completos, cônjuges e contratos aleatórios 
   const outro=await seed.prepararContrato(garantia,usuarios.gerente);assert.notEqual(outro.dados.imovel_id,p.dados.imovel_id);
  }
 });
+
+test('download de modelo base exige gestão e não lê contatos ou imóveis',async()=>{
+ const url='/contratos/modelo-base?modalidade=locacao&garantia=fiador';
+ assert.equal((await fetch(base+'/api'+url)).status,401);
+ for(const p of ['corretor','marketing','financeiro'])assert.equal((await request(url,p)).status,403);
+ assert.equal((await request('/contratos/modelo-base?modalidade=temporada','gerente')).status,400);
+ assert.equal((await request('/contratos/modelo-base?modalidade=locacao&garantia=../fiador','gerente')).status,400);
+ const r=await fetch(base+'/api'+url,{headers:{Authorization:'Bearer '+tokens.gerente}});assert.equal(r.status,200);assert.match(r.headers.get('content-disposition'),/^attachment/);assert.match(r.headers.get('content-type'),/wordprocessingml/);
+ const zip=await require('jszip').loadAsync(Buffer.from(await r.arrayBuffer())),xml=await zip.file('word/document.xml').async('string');assert.match(xml.replace(/<[^>]*>/g,''),/NOME COMPLETO DO LOCATÁRIO/);assert.match(xml,/FF0000/);assert.ok(!/\bxxx?\b|Pessoa A|Rua de Teste/.test(xml));
+});

@@ -1,0 +1,19 @@
+// Conversões determinísticas, sem serviços externos ou arredondamento de centavos.
+const unidades=['zero','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','catorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+const dezenas=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+const centenas=['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+function pequeno(n){if(n<20)return unidades[n];if(n<100)return dezenas[Math.floor(n/10)]+(n%10?' e '+unidades[n%10]:'');if(n===100)return 'cem';return centenas[Math.floor(n/100)]+(n%100?' e '+pequeno(n%100):'');}
+function inteiro(valor){const s=String(valor);if(!/^\d{1,12}$/.test(s))throw Error('Número inteiro fora do intervalo suportado.');let n=BigInt(s);if(!n)return 'zero';const escalas=[['',''],['mil','mil'],['milhão','milhões'],['bilhão','bilhões']],partes=[];let i=0;while(n){const grupo=Number(n%1000n);if(grupo)partes.unshift({grupo,texto:i===1&&grupo===1?'mil':pequeno(grupo)+(i?' '+escalas[i][grupo===1?0:1]:'')});n/=1000n;i++;}return partes.map((p,j)=>(j?(p.grupo<100||p.grupo%100===0?' e ':' '):'')+p.texto).join('');}
+function centavos(valor){const s=String(valor??'0');if(!/^\d{1,12}(\.\d{1,2})?$/.test(s))throw Error('Valor monetário inválido.');const [r,c='']=s.split('.');return BigInt(r)*100n+BigInt(c.padEnd(2,'0'));}
+function decimal(c){if(c<0n)throw Error('Valor monetário negativo.');return c/100n+'.'+String(c%100n).padStart(2,'0');}
+function monetario(valor){const c=centavos(valor),r=c/100n,f=c%100n;const reais=r?inteiro(r)+(r%1000000n===0n?' de':'')+(r===1n?' real':' reais'):'';const fracao=f?inteiro(f)+(f===1n?' centavo':' centavos'):'';return reais+(reais&&fracao?' e ':'')+fracao||'zero reais';}
+function dinheiro(valor){const c=centavos(valor),r=String(c/100n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');return 'R$ '+r+','+String(c%100n).padStart(2,'0')+' ('+monetario(valor)+')';}
+function dataUTC(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))throw Error('Data inválida.');const d=new Date(iso+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==iso)throw Error('Data inválida.');return d;}
+const meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function data(iso){const d=dataUTC(iso);return iso.split('-').reverse().join('/')+' ('+(d.getUTCDate()===1?'primeiro':inteiro(d.getUTCDate()))+' de '+meses[d.getUTCMonth()]+' de '+inteiro(d.getUTCFullYear())+')';}
+function quantidade(n,singular,plural){return n+' ('+inteiro(n)+') '+(Number(n)===1?singular:plural);}
+// Meses completos pelo aniversário, ajustado ao fim do mês; sobra contada em dias UTC.
+function prazo(inicio,fim){const a=dataUTC(inicio),b=dataUTC(fim);if(b<=a)throw Error('O término deve ser posterior ao início.');let m=(b.getUTCFullYear()-a.getUTCFullYear())*12+b.getUTCMonth()-a.getUTCMonth();const aniversario=n=>{const d=new Date(a);d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const ultimo=new Date(d);ultimo.setUTCMonth(ultimo.getUTCMonth()+1);ultimo.setUTCDate(0);d.setUTCDate(Math.min(a.getUTCDate(),ultimo.getUTCDate()));return d;};if(aniversario(m)>b)m--;const dias=Math.round((b-aniversario(m))/86400000);return {meses:m,dias,texto:[m?quantidade(m,'mês','meses'):'',dias?quantidade(dias,'dia','dias'):''].filter(Boolean).join(' e ')};}
+// Somente valores explicitamente marcados como reais; não interpreta contas, CPF ou percentuais.
+function valoresNoTexto(texto){return String(texto||'').replace(/R\$\s*((?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{2})?)(?![\d.,])/g,(todo,n,offset,s)=>/^\s*\(/.test(s.slice(offset+todo.length))?todo:dinheiro(n.replaceAll('.','').replace(',','.')));}
+module.exports={inteiro,centavos,decimal,monetario,dinheiro,data,prazo,quantidade,valoresNoTexto};

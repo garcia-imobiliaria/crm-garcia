@@ -21,6 +21,7 @@ const { listarCaracteristicas } = require('../controllers/caracteristicaControll
 
 router.use(autenticar);
 const contratos=require('../controllers/contratoController');
+router.get('/contratos/modelo-base',autorizar('administrador','gerente'),contratos.baixarBase);
 router.get('/contratos/configuracao',autorizar('administrador','gerente','corretor'),contratos.configuracao);
 router.put('/contratos/configuracao',autorizar('administrador','gerente'),contratos.configuracao);
 router.get('/contatos/:id/conjuges',autorizar('administrador','gerente','corretor'),validarId,require('../controllers/contatoController').conjuges);
