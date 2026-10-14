@@ -3,6 +3,8 @@ import {
 	CONTACT_BANK_FIELDS,
 	CONTACT_FIELD_MAX,
 	CONTACT_PHONES_MAX,
+	CONTACT_QUALIFICATION_FIELDS,
+	CONTACT_QUALIFICATION_MAX,
 	CONTACT_SEXES,
 } from "@crm/shared";
 
@@ -17,6 +19,10 @@ interface Telefone {
 /** Colunas do cadastro completo, prontas para gravar (JSONB como texto). */
 export interface ExtrasContato {
 	sexo?: string | null;
+	nacionalidade?: string | null;
+	estado_civil?: string | null;
+	profissao?: string | null;
+	orgao_expedidor?: string | null;
 	endereco?: string;
 	dados_bancarios?: string;
 	telefones?: string;
@@ -134,6 +140,13 @@ export function validarExtras(b: Record<string, unknown>): ValidacaoExtras {
 		const sexo = b.sexo;
 		if (sexo !== null && !ehSexo(sexo)) return { ok: false, mensagem: "Sexo inválido." };
 		d.sexo = sexo;
+	}
+	for (const k of CONTACT_QUALIFICATION_FIELDS) {
+		const v = b[k];
+		if (v === undefined) continue;
+		if (v !== null && (typeof v !== "string" || v.length > CONTACT_QUALIFICATION_MAX))
+			return { ok: false, mensagem: `Campo inválido: ${k}` };
+		d[k] = v?.trim() || null;
 	}
 	for (const [k, campos] of [
 		["endereco", CONTACT_ADDRESS_FIELDS],

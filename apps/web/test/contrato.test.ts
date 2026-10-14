@@ -1,0 +1,137 @@
+import { expect, test } from "vitest";
+import {
+	ajustarNacionalidade,
+	dataBR,
+	dataISO,
+	estadoCivilValor,
+	mascaraCPF,
+	mascaraData,
+	moeda,
+	somarMeses,
+	validarLocacao,
+	valorMoeda,
+	pessoaVazia,
+	pessoaDoContato,
+} from "../lib/contrato";
+
+test("datas brasileiras: máscara, conversão, ano bissexto e prazo padrão", () => {
+	expect(mascaraData("22052025")).toBe("22/05/2025");
+	expect(dataISO("31/02/2025")).toBe("");
+	expect(dataISO("29/02/2024")).toBe("2024-02-29");
+	expect(dataISO("22/05/1800")).toBe("");
+	expect(dataBR("2025-05-22")).toBe("22/05/2025");
+	expect(dataBR("")).toBe("");
+	expect(somarMeses("2025-05-22", 12)).toBe("2026-05-22");
+	expect(somarMeses("2024-02-29", 12)).toBe("2025-02-28");
+	expect(somarMeses("2025-01-31", 1)).toBe("2025-02-28");
+});
+
+test("valores em reais: o campo guarda texto decimal e mostra a moeda", () => {
+	expect(valorMoeda("R$ 1.000,00")).toBe("1000.00");
+	expect(valorMoeda("5")).toBe("0.05");
+	expect(valorMoeda("")).toBe("");
+	expect(moeda("1500.5")).toBe("R$ 1.500,50");
+	expect(moeda("")).toBe("");
+	expect(mascaraCPF("1234")).toBe("123.4");
+	expect(mascaraCPF("12345678901")).toBe("123.456.789-01");
+});
+
+test("estado civil e nacionalidade seguem o tratamento sem sobrescrever o que foi digitado", () => {
+	for (const [v, esperado] of [
+		["Viúva", "viuvo"],
+		["Solteira", "solteiro"],
+		["CASADO", "casado"],
+		["União estável", "uniao_estavel"],
+		["outro", ""],
+	] as const)
+		expect(estadoCivilValor(v), v).toBe(esperado);
+	expect(ajustarNacionalidade("", "masculino")).toBe("Brasileiro");
+	expect(ajustarNacionalidade("Brasileiro", "feminino")).toBe("Brasileira");
+	expect(ajustarNacionalidade("Portuguesa", "feminino")).toBe("Portuguesa");
+});
+
+test("participante preenchido a partir do contato", () => {
+	const p = pessoaDoContato({
+		id: "7d0f3f5e-8c1a-4c2b-9a39-3f4f6f1d2b10",
+		nome: "Ana",
+		tipo_pessoa: "fisica",
+		sexo: "feminino",
+		cpf: "12345678901",
+		telefone: "+5583977773311",
+		nacionalidade: "",
+		estado_civil: "Casada",
+		endereco: { logradouro: "Rua A", numero: "10", cidade: "João Pessoa" },
+	});
+	expect(p).toMatchObject({
+		contato_id: "7d0f3f5e-8c1a-4c2b-9a39-3f4f6f1d2b10",
+		tratamento: "feminino",
+		nacionalidade: "Brasileira",
+		estado_civil: "casado",
+		telefone: "(83) 97777-3311",
+		endereco: "Rua A, 10, João Pessoa",
+	});
+	expect(pessoaDoContato({ id: "x", nome: "Empresa", tipo_pessoa: "juridica" }).tratamento).toBe(
+		"feminino",
+	);
+});
+
+/**
+ * Locação completa, que valida sem erros.
+ *
+ * @returns Os dados do formulário.
+ */
+function completo() {
+	const p = (nome: string, cpf: string, id: string) => ({
+		...pessoaVazia(),
+		contato_id: id,
+		nome,
+		cpf,
+		tratamento: "feminino" as const,
+		nacionalidade: "Brasileira",
+		estado_civil: "casado",
+		profissao: "Professora",
+		endereco: "Rua A, 1",
+	});
+	return {
+		imovel_id: "7d0f3f5e-8c1a-4c2b-9a39-3f4f6f1d2b10",
+		garantia: "caucao" as const,
+		endereco_imovel: "Rua A, 1",
+		cidade_assinatura: "João Pessoa",
+		pagamento: "pix",
+		indice_reajuste: "IGP-M",
+		inicio: "2026-10-10",
+		fim: "2027-10-10",
+		vencimento: "2026-11-10",
+		assinatura: "2026-10-10",
+		aluguel: "1500.00",
+		condominio: "",
+		condominio_incluso: true,
+		garantia_valor: "3000.00",
+		clausula_garantia: "Cláusula",
+		locadores: [p("Ana", "11111111111", "00000000-0000-4000-8000-000000000001")],
+		locatarios: [p("Bia", "22222222222", "00000000-0000-4000-8000-000000000002")],
+		fiadores: [],
+	};
+}
+
+test("validação da locação aponta cada campo, antes de enviar", () => {
+	expect(validarLocacao(completo())).toEqual({});
+	const d = completo();
+	// Sem garantia a mensagem é a de escolher; a da cláusula só vale depois de escolher.
+	expect(validarLocacao({ ...d, garantia: "", clausula_garantia: "" }).garantia).toMatch(
+		/^Garantia/,
+	);
+	expect(validarLocacao({ ...d, clausula_garantia: "" }).garantia).toMatch(/cláusula/);
+	expect(validarLocacao({ ...d, fim: "2026-10-09" })).toHaveProperty("fim");
+	expect(validarLocacao({ ...d, vencimento: "2028-01-01" })).toHaveProperty("vencimento");
+	expect(validarLocacao({ ...d, aluguel: "" })).toHaveProperty("aluguel");
+	expect(validarLocacao({ ...d, condominio_incluso: false })).toHaveProperty("condominio");
+	expect(validarLocacao({ ...d, garantia_valor: "" })).toHaveProperty("garantia_valor");
+	expect(validarLocacao({ ...d, locatarios: [] })).toHaveProperty("locatarios");
+	expect(validarLocacao({ ...d, garantia: "fiador" })).toHaveProperty("fiadores");
+	const repetida = validarLocacao({ ...d, locatarios: d.locadores });
+	expect(repetida).toHaveProperty(["locatarios.0.nome"]);
+	const semProfissao = completo();
+	semProfissao.locadores = semProfissao.locadores.map((p) => ({ ...p, profissao: "" }));
+	expect(validarLocacao(semProfissao)).toHaveProperty(["locadores.0.profissao"]);
+});

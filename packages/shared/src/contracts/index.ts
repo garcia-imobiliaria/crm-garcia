@@ -6,6 +6,7 @@ export * from "./properties";
 export * from "./property-details";
 export * from "./property-file";
 export * from "./contacts";
+export * from "./agreements";
 export * from "./archive";
 export * from "./closing";
 export * from "./requests";

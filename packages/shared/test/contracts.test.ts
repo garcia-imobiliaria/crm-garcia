@@ -104,6 +104,7 @@ describe("contact contracts", () => {
 			papeis: ["interessado"],
 			conflitos: [],
 			tem_foto: false,
+			possui_conjuge: false,
 		};
 		expect(contactListItem.safeParse(item).success).toBe(true);
 		expect(contactListItem.safeParse({ ...item, papeis: ["desconhecido"] }).success).toBe(false);

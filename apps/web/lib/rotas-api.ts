@@ -13,6 +13,14 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 		new RegExp(`^contatos/${uuid}/foto$`),
 	]),
 	["GET", /^contatos-acessos$/],
+	["GET", /^contratos\/modelo-base$/],
+	...["GET", "PUT"].map((m): [string, RegExp] => [m, /^contratos\/configuracao$/]),
+	...["GET", "POST"].map((m): [string, RegExp] => [m, /^contratos$/]),
+	...["GET", "PUT", "DELETE"].map((m): [string, RegExp] => [m, new RegExp(`^contratos/${uuid}$`)]),
+	["GET", new RegExp(`^contratos/${uuid}/baixar/(pdf|docx)$`)],
+	["POST", new RegExp(`^contratos/${uuid}/documentos$`)],
+	["GET", new RegExp(`^contratos/${uuid}/documentos/${uuid}$`)],
+	["GET", new RegExp(`^contatos/${uuid}/conjuges$`)],
 	["POST", /^geocodificacao$/],
 	["GET", /^contatos$/],
 	["GET", new RegExp(`^contatos/${uuid}$`)],
@@ -58,12 +66,30 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
  *
  * @param caminho - Path below `/api`, without the leading slash.
  *
- * @returns True for files of properties and contacts.
+ * @returns True for files of properties, contacts and agreements.
  */
 export function arquivoBinario(caminho: string): boolean {
 	return (
 		caminho.startsWith("arquivos/") ||
 		caminho.startsWith("documentos/") ||
+		caminho === "contratos/modelo-base" ||
+		new RegExp(`^contratos/${uuid}/(baixar/(pdf|docx)|documentos/${uuid})$`).test(caminho) ||
 		new RegExp(`^contatos/${uuid}/(foto|documentos/${uuid})$`).test(caminho)
+	);
+}
+
+/**
+ * Whether a GET path asks for a PDF that LibreOffice may need a while to produce: the proxy then
+ * waits longer for the API.
+ *
+ * @param caminho - Path below `/api`, without the leading slash.
+ * @param formato - Value of the `formato` query parameter.
+ *
+ * @returns True for agreement PDFs.
+ */
+export function pdfDeContrato(caminho: string, formato: string | null): boolean {
+	return (
+		new RegExp(`^contratos/${uuid}/baixar/pdf$`).test(caminho) ||
+		(new RegExp(`^contratos/${uuid}/documentos/${uuid}$`).test(caminho) && formato === "pdf")
 	);
 }

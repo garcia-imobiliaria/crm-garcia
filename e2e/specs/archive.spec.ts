@@ -10,7 +10,7 @@ test("gerente registra um negócio antigo no Arquivo e o encontra na listagem", 
 	await page.getByLabel("Origem").selectOption({ index: 0 });
 	await page.getByLabel("Cidade").fill("João Pessoa");
 	await page.getByLabel("Bairro").fill(bairro);
-	await page.getByLabel("UF", { exact: false }).fill("PB");
+	await page.getByRole("textbox", { name: "UF" }).fill("PB");
 	await page.getByLabel("Valor de venda").fill("25000000");
 	await page.getByRole("button", { name: "Salvar no Arquivo" }).click();
 	// A listagem reescreve a query da URL; o que importa é o caminho.

@@ -152,6 +152,8 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	process.env.LOGIN_LEGAL_REVISAO = "teste-1";
 	// Como em produção: o painel é o único salto à frente da API e repassa X-Forwarded-For.
 	process.env.TRUST_PROXY = "1";
+	// PDFs de contrato sem LibreOffice instalado; defina LIBREOFFICE_BIN para usar o real.
+	process.env.LIBREOFFICE_BIN ??= path.resolve(import.meta.dirname, "soffice-falso.sh");
 	// A API lê TRUST_PROXY ao ser importada.
 	const { default: app } = await import("../../src/app");
 	const schema = `crm_teste_${randomBytes(8).toString("hex")}`;

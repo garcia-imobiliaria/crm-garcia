@@ -155,7 +155,13 @@ export default function FichaContato({
 									["E-mail", contato.email],
 									["CPF", contato.cpf],
 									["CNPJ", contato.cnpj],
-									["RG", contato.rg],
+									[
+										"RG",
+										contato.rg && [contato.rg, contato.orgao_expedidor].filter(Boolean).join(" "),
+									],
+									["Nacionalidade", contato.nacionalidade],
+									["Estado civil", contato.estado_civil],
+									["Profissão", contato.profissao],
 									["Sexo", contato.sexo ? SEXOS[contato.sexo] : null],
 									[
 										"Telefones adicionais",

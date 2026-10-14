@@ -5,6 +5,7 @@ import {
 	contactDetail,
 	contactDocumentRecord,
 	contactListItem,
+	contactSpouse,
 } from "./contacts";
 import { archiveEventRecord, archiveListItem } from "./archive";
 import { deletionRequestRecord, editRequestRecord } from "./requests";
@@ -90,6 +91,9 @@ export const contactDocumentListResponse = successEnvelope(z.array(contactDocume
 
 /** `POST /api/contatos/:id/documentos` (201): the attached document. */
 export const contactDocumentCreatedResponse = successEnvelope(contactDocumentRecord);
+
+/** `GET /api/contatos/:id/conjuges`. */
+export const contactSpouseResponse = successEnvelope(contactSpouse);
 
 /** `GET /api/contatos-acessos`: users that can be granted access to a contact. */
 export const contactAccessUsersResponse = successEnvelope(z.array(contactAccessUser));

@@ -4533,3 +4533,149 @@ button:disabled {
 .crm-contacts-split .crm-contact-card small {
 	color: #56655a;
 }
+
+/* Contratos */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+.crm-contract-actions-bar,
+.crm-contract-downloads {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+}
+.crm-contract-fieldset {
+	display: grid;
+	gap: 24px;
+	min-width: 0;
+	border: 0;
+	padding: 0;
+	margin: 0;
+}
+.crm-contract-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 320px;
+	gap: 24px;
+	align-items: start;
+}
+.crm-contract-form {
+	display: grid;
+	gap: 24px;
+	min-width: 0;
+}
+.crm-contract-sidebar {
+	position: sticky;
+	top: 16px;
+	min-width: 0;
+}
+.crm-contract-group,
+.crm-contract-person {
+	display: grid;
+	gap: 14px;
+	margin-top: 16px;
+}
+.crm-contract-person {
+	padding: 14px;
+	border: 1px solid #dce0e3;
+	border-radius: 12px;
+	background: #fff;
+}
+.crm-contract-person summary {
+	font-weight: 600;
+	cursor: pointer;
+}
+.crm-contract-person-fields {
+	display: grid;
+	gap: 14px;
+}
+.crm-contract-inclusions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 18px;
+	margin-bottom: 14px;
+}
+.crm-contract-files,
+.crm-contract-history {
+	display: grid;
+	gap: 8px;
+	margin: 10px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+}
+.crm-contract-files li,
+.crm-contract-version {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+}
+.crm-contract-table-wrap {
+	overflow-x: auto;
+}
+.crm-contract-table {
+	width: 100%;
+	border-collapse: collapse;
+	background: #fff;
+	font-size: 14px;
+}
+.crm-contract-table th,
+.crm-contract-table td {
+	padding: 10px 12px;
+	text-align: left;
+	vertical-align: top;
+	border-bottom: 1px solid #e0e6d9;
+}
+.crm-contract-table th {
+	color: #4b5961;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.crm-contract-table a,
+.crm-contract-person a,
+.crm-contract-sidebar a:not(.crm-secondary):not(.crm-primary) {
+	color: #1d4ed8;
+}
+.crm-contract-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.crm-base-download {
+	position: relative;
+}
+.crm-base-download-panel {
+	position: absolute;
+	right: 0;
+	z-index: 20;
+	display: grid;
+	gap: 12px;
+	width: 320px;
+	margin-top: 6px;
+	padding: 16px;
+	background: #fff;
+	border: 1px solid #dce0e3;
+	border-radius: 12px;
+	box-shadow: 0 12px 30px #26313a22;
+}
+@media (max-width: 980px) {
+	.crm-contract-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.crm-contract-sidebar {
+		position: static;
+	}
+	.crm-base-download-panel {
+		right: auto;
+		left: 0;
+		max-width: calc(100vw - 48px);
+	}
+}

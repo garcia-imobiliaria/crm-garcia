@@ -33,6 +33,9 @@ export const failureEnvelope = z.object({
 	sucesso: z.literal(false),
 	mensagem: z.string(),
 	erros: z.array(z.string()).optional(),
+
+	/** Message per form field, when the request names fields (`dados.locadores.0.nome`, ...). */
+	campos: z.record(z.string(), z.string()).optional(),
 });
 
 /** Failure envelope type returned by every API error. */

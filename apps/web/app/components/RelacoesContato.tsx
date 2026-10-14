@@ -81,7 +81,13 @@ export default function RelacoesContato({
 				method: "GET",
 			})
 				.then((r) => {
-					if (ativo) setOpcoes((r?.dados ?? []).filter((c) => c.id !== contatoId));
+					// Cada pessoa tem um único cônjuge: quem já tem não é oferecido.
+					if (ativo)
+						setOpcoes(
+							(r?.dados ?? []).filter(
+								(c) => c.id !== contatoId && (tipo !== "conjuge" || !c.possui_conjuge),
+							),
+						);
 				})
 				.catch((e: unknown) => {
 					if (ativo) setErro(mensagemDeErro(e));

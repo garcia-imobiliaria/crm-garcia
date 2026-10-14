@@ -63,6 +63,10 @@ interface ContatoEditavel {
 	cpf: string;
 	cnpj: string;
 	rg: string;
+	orgao_expedidor: string;
+	nacionalidade: string;
+	estado_civil: string;
+	profissao: string;
 	endereco: CamposEndereco & { pais?: string | null };
 	dados_bancarios: Partial<DadosBancarios>;
 	privado: boolean;
@@ -71,7 +75,16 @@ interface ContatoEditavel {
 	tem_foto: boolean;
 }
 
-type CampoTexto = "nome" | "email" | "cpf" | "cnpj" | "rg";
+type CampoTexto =
+	| "nome"
+	| "email"
+	| "cpf"
+	| "cnpj"
+	| "rg"
+	| "orgao_expedidor"
+	| "nacionalidade"
+	| "estado_civil"
+	| "profissao";
 type CampoBanco = "agencia" | "conta" | "pix";
 
 const OPCOES_BANCOS = bancos.map((b) => {
@@ -103,6 +116,10 @@ function iniciar(c: ContatoInicial): ContatoEditavel {
 		cpf: c.cpf ?? "",
 		cnpj: c.cnpj ?? "",
 		rg: c.rg ?? "",
+		orgao_expedidor: c.orgao_expedidor ?? "",
+		nacionalidade: c.nacionalidade ?? "",
+		estado_civil: c.estado_civil ?? "",
+		profissao: c.profissao ?? "",
 		endereco: { ...c.endereco },
 		dados_bancarios: { ...c.dados_bancarios },
 		privado: c.privado ?? false,
@@ -359,11 +376,20 @@ export default function ContatoEditor({
 					{d.tipo_pessoa === "fisica" ? (
 						<>
 							{campo("cpf", "CPF", "text", 20)}
-							{campo("rg", "RG", "text", 30)}
+							{campo("rg", "RG (opcional)", "text", 30)}
+							{d.rg && campo("orgao_expedidor", "Órgão expedidor", "text", 40)}
 						</>
 					) : (
 						campo("cnpj", "CNPJ", "text", 20)
 					)}
+				</div>
+			)}
+			{/* Qualificação usada nos contratos. */}
+			{!compacto && d.tipo_pessoa === "fisica" && (
+				<div className="crm-form-grid">
+					{campo("nacionalidade", "Nacionalidade", "text", 200)}
+					{campo("estado_civil", "Estado civil", "text", 200)}
+					{campo("profissao", "Profissão", "text", 200)}
 				</div>
 			)}
 			<div className="crm-phone-heading">

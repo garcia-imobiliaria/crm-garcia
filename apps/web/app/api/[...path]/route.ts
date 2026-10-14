@@ -2,8 +2,8 @@ import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import * as z from "zod";
 import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
-import { arquivoBinario, ROTAS_API } from "@/lib/rotas-api";
-import { CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+import { arquivoBinario, pdfDeContrato, ROTAS_API } from "@/lib/rotas-api";
+import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
 export const runtime = "nodejs";
 
@@ -60,9 +60,11 @@ async function encaminhar(
 		contentType = request.headers.get("content-type")?.toLowerCase().split(";")[0] || "";
 		// Documentos de contatos aceitam também imagens (RG, comprovantes fotografados).
 		const formatos: readonly string[] = documento
-			? caminho.startsWith("contatos/")
-				? CONTACT_DOCUMENT_TYPES
-				: ["application/pdf"]
+			? caminho.startsWith("contratos/")
+				? AGREEMENT_FILE_TYPES
+				: caminho.startsWith("contatos/")
+					? CONTACT_DOCUMENT_TYPES
+					: ["application/pdf"]
 			: CONTACT_PHOTO_TYPES;
 		if (upload ? !formatos.includes(contentType) : contentType !== "application/json")
 			return json(
@@ -112,7 +114,10 @@ async function encaminhar(
 			},
 			body,
 			cache: "no-store",
-			signal: AbortSignal.timeout(20000),
+			// A primeira conversão em PDF pelo LibreOffice leva mais que uma consulta comum.
+			signal: AbortSignal.timeout(
+				pdfDeContrato(caminho, new URL(request.url).searchParams.get("formato")) ? 180000 : 20000,
+			),
 			redirect: "error",
 		});
 		if (resposta.status === 204)
