@@ -45,14 +45,16 @@ Cheap, continuous rules instead of big clean-up sweeps later.
 
 | Milestone                       | Goal                                                                                  | Target           |
 | ------------------------------- | ------------------------------------------------------------------------------------- | ---------------- |
-| **M1 MVP in use**               | The team logs in at a real address and works with real properties, safely backed up. | Fri 2026-10-16   |
+| **M1 MVP in use**               | The team logs in at a real address and works with real properties, safely backed up. | after the product review (no date) |
 | **M2 Adoption**                 | Fix what the team hits in the first two weeks; map and coordinates for real.          | by 2026-10-30    |
 | **M3 Replace Imobzi publishing** | Public site on the domain and the OLX feed come from the CRM; Imobzi can be cancelled. | after M2         |
 | **M4 Product modules**          | Leads and funnel, visits, contracts, rentals and finance, in the order the user sets. | after M3         |
 
-### M1 — MVP in use (this week)
+### M1 — MVP in use
 
 Scope cut: the **internal panel only**. Imobzi keeps feeding OLX and the current site until M3. Full slice specs, order and user-only steps: **[M1.md](M1.md)**.
+
+**Re-planned on 2026-10-14:** deploy is on hold. Hermano keeps building on `main` (contracts since 2026-10-10), so `dev` first absorbs that work (M1-09), then the user reviews the product on a local stack with Hermano, who used Imobzi and drove the switch (M1-10). M1-04 and M1-05 stay done locally and resume, with M1-07 and M1-08, once the review settles the scope.
 
 | ID    | Slice                                 | Outcome                                                                                       |
 | ----- | ------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -64,6 +66,8 @@ Scope cut: the **internal panel only**. Imobzi keeps feeding OLX and the current
 | M1-06 | Two known UX gaps                     | "No permission" notice shown; closing confirmation survives the refresh.                      |
 | M1-07 | Real data and accounts                | One-time Imobzi import, one account per person, reset e-mails from the agency.                |
 | M1-08 | Acceptance with the team              | Manual checklist passes in production; go-live checkpoint done; `AGENTS.md` says live.        |
+| M1-09 | Converge `main` into `dev`            | Hermano's contracts run on `dev` (TypeScript, tests, LibreOffice for PDF); `main` is merged.  |
+| M1-10 | Product review on a local stack       | The user and Hermano walk through the panel locally; findings become slices or scope changes. |
 
 ### M2 — Adoption (weeks 2–3)
 
@@ -79,7 +83,7 @@ Public site on `garciaimoveis.com.br` (publication policy, address precision, pr
 
 ### M4 — Product modules
 
-From `docs/ESCOPO.md`, ordered by the user when M3 is in sight: leads and sales funnel, visit scheduling, contract generation (Word/PDF), rentals and finance (needs discovery first), WhatsApp, market history, installable app.
+From `docs/ESCOPO.md`, ordered by the user when M3 is in sight: leads and sales funnel, visit scheduling, rentals and finance (needs discovery first), WhatsApp, market history, installable app.
 
 ## Parked (debt register)
 
@@ -103,13 +107,14 @@ Removed from the plan, with the reason, so they are not re-proposed by default:
 
 ## Decisions
 
-Accepted by the user on 2026-10-13.
+Accepted by the user on 2026-10-13, D4 on 2026-10-14.
 
 | ID  | Decision                                                                                                                                                                                                                                  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | D1  | **Hosting (revised 2026-10-14, budget is zero):** an Oracle Cloud Always Free Arm VM in São Paulo (2 OCPU, 12 GB) with Docker Compose and Caddy for HTTPS; uploads on a disk volume. Free services only (Let's Encrypt, Google Drive backups, Healthchecks.io, UptimeRobot). OS security updates must be automatic. SST/serverless rejected: it would need S3 uploads, a managed database (not free) and a rewrite of the deploy. |
 | D2  | **Source of truth:** the CRM, from go-live. Properties that must be published are also entered in Imobzi until M3. The Imobzi import runs once into the empty production database and never again (it has no conflict policy). |
 | D3  | **Address:** `crm.garciaimoveis.com.br`. The public site keeps its current address until M3.                                                                                                                                      |
+| D4  | **Deploy waits for the product review.** `main` is converged into `dev` and reviewed locally first (M1-09, M1-10); Hermano knows the product best and his work on `main` keeps arriving.                                          |
 
 ## Environment
 
