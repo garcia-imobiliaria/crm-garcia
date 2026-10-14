@@ -150,6 +150,10 @@ const formulario = {
 	cpf: "123.456.789-01",
 	cnpj: "",
 	rg: "",
+	orgao_expedidor: "SSP/PB",
+	nacionalidade: "Brasileira",
+	estado_civil: "",
+	profissao: "Professora",
 	endereco: { cidade: "João Pessoa" },
 	dados_bancarios: { conta: "123-4" },
 	privado: true,
@@ -173,6 +177,11 @@ test("formulário completo envia telefones, endereço, banco e acesso; privado i
 		cpf: "123.456.789-01",
 		cnpj: null,
 		rg: null,
+		// Sem RG, o órgão expedidor não tem a que se referir.
+		orgao_expedidor: null,
+		nacionalidade: "Brasileira",
+		estado_civil: null,
+		profissao: "Professora",
 		sexo: null,
 		endereco: { cidade: "João Pessoa" },
 		dados_bancarios: { conta: "123-4", tipo: "corrente", pix_tipo: "cpf" },
@@ -180,6 +189,9 @@ test("formulário completo envia telefones, endereço, banco e acesso; privado i
 		acesso_usuarios: ["u1"],
 		bloqueados: [],
 	});
+	expect(
+		corpoContato({ ...formulario, rg: "123456" }, fones, { compacto: false, gerenciar: true }),
+	).toMatchObject({ rg: "123456", orgao_expedidor: "SSP/PB" });
 	// Quem não gerencia o acesso não envia banco nem listas (a API recusaria a alteração).
 	const corpo = corpoContato(formulario, fones, { compacto: false, gerenciar: false });
 	for (const k of ["dados_bancarios", "privado", "acesso_usuarios", "bloqueados"])

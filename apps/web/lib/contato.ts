@@ -256,6 +256,10 @@ export interface FormularioContato extends DadosValidacao {
 	cpf: string;
 	cnpj: string;
 	rg: string;
+	orgao_expedidor: string;
+	nacionalidade: string;
+	estado_civil: string;
+	profissao: string;
 	endereco: Partial<Record<(typeof CONTACT_ADDRESS_FIELDS)[number], string | null>>;
 	dados_bancarios: Partial<Record<(typeof CONTACT_BANK_FIELDS)[number], string | null>>;
 	privado: boolean;
@@ -290,6 +294,10 @@ export function corpoContato(
 		cpf: d.cpf || null,
 		cnpj: d.cnpj || null,
 		rg: d.rg || null,
+		orgao_expedidor: (d.rg && d.orgao_expedidor) || null,
+		nacionalidade: d.nacionalidade || null,
+		estado_civil: d.estado_civil || null,
+		profissao: d.profissao || null,
 		sexo: d.sexo || null,
 		endereco: d.endereco,
 		...(gerenciar
