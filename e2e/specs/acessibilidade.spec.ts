@@ -66,6 +66,11 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 		[`/contatos/${contato.id}`, contato.nome],
 		[`/contatos/${contato.id}?editar=1`, "Editar contato"],
 		["/contatos/novo", "Novo contato"],
+		["/contratos", "Contratos"],
+		["/contratos?modalidade=venda", "Contratos · Venda"],
+		["/contratos/configuracao", "Configuração padrão"],
+		["/contratos/novo?modalidade=venda", "Adicionar contrato de compra e venda · Venda"],
+		["/contratos/novo?modalidade=temporada&externo=1", "Adicionar contrato externo · Temporada"],
 	];
 	for (const [caminho, titulo] of paginas) {
 		await page.goto(caminho);
