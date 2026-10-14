@@ -1,0 +1,56 @@
+# Contratos
+
+Menu **Contratos**: locação, venda e temporada. Trazido da `main` (Hermano Neto, 10 a 14/10/2026) e reescrito em TypeScript; este texto descreve o que existe em `dev`.
+
+## O que cada modalidade faz
+
+| Modalidade | Como o contrato nasce                                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Locação    | Formulário. A garantia (Fiador, Seguro-fiança LOFT ou Caução) é o primeiro campo e escolhe o modelo Word e a cláusula. Word e PDF saem do modelo original da Garcia.         |
+| Venda      | Formulário do modelo de **herdeiros** (espólio, sinal, saldo, comissão, contas, divisão entre vendedores, posse). Outros casos de venda entram como contrato externo.        |
+| Temporada  | Somente contrato externo: título, imóvel, participantes, valor, datas e o arquivo (PDF ou Word, até 10 MB) assinado fora do CRM.                                           |
+
+Contrato externo existe nas três modalidades. Cada imóvel tem no máximo **um contrato ativo**; excluir o contrato libera o imóvel e preserva versões e anexos.
+
+## Regras
+
+- **Participantes** vêm dos contatos. O que o contato já tem é preservado; só os campos **vazios** (nacionalidade, estado civil, profissão, RG, órgão expedidor, CPF/CNPJ, telefone, e-mail, sexo) são completados ao salvar, com registro no histórico do contato. O contrato guarda a sua própria cópia dos dados.
+- **Cônjuge**: cada pessoa tem um único cônjuge (restrição no banco, vale com gravações simultâneas). Incluí-lo no contrato grava o vínculo nos dois contatos. Cônjuge assina ao lado e não tem papel próprio; pessoa jurídica não tem cônjuge (informa-se o representante).
+- **Tratamento** (masculino/feminino) vem do sexo do contato e define a concordância ("locador", "locadora", "locadores", "às locatárias"). Nunca é deduzido do nome. Nacionalidade e estado civil acompanham o tratamento.
+- **Valores e datas** são gerados com número e extenso (centavos inteiros, sem ponto flutuante); o prazo é contado em meses de calendário completos mais dias restantes (29/02/2024 a 01/03/2025 = 12 meses e 1 dia). Valores, datas e durações saem em negrito.
+- **Datas**: DD/MM/AAAA; o término sugerido é o início mais o prazo padrão; o primeiro vencimento deve cair dentro do período.
+- **Versões**: cada gravação cria uma versão completa; Word e PDF são sempre gerados da versão. Salvar com a tela desatualizada é recusado (409). Rascunhos podem ficar sem endereço, datas ou participantes; a geração lista as pendências.
+- **Configuração padrão** (administrador e gerente): índice de reajuste, prazo, multa por atraso, juros, multa rescisória e as três cláusulas de garantia. Cada versão guarda cópia do que usou. Marcadores nas cláusulas: `{garantia_valor}`, `{garantia_descricao}`, `{fiadores}`. Com "Sem reajuste" o parágrafo do modelo é mantido (a redação própria ainda precisa ser definida).
+- **Download do contrato base** (administrador e gerente): o modelo Word com campos descritivos em maiúsculas e vermelho, sem dados de cadastros e sem metadados de autoria.
+- **Anexos**: PDF ou DOCX, até 10 MB e 20 por contrato. DOCX com macros, objetos incorporados ou caminhos suspeitos é recusado. Os arquivos ficam no banco, ligados à versão corrente.
+
+## Permissões
+
+| Perfil                  | Faz                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Administrador e gerente | Tudo: ver todos, criar, editar, excluir, baixar Word e PDF, configurar, baixar modelos base.                  |
+| Corretor                | Prepara os próprios contratos, com os imóveis e contatos a que tem acesso. Não baixa, não exclui, não configura. |
+| Marketing e financeiro  | Sem acesso.                                                                                                   |
+
+## PDF
+
+O PDF é convertido do Word pelo **LibreOffice** (`soffice --headless`), localmente: nenhum documento sai do servidor. Uma conversão por vez, com cache dos últimos 20 resultados; a primeira pode levar alguns segundos. `LIBREOFFICE_BIN` indica outro executável.
+
+- Desenvolvimento: `sudo apt install libreoffice-writer-nogui fonts-liberation` (sem ele, o PDF responde 503 com mensagem em português; o Word funciona).
+- Testes de pilha usam um `soffice` de mentira (`apps/api/test/support/soffice-falso.sh`); a conversão real **não** é coberta por teste automatizado.
+- A imagem de produção da API (`deploy/`) ainda **não** instala o LibreOffice; incluir antes de publicar.
+- A diagramação do LibreOffice é próxima da do Word, mas não idêntica: conferir um PDF de cada modelo.
+
+## Arquivos
+
+- Modelos: `apps/api/modelos/contratos/` (`fiador.docx`, `seguro.docx`, `venda.docx` e o texto de cada parágrafo em `*.json`, usado para localizar o que substituir pela posição).
+- Preenchimento do Word: `apps/api/src/services/preenchimentoDocx.ts`; texto de cada modelo: `minutaLocacao.ts`, `minutaVenda.ts`, `modeloBaseContrato.ts`.
+- Migração `020_contratos.sql`.
+
+## Diferenças em relação à `main`
+
+- Não há prévia ao vivo, como na `main`.
+- Sem Microsoft Word, PowerShell nem `docx`/`pdfkit`: as minutas antigas (`modelo_original` 0 e 1) e os geradores de texto próprio foram descartados, pois não há dados reais a preservar.
+- Descartada a coluna `endereco_completo` do contato: o contato já guarda o endereço em partes e o contrato guarda sua cópia.
+- As migrações 018 a 021 da `main` viraram uma só (`020`), junto com a restrição de cônjuge e a de um contrato por imóvel.
+- A exclusão pede a versão na URL (`DELETE /api/contratos/:id?versao=N`).

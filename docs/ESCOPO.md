@@ -68,7 +68,7 @@
 - Autorização de publicação deve combinar os campos existentes (`publicado_site`, `privado`, disponibilidade e `mostrar_valor_site`) conforme política definida antes de expor a API pública; definir também a precisão de endereço/coordenadas públicas.
 
 ### 5. Documentos e Contratos
-- Gerador de contrato: usuário preenche campos, sistema gera Word + PDF
+- Gerador de contrato: usuário preenche campos, sistema gera Word + PDF (locação e venda de herdeiros; temporada e outros casos como contrato externo). Ver [CONTRATOS.md](CONTRATOS.md).
 
 ### 6. Avançado
 - Funil de vendas (Kanban)
