@@ -343,7 +343,7 @@ test("retenção: documento de contato sem vínculo por 45 dias é excluído, co
 });
 
 test("migração repetível e índice de e-mail sem distinção de caixa", async () => {
-	expect(await contar("SELECT count(*)::int AS n FROM schema_migrations")).toBe(15);
+	expect(await contar("SELECT count(*)::int AS n FROM schema_migrations")).toBe(17);
 	await expect(
 		pool.query(
 			"INSERT INTO usuarios (nome,email,senha_hash) VALUES ('Duplicado','CORRETOR@example.com','hash')",

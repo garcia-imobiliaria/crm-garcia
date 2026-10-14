@@ -102,6 +102,27 @@ router.post(
 	contatos.vincular,
 );
 
+const gestaoContratos = autorizar("administrador", "gerente");
+const equipeContratos = autorizar("administrador", "gerente", "corretor");
+// As rotas fixas vêm antes das de `:id`.
+router.get("/contratos/modelo-base", gestaoContratos, contratos.modeloBase);
+router.get("/contratos/configuracao", equipeContratos, contratos.configuracao);
+router.put("/contratos/configuracao", gestaoContratos, contratos.configuracao);
+router.get("/contratos", equipeContratos, contratos.listar);
+router.post("/contratos", equipeContratos, contratos.salvar);
+router.get("/contratos/:id", equipeContratos, validarId, contratos.detalhe);
+router.put("/contratos/:id", equipeContratos, validarId, contratos.salvar);
+router.delete("/contratos/:id", gestaoContratos, validarId, contratos.excluir);
+router.get("/contratos/:id/baixar/:formato", gestaoContratos, validarId, contratos.baixar);
+router.post(
+	"/contratos/:id/documentos",
+	equipeContratos,
+	validarId,
+	express.raw({ type: [...AGREEMENT_FILE_TYPES], limit: "10mb" }),
+	contratos.anexar,
+);
+router.get("/contratos/:id/documentos/:arquivoId", gestaoContratos, validarId, contratos.arquivo);
+
 router.get("/opcoes-cadastro", autorizar("administrador", "gerente", "corretor"), avancado.opcoes);
 router.post("/contatos", autorizar("administrador", "gerente", "corretor"), contatos.salvar);
 router.put(
@@ -161,6 +182,8 @@ router.post(
 import { LIMITE_FOTO } from "../services/arquivosLocais";
 import * as geocodificacaoController from "../controllers/geocodificacaoController";
 import * as enderecoSugestoesController from "../controllers/enderecoSugestoesController";
+import * as contratos from "../controllers/contratoController";
+import { AGREEMENT_FILE_TYPES } from "@crm/shared";
 import * as grupoOlxController from "../controllers/grupoOlxController";
 import * as fechamentoController from "../controllers/fechamentoController";
 import * as arquivoReaberturaController from "../controllers/arquivoReaberturaController";

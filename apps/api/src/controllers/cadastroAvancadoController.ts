@@ -36,7 +36,7 @@ async function opcoes(req: Request, res: Response, next: NextFunction) {
 		const valores: unknown[] = [];
 		const where = acessoImoveis.filtrarConsulta("WHERE TRUE", valores, usuario);
 		const imoveis = await pool.query(
-			`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia FROM imoveis i ${where} ORDER BY i.codigo_referencia`,
+			`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia,EXISTS(SELECT 1 FROM contratos c WHERE c.imovel_id=i.id AND c.excluido_em IS NULL) possui_contrato FROM imoveis i ${where} ORDER BY i.codigo_referencia`,
 			valores,
 		);
 		res.json({

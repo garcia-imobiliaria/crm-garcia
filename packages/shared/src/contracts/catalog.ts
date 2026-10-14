@@ -34,6 +34,7 @@ export const formOptions = z.object({
 			titulo: z.string().nullable(),
 			tipo_imovel: z.string(),
 			codigo_referencia: z.string(),
+			possui_contrato: z.boolean(),
 		}),
 	),
 	cota_destaque: z.null(),
