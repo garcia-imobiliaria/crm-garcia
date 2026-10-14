@@ -81,6 +81,7 @@ router.delete(
 );
 router.get("/contatos-acessos", equipeContatos, contatos.usuariosAcesso);
 router.post("/contatos/:id/relacoes", equipeContatos, validarId, contatos.relacao);
+router.get("/contatos/:id/conjuges", equipeContatos, validarId, contatos.conjuges);
 router.get("/contatos", autorizar("administrador", "gerente", "corretor"), contatos.listar);
 router.get(
 	"/contatos/:id",

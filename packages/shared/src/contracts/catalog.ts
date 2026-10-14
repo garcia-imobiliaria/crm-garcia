@@ -20,6 +20,7 @@ export const formOptionContact = z.object({
 	email: z.string().nullable().optional(),
 	conjuge_nome: z.string().nullable().optional(),
 	tipo_pessoa: z.enum(["fisica", "juridica"]).optional(),
+	possui_conjuge: z.boolean(),
 });
 
 /** Options for the property and contact forms (`GET /api/opcoes-cadastro`). */

@@ -53,7 +53,7 @@ async function opcoes(req: Request, res: Response, next: NextFunction) {
 async function contatosDisponiveis(usuario: Usuario) {
 	return (
 		await pool.query(
-			`SELECT c.id,c.nome,c.telefone,c.email,c.conjuge_nome,c.tipo_pessoa FROM contatos c WHERE ${acessoContatos.filtro(usuario)} ORDER BY c.nome`,
+			`SELECT c.id,c.nome,c.telefone,c.email,c.conjuge_nome,c.tipo_pessoa,EXISTS(SELECT 1 FROM contato_conjuges cj WHERE cj.contato_id=c.id) possui_conjuge FROM contatos c WHERE ${acessoContatos.filtro(usuario)} ORDER BY c.nome`,
 			gestao(usuario) ? [] : [usuario.id],
 		)
 	).rows;

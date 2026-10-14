@@ -42,6 +42,17 @@ export const CONTACT_BANK_FIELDS = [
 /** Longest value of an address or bank field, as the API accepts it. */
 export const CONTACT_FIELD_MAX = 180;
 
+/** Qualification of a person used in contracts: free text, set on the contact or completed by a contract. */
+export const CONTACT_QUALIFICATION_FIELDS = [
+	"nacionalidade",
+	"estado_civil",
+	"profissao",
+	"orgao_expedidor",
+] as const;
+
+/** Longest qualification value the API accepts. */
+export const CONTACT_QUALIFICATION_MAX = 200;
+
 /** Most phones one contact can have. */
 export const CONTACT_PHONES_MAX = 10;
 
@@ -75,6 +86,10 @@ export const contactRecord = z.object({
 	cnpj: nullableText,
 	rg: nullableText,
 	conjuge_nome: nullableText,
+	nacionalidade: nullableText,
+	estado_civil: nullableText,
+	profissao: nullableText,
+	orgao_expedidor: nullableText,
 	papeis: z.array(contactRoleSchema),
 	sexo: contactSexSchema.nullable(),
 	telefones: z.array(contactPhone),
@@ -108,6 +123,10 @@ export const contactInput = z
 		cnpj: z.string().max(20).nullish(),
 		rg: z.string().max(30).nullish(),
 		conjuge_nome: z.string().max(160).nullish(),
+		nacionalidade: z.string().max(CONTACT_QUALIFICATION_MAX).nullish(),
+		estado_civil: z.string().max(CONTACT_QUALIFICATION_MAX).nullish(),
+		profissao: z.string().max(CONTACT_QUALIFICATION_MAX).nullish(),
+		orgao_expedidor: z.string().max(CONTACT_QUALIFICATION_MAX).nullish(),
 		sexo: contactSexSchema.nullish(),
 		telefones: z
 			.array(
@@ -180,6 +199,7 @@ export const contactListItem = z.object({
 	papeis: z.array(effectiveContactRoleSchema),
 	conflitos: z.array(z.string()),
 	tem_foto: z.boolean(),
+	possui_conjuge: z.boolean(),
 });
 
 /** Kinds of personal and business links between two contacts, read as "this contact is <tipo> of the other". */
@@ -221,6 +241,20 @@ export const contactRelation = z.object({
 	nome: z.string(),
 	sexo: contactSexSchema.nullable(),
 });
+
+/**
+ * `GET /api/contatos/:id/conjuges`: the contact's spouse, or the people who can become one. A
+ * contact has at most one spouse; `sem_acesso` means there is one the user cannot see.
+ */
+export const contactSpouse = z.object({
+	conjuge_id: z.uuid().nullable(),
+	possui_conjuge: z.boolean(),
+	sem_acesso: z.boolean(),
+	opcoes: z.array(z.object({ id: z.uuid(), nome: z.string() })),
+});
+
+/** Type of the spouse lookup of a contact. */
+export type ContactSpouse = z.infer<typeof contactSpouse>;
 
 /** Type of a link between two contacts. */
 export type ContactRelation = z.infer<typeof contactRelation>;

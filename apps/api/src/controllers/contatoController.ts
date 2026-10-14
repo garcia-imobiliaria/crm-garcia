@@ -113,7 +113,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 			await pool.query(`SELECT count(*)::int n FROM contatos c WHERE ${where}`, valores)
 		).rows[0].n;
 		const r = await pool.query(
-			`SELECT c.id,c.nome,c.email,c.telefone,c.tipo_pessoa,c.criado_em,EXISTS(SELECT 1 FROM contato_fotos f WHERE f.contato_id=c.id) tem_foto,${papeisSql} papeis,${conflitosSql} conflitos FROM contatos c WHERE ${where} ORDER BY lower(c.nome),c.id LIMIT 50 OFFSET $${valores.length + 1}`,
+			`SELECT c.id,c.nome,c.email,c.telefone,c.tipo_pessoa,c.criado_em,EXISTS(SELECT 1 FROM contato_fotos f WHERE f.contato_id=c.id) tem_foto,EXISTS(SELECT 1 FROM contato_conjuges cj WHERE cj.contato_id=c.id) possui_conjuge,${papeisSql} papeis,${conflitosSql} conflitos FROM contatos c WHERE ${where} ORDER BY lower(c.nome),c.id LIMIT 50 OFFSET $${valores.length + 1}`,
 			[...valores, (page - 1) * 50],
 		);
 		res.json({ sucesso: true, dados: r.rows, total, page, total_paginas: Math.ceil(total / 50) });
@@ -437,7 +437,56 @@ async function relacao(req: Request, res: Response, next: NextFunction) {
 			mensagem: ok ? "Vínculo atualizado." : "Contato não encontrado.",
 		});
 	} catch (e) {
+		const { code, constraint } = comoErro(e);
+		if (code === "23505" && constraint === "contato_conjuges_pkey")
+			return res
+				.status(409)
+				.json({ sucesso: false, mensagem: "Uma das pessoas já possui cônjuge vinculado." });
 		next(e);
 	}
 }
-export { listar, detalhe, salvar, historico, vincular, relacao, usuariosAcesso };
+
+/**
+ * GET /contatos/:id/conjuges: o cônjuge do contato ou, se não houver, as pessoas físicas
+ * acessíveis que ainda não têm cônjuge. Um cônjuge que o usuário não acessa não é revelado.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
+async function conjuges(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
+	try {
+		const c = await acessivel(pool, usuario, parametro(req, "id"));
+		if (!c) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
+		const parceiro = (
+			await pool.query<{ parceiro_id: string }>(
+				"SELECT parceiro_id FROM contato_conjuges WHERE contato_id=$1",
+				[c.id],
+			)
+		).rows[0];
+		const visivel = parceiro ? await acessivel(pool, usuario, parceiro.parceiro_id) : undefined;
+		const opcoes = parceiro
+			? []
+			: (
+					await pool.query<{ id: string; nome: string }>(
+						`SELECT c.id,c.nome FROM contatos c WHERE c.id<>$1 AND c.tipo_pessoa='fisica' AND NOT EXISTS(SELECT 1 FROM contato_conjuges cj WHERE cj.contato_id=c.id) AND ${filtro(usuario, "c", "$2")} ORDER BY lower(c.nome),c.id`,
+						[c.id, ...parametrosFiltro(usuario)],
+					)
+				).rows;
+		res.json({
+			sucesso: true,
+			dados: {
+				conjuge_id: visivel?.id ?? null,
+				possui_conjuge: parceiro !== undefined,
+				sem_acesso: parceiro !== undefined && !visivel,
+				opcoes,
+			},
+		});
+	} catch (e) {
+		next(e);
+	}
+}
+export { listar, detalhe, salvar, historico, vincular, relacao, usuariosAcesso, conjuges };

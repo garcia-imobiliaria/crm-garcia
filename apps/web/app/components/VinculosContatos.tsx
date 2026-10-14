@@ -120,7 +120,11 @@ export default function VinculosContatos({
 						inicial={editor}
 						onCancelar={() => setEditor(null)}
 						onSalvar={(c) => {
-							setContatos((a) => [...a.filter((x) => x.id !== c.id), c]);
+							// A gravação não muda o cônjuge: um contato novo não tem, um editado mantém o seu.
+							setContatos((a) => [
+								...a.filter((x) => x.id !== c.id),
+								{ ...c, possui_conjuge: a.some((x) => x.id === c.id && x.possui_conjuge) },
+							]);
 							setEditor(null);
 						}}
 					/>
