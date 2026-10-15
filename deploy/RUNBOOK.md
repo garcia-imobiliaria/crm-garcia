@@ -189,10 +189,10 @@ crm ps
 ### 2.5 Primeiro administrador
 
 ```bash
-crm exec api bun run usuario:inicial
+crm exec -e ADMIN_NOME="Nome" -e ADMIN_EMAIL="email@exemplo.com" -e ADMIN_SENHA="senha-com-8-ou-mais" api bun run usuario:inicial
 ```
 
-O comando pergunta nome, e-mail e senha (a senha não aparece na tela) e só funciona com o banco sem usuários. Os demais usuários são criados pelo painel, em **Administrador**.
+O comando lê nome, e-mail e senha das variáveis `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA` (a senha fica no histórico do shell; apague a linha depois) e só funciona com o banco sem usuários. Os demais usuários são criados pelo painel, em **Administrador**.
 
 ### 2.6 Conferir
 
@@ -405,7 +405,7 @@ alias crm-local='docker compose -p crm-prod-local --env-file /tmp/crm-local.env 
 crm-local build
 crm-local run --rm api bun run db:init
 crm-local up -d --wait
-crm-local exec -it api bun run usuario:inicial
+crm-local exec -e ADMIN_NOME="Admin" -e ADMIN_EMAIL=admin@example.com -e ADMIN_SENHA=senha-local-123 api bun run usuario:inicial
 ```
 
 Abra `https://crm.localhost:8443` (o navegador alerta sobre o certificado local; para confiar, importe o arquivo de `crm-local cp caddy:/data/caddy/pki/authorities/local/root.crt .`). Ao terminar: `crm-local down -v` (apaga só os volumes deste projeto local).
