@@ -25,6 +25,11 @@ COPY packages/shared/src packages/shared/src
 COPY packages/database/migrations packages/database/migrations
 COPY apps/api/src apps/api/src
 COPY apps/api/scripts apps/api/scripts
+COPY apps/api/modelos apps/api/modelos
+# LibreOffice converte os contratos em PDF (`soffice`, ver conversaoPdf.ts); as fontes são as dos modelos.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
 # O volume de fotos e documentos herda este dono na primeira montagem.
 RUN mkdir -p /dados/uploads && chown bun:bun /dados/uploads
 USER bun

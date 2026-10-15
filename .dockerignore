@@ -12,6 +12,7 @@
 
 !apps/api/src/
 !apps/api/scripts/
+!apps/api/modelos/
 !apps/web/
 !packages/shared/src/
 !packages/database/migrations/
