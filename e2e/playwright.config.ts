@@ -27,6 +27,9 @@ export default defineConfig({
 		command: "bun test/support/servidor-e2e.ts",
 		cwd: "../apps/api",
 		url: `http://localhost:${String(PORTA)}/login`,
+		// O painel responde antes de o seed terminar (o seed passa por ele); os testes só começam
+		// com os dados completos, senão contagens e listas variam entre execuções.
+		wait: { stdout: /Ambiente de teste pronto/ },
 		env: { E2E_PORTA: String(PORTA), E2E_SEED: "1" },
 		reuseExistingServer: false,
 		timeout: 180_000,

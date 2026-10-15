@@ -75,7 +75,7 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 
 	// Lista com a ficha aberta ao lado e o enquadramento da foto de um contato novo.
 	await page.goto(`/contatos?busca=${encodeURIComponent(contato.nome)}`);
-	await page.getByRole("button", { name: contato.nome }).click();
+	await page.getByRole("button", { name: contato.nome, exact: true }).click();
 	await expect(
 		page.getByRole("region", { name: "Detalhes do contato" }).getByRole("heading", { level: 1 }),
 	).toBeVisible();

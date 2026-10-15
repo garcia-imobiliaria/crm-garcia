@@ -84,7 +84,7 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 		.getByRole("button", { name: /Preencher a partir de um contato \(Proprietário\)/ })
 		.click();
 	await page.getByRole("combobox", { name: /Pesquisar/ }).fill(proprietaria.nome);
-	await page.getByRole("option", { name: proprietaria.nome }).click();
+	await page.getByRole("option", { name: proprietaria.nome, exact: true }).click();
 	await expect(page.getByRole("textbox", { name: /^Profissão/ })).toHaveValue("Professora");
 	await page
 		.getByLabel("Endereço completo", { exact: false })
@@ -96,7 +96,7 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 		.getByRole("button", { name: /Preencher a partir de um contato \(Inquilino\)/ })
 		.click();
 	await page.getByRole("combobox", { name: /Pesquisar/ }).fill(inquilino.nome);
-	await page.getByRole("option", { name: inquilino.nome }).click();
+	await page.getByRole("option", { name: inquilino.nome, exact: true }).click();
 
 	await page.getByRole("textbox", { name: /^Início/ }).fill("10/10/2026");
 	await expect(page.getByRole("textbox", { name: /^Término/ })).toHaveValue("10/10/2027");
@@ -227,7 +227,7 @@ test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF pa
 	] as const) {
 		await page.getByRole("button", { name: `Adicionar ${rotulo}` }).click();
 		await page.getByRole("combobox", { name: /Pesquisar/ }).fill(contato.nome);
-		await page.getByRole("option", { name: contato.nome }).click();
+		await page.getByRole("option", { name: contato.nome, exact: true }).click();
 		await expect(page.getByText(contato.nome)).toBeVisible();
 	}
 	await page.getByRole("textbox", { name: "Valor" }).fill("90000");

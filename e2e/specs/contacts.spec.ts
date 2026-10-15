@@ -215,7 +215,7 @@ test("lista mostra a ficha ao lado e leva à edição", async ({ page, api }) =>
 	await entrar(page, "gerente");
 	await page.goto(`/contatos?busca=${encodeURIComponent(contato.nome)}`);
 	await expect(page.getByText("Nenhum contato selecionado")).toBeVisible();
-	await page.getByRole("button", { name: contato.nome }).click();
+	await page.getByRole("button", { name: contato.nome, exact: true }).click();
 	const ficha = page.getByRole("region", { name: "Detalhes do contato" });
 	await expect(ficha.getByRole("heading", { level: 1, name: contato.nome })).toBeVisible();
 	await ficha.getByRole("link", { name: "Editar contato" }).click();
