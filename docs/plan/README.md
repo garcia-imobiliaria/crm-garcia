@@ -95,6 +95,8 @@ Not scheduled. Each item comes back as a slice when its trigger fires.
 | Exact types for the other JSON columns  | Edit requests, archive snapshots and history use open records.           | The next change to one of those features (do it in that slice).                                          |
 | Strict compiler options sweep           | A few pre-existing exceptions remain.                                    | Covered by guardrails 2 and 3 as files are touched; revisit if the count stops falling.                   |
 | Incremental uploads backup              | `deploy/backup.sh` copies the whole uploads volume every night: 14 full copies on the server and on Drive. | Uploads volume over ~5 GB, or the server disk over 70% (`df -h /`); likely after M2 copies the Imobzi photos. |
+| Cache Components and `instant` validation | Next 16 can warn in development when a navigation would block, but only with `cacheComponents: true`, which needs every `cookies()`/fetch path behind `<Suspense>` or `use cache`. Its validation is dev-only today, so it would not gate CI. | A panel page still feels slow to open after the shell fix, or Next ships a build-time validation level. |
+| Visual snapshot tests | Layout regressions that keep roles and text intact (spacing, overlap) are caught only by the navigation spec's overlap check and by looking. | A layout regression reaches the team that the e2e suite did not catch. |
 | Squash migrations into one baseline     | Thirteen files instead of one.                                           | Never on its own; only if a schema redesign happens before go-live.                                       |
 
 ## Dropped

@@ -46,6 +46,25 @@ const eslintConfig = defineConfig([
 		},
 	},
 	{
+		// The panel shell is drawn once by app/(painel)/layout.tsx so it stays mounted across
+		// navigations; a page or boundary that draws it again remounts the menu on every click.
+		files: ["app/**/page.tsx", "app/**/loading.tsx", "app/**/error.tsx"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: ["**/CabecalhoPainel", "**/MenuPainel"],
+							message:
+								"The panel shell lives in app/(painel)/layout.tsx; pages render only their <main>.",
+						},
+					],
+				},
+			],
+		},
+	},
+	{
 		files: ["test/**"],
 		rules: { ...jsdocRulesOff, "@typescript-eslint/require-await": "off" },
 	},

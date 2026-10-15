@@ -67,6 +67,10 @@ body {
 }
 
 /* Área interna Garcia. Os estilos de autenticação permanecem independentes. */
+/* Contêiner do painel (app/(painel)/layout.tsx): mantém o <main> logo depois da barra superior. */
+.crm-painel {
+	flex: 1;
+}
 .crm-sidebar {
 	position: fixed;
 	inset: 0 auto 0 0;
