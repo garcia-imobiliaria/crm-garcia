@@ -1,0 +1,38 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+# Panel structure
+
+Read this before changing a page, a layout or the panel's CSS.
+
+## Routes
+
+- `app/(painel)/` holds every page of the internal panel. Its `layout.tsx` draws the shell once (`CabecalhoPainel`: side menu `MenuPainel` + top bar) inside `<div className="crm-painel">`, so the menu stays mounted across navigations and only the page's `<main>` changes.
+- Outside the group, without the menu: `login`, `esqueci-senha`, `redefinir-senha`, `site` (public showcase, own layout), `api` (proxy to the Express API), `flags`, and `contratos/[id]/visualizar` (full-screen PDF).
+- `app/(painel)/loading.tsx` and `error.tsx` render a `<main>` in the content area. Never add `app/loading.tsx`: a boundary at the root replaces the menu together with the page.
+- Authorization stays in each page (`exigirPerfil` / `obterUsuario` from `lib/api-server.ts`). The layout does not render again on client navigation, so it must not be the only check.
+- After a mutation, `router.refresh()` re-renders the layout too, which is what updates the pending-request count in the menu.
+
+Enforced by `test/estrutura-rotas.test.ts` (`lib/estrutura-rotas.ts`), the `no-restricted-imports` rule in `eslint.config.mjs` (pages and boundaries may not import the shell), and `e2e/specs/navigation.spec.ts` (the menu node survives navigation, the content sits beside it, the count follows an approval).
+
+## Components
+
+- Pages are server components: load data on the server, in parallel (`Promise.all`), and pass it down. Do not fetch in `useEffect` what the page can load.
+- Keep client components small and at the leaves: what depends on the URL or local state (like `MenuPainel`, which only reads `usePathname()` to mark the active item) goes in its own `"use client"` component under a server parent.
+- Put a `<Suspense>` or a segment `loading.tsx` at the part that waits, as deep as possible; never above the shell.
+
+## Styling
+
+- Panel styles are global `crm-*` classes in `app/globals.css`, plus Tailwind utilities. The menu is `position: fixed` (232 px, 208 px under 1200 px, static on phones under 760 px); the top bar and the page's `<main>` are offset by `.crm-topbar + main`, so a page renders exactly one `<main>` as the layout's child, with no wrapper around it.
+- Check a layout change at desktop (1280 px) and phone (390 px) width.
+
+## Seeing the running app
+
+`.mcp.json` registers `next-devtools` (dev-server errors, routes, logs) and `playwright` (open pages, click, screenshot, accessibility snapshot). With `bun run db:up`, `bun run db:seed`, `bun run dev:api` and `bun run dev:web` running, log in at http://localhost:3001/login with an account `bun run db:seed` printed, and screenshot the page before and after a visual change.

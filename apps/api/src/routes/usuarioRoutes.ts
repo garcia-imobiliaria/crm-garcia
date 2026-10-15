@@ -1,0 +1,19 @@
+// src/routes/usuarioRoutes.js
+import express from "express";
+const router = express.Router();
+
+import { criarUsuario, login } from "../controllers/usuarioController";
+import autenticar from "../middlewares/autenticar";
+import autorizar from "../middlewares/autorizar";
+import criarLimitador from "../middlewares/limitarLogin";
+import { configLogin } from "../services/configLogin";
+import * as recuperacao from "../controllers/recuperacaoController";
+
+router.post("/usuarios", autenticar, autorizar("administrador"), criarUsuario);
+router.post("/login", criarLimitador(), login);
+router.get("/login/config", (req, res) => res.json({ sucesso: true, dados: configLogin() }));
+router.post("/esqueci-senha", criarLimitador({ max: 5 }), recuperacao.solicitar);
+router.post("/redefinir-senha", criarLimitador({ max: 10 }), recuperacao.redefinir);
+router.get("/me", autenticar, (req, res) => res.json({ sucesso: true, dados: req.usuario }));
+
+export default router;

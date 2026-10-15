@@ -1,0 +1,35 @@
+# Banco local para desenvolvimento e testes. Não use estas credenciais em produção.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: crm_imobiliario
+    ports:
+      - "127.0.0.1:${CRM_DB_PORT:-5432}:5432"
+    volumes:
+      - crm_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d crm_imobiliario"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Servidor SMTP de desenvolvimento: captura os e-mails; interface em http://localhost:8025.
+  mail:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:${CRM_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${CRM_MAIL_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  crm_pgdata:

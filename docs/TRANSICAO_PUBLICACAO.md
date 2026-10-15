@@ -5,17 +5,16 @@ Confirmado pelo proprietário: domínio **garciaimoveis.com.br**, registrado no 
 ## Destinos propostos
 
 - `garciaimoveis.com.br` e `www`: vitrine pública após homologação.
-- `crm.garciaimoveis.com.br`: painel autenticado.
-- API em endereço próprio da hospedagem ou subdomínio dedicado, com HTTPS.
-- PostgreSQL gerenciado na hospedagem escolhida. Banco local permanece até migração conferida.
-- Fotos em armazenamento persistente; uploads locais não podem depender do disco temporário da aplicação.
+- `crm.garciaimoveis.com.br`: painel autenticado, num servidor próprio com Docker Compose e Caddy (decisão D1, 13/10/2026; roteiro em `deploy/RUNBOOK.md`). A API fica na rede interna do servidor, sem endereço público; o painel a chama.
+- PostgreSQL e fotos em volumes do mesmo servidor, com backup diário fora dele (M1-05).
+- Fotos públicas da vitrine e do feed: armazenamento público próprio, a definir no M3.
 
 Não é necessário comprar outro domínio. Durante a transição, usar endereço de homologação da hospedagem. Verificar onde estão os servidores DNS autoritativos: estar registrado no Registro.br não significa necessariamente que o DNS seja administrado lá. Preservar registros de e-mail (MX, SPF, DKIM e DMARC).
 
 ## Preparação implementada
 
 - API aceita `DATABASE_URL`, mantendo as variáveis locais; `DB_SSL=true` ativa TLS com validação de certificado e `DB_SSL_CA` permite CA fornecida pelo provedor.
-- Web: `npm run build` e `npm run start:production` usam a porta de produção do ambiente. O comando local antigo permanece disponível.
+- Web: `bun run build` e `bun run start:production` usam a porta de produção do ambiente. O comando local antigo permanece disponível.
 - Feed na API: `/integracoes/grupo-olx.xml?token=SEGREDO`. Desativado enquanto `OLX_FEED_TOKEN` não tiver pelo menos 32 caracteres. Gerar um segredo aleatório exclusivo ao ativar; fornecer a URL somente ao integrador. Configurar logs da hospedagem para não registrar a query string.
 - O feed utiliza o mesmo mapeamento e validação da conferência privada do CRM. Havendo pendências, responde 503 sem publicar um catálogo parcial nem expor os detalhes internos. A conferência autenticada mostra os erros.
 

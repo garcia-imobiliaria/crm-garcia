@@ -1,0 +1,351 @@
+"use client";
+import { galleryAnswer } from "@crm/shared";
+import { useRef, useState, useTransition, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import type { Foto } from "@/lib/tipos";
+import { mensagemDeErro } from "./tipos";
+
+/**
+ * Photo manager of a property: upload, order, cover, titles and deletion.
+ *
+ * @param props - Component props.
+ * @param props.id - Property ID.
+ * @param props.fotos - Current photos.
+ * @param props.titulo - Property title, for alternative texts.
+ * @param props.podeEditar - Whether the user may change the photos.
+ *
+ * @returns The rendered element.
+ */
+export default function GaleriaImovel({
+	id,
+	fotos,
+	titulo,
+	podeEditar,
+}: {
+	id: string;
+	fotos: Foto[];
+	titulo: string;
+	podeEditar: boolean;
+}) {
+	const router = useRouter();
+	const seletorFotos = useRef<HTMLInputElement>(null);
+	const [enviando, setOcupado] = useState(false);
+	const [atualizando, iniciarAtualizacao] = useTransition();
+	const ocupado = enviando || atualizando;
+	const [mensagem, setMensagem] = useState("");
+	const [erro, setErro] = useState("");
+	const [excluir, setExcluir] = useState<string[] | null>(null);
+	const [selecao, setSelecao] = useState<string[]>([]),
+		[arrastada, setArrastada] = useState<number | null>(null);
+	const selecionadas = selecao.filter((id) => fotos.some((f) => f.id === id));
+	const botao = "rounded border border-gray-300 bg-white px-2 py-1 text-sm disabled:opacity-40";
+
+	async function executar(acao: () => Promise<unknown>, sucesso: string) {
+		if (ocupado) return;
+		setOcupado(true);
+		setErro("");
+		setMensagem("");
+		try {
+			await acao();
+			setMensagem(sucesso);
+			setExcluir(null);
+			setSelecao([]);
+		} catch (e) {
+			setErro(mensagemDeErro(e, "Não foi possível concluir."));
+		} finally {
+			iniciarAtualizacao(() => router.refresh());
+			setOcupado(false);
+		}
+	}
+	async function chamar(url: string, opcoes: RequestInit) {
+		const resposta = await fetch(url, { ...opcoes, signal: AbortSignal.timeout(60000) });
+		const corpo = galleryAnswer.parse(await resposta.json());
+		if (!resposta.ok || !corpo.sucesso)
+			throw new Error(
+				("mensagem" in corpo && corpo.mensagem) || "Não foi possível salvar as fotos.",
+			);
+		return corpo;
+	}
+	async function enviar(evento: ChangeEvent<HTMLInputElement>) {
+		const selecionadas = Array.from(evento.target.files ?? []);
+		evento.target.value = "";
+		if (!selecionadas.length) return;
+		if (
+			selecionadas.some(
+				(f) =>
+					!["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
+					f.size > 10 * 1024 * 1024 ||
+					!f.size,
+			)
+		) {
+			setErro("Selecione fotos JPEG, PNG ou WebP de até 10 MB cada.");
+			return;
+		}
+		if (fotos.length + selecionadas.length > 60) {
+			setErro("O limite é de 60 fotos por imóvel.");
+			return;
+		}
+		let enviadas = 0;
+		await executar(async () => {
+			try {
+				for (const foto of selecionadas) {
+					setMensagem(`Enviando ${enviadas + 1} de ${selecionadas.length}…`);
+					await chamar(`/api/imoveis/${id}/fotos`, {
+						method: "POST",
+						headers: { "Content-Type": foto.type },
+						body: foto,
+					});
+					enviadas++;
+				}
+			} catch {
+				throw new Error(
+					`Envio interrompido: ${enviadas} de ${selecionadas.length} fotos confirmadas. Confira a galeria antes de tentar novamente.`,
+				);
+			}
+		}, `${selecionadas.length} foto(s) adicionada(s).`);
+	}
+	function mover(indice: number, destino: number) {
+		if (!Number.isInteger(destino) || destino < 0 || destino >= fotos.length) {
+			setErro(`Informe uma posição entre 1 e ${fotos.length}.`);
+			return;
+		}
+		if (indice === destino) return;
+		const ids = fotos.map((f) => f.id);
+		ids.splice(destino, 0, ids.splice(indice, 1)[0]);
+		void executar(
+			() =>
+				chamar(`/api/imoveis/${id}/fotos/ordem`, {
+					method: "PUT",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ ids }),
+				}),
+			"Ordem e capa atualizadas.",
+		);
+	}
+
+	return (
+		<section
+			className="mb-8 rounded-lg bg-white p-4 shadow-sm"
+			aria-labelledby="titulo-fotos"
+			aria-busy={ocupado}
+		>
+			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+				<h2 id="titulo-fotos" className="font-semibold">
+					Fotos do imóvel ({fotos.length})
+				</h2>
+				{podeEditar && (
+					<>
+						<button
+							type="button"
+							className="crm-primary"
+							disabled={ocupado || fotos.length >= 60}
+							onClick={() => seletorFotos.current?.click()}
+						>
+							Adicionar fotos
+						</button>
+						<input
+							ref={seletorFotos}
+							hidden
+							aria-label="Selecionar fotos"
+							type="file"
+							multiple
+							accept="image/jpeg,image/png,image/webp"
+							disabled={ocupado || fotos.length >= 60}
+							onChange={enviar}
+						/>
+					</>
+				)}
+			</div>
+			{podeEditar && (
+				<p className="mb-4 text-sm text-gray-500">
+					Até 60 fotos, com 10 MB cada. A primeira foto é a capa. Salve o cadastro antes de
+					adicionar fotos a um novo imóvel.
+				</p>
+			)}
+			{mensagem && (
+				<p role="status" className="mb-3 text-sm text-blue-700">
+					{mensagem}
+				</p>
+			)}
+			{erro && (
+				<p role="alert" className="mb-3 text-sm text-red-700">
+					{erro}
+				</p>
+			)}
+			{!fotos.length && <p className="text-gray-500">Sem fotos cadastradas.</p>}
+			{podeEditar && !!fotos.length && (
+				<div className="crm-media-toolbar">
+					<label>
+						<input
+							type="checkbox"
+							checked={selecionadas.length === fotos.length}
+							disabled={ocupado}
+							onChange={(e) => setSelecao(e.target.checked ? fotos.map((f) => f.id) : [])}
+						/>{" "}
+						Selecionar todas
+					</label>
+					<span>{selecionadas.length} selecionadas</span>
+					<button
+						className="crm-danger-button"
+						disabled={ocupado || !selecionadas.length}
+						onClick={() => setExcluir(selecionadas)}
+					>
+						Excluir selecionadas
+					</button>
+				</div>
+			)}
+			{excluir && (
+				<div className="crm-media-confirm" role="alert">
+					<p>Excluir {excluir.length} foto(s)? Esta ação remove as fotos da galeria.</p>
+					<button
+						className="crm-danger-button"
+						disabled={ocupado}
+						onClick={() =>
+							executar(
+								() =>
+									chamar(`/api/imoveis/${id}/fotos/remover`, {
+										method: "POST",
+										headers: { "Content-Type": "application/json" },
+										body: JSON.stringify({ ids: excluir }),
+									}),
+								"Fotos removidas.",
+							)
+						}
+					>
+						Confirmar exclusão
+					</button>
+					<button className={botao} disabled={ocupado} onClick={() => setExcluir(null)}>
+						Cancelar
+					</button>
+				</div>
+			)}
+			<div className="crm-media-grid">
+				{fotos.map((foto, indice) => (
+					<article
+						key={foto.id}
+						className={`crm-media-card ${selecionadas.includes(foto.id) ? "is-selected" : ""}`}
+						onDragOver={(e) => {
+							if (podeEditar && !ocupado) e.preventDefault();
+						}}
+						onDrop={(e) => {
+							e.preventDefault();
+							if (arrastada !== null && podeEditar && !ocupado) mover(arrastada, indice);
+							setArrastada(null);
+						}}
+					>
+						<div className="crm-media-image">
+							<Image
+								src={foto.url}
+								alt={foto.titulo || `${titulo} — foto ${indice + 1}`}
+								width={480}
+								height={280}
+								unoptimized
+								draggable={false}
+								className="h-40 w-full rounded object-cover"
+							/>
+							{podeEditar && (
+								<input
+									aria-label={`Selecionar foto ${indice + 1}`}
+									type="checkbox"
+									disabled={ocupado}
+									checked={selecionadas.includes(foto.id)}
+									onChange={(e) =>
+										setSelecao((a) =>
+											e.target.checked ? [...a, foto.id] : a.filter((id) => id !== foto.id),
+										)
+									}
+								/>
+							)}
+							<span>{indice === 0 ? "Capa" : `Foto ${indice + 1}`}</span>
+						</div>
+						{podeEditar && (
+							<div className="crm-media-controls">
+								<label className="crm-field">
+									Título da foto
+									<input
+										key={foto.titulo || ""}
+										defaultValue={foto.titulo || ""}
+										maxLength={160}
+										placeholder="Ex.: Sala de estar"
+										disabled={ocupado}
+										onBlur={(e) => {
+											const texto = e.target.value.trim();
+											if (texto !== (foto.titulo || ""))
+												void executar(
+													() =>
+														chamar(`/api/imoveis/${id}/fotos/${foto.id}`, {
+															method: "PUT",
+															headers: { "Content-Type": "application/json" },
+															body: JSON.stringify({ titulo: texto }),
+														}),
+													"Título salvo.",
+												);
+										}}
+									/>
+								</label>
+								<div className="crm-media-position">
+									<label>
+										Posição
+										<input
+											key={indice}
+											aria-label={`Posição da foto ${indice + 1}`}
+											type="number"
+											min="1"
+											max={fotos.length}
+											defaultValue={indice + 1}
+											disabled={ocupado}
+											onBlur={(e) => {
+												if (e.target.value !== String(indice + 1)) {
+													mover(indice, Number(e.target.value) - 1);
+													e.target.value = String(indice + 1);
+												}
+											}}
+											onKeyDown={(e) => {
+												if (e.key === "Enter") {
+													e.preventDefault();
+													e.currentTarget.blur();
+												}
+											}}
+										/>
+									</label>
+									<button
+										type="button"
+										draggable={!ocupado}
+										className="crm-drag-handle"
+										disabled={ocupado}
+										aria-label={`Arrastar foto ${indice + 1}; alternativamente altere a posição`}
+										onDragStart={(e) => {
+											setArrastada(indice);
+											e.dataTransfer.effectAllowed = "move";
+											e.dataTransfer.setData("text/plain", foto.id);
+										}}
+										onDragEnd={() => setArrastada(null)}
+									>
+										⠿ Arrastar
+									</button>
+								</div>
+								<div className="crm-media-actions">
+									<button
+										className={botao}
+										disabled={ocupado || indice === 0}
+										onClick={() => mover(indice, 0)}
+									>
+										Definir capa
+									</button>
+									<button
+										className="crm-danger-button"
+										disabled={ocupado}
+										onClick={() => setExcluir([foto.id])}
+									>
+										Excluir
+									</button>
+								</div>
+							</div>
+						)}
+					</article>
+				))}
+			</div>
+		</section>
+	);
+}

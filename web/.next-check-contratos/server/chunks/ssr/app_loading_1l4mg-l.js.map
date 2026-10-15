@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../app/loading.js"],"sourcesContent":["export default function Carregando() {\n  return <p role=\"status\" className=\"p-8 text-gray-600\">Carregando…</p>;\n}\n"],"names":["Carregando","role","className"],"mappings":"wEAAe,SAASA,EACtB,MAAO,CAAA,EAAA,EAAA,GAAA,EAAC,IAAA,CAAEC,KAAK,SAASC,UAAU,6BAAoB,eACxD"}

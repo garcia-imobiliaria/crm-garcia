@@ -1,0 +1,175 @@
+"use client";
+import { useState } from "react";
+import {
+	acknowledgement,
+	CONTACT_DOCUMENT_MAX_BYTES,
+	CONTACT_DOCUMENT_TYPES,
+	contactDocumentCreatedResponse,
+	contactDocumentListResponse,
+	type ContactDocumentRecord,
+} from "@crm/shared";
+import { enviarApi, enviarArquivo } from "@/lib/api-client";
+import { CATEGORIAS_DOCUMENTO } from "./AnexosNovoContato";
+import { mensagemDeErro } from "./tipos";
+
+const ehCategoria = (v: string): v is ContactDocumentRecord["tipo"] => v in CATEGORIAS_DOCUMENTO;
+
+/**
+ * Documents of a contact in a collapsible card: loaded when opened, with view, download and
+ * delete; in edit mode also the upload form.
+ *
+ * @param props - Component props.
+ * @param props.contatoId - Contact id.
+ * @param props.onRefresh - Called after an upload or deletion (the history changes).
+ * @param props.editar - Shows the upload form.
+ *
+ * @returns The rendered element.
+ */
+export default function DocumentosContato({
+	contatoId,
+	onRefresh = () => undefined,
+	editar = false,
+}: {
+	contatoId: string;
+	onRefresh?: () => void;
+	editar?: boolean;
+}) {
+	const [docs, setDocs] = useState<ContactDocumentRecord[]>([]),
+		[carregado, setCarregado] = useState(false),
+		[busy, setBusy] = useState(false),
+		[erro, setErro] = useState(""),
+		[tipo, setTipo] = useState<ContactDocumentRecord["tipo"]>("identidade"),
+		[arquivo, setArquivo] = useState<File | null>(null);
+	const url = `/contatos/${contatoId}/documentos`;
+	async function carregar() {
+		try {
+			const r = await enviarApi(url, contactDocumentListResponse, { method: "GET" });
+			setDocs(r?.dados ?? []);
+			setCarregado(true);
+		} catch (e) {
+			setErro(mensagemDeErro(e));
+		}
+	}
+	async function enviar() {
+		if (!arquivo) return;
+		setBusy(true);
+		setErro("");
+		try {
+			if (arquivo.size > CONTACT_DOCUMENT_MAX_BYTES) throw Error("O limite é 10 MB por arquivo.");
+			await enviarArquivo(
+				`${url}?${new URLSearchParams({ tipo }).toString()}`,
+				contactDocumentCreatedResponse,
+				arquivo,
+			);
+			setArquivo(null);
+			await carregar();
+			onRefresh();
+		} catch (e) {
+			setErro(mensagemDeErro(e, "Falha ao anexar."));
+		} finally {
+			setBusy(false);
+		}
+	}
+	async function remover(d: ContactDocumentRecord) {
+		if (
+			!window.confirm(
+				"Excluir este documento do cadastro? A exclusão não remove cópias já baixadas ou backups anteriores.",
+			)
+		)
+			return;
+		setBusy(true);
+		setErro("");
+		try {
+			await enviarApi(`${url}/${d.id}`, acknowledgement, { method: "DELETE" });
+			await carregar();
+			onRefresh();
+		} catch (e) {
+			setErro(mensagemDeErro(e));
+		} finally {
+			setBusy(false);
+		}
+	}
+	return (
+		<details
+			className="crm-sheet crm-documents-collapsible"
+			onToggle={(e) => {
+				if (e.currentTarget.open && !carregado) void carregar();
+			}}
+		>
+			<summary>
+				<span>Documentos</span>{" "}
+				<small>{carregado ? `${String(docs.length)} anexos` : "Consultar"} · ⌄</small>
+			</summary>
+			{carregado && !docs.length && <p className="crm-muted">Nenhum documento anexado.</p>}
+			<div className="crm-contact-document-cards">
+				{docs.map((d) => (
+					<article key={d.id}>
+						<strong>{CATEGORIAS_DOCUMENTO[d.tipo]}</strong>
+						<small title={d.nome}>{d.nome}</small>
+						<div className="crm-document-actions">
+							<a href={`/api${url}/${d.id}?visualizar=1`} target="_blank" rel="noopener noreferrer">
+								Visualizar ↗
+							</a>
+							<a href={`/api${url}/${d.id}`} download>
+								Baixar
+							</a>
+							<button
+								type="button"
+								className="crm-text-button"
+								disabled={busy}
+								onClick={() => void remover(d)}
+							>
+								Excluir
+							</button>
+						</div>
+					</article>
+				))}
+			</div>
+			{editar && (
+				<div className="crm-contact-document-form">
+					<h3>Novo documento</h3>
+					<label className="crm-field">
+						Categoria
+						<select
+							value={tipo}
+							onChange={(e) => {
+								if (ehCategoria(e.target.value)) setTipo(e.target.value);
+							}}
+						>
+							{Object.entries(CATEGORIAS_DOCUMENTO).map(([v, n]) => (
+								<option key={v} value={v}>
+									{n}
+								</option>
+							))}
+						</select>
+					</label>
+					<label className="crm-secondary crm-file-button">
+						{arquivo ? arquivo.name : "Adicionar Documento"}
+						<input
+							key={arquivo ? "selecionado" : "vazio"}
+							aria-label="Adicionar Documento"
+							type="file"
+							accept={CONTACT_DOCUMENT_TYPES.join(",")}
+							onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+							disabled={busy}
+						/>
+					</label>
+					<small>PDF, JPEG, PNG ou WebP · até 10 MB · máximo de 50 anexos</small>
+					<button
+						type="button"
+						className="crm-primary"
+						onClick={() => void enviar()}
+						disabled={busy || !arquivo}
+					>
+						{busy ? "Processando…" : "Anexar documento"}
+					</button>
+				</div>
+			)}
+			{erro && (
+				<p role="alert" className="crm-notice">
+					{erro}
+				</p>
+			)}
+		</details>
+	);
+}

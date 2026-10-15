@@ -1,0 +1,170 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test as base, expect, type Page } from "@playwright/test";
+import type { Perfil } from "@crm/shared";
+import {
+	emailTeste,
+	decodeSessions,
+	NOME_COOKIE,
+	presente,
+	reseedFor,
+	SENHA_TESTE,
+	type Session,
+	StackClient,
+} from "@crm/testing";
+
+// Um worker novo (após uma falha) não pode repetir e-mails e títulos já criados na mesma execução.
+reseedFor(`${String(process.pid)}-${String(Date.now())}`);
+
+/** Hosts servidos pelo ambiente de teste; o resto da rede é bloqueado. */
+const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1"]);
+
+/** Acesso à API do painel para preparar e conferir dados. */
+export interface Api {
+	/**
+	 * Sessão autenticada da conta de teste de um perfil.
+	 *
+	 * @param perfil - Perfil da conta semeada.
+	 *
+	 * @returns A sessão, reaproveitada entre os testes do worker.
+	 */
+	como: (perfil: Perfil) => Promise<Session>;
+}
+
+// Uma sessão por perfil e por worker. O limitador de login da API é por IP (20 por 15 minutos),
+// então os testes entram pela API e só os testes de login usam o formulário.
+const sessoes = new Map<Perfil, Session>();
+
+/**
+ * Sessão da API da conta de teste de um perfil, criada uma vez por worker.
+ *
+ * @param perfil - Perfil da conta semeada.
+ *
+ * @returns A sessão autenticada.
+ */
+async function sessaoDe(perfil: Perfil): Promise<Session> {
+	const existente = sessoes.get(perfil);
+	if (existente) return existente;
+	const baseURL = base.info().project.use.baseURL;
+	if (baseURL === undefined) throw new Error("baseURL não configurada.");
+	const cliente = new StackClient(baseURL);
+	// Normalmente a sessão vem do `globalSetup`; o login aqui é só a alternativa.
+	const compartilhada = decodeSessions(process.env.E2E_SESSIONS)[perfil];
+	const nova =
+		compartilhada === undefined
+			? await cliente.login(emailTeste(perfil), SENHA_TESTE)
+			: cliente.withToken(compartilhada);
+	sessoes.set(perfil, nova);
+	return nova;
+}
+
+/**
+ * `test` do Playwright com a rede externa bloqueada em todas as páginas: mapas, CEP e
+ * fontes de terceiros não podem tornar o resultado dependente da internet.
+ */
+export const test = base.extend<{ redeLocal: undefined }, { api: Api }>({
+	api: [
+		// O Playwright exige desestruturar o primeiro argumento; `browserName` só cumpre essa exigência.
+		async ({ browserName: _navegador }, use) => {
+			await use({ como: sessaoDe });
+		},
+		{ scope: "worker" },
+	],
+	// Páginas do Next chegam como HTML antes de o React assumir. Preencher ou clicar nesse
+	// intervalo perde o valor (o React reinicia o campo) ou o clique (ainda sem manipulador).
+	// Por isso `goto` só devolve a página depois que a rede acalma, ou seja, já hidratada.
+	page: async ({ page }, use) => {
+		const irPara = page.goto.bind(page);
+		page.goto = async (url, opcoes) => {
+			const resposta = await irPara(url, opcoes);
+			await page.waitForLoadState("networkidle");
+			return resposta;
+		};
+		await use(page);
+	},
+	redeLocal: [
+		async ({ page }, use) => {
+			await page.route("**/*", (rota) =>
+				HOSTS_LOCAIS.has(new URL(rota.request().url()).hostname) ? rota.continue() : rota.abort(),
+			);
+			await use(undefined);
+		},
+		{ auto: true },
+	],
+});
+
+export { expect };
+
+/**
+ * Entra no painel sem passar pelo formulário: usa a sessão da API da conta de teste do perfil
+ * e a entrega ao navegador no cookie, como o login faria. Espera a listagem de imóveis.
+ *
+ * @param page - Página do teste.
+ * @param perfil - Perfil da conta semeada, como `corretor`.
+ */
+export async function entrar(page: Page, perfil: Perfil): Promise<void> {
+	const sessao = await sessaoDe(perfil);
+	await page.context().addCookies([
+		{
+			name: NOME_COOKIE,
+			value: presente(sessao.cookie),
+			url: sessao.baseUrl,
+			httpOnly: true,
+			sameSite: "Strict",
+		},
+	]);
+	await page.goto("/");
+	await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
+}
+
+/**
+ * Sai do painel e espera a tela de login, para que a resposta do logout (que apaga o cookie)
+ * não chegue depois de uma nova sessão ser entregue ao navegador.
+ *
+ * @param page - Página do teste.
+ */
+export async function sair(page: Page): Promise<void> {
+	await page.getByRole("button", { name: "Sair" }).click();
+	await expect(page).toHaveURL(/\/login$/);
+}
+
+/**
+ * Entra pelo formulário de login, para os testes que cobrem o próprio login.
+ *
+ * @param page - Página do teste.
+ * @param perfil - Perfil da conta semeada, como `corretor`.
+ */
+export async function entrarPelaInterface(page: Page, perfil: Perfil): Promise<void> {
+	await page.goto("/login");
+	await page.getByPlaceholder("E-mail").fill(emailTeste(perfil));
+	await page.getByLabel("Senha", { exact: true }).fill(SENHA_TESTE);
+	await page.getByRole("button", { name: "ENTRAR" }).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
+}
+
+/**
+ * Falha se a página tiver violações de acessibilidade graves ou críticas (axe, WCAG A e AA).
+ *
+ * @param page - Página já carregada e estável.
+ */
+export async function expectAccessible(page: Page): Promise<void> {
+	const resultado = await new AxeBuilder({ page })
+		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+		.analyze();
+	const graves = resultado.violations.filter(
+		(v) => v.impact === "serious" || v.impact === "critical",
+	);
+	// `soft`: uma execução lista as violações de todas as páginas, não só a primeira.
+	expect
+		.soft(
+			graves.map(
+				(v) =>
+					`${v.id} (${String(v.nodes.length)}): ${v.help}\n` +
+					v.nodes
+						.slice(0, 5)
+						.map((n) => `    ${n.target.join(" ")} — ${n.failureSummary?.split("\n")[1] ?? ""}`)
+						.join("\n"),
+			),
+			`Violações em ${page.url()}`,
+		)
+		.toEqual([]);
+}

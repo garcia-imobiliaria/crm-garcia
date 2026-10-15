@@ -1,3 +1,0 @@
-module.exports=[73830,a=>{"use strict";var b=a.i(87924),c=a.i(38246);a.s(["default",0,function({reset:a}){return(0,b.jsxs)("main",{className:"p-6 max-w-xl mx-auto",children:[(0,b.jsx)("h1",{className:"text-xl font-bold mb-3",children:"Não foi possível carregar esta página"}),(0,b.jsx)("p",{role:"alert",className:"mb-4",children:"Verifique se a API e o banco estão disponíveis e tente novamente."}),(0,b.jsx)("button",{onClick:a,className:"bg-blue-700 text-white px-4 py-2 rounded mr-4",children:"Tentar novamente"}),(0,b.jsx)(c.default,{href:"/login",className:"underline",children:"Ir para o login"})]})}])}];
-
-//# sourceMappingURL=app_error_07iy88i.js.map

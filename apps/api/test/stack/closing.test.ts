@@ -1,0 +1,149 @@
+import { archiveListResponse, closingResponse, propertyWriteResponse } from "@crm/shared";
+import { checked, faker, item, png, presente } from "@crm/testing";
+import { expect, test } from "vitest";
+import { como, db, ficha, novoImovel } from "../support/stack";
+
+test("fechamento: transação, valor confirmado, concorrência, sigilo e novos ciclos", async () => {
+	const i = await novoImovel("corretor", {
+		finalidade: "venda_aluguel",
+		valor_aluguel: 2000,
+		publicado_site: true,
+		publicar_portais: true,
+		area_terreno: 250,
+		situacao: "pronto",
+		dados_complementares: { observacoes_internas: "Não copiar" },
+	});
+	const caminho = `/api/imoveis/${i.id}/fechamento`;
+	const dados = {
+		modalidade: "aluguel",
+		data_evento: "2026-01-20",
+		valor: 1900,
+		atualizado_em: i.atualizado_em,
+	};
+	const gerente = como("gerente");
+	for (const perfil of ["corretor", "marketing", "financeiro"] as const)
+		expect((await como(perfil).post(caminho, dados)).status).toBe(403);
+	for (const invalido of [
+		{ valor: 0 },
+		{ valor: "1900" },
+		{ data_evento: "2026-02-30" },
+		{ data_evento: "2999-01-01" },
+		{ modalidade: "temporada" },
+		{ atualizado_em: "invalido" },
+	])
+		expect((await gerente.post(caminho, { ...dados, ...invalido })).status).toBe(400);
+	expect(
+		(await gerente.post(caminho, { ...dados, atualizado_em: "2020-01-01T00:00:00Z" })).status,
+	).toBe(409);
+	expect((await gerente.put(`/api/imoveis/${i.id}`, { status: "alugado" })).status).toBe(400);
+	const r = await Promise.all([gerente.post(caminho, dados), gerente.post(caminho, dados)]);
+	expect(r.map((x) => x.status).sort()).toEqual([201, 409]);
+	checked(presente(r.find((x) => x.status === 201)), 201, closingResponse);
+
+	const { rows: eventos } = await db.query<{ id: string; origem: string; dados: unknown }>(
+		"SELECT id, origem, dados FROM arquivo_eventos WHERE imovel_id = $1",
+		[i.id],
+	);
+	expect(eventos).toHaveLength(1);
+	const evento = item(eventos);
+	expect(evento.origem).toBe("imobiliaria");
+	expect(evento.dados).toMatchObject({
+		valor_aluguel: 1900,
+		valor_venda: null,
+		area_terreno: "250.00",
+		situacao: "pronto",
+	});
+	expect(evento.dados).not.toHaveProperty("proprietarios");
+	expect(evento.dados).not.toHaveProperty(["dados_complementares", "observacoes_internas"]);
+
+	const salvo = await ficha("gerente", i.id);
+	expect(salvo.status).toBe("alugado");
+	expect(Number(salvo.valor_aluguel)).toBe(2000);
+	expect(salvo.publicado_site).toBe(false);
+	expect(salvo.publicar_portais).toBe(false);
+	expect(salvo.fechamentos).toHaveLength(1);
+	expect((await ficha("financeiro", i.id)).fechamentos).toHaveLength(0);
+	expect((await ficha("corretor", i.id)).fechamentos).toHaveLength(1);
+
+	checked(
+		await gerente.put(`/api/imoveis/${i.id}`, { status: "disponivel" }),
+		200,
+		propertyWriteResponse,
+	);
+	const { atualizado_em } = await ficha("gerente", i.id);
+	checked(
+		await gerente.post(caminho, { ...dados, modalidade: "venda", valor: 240000, atualizado_em }),
+		201,
+		closingResponse,
+	);
+	const contagem = await db.query<{ n: number }>(
+		"SELECT count(*)::int AS n FROM arquivo_eventos WHERE imovel_id = $1",
+		[i.id],
+	);
+	expect(contagem.rows[0]?.n).toBe(2);
+	const primeiro = await db.query<{ dados: unknown }>(
+		"SELECT dados FROM arquivo_eventos WHERE id = $1",
+		[evento.id],
+	);
+	expect(primeiro.rows[0]?.dados).toMatchObject({ valor_aluguel: 1900 });
+});
+
+test("comissão opcional e preço realizado têm prioridade na referência de m²", async () => {
+	// A referência de m² compara imóveis do mesmo tipo e cidade; a cidade é só deste teste.
+	const local = {
+		tipo_imovel: "casa",
+		finalidade: "venda",
+		area_util: 100,
+		cidade: `Cidade de referência ${faker.string.alpha({ length: 10, casing: "lower" })}`,
+	} as const;
+	const i = await novoImovel("gerente", { ...local, valor_venda: 500000 });
+	const url = `/api/imoveis/${i.id}/fechamento`;
+	const d = {
+		modalidade: "venda",
+		data_evento: "2026-01-10",
+		valor: 450000,
+		atualizado_em: i.atualizado_em,
+	};
+	const gerente = como("gerente");
+	expect((await gerente.post(url, { ...d, comissao: -1 })).status).toBe(400);
+	checked(await gerente.post(url, { ...d, comissao: 22500 }), 201, closingResponse);
+	const salvo = await ficha("gerente", i.id);
+	expect(Number(salvo.valor_referencia_venda)).toBe(450000);
+	expect(Number(item(salvo.fechamentos ?? []).comissao)).toBe(22500);
+	checked(
+		await gerente.put(`/api/imoveis/${i.id}`, { status: "disponivel" }),
+		200,
+		propertyWriteResponse,
+	);
+	const outro = await novoImovel("gerente", local);
+	const comparacoes = presente((await ficha("gerente", outro.id)).comparacoes, "comparações");
+	expect(Number(presente(comparacoes.venda, "comparação de venda").cidade)).toBe(4500);
+});
+
+test("o Arquivo lista o fechamento de um imóvel que tinha fotos", async () => {
+	const gerente = como("gerente");
+	const i = await novoImovel("gerente", { tipo_imovel: "casa", finalidade: "venda" });
+	expect((await gerente.upload(`/api/imoveis/${i.id}/fotos`, png(), "image/png")).status).toBe(201);
+	const { atualizado_em } = await ficha("gerente", i.id);
+	const fechamento = checked(
+		await gerente.post(`/api/imoveis/${i.id}/fechamento`, {
+			modalidade: "venda",
+			data_evento: "2026-01-20",
+			valor: 300000,
+			atualizado_em,
+		}),
+		201,
+		closingResponse,
+	);
+	// A lista inteira precisa obedecer ao contrato: um evento fora dele quebra a página do Arquivo.
+	const lista = checked(
+		await gerente.get("/api/arquivo?periodo=todos&limit=100"),
+		200,
+		archiveListResponse,
+	).dados;
+	const evento = presente(
+		lista.find((e) => e.id === fechamento.evento_id),
+		"evento do fechamento",
+	);
+	expect(evento.fotos).toHaveLength(1);
+});

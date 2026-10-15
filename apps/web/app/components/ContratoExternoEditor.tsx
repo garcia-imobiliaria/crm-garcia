@@ -1,0 +1,370 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+	SALE_FIELDS,
+	agreementFileResponse,
+	agreementWriteResponse,
+	contactDetailResponse,
+	type AgreementDetail,
+	type AgreementKind,
+	type FormOptions,
+} from "@crm/shared";
+import { enviarApi, enviarArquivo } from "@/lib/api-client";
+import {
+	dataBR,
+	dataISO,
+	mascaraData,
+	moeda,
+	pessoaDoContato,
+	valorMoeda,
+	type PessoaForm,
+} from "@/lib/contrato";
+import PessoaContrato from "./PessoaContrato";
+import SeletorBusca from "./SeletorBusca";
+import { mensagemDeErro } from "./tipos";
+
+/** Participante de um contrato externo: só o contato. */
+interface Parte {
+	contato_id: string;
+	nome: string;
+	tipo_pessoa: "fisica" | "juridica";
+}
+
+const MODALIDADES: Record<AgreementKind, string> = {
+	venda: "Venda",
+	locacao: "Locação",
+	temporada: "Temporada",
+};
+const CAMPOS_VENDA: Record<(typeof SALE_FIELDS)[number], string> = {
+	falecidos: "Pessoas falecidas e CPF (espólio)",
+	descricao_imovel: "Endereço e inteiro teor",
+	sinal: "Sinal",
+	comissao: "Comissão total",
+	comissao_vendedores: "Comissão dos vendedores",
+	distribuicao_sinal: "Divisão do sinal: nomes, percentuais e valores",
+	contas: "Contas bancárias e Pix dos vendedores",
+	saldo: "Saldo na escritura",
+	distribuicao_saldo: "Divisão do saldo: nomes, percentuais e valores",
+	prazo_posse: "Entrega da posse (dias)",
+};
+const VALORES_VENDA = ["sinal", "comissao", "comissao_vendedores", "saldo"];
+
+/**
+ * Contract data that is not generated from a Word model: an external contract (any modality; the
+ * signed file is attached) or the sale for heirs (qualified parties and the model's fields, Word
+ * and PDF generated). The property and the parties must exist in the registry.
+ *
+ * @param props - Component props.
+ * @param props.modalidade - Modality of the contract.
+ * @param props.externo - External contract, with an attached file.
+ * @param props.opcoes - Properties and contacts to pick from.
+ * @param props.inicial - Contract being edited; empty for a new one.
+ *
+ * @returns The rendered element.
+ */
+export default function ContratoExternoEditor({
+	modalidade,
+	externo,
+	opcoes,
+	inicial,
+}: {
+	modalidade: AgreementKind;
+	externo: boolean;
+	opcoes: FormOptions;
+	inicial?: AgreementDetail;
+}) {
+	const router = useRouter();
+	const dados = inicial?.dados;
+	const venda = !externo;
+	const [titulo, setTitulo] = useState(dados?.titulo ?? ""),
+		[imovelId, setImovelId] = useState(dados?.imovel_id ?? ""),
+		[locadores, setLocadores] = useState<(Parte | PessoaForm)[]>(dados?.locadores ?? []),
+		[locatarios, setLocatarios] = useState<(Parte | PessoaForm)[]>(dados?.locatarios ?? []),
+		[aluguel, setAluguel] = useState(dados?.aluguel ?? ""),
+		[inicio, setInicio] = useState(dados?.inicio ?? ""),
+		[fim, setFim] = useState(dados && "fim" in dados ? dados.fim : ""),
+		[vendaCampos, setVendaCampos] = useState<Record<string, string>>(
+			dados && "venda" in dados ? dados.venda : {},
+		),
+		[datas, setDatas] = useState<Record<string, string>>({}),
+		[arquivo, setArquivo] = useState<File | null>(null),
+		[erro, setErro] = useState(""),
+		[busy, setBusy] = useState(false);
+	const voltar = `/contratos?modalidade=${modalidade}`;
+	const usados = new Set(
+		[...locadores, ...locatarios].map((p) => p.contato_id).filter((x): x is string => !!x),
+	);
+	const rotulos =
+		modalidade === "venda" ? ["Vendedores", "Compradores"] : ["Proprietários", "Inquilinos"];
+	async function adicionar(grupo: 0 | 1, id: string) {
+		setErro("");
+		try {
+			const c = await enviarApi(`/contatos/${id}`, contactDetailResponse, { method: "GET" });
+			if (!c) return;
+			const novo = venda
+				? pessoaDoContato(c.dados)
+				: { contato_id: id, nome: c.dados.nome, tipo_pessoa: c.dados.tipo_pessoa ?? "fisica" };
+			(grupo === 0 ? setLocadores : setLocatarios)((a) => [...a, novo]);
+		} catch (e) {
+			setErro(mensagemDeErro(e));
+		}
+	}
+	async function salvar() {
+		if (!venda && !arquivo && !inicial) {
+			setErro("Selecione o arquivo do contrato.");
+			return;
+		}
+		setErro("");
+		setBusy(true);
+		try {
+			const corpo = venda
+				? {
+						modalidade: "venda",
+						titulo,
+						imovel_id: imovelId,
+						locadores,
+						locatarios,
+						aluguel,
+						inicio,
+						cidade_assinatura: "João Pessoa",
+						venda: vendaCampos,
+					}
+				: {
+						externo: true,
+						modalidade,
+						titulo,
+						imovel_id: imovelId,
+						locadores,
+						locatarios,
+						aluguel,
+						inicio,
+						fim,
+					};
+			const r = await enviarApi(
+				inicial ? `/contratos/${inicial.id}` : "/contratos",
+				agreementWriteResponse,
+				{ method: inicial ? "PUT" : "POST", body: { dados: corpo, versao: inicial?.versao } },
+			);
+			if (!r) return;
+			if (arquivo)
+				await enviarArquivo(`/contratos/${r.dados.id}/documentos`, agreementFileResponse, arquivo);
+			router.push(voltar);
+			router.refresh();
+		} catch (e) {
+			setErro(mensagemDeErro(e));
+			window.scrollTo({ top: 0, behavior: "smooth" });
+		} finally {
+			setBusy(false);
+		}
+	}
+	const campoData = (k: "inicio" | "fim", n: string) => (
+		<label key={k} className="crm-field">
+			{n}
+			<input
+				placeholder="DD/MM/AAAA"
+				inputMode="numeric"
+				maxLength={10}
+				value={datas[k] ?? dataBR(k === "inicio" ? inicio : fim)}
+				onChange={(e) => {
+					const v = mascaraData(e.target.value);
+					setDatas((a) => ({ ...a, [k]: v }));
+					(k === "inicio" ? setInicio : setFim)(dataISO(v));
+				}}
+			/>
+		</label>
+	);
+	return (
+		<>
+			<Link href={voltar} className="crm-secondary">
+				← Voltar aos contratos
+			</Link>
+			<h1 className="crm-page-heading">
+				{inicial ? "Editar" : "Adicionar"} contrato {venda ? "de compra e venda" : "externo"} ·{" "}
+				{MODALIDADES[modalidade]}
+			</h1>
+			{erro && (
+				<p role="alert" className="crm-error-banner">
+					{erro}
+				</p>
+			)}
+			<div className="crm-property-form">
+				<fieldset disabled={busy} className="crm-contract-fieldset">
+					<legend className="sr-only">Dados do contrato</legend>
+					<section className="crm-form-card">
+						<div className="crm-form-grid">
+							<label className="crm-field">
+								Título
+								<input value={titulo} maxLength={200} onChange={(e) => setTitulo(e.target.value)} />
+							</label>
+							<SeletorBusca
+								label="Imóvel"
+								valor={imovelId}
+								opcoes={opcoes.imoveis
+									.filter((i) => !i.possui_contrato || i.id === imovelId)
+									.map((i) => ({
+										value: i.id,
+										label: `${i.titulo ?? i.tipo_imovel} · ${i.codigo_referencia}`,
+									}))}
+								onChange={setImovelId}
+							/>
+						</div>
+						{([locadores, locatarios] as const).map((lista, g) => (
+							<div key={g}>
+								<h3>{rotulos[g]}</h3>
+								{lista.map((p, i) =>
+									"conjuge" in p ? (
+										<details key={p.contato_id ?? i} className="crm-contract-person" open>
+											<summary>{p.nome}</summary>
+											<PessoaContrato
+												pessoa={p}
+												rotulo={g === 0 ? "Vendedor" : "Comprador"}
+												prefixo={`${g === 0 ? "locadores" : "locatarios"}.${String(i)}`}
+												invalidos={{}}
+												contatos={opcoes.contatos}
+												usados={usados}
+												onChange={(novo) =>
+													(g === 0 ? setLocadores : setLocatarios)((a) =>
+														a.map((x, j) => (j === i ? novo : x)),
+													)
+												}
+											/>
+											{p.conjuge && (
+												<>
+													<h4>Cônjuge de {p.nome}</h4>
+													<PessoaContrato
+														pessoa={p.conjuge}
+														rotulo="Cônjuge"
+														prefixo={`${g === 0 ? "locadores" : "locatarios"}.${String(i)}.conjuge`}
+														invalidos={{}}
+														contatos={opcoes.contatos}
+														usados={usados}
+														conjuge
+														semEndereco
+														onChange={(novo) =>
+															(g === 0 ? setLocadores : setLocatarios)((a) =>
+																a.map((x, j) => (j === i ? { ...p, conjuge: novo } : x)),
+															)
+														}
+													/>
+												</>
+											)}
+											<button
+												type="button"
+												className="crm-text-button"
+												onClick={() =>
+													(g === 0 ? setLocadores : setLocatarios)((a) =>
+														a.filter((_, j) => j !== i),
+													)
+												}
+											>
+												Remover {p.nome}
+											</button>
+										</details>
+									) : (
+										<p key={p.contato_id}>
+											{p.nome}{" "}
+											<button
+												type="button"
+												className="crm-text-button"
+												onClick={() =>
+													(g === 0 ? setLocadores : setLocatarios)((a) =>
+														a.filter((_, j) => j !== i),
+													)
+												}
+											>
+												Remover {p.nome}
+											</button>
+										</p>
+									),
+								)}
+								<SeletorBusca
+									label={`Adicionar ${rotulos[g]?.toLowerCase() ?? ""}`}
+									valor=""
+									opcoes={opcoes.contatos
+										.filter((c) => !usados.has(c.id))
+										.map((c) => ({ value: c.id, label: c.nome }))}
+									onChange={(id) => void adicionar(g === 0 ? 0 : 1, id)}
+								/>
+							</div>
+						))}
+						<div className="crm-form-grid">
+							<label className="crm-field">
+								Valor
+								<input
+									inputMode="numeric"
+									value={moeda(aluguel)}
+									onChange={(e) => setAluguel(valorMoeda(e.target.value))}
+								/>
+							</label>
+							{modalidade === "venda" ? (
+								campoData("inicio", "Data de fechamento")
+							) : (
+								<>
+									{campoData("inicio", "Data de início")}
+									{campoData("fim", "Data de fim")}
+								</>
+							)}
+						</div>
+						{venda && (
+							<section>
+								<h3>Dados da compra e venda de herdeiros</h3>
+								<div className="crm-form-grid">
+									{SALE_FIELDS.map((k) => (
+										<label className="crm-field" key={k}>
+											{CAMPOS_VENDA[k]}
+											<textarea
+												rows={2}
+												value={
+													VALORES_VENDA.includes(k) ? moeda(vendaCampos[k]) : (vendaCampos[k] ?? "")
+												}
+												onChange={(e) =>
+													setVendaCampos((a) => ({
+														...a,
+														[k]: VALORES_VENDA.includes(k)
+															? valorMoeda(e.target.value)
+															: e.target.value,
+													}))
+												}
+											/>
+										</label>
+									))}
+								</div>
+							</section>
+						)}
+						{!venda && (
+							<>
+								<label className="crm-secondary crm-file-button">
+									Selecionar contrato (PDF ou Word)
+									<input
+										type="file"
+										accept=".pdf,.docx"
+										onChange={(e) => {
+											const f = e.target.files?.[0];
+											if (f && (f.size > 10485760 || !/\.(docx|pdf)$/i.test(f.name))) {
+												setErro("Selecione PDF ou Word de até 10 MB.");
+												return;
+											}
+											setArquivo(f ?? null);
+										}}
+									/>
+								</label>
+								{arquivo && <p>{arquivo.name}</p>}
+								{inicial && (
+									<p className="crm-muted">Envie o arquivo atualizado ao salvar uma nova versão.</p>
+								)}
+							</>
+						)}
+					</section>
+				</fieldset>
+				<footer className="crm-form-save">
+					<span>Os dados acima são obrigatórios.</span>
+					<button className="crm-primary" disabled={busy} onClick={() => void salvar()}>
+						{busy ? "Salvando…" : "Salvar contrato"}
+					</button>
+				</footer>
+			</div>
+		</>
+	);
+}

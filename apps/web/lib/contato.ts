@@ -1,0 +1,317 @@
+import type { CONTACT_ADDRESS_FIELDS, CONTACT_BANK_FIELDS } from "@crm/shared";
+import { parsePhoneNumberFromString } from "libphonenumber-js/min";
+import paisesTelefone from "./paises-telefone.json";
+
+/** Country of a phone: ISO code, calling code and name in Portuguese. */
+export interface PaisTelefone {
+	iso: string;
+	ddi: string;
+	nome: string;
+}
+
+/** Countries offered by the phone picker (from libphonenumber-js), Brazil first. */
+export const PAISES_TELEFONE: readonly PaisTelefone[] = paisesTelefone;
+
+/**
+ * Phone row of the form. `pais` is the ISO code, or `outro` for a calling code typed by hand;
+ * then `ddi` is `outro` and `codigo` holds the typed code.
+ */
+export interface TelefoneForm {
+	pais: string;
+	ddi: string;
+	codigo: string;
+	numero: string;
+}
+
+/**
+ * Splits a stored phone into country, calling code and local number. Numbers without `+` are
+ * Brazilian; for codes shared by several countries the number decides the country.
+ *
+ * @param numero - Stored number, e.g. `+5583977773311`.
+ * @param ddiSalvo - Calling code stored with the number, when the user chose one.
+ *
+ * @returns The phone as the form edits it.
+ */
+export function separarTelefone(numero = "", ddiSalvo?: string): TelefoneForm {
+	const digitos = numero.replace(/\D/g, "");
+	const lido = parsePhoneNumberFromString(numero, "BR");
+	const internacional = numero.startsWith("+");
+	const ddi = ddiSalvo || lido?.countryCallingCode || (internacional ? "" : "55");
+	const pais = lido?.country ?? PAISES_TELEFONE.find((p) => p.ddi === ddi)?.iso ?? "outro";
+	return {
+		pais,
+		ddi: pais === "outro" ? "outro" : ddi,
+		codigo: ddi,
+		numero: internacional ? digitos.slice(ddi.length) : digitos,
+	};
+}
+
+/**
+ * Mask of the local number: `(83) 99999-9999` for Brazil, only digits for other countries.
+ *
+ * @param valor - Typed number.
+ * @param ddi - Calling code of the row.
+ *
+ * @returns The masked number.
+ */
+export function mascaraTelefone(valor: string, ddi: string): string {
+	const n = valor.replace(/\D/g, "").slice(0, ddi === "55" ? 11 : 14);
+	if (ddi !== "55" || n.length <= 2) return n;
+	const corpo = n.slice(2),
+		corte = corpo.length > 8 ? 5 : 4;
+	return `(${n.slice(0, 2)}) ${corpo.slice(0, corte)}${corpo.length > corte ? `-${corpo.slice(corte)}` : ""}`;
+}
+
+/**
+ * Phones of the form as the API takes them: the calling code and the international number;
+ * empty rows are dropped.
+ *
+ * @param telefones - Rows of the form.
+ *
+ * @returns The `telefones` field of the request.
+ */
+export function corpoTelefones(
+	telefones: readonly TelefoneForm[],
+): { ddi?: string; numero: string }[] {
+	return telefones
+		.filter((t) => t.numero.trim())
+		.map((t) => {
+			const ddi = t.ddi === "outro" ? t.codigo : t.ddi;
+			return { ...(ddi ? { ddi } : {}), numero: `+${ddi}${t.numero.replace(/\D/g, "")}` };
+		});
+}
+
+/**
+ * Formats a field while it is typed: CPF, CNPJ (alphanumeric), mobile, e-mail and random Pix
+ * keys. Other fields are returned as typed.
+ *
+ * @param valor - Typed text.
+ * @param tipo - Field or Pix key type.
+ *
+ * @returns The formatted text.
+ */
+export function formatarCampo(valor: string, tipo: string): string {
+	if (tipo === "cpf")
+		return valor
+			.replace(/\D/g, "")
+			.slice(0, 11)
+			.replace(/^(\d{3})(\d)/, "$1.$2")
+			.replace(/^(\d{3}\.\d{3})(\d)/, "$1.$2")
+			.replace(/(\d{3}\.\d{3}\.\d{3})(\d)/, "$1-$2");
+	if (tipo === "cnpj")
+		return valor
+			.replace(/[^a-z0-9]/gi, "")
+			.toUpperCase()
+			.slice(0, 14)
+			.replace(/^(\w{2})(\w)/, "$1.$2")
+			.replace(/^(\w{2}\.\w{3})(\w)/, "$1.$2")
+			.replace(/^(\w{2}\.\w{3}\.\w{3})(\w)/, "$1/$2")
+			.replace(/(\w{4})(\w{1,2})$/, (todo: string, a: string, b: string, posicao: number) =>
+				posicao >= 11 ? `${a}-${b}` : todo,
+			);
+	if (tipo === "celular") {
+		let n = valor.replace(/\D/g, "");
+		const comDdi = n.startsWith("55") && n.length > 11;
+		if (comDdi) n = n.slice(2);
+		return (comDdi ? "+55 " : "") + mascaraTelefone(n, "55");
+	}
+	if (tipo === "email") return valor.replace(/\s/g, "");
+	if (tipo === "aleatoria")
+		return valor
+			.replace(/[^a-f0-9]/gi, "")
+			.slice(0, 32)
+			.replace(/^(\w{8})(\w)/, "$1-$2")
+			.replace(/^(\w{8}-\w{4})(\w)/, "$1-$2")
+			.replace(/^(\w{8}-\w{4}-\w{4})(\w)/, "$1-$2")
+			.replace(/^(\w{8}-\w{4}-\w{4}-\w{4})(\w)/, "$1-$2");
+	return valor;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Whether a Pix key matches its type.
+ *
+ * @param tipo - Key type: `cpf`, `cnpj`, `celular`, `email` or `aleatoria`.
+ * @param chave - Key as typed.
+ *
+ * @returns True when the key is plausible for the type.
+ */
+export function pixValido(tipo: string, chave: string): boolean {
+	const digitos = chave.replace(/\D/g, "");
+	if (tipo === "cpf") return digitos.length === 11;
+	if (tipo === "cnpj") return chave.replace(/[^a-z0-9]/gi, "").length === 14;
+	if (tipo === "email") return EMAIL.test(chave);
+	if (tipo === "celular") return [10, 11, 12, 13].includes(digitos.length);
+	if (tipo === "aleatoria") return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(chave);
+	return true;
+}
+
+/**
+ * Branch with five digits and no separator gets a hyphen before the check digit. Digits are
+ * never computed or invented.
+ *
+ * @param valor - Branch as typed.
+ *
+ * @returns The branch, adjusted when it has exactly five digits.
+ */
+export function ajustarAgencia(valor: string): string {
+	const bruto = valor.trim();
+	return !bruto.includes("-") && /^\d{5}$/.test(bruto)
+		? `${bruto.slice(0, 4)}-${bruto.slice(4)}`
+		: valor;
+}
+
+/**
+ * Account number with only digits gets a hyphen before the last digit, keeping leading zeros.
+ *
+ * @param valor - Account as typed.
+ *
+ * @returns The account, adjusted when it has two or more digits and no separator.
+ */
+export function ajustarConta(valor: string): string {
+	const bruto = valor.trim();
+	return !bruto.includes("-") && /^\d{2,}$/.test(bruto)
+		? `${bruto.slice(0, -1)}-${bruto.slice(-1)}`
+		: valor;
+}
+
+/**
+ * Brazilian phone as the contact file shows it: `+55 (83) 99999-9999`. Numbers of other
+ * countries are shown as stored.
+ *
+ * @param valor - Stored number.
+ *
+ * @returns The number to show.
+ */
+export function telefoneExibicao(valor: string | null | undefined): string | null | undefined {
+	if (!valor || (valor.startsWith("+") && !valor.startsWith("+55"))) return valor;
+	let n = valor.replace(/\D/g, "");
+	if (n.startsWith("55") && [12, 13].includes(n.length)) n = n.slice(2);
+	if (![10, 11].includes(n.length)) return valor;
+	return `+55 (${n.slice(0, 2)}) ${n.slice(2, -4)}-${n.slice(-4)}`;
+}
+
+/** Fields of the contact form that the client checks before saving. */
+export interface DadosValidacao {
+	nome?: string | null;
+	tipo_pessoa?: "fisica" | "juridica";
+	email?: string | null;
+	cpf?: string | null;
+	cnpj?: string | null;
+	rg?: string | null;
+	dados_bancarios?: { pix_tipo?: string | null; pix?: string | null };
+}
+
+/**
+ * Type of Pix key in use: the chosen one, or CPF/CNPJ by the person type.
+ *
+ * @param d - Form data.
+ *
+ * @returns The key type.
+ */
+export function tipoPix(d: Pick<DadosValidacao, "tipo_pessoa" | "dados_bancarios">): string {
+	return d.dados_bancarios?.pix_tipo || (d.tipo_pessoa === "juridica" ? "cnpj" : "cpf");
+}
+
+/**
+ * Checks the contact form before saving, so each wrong field can be marked.
+ *
+ * @param d - Form data.
+ * @param telefones - Phone rows.
+ *
+ * @returns Message per field (`telefone0`, `telefone1`, ... for phones); empty when valid.
+ */
+export function validarContato(
+	d: DadosValidacao,
+	telefones: readonly TelefoneForm[],
+): Record<string, string> {
+	const erros: Record<string, string> = {};
+	if (!d.nome?.trim() || d.nome.trim().length < 2) erros.nome = "Informe o nome completo.";
+	if (d.email && !EMAIL.test(d.email)) erros.email = "Revise o e-mail.";
+	for (const [k, n] of [
+		["cpf", 11],
+		["cnpj", 14],
+	] as const) {
+		const v = d[k];
+		if (v && v.replace(/[^A-Z0-9]/gi, "").length !== n) erros[k] = `Revise ${k.toUpperCase()}.`;
+	}
+	const pix = (d.dados_bancarios?.pix ?? "").trim();
+	if (pix && !pixValido(tipoPix(d), pix)) erros.pix = "Revise a chave Pix para o tipo selecionado.";
+	if (d.rg && !/^[A-Z0-9]{2,20}$/i.test(d.rg.replace(/[.\s-]/g, ""))) erros.rg = "Revise o RG.";
+	telefones.forEach((t, i) => {
+		const n = t.numero.replace(/\D/g, "");
+		if (n && (t.ddi === "55" ? ![10, 11].includes(n.length) : n.length < 5))
+			erros[`telefone${String(i)}`] = "Revise DDD e telefone.";
+	});
+	return erros;
+}
+
+/** Contact form state as the request body is built from it. */
+export interface FormularioContato extends DadosValidacao {
+	nome: string;
+	email: string;
+	tipo_pessoa: "fisica" | "juridica";
+	sexo: string;
+	cpf: string;
+	cnpj: string;
+	rg: string;
+	orgao_expedidor: string;
+	nacionalidade: string;
+	estado_civil: string;
+	profissao: string;
+	endereco: Partial<Record<(typeof CONTACT_ADDRESS_FIELDS)[number], string | null>>;
+	dados_bancarios: Partial<Record<(typeof CONTACT_BANK_FIELDS)[number], string | null>>;
+	privado: boolean;
+	acesso_usuarios: string[];
+	bloqueados: string[];
+}
+
+/**
+ * Body of `POST /api/contatos` or `PUT /api/contatos/:id` from the form. The compact editor
+ * (inside the property form) only knows the main phone, so it sends `telefone` and leaves the
+ * stored list of phones alone. Bank data and access lists go only when the user manages them.
+ *
+ * @param d - Form state.
+ * @param telefones - Phone rows.
+ * @param opcoes - Editor mode.
+ * @param opcoes.compacto - Compact editor: identity and main phone only.
+ * @param opcoes.gerenciar - The user manages access and bank data of this contact.
+ *
+ * @returns The request body.
+ */
+export function corpoContato(
+	d: FormularioContato,
+	telefones: readonly TelefoneForm[],
+	{ compacto, gerenciar }: { compacto: boolean; gerenciar: boolean },
+): Record<string, unknown> {
+	const base = { nome: d.nome, email: d.email || null, tipo_pessoa: d.tipo_pessoa };
+	const lista = corpoTelefones(telefones);
+	if (compacto) return { ...base, telefone: lista[0]?.numero ?? null };
+	return {
+		...base,
+		telefones: lista,
+		cpf: d.cpf || null,
+		cnpj: d.cnpj || null,
+		rg: d.rg || null,
+		orgao_expedidor: (d.rg && d.orgao_expedidor) || null,
+		nacionalidade: d.nacionalidade || null,
+		estado_civil: d.estado_civil || null,
+		profissao: d.profissao || null,
+		sexo: d.sexo || null,
+		endereco: d.endereco,
+		...(gerenciar
+			? {
+					dados_bancarios: {
+						...d.dados_bancarios,
+						tipo: d.dados_bancarios.tipo || "corrente",
+						pix_tipo: tipoPix(d),
+					},
+					privado: d.privado,
+					acesso_usuarios: d.acesso_usuarios,
+					// Privado: só os liberados veem, então bloqueios não se aplicam.
+					bloqueados: d.privado ? [] : d.bloqueados,
+				}
+			: {}),
+	};
+}

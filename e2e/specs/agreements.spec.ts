@@ -1,0 +1,249 @@
+import { agreementListResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
+import { buildContact, buildProperty, checked, cpf, faker } from "@crm/testing";
+import { entrar, expect, expectAccessible, test } from "../fixtures";
+
+/**
+ * Creates a person contact through the API.
+ *
+ * @param sessao - Session that creates it.
+ * @param sessao.post - Sends a POST request.
+ * @param extra - Fields of the contact.
+ *
+ * @returns The created contact.
+ */
+async function pessoa(
+	sessao: {
+		post: (c: string, b: unknown) => Promise<never> | Promise<import("@crm/testing").StackResponse>;
+	},
+	extra: Parameters<typeof buildContact>[0],
+) {
+	return checked(
+		await sessao.post(
+			"/api/contatos",
+			buildContact({
+				tipo_pessoa: "fisica",
+				cpf: cpf(),
+				nome: `Contrato E2E ${faker.string.alphanumeric(6)}`,
+				...extra,
+			}),
+		),
+		201,
+		contactWriteResponse,
+	).dados;
+}
+
+test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const imovel = checked(
+		await gerente.post(
+			"/api/imoveis",
+			buildProperty({ tipo_imovel: "casa", finalidade: "aluguel" }),
+		),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	const proprietaria = await pessoa(gerente, {
+		sexo: "feminino",
+		profissao: "Professora",
+		estado_civil: "solteira",
+		nacionalidade: "Brasileira",
+	});
+	const inquilino = await pessoa(gerente, {
+		sexo: "masculino",
+		profissao: "Engenheiro",
+		estado_civil: "solteiro",
+	});
+	await entrar(page, "gerente");
+	await page.goto("/contratos");
+	await expect(page.getByRole("heading", { name: "Contratos", level: 1 })).toBeVisible();
+	await expectAccessible(page);
+	await page.getByRole("link", { name: /Locação/ }).click();
+	await expect(page.getByRole("heading", { name: "Contratos · Locação" })).toBeVisible();
+	await page.getByRole("link", { name: "+ Novo contrato" }).click();
+	await expect(page.getByRole("heading", { name: "Novo contrato" })).toBeVisible();
+	await expectAccessible(page);
+
+	// Salvar sem preencher aponta o que falta e não envia nada.
+	await page.getByRole("button", { name: "Salvar contrato" }).click();
+	await expect(
+		page.getByRole("alert").filter({ hasText: "Garantia: preenchimento obrigatório." }),
+	).toBeVisible();
+
+	await page.getByRole("combobox", { name: /^Garantia/ }).selectOption("caucao");
+	await page.getByRole("button", { name: "Imóvel", exact: true }).click();
+	await page
+		.getByRole("combobox", { name: "Pesquisar Imóvel" })
+		.fill(imovel.codigo_referencia ?? "");
+	await page.getByRole("option", { name: new RegExp(imovel.codigo_referencia ?? "") }).click();
+	await expect(page.getByRole("textbox", { name: /^Endereço completo do imóvel/ })).not.toHaveValue(
+		"",
+	);
+
+	await page.getByRole("button", { name: "+ Adicionar proprietário" }).click();
+	await page
+		.getByRole("button", { name: /Preencher a partir de um contato \(Proprietário\)/ })
+		.click();
+	await page.getByRole("combobox", { name: /Pesquisar/ }).fill(proprietaria.nome);
+	await page.getByRole("option", { name: proprietaria.nome, exact: true }).click();
+	await expect(page.getByRole("textbox", { name: /^Profissão/ })).toHaveValue("Professora");
+	await page
+		.getByLabel("Endereço completo", { exact: false })
+		.last()
+		.fill("Rua do Proprietário, 10");
+
+	await page.getByRole("button", { name: "+ Adicionar inquilino" }).click();
+	await page
+		.getByRole("button", { name: /Preencher a partir de um contato \(Inquilino\)/ })
+		.click();
+	await page.getByRole("combobox", { name: /Pesquisar/ }).fill(inquilino.nome);
+	await page.getByRole("option", { name: inquilino.nome, exact: true }).click();
+
+	await page.getByRole("textbox", { name: /^Início/ }).fill("10/10/2026");
+	await expect(page.getByRole("textbox", { name: /^Término/ })).toHaveValue("10/10/2027");
+	await page.getByRole("textbox", { name: /^Aluguel mensal/ }).fill("150000");
+	await page.getByLabel("Condomínio incluso").check();
+	await page.getByRole("textbox", { name: /^Primeiro vencimento/ }).fill("10/11/2026");
+	await page.getByRole("combobox", { name: /^Forma de pagamento/ }).selectOption("pix");
+	await page.getByRole("textbox", { name: /^Valor da caução/ }).fill("300000");
+	await expectAccessible(page);
+	await page.getByRole("button", { name: "Salvar contrato" }).click();
+
+	await expect(page.getByRole("heading", { name: "Contratos · Locação" })).toBeVisible();
+	const linha = page.getByRole("row").filter({ hasText: proprietaria.nome });
+	await expect(linha).toContainText("R$ 1.500,00");
+	await expect(linha).toContainText("10/10/2027");
+	await expectAccessible(page);
+
+	// O Word e o PDF saem da versão salva.
+	const word = await gerente.get(
+		`/api/contratos/${await idDoContrato(gerente, imovel.id)}/baixar/docx`,
+	);
+	expect(word.status).toBe(200);
+	await page
+		.getByRole("link", { name: /^Visualizar PDF de/ })
+		.first()
+		.waitFor();
+
+	// Editar abre a versão 1 e mostra a pendência já resolvida; excluir libera o imóvel.
+	await page
+		.getByRole("link", { name: /^Editar / })
+		.first()
+		.click();
+	await expect(page.getByRole("heading", { name: "Contrato de locação" })).toBeVisible();
+	await expect(page.getByText("Versão 1 · Preenchimento e documentos")).toBeVisible();
+	await expectAccessible(page);
+	await page.goto("/contratos?modalidade=locacao");
+	page.once("dialog", (d) => void d.accept());
+	await page
+		.getByRole("button", { name: /^Excluir / })
+		.first()
+		.click();
+	await expect(page.getByText("Nenhum contrato nesta modalidade.")).toBeVisible();
+});
+
+/**
+ * Id of the agreement of a property, read from the list.
+ *
+ * @param sessao - Session that reads the list.
+ * @param sessao.get - Sends a GET request.
+ * @param imovelId - Property id.
+ *
+ * @returns The agreement id.
+ */
+async function idDoContrato(
+	sessao: { get: (c: string) => Promise<import("@crm/testing").StackResponse> },
+	imovelId: string,
+): Promise<string> {
+	const lista = checked(
+		await sessao.get("/api/contratos?modalidade=locacao"),
+		200,
+		agreementListResponse,
+	).dados;
+	const detalhes = await Promise.all(
+		lista.map(async (c) => ({
+			id: c.id,
+			imovel: (
+				(await sessao.get(`/api/contratos/${c.id}`)).json as { dados?: { imovel_id?: string } }
+			).dados?.imovel_id,
+		})),
+	);
+	const achado = detalhes.find((d) => d.imovel === imovelId);
+	if (!achado) throw new Error("Contrato do imóvel não encontrado.");
+	return achado.id;
+}
+
+test("corretor prepara o contrato mas não baixa nem configura", async ({ page }) => {
+	await entrar(page, "corretor");
+	await page.goto("/contratos?modalidade=locacao");
+	await expect(page.getByRole("heading", { name: "Contratos · Locação" })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Configuração padrão" })).toBeHidden();
+	await expect(page.getByRole("button", { name: /Download contrato base/ })).toBeHidden();
+	await page.goto("/contratos/configuracao");
+	await expect(page.getByRole("status")).toContainText("não tem permissão");
+});
+
+test("gestão altera a configuração padrão e baixa um modelo base", async ({ page }) => {
+	await entrar(page, "gerente");
+	await page.goto("/contratos/configuracao");
+	await expect(page.getByRole("heading", { name: "Configuração padrão" })).toBeVisible();
+	await expectAccessible(page);
+	await page.goto("/contratos?modalidade=locacao");
+	await page.getByRole("button", { name: /Download contrato base/ }).click();
+	const download = page.waitForEvent("download");
+	await page.getByRole("button", { name: "Baixar Word" }).click();
+	expect((await download).suggestedFilename()).toBe("Contrato base - Locação fiador.docx");
+});
+
+test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF para visualizar", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const imovel = checked(
+		await gerente.post(
+			"/api/imoveis",
+			buildProperty({ tipo_imovel: "casa", finalidade: "temporada" }),
+		),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	const hospede = await pessoa(gerente, { sexo: "feminino" });
+	const dona = await pessoa(gerente, { sexo: "masculino" });
+	await entrar(page, "gerente");
+	await page.goto("/contratos?modalidade=temporada");
+	await expect(page.getByRole("link", { name: "+ Novo contrato" })).toBeHidden();
+	await page.getByRole("link", { name: "+ Contrato externo" }).click();
+	await expectAccessible(page);
+
+	await page.getByRole("textbox", { name: "Título" }).fill("Temporada de verão E2E");
+	await page.getByRole("button", { name: "Imóvel", exact: true }).click();
+	await page
+		.getByRole("combobox", { name: "Pesquisar Imóvel" })
+		.fill(imovel.codigo_referencia ?? "");
+	await page.getByRole("option", { name: new RegExp(imovel.codigo_referencia ?? "") }).click();
+	for (const [rotulo, contato] of [
+		["proprietários", dona],
+		["inquilinos", hospede],
+	] as const) {
+		await page.getByRole("button", { name: `Adicionar ${rotulo}` }).click();
+		await page.getByRole("combobox", { name: /Pesquisar/ }).fill(contato.nome);
+		await page.getByRole("option", { name: contato.nome, exact: true }).click();
+		await expect(page.getByText(contato.nome)).toBeVisible();
+	}
+	await page.getByRole("textbox", { name: "Valor" }).fill("90000");
+	await page.getByRole("textbox", { name: "Data de início" }).fill("20/12/2026");
+	await page.getByRole("textbox", { name: "Data de fim" }).fill("05/01/2027");
+	await page.getByLabel("Selecionar contrato (PDF ou Word)").setInputFiles({
+		name: "temporada.pdf",
+		mimeType: "application/pdf",
+		buffer: Buffer.from("%PDF-1.4\n%%EOF\n"),
+	});
+	await page.getByRole("button", { name: "Salvar contrato" }).click();
+
+	await expect(page.getByRole("heading", { name: "Contratos · Temporada" })).toBeVisible();
+	const linha = page.getByRole("row").filter({ hasText: "Temporada de verão E2E" });
+	await expect(linha).toContainText("Externo");
+	await expect(linha).toContainText("R$ 900,00");
+	await expect(linha.getByRole("link", { name: /^Visualizar PDF/ })).toBeVisible();
+	await expectAccessible(page);
+});

@@ -6,11 +6,9 @@
 !**/.env.example
 *.log
 tmp/
-api/uploads/
+apps/api/uploads/
 backups/
 
-.tools/
-graphify-out/
 
 # Dados locais e credenciais nunca entram no GitHub.
 **/data/
@@ -32,3 +30,17 @@ graphify-out/
 **/.DS_Store
 **/Thumbs.db
 **/*.tsbuildinfo
+
+# Editor and tooling state.
+.specstory/
+.vscode/
+
+# Playwright output.
+e2e/test-results/
+e2e/playwright-report/
+
+# Agent worktrees (Claude Code)
+.claude/worktrees/
+
+# Screenshots and snapshots from the Playwright MCP server
+.playwright-mcp/

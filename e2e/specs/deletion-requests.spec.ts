@@ -1,0 +1,73 @@
+import { propertyCreatedResponse } from "@crm/shared";
+import { buildProperty, checked } from "@crm/testing";
+import type { Session } from "@crm/testing";
+import { entrar, expect, test, sair } from "../fixtures";
+
+/**
+ * Cria um imóvel do corretor e devolve o id e o título.
+ *
+ * @param corretor - Sessão do corretor.
+ *
+ * @returns O imóvel criado.
+ */
+async function imovelDoCorretor(corretor: Session) {
+	return checked(
+		await corretor.post(
+			"/api/imoveis",
+			buildProperty({ tipo_imovel: "casa", finalidade: "venda" }),
+		),
+		201,
+		propertyCreatedResponse,
+	).dados;
+}
+
+test("corretor solicita a exclusão; o gerente nega um pedido e aprova outro", async ({
+	page,
+	api,
+}) => {
+	const corretor = await api.como("corretor");
+	const negado = await imovelDoCorretor(corretor);
+	const aprovado = await imovelDoCorretor(corretor);
+
+	await entrar(page, "corretor");
+	for (const [imovel, motivo] of [
+		[negado, "Cadastro duplicado"],
+		[aprovado, "Proprietário desistiu"],
+	] as const) {
+		await page.goto(`/imovel/${imovel.id}`);
+		await page.getByLabel("Motivo da solicitação (opcional)").fill(motivo);
+		await page.getByRole("button", { name: "Solicitar exclusão" }).click();
+		await expect(
+			page.getByText("Exclusão pendente de aprovação do administrador ou gerente."),
+		).toBeVisible();
+	}
+
+	await sair(page);
+	await entrar(page, "gerente");
+	await page.goto("/solicitacoes-exclusao");
+	const cartaoNegado = page.getByRole("article").filter({ hasText: negado.titulo ?? "" });
+	await cartaoNegado.getByRole("button", { name: "Negar" }).click();
+	await expect(page.getByRole("link", { name: negado.titulo ?? "" })).toBeHidden();
+	const cartaoAprovado = page.getByRole("article").filter({ hasText: aprovado.titulo ?? "" });
+	page.once("dialog", (dialogo) => void dialogo.accept());
+	await cartaoAprovado.getByRole("button", { name: "Aprovar e excluir" }).click();
+	await expect(page.getByRole("link", { name: aprovado.titulo ?? "" })).toBeHidden();
+
+	const gerente = await api.como("gerente");
+	expect((await gerente.get(`/api/imoveis/${negado.id}`)).status).toBe(200);
+	expect((await gerente.get(`/api/imoveis/${aprovado.id}`)).status).toBe(404);
+});
+
+test("o gerente exclui direto, sem pedido", async ({ page, api }) => {
+	const imovel = await imovelDoCorretor(await api.como("corretor"));
+	expect(imovel.titulo).toBeTruthy();
+	await entrar(page, "gerente");
+	await page.goto(`/imovel/${imovel.id}`);
+	page.once("dialog", (dialogo) => void dialogo.accept());
+	await page.getByRole("button", { name: "Excluir imóvel" }).click();
+	// A listagem acrescenta os filtros padrão (`?status=disponivel`) à URL ao montar.
+	await expect(page).toHaveURL((url) => url.pathname === "/");
+	await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
+	await expect(page.getByRole("link", { name: imovel.titulo ?? "" })).toBeHidden();
+	expect((await (await api.como("gerente")).get(`/api/imoveis/${imovel.id}`)).status).toBe(404);
+});

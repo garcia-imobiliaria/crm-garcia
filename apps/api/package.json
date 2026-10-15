@@ -1,0 +1,46 @@
+{
+	"name": "@crm/api",
+	"version": "1.0.0",
+	"description": "API REST do CRM Imobiliário - Módulo 1: Catalogação de Imóveis",
+	"main": "src/server.ts",
+	"type": "module",
+	"scripts": {
+		"dev": "bun --watch src/server.ts",
+		"start": "bun src/server.ts",
+		"test": "bun --bun vitest run --project unit",
+		"test:integration": "bun --bun vitest run --project integration",
+		"test:stack": "STACK_ROUTE_COVERAGE=1 bun --bun vitest run --project stack",
+		"check": "tsc --noEmit",
+		"db:init": "bun scripts/migrar.ts --init",
+		"db:migrate": "bun scripts/migrar.ts",
+		"usuario:inicial": "bun scripts/criar-admin.ts",
+		"lint": "eslint",
+		"test:smoke": "bun --bun vitest run --project smoke",
+		"test:ambiente": "E2E_SEED=1 bun test/support/servidor-e2e.ts"
+	},
+	"dependencies": {
+		"@crm/shared": "workspace:*",
+		"@xmldom/xmldom": "^0.8.10",
+		"cors": "^2.8.5",
+		"express": "^5",
+		"jsonwebtoken": "^9.0.2",
+		"jszip": "^3.10.1",
+		"nodemailer": "^10.0.10",
+		"pg": "^8.12.0"
+	},
+	"devDependencies": {
+		"@crm/testing": "workspace:*",
+		"@eslint/js": "^9.39.5",
+		"@types/bun": "^1.4.2",
+		"@types/cors": "^2.8.19",
+		"@types/express": "^5",
+		"@types/jsonwebtoken": "^9.0.10",
+		"@types/nodemailer": "^8.0.2",
+		"@types/pg": "^8.23.1",
+		"eslint": "^9.39.5",
+		"eslint-config-prettier": "^10.1.8",
+		"globals": "^14.0.0",
+		"typescript": "^5.9",
+		"typescript-eslint": "^8.71.1"
+	}
+}

@@ -1,0 +1,8 @@
+package-lock.json
+.next/
+.specstory/
+apps/api/uploads/
+packages/database/migrations/
+docs/
+*.md
+.claude/worktrees/

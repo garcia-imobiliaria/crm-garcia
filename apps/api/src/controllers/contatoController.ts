@@ -1,0 +1,492 @@
+import type { Request, Response, NextFunction } from "express";
+import { comoErro, usuarioDe } from "./erros";
+import type { Executor, Usuario } from "../tipos";
+import pool from "../db/pool";
+import transacao from "../db/transacao";
+import { gestao, podeVer } from "../services/acessoImoveis";
+import { filtro, gerenciaAcesso, parametrosFiltro } from "../services/acessoContatos";
+import {
+	alteraRestritos,
+	semRestritos,
+	validarExtras,
+	type ExtrasContato,
+} from "../services/cadastroContato";
+import { parametro, parametroOpcional } from "../validacoes/parametros";
+import { contactRelationInput } from "@crm/shared";
+const PAPEIS = [
+	"lead",
+	"proprietario",
+	"inquilino",
+	"fiador",
+	"comprador",
+	"corretor",
+	"captador",
+	"outro",
+];
+
+/** Linha de `contatos`; só `id` é lida pelo controller, o restante segue para a resposta. */
+interface Contato {
+	id: string;
+	[campo: string]: unknown;
+}
+
+/** Campos de contato aceitos no corpo da requisição, já com os tipos que a validação garante. */
+interface DadosContato extends ExtrasContato {
+	nome?: string;
+	telefone?: string | null;
+	email?: string | null;
+	cpf?: string | null;
+	cnpj?: string | null;
+	rg?: string | null;
+	conjuge_nome?: string | null;
+	tipo_pessoa?: string;
+}
+const TAMANHO_MAXIMO = {
+	telefone: 30,
+	email: 150,
+	cpf: 20,
+	cnpj: 20,
+	rg: 30,
+	conjuge_nome: 160,
+} as const;
+
+/** Colunas simples gravadas pelo formulário. Papéis não: vêm dos vínculos (e `lead` das importações). */
+const CAMPOS = ["nome", "telefone", "email", "tipo_pessoa", "cpf", "cnpj", "rg", "conjuge_nome"];
+
+/** Papéis efetivos: `lead` gravado no contato e os derivados de vínculos com imóveis. */
+const papeisSql = `ARRAY(SELECT DISTINCT papel FROM (
+ SELECT 'lead' papel WHERE 'lead'=ANY(c.papeis) UNION ALL SELECT 'proprietario' WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.contato_id=c.id)
+ UNION ALL SELECT 'captador' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->>'captador_contato_id'=c.id::text)
+ UNION ALL SELECT 'corretor' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->'corretores' ? c.id::text)
+ UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.contato_id=c.id) p ORDER BY papel)`;
+const conflitosSql = `ARRAY(SELECT k FROM unnest(ARRAY['telefone','email','cpf','cnpj','rg']) k WHERE contato_chave(k,to_jsonb(c)->>k) IS NOT NULL AND EXISTS(SELECT 1 FROM contatos outro WHERE outro.id<>c.id AND contato_chave(k,to_jsonb(outro)->>k)=contato_chave(k,to_jsonb(c)->>k)))`;
+async function acessivel(
+	client: Executor,
+	usuario: Usuario,
+	id: string,
+): Promise<Contato | undefined> {
+	return (
+		await client.query<Contato>(
+			`SELECT c.* FROM contatos c WHERE c.id=$1 AND ${filtro(usuario, "c", "$2")}`,
+			gestao(usuario) ? [id] : [id, usuario.id],
+		)
+	).rows[0];
+}
+
+/**
+ * GET /contatos: busca paginada de contatos acessíveis ao usuário.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
+async function listar(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
+	try {
+		const tipo = String(req.query.tipo || ""),
+			busca = String(req.query.busca || "").trim(),
+			page = Number(req.query.page || 1);
+		if (
+			busca.length > 150 ||
+			!Number.isInteger(page) ||
+			page < 1 ||
+			page > 10000 ||
+			(tipo && !["recentes", "duplicados", ...PAPEIS].includes(tipo))
+		)
+			return res.status(400).json({ sucesso: false, mensagem: "Filtro de contatos inválido." });
+		const valores = gestao(usuario) ? [] : [usuario.id];
+		let where = filtro(usuario);
+		if (busca) {
+			valores.push("%" + busca + "%");
+			const n = valores.length;
+			where += ` AND (c.nome ILIKE $${n} OR c.email ILIKE $${n} OR c.telefone ILIKE $${n})`;
+		}
+		if (tipo === "recentes") where += " AND c.criado_em>=now()-interval '30 days'";
+		else if (tipo === "duplicados") where += ` AND cardinality(${conflitosSql})>0`;
+		else if (tipo) {
+			valores.push(tipo);
+			where += ` AND $${valores.length}=ANY(${papeisSql})`;
+		}
+		const total = (
+			await pool.query(`SELECT count(*)::int n FROM contatos c WHERE ${where}`, valores)
+		).rows[0].n;
+		const r = await pool.query(
+			`SELECT c.id,c.nome,c.email,c.telefone,c.tipo_pessoa,c.criado_em,EXISTS(SELECT 1 FROM contato_fotos f WHERE f.contato_id=c.id) tem_foto,EXISTS(SELECT 1 FROM contato_conjuges cj WHERE cj.contato_id=c.id) possui_conjuge,${papeisSql} papeis,${conflitosSql} conflitos FROM contatos c WHERE ${where} ORDER BY lower(c.nome),c.id LIMIT 50 OFFSET $${valores.length + 1}`,
+			[...valores, (page - 1) * 50],
+		);
+		res.json({ sucesso: true, dados: r.rows, total, page, total_paginas: Math.ceil(total / 50) });
+	} catch (e) {
+		next(e);
+	}
+}
+
+/**
+ * GET /contatos/:id: ficha do contato com vínculos, histórico e vínculos pessoais. Dados bancários
+ * e listas de acesso só vão para a gestão e para o criador.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
+async function detalhe(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
+	try {
+		const c = await acessivel(pool, usuario, parametro(req, "id"));
+		if (!c) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
+		const meta = (
+			await pool.query(
+				`SELECT ${papeisSql} papeis_efetivos,${conflitosSql} conflitos FROM contatos c WHERE c.id=$1`,
+				[c.id],
+			)
+		).rows[0];
+		const relacionados = await pool.query(
+			`SELECT i.id,i.titulo,i.tipo_imovel,i.codigo_referencia,i.status,i.bairro,i.cidade,i.criado_por,i.visivel_corretores,
+ ARRAY(SELECT DISTINCT papel FROM(SELECT 'proprietario' papel WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id=i.id AND ip.contato_id=$1)
+ UNION ALL SELECT 'captador' WHERE i.dados_complementares->>'captador_contato_id'=$1::text
+ UNION ALL SELECT 'corretor' WHERE i.dados_complementares->'corretores' ? $1::text
+ UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.imovel_id=i.id AND ci.contato_id=$1) v) papeis
+ FROM imoveis i WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id=i.id AND ip.contato_id=$1) OR i.dados_complementares->>'captador_contato_id'=$1::text OR i.dados_complementares->'corretores' ? $1::text OR EXISTS(SELECT 1 FROM contato_imoveis ci WHERE ci.imovel_id=i.id AND ci.contato_id=$1)`,
+			[c.id],
+		);
+		const imoveis = relacionados.rows
+			.filter((i) => podeVer(usuario, i))
+			.map(({ criado_por, visivel_corretores, ...i }) => i);
+		const historico = (
+			await pool.query(
+				"SELECT id,campos,texto,criado_em FROM contato_historico WHERE contato_id=$1 ORDER BY criado_em DESC,id DESC LIMIT 100",
+				[c.id],
+			)
+		).rows;
+		const relacoes = (
+			await pool.query(
+				`SELECT r.id,r.tipo,r.origem,r.destino,c.id contato_id,c.nome,c.sexo FROM contato_relacoes r JOIN contatos c ON c.id=CASE WHEN r.origem=$1 THEN r.destino ELSE r.origem END WHERE (r.origem=$1 OR r.destino=$1) AND ${filtro(usuario, "c", "$2")} ORDER BY lower(c.nome),r.id`,
+				[c.id, ...parametrosFiltro(usuario)],
+			)
+		).rows;
+		const tem_foto =
+			(await pool.query("SELECT 1 FROM contato_fotos WHERE contato_id=$1", [c.id])).rowCount !== 0;
+		const gerenciar_acesso = gerenciaAcesso(usuario, c.criado_por);
+		res.json({
+			sucesso: true,
+			dados: {
+				...(gerenciar_acesso ? c : semRestritos(c)),
+				...meta,
+				imoveis,
+				historico,
+				relacoes,
+				gerenciar_acesso,
+				tem_foto,
+			},
+		});
+	} catch (e) {
+		next(e);
+	}
+}
+
+/**
+ * POST /contatos e PUT /contatos/:id: cria ou edita um contato, rejeitando duplicidades normalizadas.
+ * Privacidade, acessos e dados bancários só mudam pela gestão ou pelo criador.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
+async function salvar(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
+	try {
+		const b = req.body || {};
+		if (!b || Array.isArray(b))
+			return res.status(400).json({ sucesso: false, mensagem: "Dados inválidos." });
+		const d: DadosContato = {};
+		for (const k of CAMPOS) if (Object.hasOwn(b, k)) (d as Record<string, unknown>)[k] = b[k];
+		if (typeof d.nome !== "string" || d.nome.trim().length < 2 || d.nome.length > 160)
+			return res
+				.status(400)
+				.json({ sucesso: false, mensagem: "Informe um nome entre 2 e 160 caracteres." });
+		d.nome = d.nome.trim();
+		for (const k of Object.keys(TAMANHO_MAXIMO) as (keyof typeof TAMANHO_MAXIMO)[])
+			if (Object.hasOwn(d, k)) {
+				if (d[k] != null && typeof d[k] !== "string")
+					return res.status(400).json({ sucesso: false, mensagem: `${k}: texto inválido.` });
+				d[k] = d[k]?.trim() || null;
+				if ((d[k]?.length ?? 0) > TAMANHO_MAXIMO[k])
+					return res.status(400).json({ sucesso: false, mensagem: `${k}: texto muito longo.` });
+			}
+		if (
+			(d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) ||
+			(d.telefone && !/^[+()\d\s.-]{8,30}$/.test(d.telefone)) ||
+			(d.cpf && !/^\d{11}$/.test(d.cpf.replace(/[.\s-]/g, ""))) ||
+			(d.cnpj && !/^[A-Z0-9]{14}$/i.test(d.cnpj.replace(/[./\s-]/g, ""))) ||
+			(d.rg && !/^[A-Z0-9]{2,20}$/i.test(d.rg.replace(/[.\s-]/g, "")))
+		)
+			return res
+				.status(400)
+				.json({ sucesso: false, mensagem: "Revise telefone, e-mail e documentos." });
+		if (d.tipo_pessoa !== undefined && !["fisica", "juridica"].includes(d.tipo_pessoa))
+			return res
+				.status(400)
+				.json({ sucesso: false, mensagem: "Tipo de pessoa ou perfil inválido." });
+		const extras = validarExtras(b);
+		if (!extras.ok) return res.status(400).json({ sucesso: false, mensagem: extras.mensagem });
+		Object.assign(d, extras.dados);
+		const id = parametroOpcional(req, "id");
+		const r = await transacao(
+			async (
+				client,
+			): Promise<Contato | { status: number; mensagem: string } | null | undefined> => {
+				const atual = id ? await acessivel(client, usuario, id) : undefined;
+				if (id && !atual) return null;
+				if (atual && !gerenciaAcesso(usuario, atual.criado_por) && alteraRestritos(d, atual))
+					return {
+						status: 403,
+						mensagem: "Somente o responsável ou a gestão altera privacidade e dados bancários.",
+					};
+				const ids = [...(d.acesso_usuarios ?? []), ...(d.bloqueados ?? [])];
+				if (
+					ids.length &&
+					(
+						await client.query(
+							"SELECT id FROM usuarios WHERE id=ANY($1::uuid[]) AND perfil IN ('administrador','gerente','corretor')",
+							[ids],
+						)
+					).rowCount !== new Set(ids).size
+				)
+					return { status: 400, mensagem: "Usuário de acesso inválido." };
+				const colunas = Object.keys(d);
+				if (id)
+					return (
+						await client.query<Contato>(
+							`UPDATE contatos SET ${colunas.map((k, n) => `${k}=$${n + 1}`).join(",")} WHERE id=$${colunas.length + 1} RETURNING *`,
+							[...Object.values(d), id],
+						)
+					).rows[0];
+				return (
+					await client.query<Contato>(
+						`INSERT INTO contatos(${colunas.join(",")},criado_por) VALUES(${colunas.map((_, n) => `$${n + 1}`).join(",")},$${colunas.length + 1}) RETURNING *`,
+						[...Object.values(d), usuario.id],
+					)
+				).rows[0];
+			},
+		);
+		if (!r) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
+		if (!("id" in r)) return res.status(r.status).json({ sucesso: false, mensagem: r.mensagem });
+		res.status(id ? 200 : 201).json({
+			sucesso: true,
+			dados: gerenciaAcesso(usuario, r.criado_por) ? r : semRestritos(r),
+		});
+	} catch (e) {
+		const { code, constraint } = comoErro(e);
+		if (code === "23505" && constraint?.startsWith("contatos_duplicado_"))
+			return res.status(409).json({
+				sucesso: false,
+				mensagem: `Já existe um contato com este ${constraint.replace("contatos_duplicado_", "")}. Revise o contato existente com a gestão.`,
+			});
+		next(e);
+	}
+}
+
+/**
+ * POST /contatos/:id/historico: registra uma anotação no histórico do contato.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
+async function historico(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
+	try {
+		const texto = req.body?.texto;
+		if (typeof texto !== "string" || !texto.trim() || texto.length > 2000)
+			return res
+				.status(400)
+				.json({ sucesso: false, mensagem: "Escreva uma atividade com até 2.000 caracteres." });
+		if (!(await acessivel(pool, usuario, parametro(req, "id"))))
+			return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
+		await pool.query(
+			"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
+			[parametro(req, "id"), texto.trim(), usuario.id],
+		);
+		res.status(201).json({ sucesso: true });
+	} catch (e) {
+		next(e);
+	}
+}
+
+/**
+ * POST /contatos/:id/vinculos: vincula ou desvincula o contato de um imóvel num papel.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
+async function vincular(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
+	try {
+		const { imovel_id, papel } = req.body || {};
+		if (
+			!/^[a-f0-9-]{36}$/i.test(imovel_id || "") ||
+			!["inquilino", "fiador", "interessado", "comprador"].includes(papel)
+		)
+			return res.status(400).json({ sucesso: false, mensagem: "Vínculo inválido." });
+		const ok = await transacao(async (client) => {
+			if (!(await acessivel(client, usuario, parametro(req, "id")))) return false;
+			const i = (await client.query("SELECT * FROM imoveis WHERE id=$1", [imovel_id])).rows[0];
+			if (!i || (!gestao(usuario) && i.criado_por !== usuario.id)) return false;
+			if (req.body.remover === true)
+				await client.query(
+					"DELETE FROM contato_imoveis WHERE contato_id=$1 AND imovel_id=$2 AND papel=$3",
+					[parametro(req, "id"), imovel_id, papel],
+				);
+			else
+				await client.query(
+					"INSERT INTO contato_imoveis(contato_id,imovel_id,papel) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
+					[parametro(req, "id"), imovel_id, papel],
+				);
+			await client.query(
+				"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
+				[
+					parametro(req, "id"),
+					`${req.body.remover === true ? "Remoção" : "Inclusão"} de vínculo ${papel} · imóvel ${i.codigo_referencia}`,
+					usuario.id,
+				],
+			);
+			return true;
+		});
+		res.status(ok ? 200 : 404).json({
+			sucesso: ok,
+			mensagem: ok ? "Vínculo atualizado." : "Contato ou imóvel sem acesso.",
+		});
+	} catch (e) {
+		next(e);
+	}
+}
+
+/**
+ * GET /contatos-acessos: usuários ativos do painel que podem ver contatos, para o controle de acesso.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ */
+async function usuariosAcesso(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
+	try {
+		const { rows } = await pool.query<{ id: string; nome: string; perfil: string }>(
+			"SELECT id,nome,perfil FROM usuarios WHERE ativo=true AND perfil IN ('administrador','gerente','corretor') ORDER BY nome,id",
+		);
+		res.json({ sucesso: true, dados: rows.map((u) => ({ ...u, atual: u.id === usuario.id })) });
+	} catch (e) {
+		next(e);
+	}
+}
+
+/**
+ * POST /contatos/:id/relacoes: inclui ou remove um vínculo pessoal ou empresarial entre dois
+ * contatos. O vínculo é único para o par e o tipo, aparece nas duas fichas e entra no histórico
+ * de ambos.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
+async function relacao(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
+	try {
+		const id = parametro(req, "id");
+		const corpo = contactRelationInput.safeParse(req.body);
+		if (!corpo.success || corpo.data.contato_id === id)
+			return res.status(400).json({ sucesso: false, mensagem: "Vínculo inválido." });
+		const { contato_id, tipo, remover } = corpo.data;
+		const ok = await transacao(async (client) => {
+			if (
+				!(await acessivel(client, usuario, id)) ||
+				!(await acessivel(client, usuario, contato_id))
+			)
+				return false;
+			if (remover)
+				await client.query(
+					"DELETE FROM contato_relacoes WHERE ((origem=$1 AND destino=$2) OR (origem=$2 AND destino=$1)) AND tipo=$3",
+					[id, contato_id, tipo],
+				);
+			else
+				await client.query(
+					"INSERT INTO contato_relacoes(origem,destino,tipo) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
+					[id, contato_id, tipo],
+				);
+			for (const contato of [id, contato_id])
+				await client.query(
+					"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
+					[contato, `${remover ? "Remoção" : "Inclusão"} de vínculo pessoal: ${tipo}`, usuario.id],
+				);
+			return true;
+		});
+		res.status(ok ? 200 : 404).json({
+			sucesso: ok,
+			mensagem: ok ? "Vínculo atualizado." : "Contato não encontrado.",
+		});
+	} catch (e) {
+		const { code, constraint } = comoErro(e);
+		if (code === "23505" && constraint === "contato_conjuges_pkey")
+			return res
+				.status(409)
+				.json({ sucesso: false, mensagem: "Uma das pessoas já possui cônjuge vinculado." });
+		next(e);
+	}
+}
+
+/**
+ * GET /contatos/:id/conjuges: o cônjuge do contato ou, se não houver, as pessoas físicas
+ * acessíveis que ainda não têm cônjuge. Um cônjuge que o usuário não acessa não é revelado.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta enviada, ou nada quando o erro segue para `next`.
+ */
+async function conjuges(req: Request, res: Response, next: NextFunction) {
+	const usuario = usuarioDe(req);
+	try {
+		const c = await acessivel(pool, usuario, parametro(req, "id"));
+		if (!c) return res.status(404).json({ sucesso: false, mensagem: "Contato não encontrado." });
+		const parceiro = (
+			await pool.query<{ parceiro_id: string }>(
+				"SELECT parceiro_id FROM contato_conjuges WHERE contato_id=$1",
+				[c.id],
+			)
+		).rows[0];
+		const visivel = parceiro ? await acessivel(pool, usuario, parceiro.parceiro_id) : undefined;
+		const opcoes = parceiro
+			? []
+			: (
+					await pool.query<{ id: string; nome: string }>(
+						`SELECT c.id,c.nome FROM contatos c WHERE c.id<>$1 AND c.tipo_pessoa='fisica' AND NOT EXISTS(SELECT 1 FROM contato_conjuges cj WHERE cj.contato_id=c.id) AND ${filtro(usuario, "c", "$2")} ORDER BY lower(c.nome),c.id`,
+						[c.id, ...parametrosFiltro(usuario)],
+					)
+				).rows;
+		res.json({
+			sucesso: true,
+			dados: {
+				conjuge_id: visivel?.id ?? null,
+				possui_conjuge: parceiro !== undefined,
+				sem_acesso: parceiro !== undefined && !visivel,
+				opcoes,
+			},
+		});
+	} catch (e) {
+		next(e);
+	}
+}
+export { listar, detalhe, salvar, historico, vincular, relacao, usuariosAcesso, conjuges };

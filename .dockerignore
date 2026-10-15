@@ -1,0 +1,31 @@
+# Build context for deploy/*.Dockerfile: an allow-list. Only manifests, the lockfile and the
+# sources the images need go in; never env files, uploads, dumps, node_modules or agent state.
+*
+
+!package.json
+!bun.lock
+!.bun-version
+!apps/*/package.json
+!packages/*/package.json
+!tools/*/package.json
+!e2e/package.json
+
+!apps/api/src/
+!apps/api/scripts/
+!apps/api/modelos/
+!apps/web/
+!packages/shared/src/
+!packages/database/migrations/
+
+**/node_modules/
+**/.next/
+**/test/
+**/*.test.ts
+**/*.test.tsx
+**/vitest.config.ts
+**/eslint.config.mjs
+**/.env*
+**/uploads/
+**/*.tsbuildinfo
+**/AGENTS.md
+**/README.md

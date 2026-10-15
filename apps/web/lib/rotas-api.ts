@@ -1,0 +1,95 @@
+const uuid = "[0-9a-fA-F-]{36}";
+
+/** Rotas da API que o painel encaminha: método e caminho abaixo de `/api`, sem a barra inicial. */
+export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
+	["POST", /^enderecos\/sugestoes$/],
+	...["GET", "POST"].map((m): [string, RegExp] => [m, new RegExp(`^contatos/${uuid}/documentos$`)]),
+	...["GET", "DELETE"].map((m): [string, RegExp] => [
+		m,
+		new RegExp(`^contatos/${uuid}/documentos/${uuid}$`),
+	]),
+	...["GET", "PUT", "DELETE"].map((m): [string, RegExp] => [
+		m,
+		new RegExp(`^contatos/${uuid}/foto$`),
+	]),
+	["GET", /^contatos-acessos$/],
+	["GET", /^contratos\/modelo-base$/],
+	...["GET", "PUT"].map((m): [string, RegExp] => [m, /^contratos\/configuracao$/]),
+	...["GET", "POST"].map((m): [string, RegExp] => [m, /^contratos$/]),
+	...["GET", "PUT", "DELETE"].map((m): [string, RegExp] => [m, new RegExp(`^contratos/${uuid}$`)]),
+	["GET", new RegExp(`^contratos/${uuid}/baixar/(pdf|docx)$`)],
+	["POST", new RegExp(`^contratos/${uuid}/documentos$`)],
+	["GET", new RegExp(`^contratos/${uuid}/documentos/${uuid}$`)],
+	["GET", new RegExp(`^contatos/${uuid}/conjuges$`)],
+	["POST", /^geocodificacao$/],
+	["GET", /^contatos$/],
+	["GET", new RegExp(`^contatos/${uuid}$`)],
+	["POST", new RegExp(`^contatos/${uuid}/(historico|vinculos|relacoes)$`)],
+	["POST", new RegExp(`^arquivo/${uuid}/reabrir$`)],
+	["GET", /^integracoes\/grupo-olx$/],
+	["PUT", new RegExp(`^contatos/${uuid}$`)],
+	["PUT", new RegExp(`^imoveis/${uuid}/fotos/${uuid}$`)],
+	["POST", new RegExp(`^imoveis/${uuid}/fotos/remover$`)],
+	["POST", new RegExp(`^imoveis/${uuid}/fechamento$`)],
+	["GET", /^login\/config$/],
+	["POST", /^esqueci-senha$/],
+	["POST", /^redefinir-senha$/],
+	["POST", /^login$/],
+	["POST", /^logout$/],
+	["GET", /^me$/],
+	["POST", /^usuarios$/],
+	["GET", /^opcoes-cadastro$/],
+	["POST", /^contatos$/],
+	["GET", /^arquivo$/],
+	["POST", /^arquivo$/],
+	...["GET", "PUT"].map((m): [string, RegExp] => [m, new RegExp(`^arquivo/${uuid}$`)]),
+	["POST", new RegExp(`^imoveis/${uuid}/documentos$`)],
+	...["GET", "DELETE"].map((m): [string, RegExp] => [m, new RegExp(`^documentos/${uuid}$`)]),
+	["GET", /^imoveis$/],
+	["POST", /^imoveis$/],
+	["GET", /^caracteristicas$/],
+	["GET", /^solicitacoes-edicao$/],
+	["POST", new RegExp(`^solicitacoes-edicao/${uuid}/revisao$`)],
+	["GET", /^arquivos\/[0-9a-f-]{36}\.(jpg|png|webp)$/],
+	["POST", new RegExp(`^imoveis/${uuid}/fotos$`)],
+	["PUT", new RegExp(`^imoveis/${uuid}/fotos/ordem$`)],
+	["DELETE", new RegExp(`^imoveis/${uuid}/fotos/${uuid}$`)],
+	...["GET", "PUT", "DELETE"].map((m): [string, RegExp] => [m, new RegExp(`^imoveis/${uuid}$`)]),
+	["POST", new RegExp(`^imoveis/${uuid}/solicitacoes-exclusao$`)],
+	["GET", /^solicitacoes-exclusao$/],
+	["POST", new RegExp(`^solicitacoes-exclusao/${uuid}/revisao$`)],
+];
+
+/**
+ * Whether a GET path answers with a file (photo or document) instead of JSON: the proxy then
+ * streams the body with restrictive headers.
+ *
+ * @param caminho - Path below `/api`, without the leading slash.
+ *
+ * @returns True for files of properties, contacts and agreements.
+ */
+export function arquivoBinario(caminho: string): boolean {
+	return (
+		caminho.startsWith("arquivos/") ||
+		caminho.startsWith("documentos/") ||
+		caminho === "contratos/modelo-base" ||
+		new RegExp(`^contratos/${uuid}/(baixar/(pdf|docx)|documentos/${uuid})$`).test(caminho) ||
+		new RegExp(`^contatos/${uuid}/(foto|documentos/${uuid})$`).test(caminho)
+	);
+}
+
+/**
+ * Whether a GET path asks for a PDF that LibreOffice may need a while to produce: the proxy then
+ * waits longer for the API.
+ *
+ * @param caminho - Path below `/api`, without the leading slash.
+ * @param formato - Value of the `formato` query parameter.
+ *
+ * @returns True for agreement PDFs.
+ */
+export function pdfDeContrato(caminho: string, formato: string | null): boolean {
+	return (
+		new RegExp(`^contratos/${uuid}/baixar/pdf$`).test(caminho) ||
+		(new RegExp(`^contratos/${uuid}/documentos/${uuid}$`).test(caminho) && formato === "pdf")
+	);
+}

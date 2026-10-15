@@ -1,0 +1,47 @@
+import type { ImovelVitrine } from "@/lib/tipos";
+const paths: Record<string, string> = {
+	area: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M4 4l16 16",
+	quartos: "M3 18V7 M21 18V11H3 M6 11V7h6v4 M12 7h6a3 3 0 0 1 3 3 M3 16h18",
+	banheiros: "M3 12h18l-2 7H5z M6 19v2 M18 19v2 M5 12V5a2 2 0 0 1 4 0 M8 6h3",
+	suites: "M3 18V9h18v9 M3 15h18 M6 9V6h5v3 M13 9V6h5v3 M18 2l1 1 2-2",
+	vagas:
+		"M4 17H2v-6l3-6h14l3 6v6h-2 M4 17v3 M20 17v3 M2 12h20 M5 15h2 M17 15h2 M6 5l-2 7 M18 5l2 7",
+};
+
+/**
+ * Area, bedrooms, suites, bathrooms and parking of a showcase card.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Showcase property.
+ *
+ * @returns The rendered element.
+ */
+export default function FatosImovel({ imovel: i }: { imovel: ImovelVitrine }) {
+	const area = Number(i.area_util || i.area_total);
+	return (
+		<div className="g-facts">
+			{[
+				["area", area ? area.toLocaleString("pt-BR") + " m²" : "— m²", "Área"],
+				["quartos", i.quartos ?? "—", "Quartos"],
+				["suites", i.suites ?? "—", "Suítes"],
+				["banheiros", i.banheiros ?? "—", "Banheiros"],
+				["vagas", i.vagas_garagem ?? "—", "Vagas"],
+			].map(([k, v, n]) => (
+				<span key={k} title={`${n}: ${v}`} aria-label={`${n}: ${v}`}>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.5"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						aria-hidden="true"
+					>
+						<path d={paths[k]} />
+					</svg>
+					{v}
+				</span>
+			))}
+		</div>
+	);
+}

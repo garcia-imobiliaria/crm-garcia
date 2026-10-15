@@ -1,42 +1,36 @@
 # Cadastro completo de contatos
 
-Atualizado em 09/10/2026.
+## Formulário
 
-- Formulário compacto, nome completo, sexo, endereço, conta bancária/Pix e até 10 telefones com DDI. O primeiro telefone mantém compatibilidade com as telas existentes. Números adicionais também são protegidos contra duplicidade entre contatos.
-- Vínculos pessoais ficam em uma tabela única entre os dois contatos. São consultados em ambas as fichas e removidos dos dois lados. O rótulo explicita a direção (por exemplo, quem é pai de quem). Inclusão e remoção são imediatas e registradas no histórico, como os documentos.
-- Papéis não são gravados pelo formulário/API de edição. Proprietário, captador, corretor e vínculos com imóveis são derivados dos cadastros. Leads existentes permanecem reconhecidos. A entrada automática de leads OLX/site e a confirmação de inquilino por contrato precisam ser conectadas aos respectivos módulos; o vínculo de inquilino atual ainda é o vínculo cadastrado no CRM.
-- Contatos novos no formulário completo podem ser compartilhados ou privados. A migração mantém contatos existentes privados e preserva os acessos anteriores dos corretores vinculados. Cadastros simplificados continuam privados por padrão.
-- Administrador, Gerente e criador mantêm acesso. Compartilhados ficam acessíveis aos corretores, salvo bloqueados; privados somente aos selecionados. Marketing e Financeiro continuam sem acesso ao módulo. Os controles também se aplicam aos documentos e seletores de imóveis.
-- Apenas gestão e criador alteram acesso e dados bancários; dados bancários não são retornados aos outros corretores autorizados a consultar o contato.
+- Foto, pessoa (física ou jurídica), nome completo ou razão social, e-mail, sexo (pessoa física), CPF e RG ou CNPJ.
+- Até 10 telefones, cada um com país (bandeira e DDI) e máscara brasileira. O primeiro é o telefone principal, usado nas listas. Números adicionais também são únicos entre contatos. Países e códigos vêm de `libphonenumber-js`; bandeiras SVG de `country-flag-icons`, servidas pelo painel em `/flags/XX.svg`, sem emoji nem CDN. Prefixos compartilhados (como +1) são inferidos pelo número ao reabrir; números incompletos podem não distinguir países que compartilham o DDI.
+- Endereço compartilhado entre contatos e imóveis: consulta automática por CEP (ViaCEP) e sugestões do Google durante a digitação, escolhidas por clique ou Enter. A sugestão só preenche os campos depois de escolhida, e todos continuam editáveis. As sugestões usam a Places API (New) pelo servidor, com sessão por busca e limite de 60 buscas por minuto por usuário. `GOOGLE_PLACES_API_KEY` é opcional; sem ela, usa `GOOGLE_GEOCODING_API_KEY`.
+- Conta bancária e Pix em seções próprias. A lista pública de bancos da BrasilAPI fica em `apps/web/lib/bancos.json` para pesquisa local. Agência de cinco dígitos recebe hífen antes do último dígito; conta só com dígitos recebe hífen antes do dígito final, preservando zeros. Nenhum dígito é calculado. A chave Pix é conferida conforme o tipo escolhido.
+- Documentos: ver [DOCUMENTOS_CONTATOS.md](DOCUMENTOS_CONTATOS.md).
+- Alertas aparecem em vermelho no topo, com os campos identificados marcados.
 
-Validação: testes integrados de duplicidade, privacidade, dados bancários e reciprocidade; build/lint e conferência visual com dados fictícios.
+O editor compacto, aberto dentro do cadastro de imóvel, mostra só pessoa, nome, e-mail e o telefone principal; ele não altera os telefones adicionais.
 
-## Ajustes do formulário em 10/10/2026
+## Foto
 
-Seletores de pessoa e sexo compactos; país/DDI com bandeira e máscara brasileira. Endereço compartilhado entre contatos e imóveis, com consulta automática por CEP e sugestões do Google durante a digitação, com seleção por clique ou Enter. Endereços existentes são preservados ao abrir a edição. Sugestões usam Places API (New), via servidor, com sessão por busca e limite por usuário. GOOGLE_PLACES_API_KEY é opcional; sem ela utiliza GOOGLE_GEOCODING_API_KEY. A chave atual respondeu HTTP 200 em consulta de um endereço público. O usuário confirma a sugestão antes do preenchimento dos campos associados e pode completar dados manualmente.
+A foto é escolhida num quadro 3:4; um diálogo permite arrastar e aplicar zoom para enquadrar o rosto. A confirmação gera um JPEG 600×800 (até 2 MB), enviado só ao salvar o contato; cancelar mantém a foto anterior. A foto fica em `contato_fotos` e é lida com a mesma verificação de acesso do contato.
 
-Conta bancária e Pix são seções independentes. A lista pública de bancos da BrasilAPI fica salva em web/lib/bancos.json para pesquisa local. Conta corrente/poupança e tipo de chave Pix têm seletores. A chave Pix é validada no formulário conforme o tipo escolhido.
+## Papéis
 
-Documentos podem ser selecionados antes da criação e enviados após salvar o contato. Se um upload falhar, o ID já criado é preservado para repetir sem criar outro contato. Foto JPEG/PNG/WebP de até 2 MB fica em contato_fotos, com verificação de acesso em leitura, envio e remoção.
+Papéis não são gravados pelo formulário. Proprietário, captador, corretor e os vínculos com imóveis (inquilino, fiador, interessado, comprador) são derivados dos cadastros. O papel "lead" já gravado continua reconhecido; a entrada automática de leads (OLX, site) será conectada no módulo de leads.
 
-Cards mostram PF/PJ, nome e telefone ou e-mail, com foto quando houver. Alertas do formulário aparecem em vermelho no topo, com marcação nos campos identificados.
+## Vínculos pessoais e empresas
 
-Validação: 45 testes de integração, build, lint, sintaxe e teste integrado Next/Express. A conferência visual final ficou pendente porque nenhum navegador estava disponível na sessão.
+Ficam numa tabela única entre os dois contatos (`contato_relacoes`), aparecem nas duas fichas e são removidos dos dois lados. O texto explicita a direção ("Este contato é pai de Ana", "Ana é mãe deste contato"). Inclusão e remoção são imediatas e entram no histórico dos dois contatos.
 
-Refinamento final: foto retangular no início, CPF/RG antes dos telefones, remoção dos papéis do formulário, país por bandeira, banco pesquisável, máscaras de Pix e controle de privacidade ao final. Agência de cinco dígitos recebe separador antes do último dígito; conta sem separador recebe hífen antes do dígito final, preservando os zeros e separadores já informados. Não calcula nem inventa dígitos bancários. Documentos têm botão colorido e categoria compacta.
+## Privacidade
 
-Validação desta revisão: 26 testes unitários, 45 integrados, smoke web, build e lint aprovados. A conferência visual em navegador segue pendente.
+- Contatos são compartilhados ou privados. No formulário completo, o padrão é compartilhado; criados por outras vias (API sem o campo, importações) são privados.
+- Administrador, gerente e o criador sempre acessam. Compartilhados ficam acessíveis aos corretores, salvo os bloqueados; privados, só aos corretores liberados. Marketing e financeiro não acessam o módulo.
+- A mesma regra vale para documentos, foto, vínculos, as opções de contatos no cadastro de imóveis e os nomes de proprietários e responsáveis na ficha do imóvel.
+- Só a gestão e o criador alteram privacidade, acessos e dados bancários; os dados bancários e as listas de acesso não são enviados aos outros corretores que veem o contato.
+- A migração manteve os contatos existentes privados e liberou cada um aos corretores que já o alcançavam pelos próprios imóveis.
 
-## Lista com ficha lateral e bandeiras SVG
+## Lista e ficha
 
-A listagem mantém duas colunas de cartões no desktop e carrega a ficha selecionada na área lateral sem navegação. Respostas antigas são descartadas ao alternar rapidamente de contato. O formulário completo permanece em página própria, centralizado com largura máxima de 1160px e título no padrão dos imóveis. Cartões usam metade do espaçamento anterior.
-
-245 países/territórios e códigos telefônicos de libphonenumber-js; bandeiras SVG de country-flag-icons copiadas em web/public/flags, com licença incluída, sem dependência de emojis ou CDN. Nomes em português e busca por país/DDI. Prefixos compartilhados são inferidos pelo número na reabertura; números ainda incompletos podem não distinguir países que compartilham o mesmo DDI.
-
-Build e smoke web aprovados, incluindo estado vazio da ficha e entrega das bandeiras. Conferência visual impedida pela política de segurança do navegador nesta sessão.
-
-Refinamento da ficha: informações, documentos, imóveis vinculados, vínculos pessoais/empresas e histórico em sequência única. Botão de edição no cabeçalho. Cadastro incorporado ao histórico. Foto de seleção 90×120 (3:4), somente ícones visíveis. Distância lista/ficha 9px; espaçamento interno dos cartões 2px. Controle de acesso lista também gestores e responsável com acesso permanente, sem permitir revogar privilégios definidos no servidor; corretores continuam selecionáveis com gravação no botão Salvar.
-
-Foto: seleção abre diálogo nativo com arraste, zoom e controles de posição acessíveis por teclado. Confirmação gera JPEG 600×800, com limite de 2 MB, enviado somente ao salvar o contato; cancelar preserva a foto anterior. Cabeçalho: nome centralizado, edição no canto superior direito e tags alinhadas abaixo da foto.
-
-Ajuste posterior: enquadramento usa somente arraste e zoom, sem barras horizontal/vertical. Edição no canto superior direito do painel branco, fora do cabeçalho verde.
+A lista mostra os cartões em duas colunas (PF/PJ, nome, telefone ou e-mail, foto quando houver) e abre a ficha escolhida ao lado, sem sair da página; respostas antigas são descartadas ao trocar de contato rapidamente. **Editar contato** abre a página do contato em modo de edição. A ficha mostra, em sequência, informações, documentos, imóveis vinculados, vínculos pessoais e o histórico (com as datas de cadastro e atualização).

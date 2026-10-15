@@ -1,0 +1,21 @@
+import type { Request } from "express";
+import type { Usuario } from "../tipos";
+
+/** Campos de erro do PostgreSQL e do Node que os controllers inspecionam. */
+export interface ErroComCodigo {
+	code?: string;
+	name?: string;
+	constraint?: string;
+	type?: string;
+}
+
+/** Interpreta o valor capturado em um `catch` como erro com código, sem lançar. */
+export function comoErro(erro: unknown): ErroComCodigo {
+	return typeof erro === "object" && erro !== null ? erro : {};
+}
+
+/** Usuário autenticado da requisição; as rotas protegidas passam por `autenticar` antes. */
+export function usuarioDe(req: Request): Usuario {
+	if (!req.usuario) throw new Error("Requisição sem usuário autenticado.");
+	return req.usuario;
+}

@@ -1,0 +1,55 @@
+// PDF de contrato convertido pelo LibreOffice de verdade (sem o `soffice-falso.sh` das pilhas).
+// Precisa de `soffice` e `pdftotext` (poppler-utils) no PATH; sem eles o teste falha, não é pulado.
+import { execFile } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import { expect, test } from "vitest";
+import * as documento from "../../src/services/documentoContrato";
+import { locacao, venda } from "../support/contratos";
+
+const executar = promisify(execFile);
+
+/**
+ * Texto de um PDF, como `pdftotext -layout` extrai.
+ *
+ * @param pdf - Conteúdo do PDF.
+ *
+ * @returns O texto de todas as páginas.
+ */
+async function textoDo(pdf: Buffer): Promise<string> {
+	const pasta = await mkdtemp(path.join(os.tmpdir(), "crm-pdf-teste-"));
+	try {
+		const arquivo = path.join(pasta, "contrato.pdf");
+		await writeFile(arquivo, pdf);
+		const { stdout } = await executar("pdftotext", ["-layout", arquivo, "-"], {
+			maxBuffer: 8 * 1024 * 1024,
+		});
+		return stdout;
+	} finally {
+		await rm(pasta, { recursive: true, force: true });
+	}
+}
+
+for (const garantia of ["fiador", "seguro", "caucao"] as const) {
+	test(`locação com ${garantia}: PDF real traz os dados preenchidos e nenhuma variável`, async () => {
+		const pdf = await documento.pdf(locacao(garantia));
+		expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+		const texto = await textoDo(pdf);
+		expect(texto).toMatch(/CONTRATO DE LOCAÇÃO RESIDENCIAL/);
+		expect(texto).toContain("Pessoa A");
+		expect(texto).toContain("Pessoa B");
+		if (garantia === "fiador") expect(texto).toContain("Pessoa C");
+		expect(texto).not.toMatch(/\{[a-z_]+\}/);
+	});
+}
+
+test("compra e venda de herdeiros: PDF real traz as partes e nenhuma variável", async () => {
+	const pdf = await documento.pdf(venda());
+	expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+	const texto = await textoDo(pdf);
+	expect(texto).toContain("Pessoa A");
+	expect(texto).toContain("Pessoa B");
+	expect(texto).not.toMatch(/\{[a-z_]+\}/);
+});
