@@ -5,9 +5,15 @@ import type { PoolClient } from "pg";
 import pool from "../src/db/pool";
 import transacao from "../src/db/transacao";
 import { unico } from "../src/db/unico";
+import { migracoesDesconhecidas } from "../src/db/migracoes";
 const pasta = path.resolve(import.meta.dirname, "../../../packages/database/migrations");
 
-/** Aplica as migrações pendentes numa transação com trava; com `inicializar`, cria antes o schema base num banco vazio. */
+/**
+ * Aplica as migrações pendentes numa transação com trava. Recusa um banco que registrou
+ * migrações inexistentes aqui (outro histórico).
+ *
+ * @param inicializar - Cria antes o schema base; só para um banco vazio.
+ */
 async function migrar(inicializar = false) {
 	await transacao(async (client: PoolClient) => {
 		await client.query("SELECT pg_advisory_xact_lock(74192004)");
@@ -46,6 +52,18 @@ async function migrar(inicializar = false) {
 			.readdirSync(pasta)
 			.filter((f) => /^\d{3}_.*\.sql$/.test(f) && Number(f.slice(0, 3)) >= 4)
 			.sort();
+		const aplicadas = await client.query<{ arquivo: string }>(
+			"SELECT arquivo FROM schema_migrations",
+		);
+		const desconhecidas = migracoesDesconhecidas(
+			aplicadas.rows.map((r) => r.arquivo),
+			arquivos,
+		);
+		if (desconhecidas.length > 0)
+			throw new Error(
+				`O banco tem migrações que não existem neste repositório (${desconhecidas.join(", ")}): ` +
+					"ele veio de outro histórico, como a antiga branch main. Crie um banco vazio e rode db:init.",
+			);
 		for (const arquivo of arquivos) {
 			const sql = fs.readFileSync(path.join(pasta, arquivo), "utf8");
 			const checksum = createHash("sha256").update(sql).digest("hex");

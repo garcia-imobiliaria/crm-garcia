@@ -351,6 +351,22 @@ test("migração repetível e índice de e-mail sem distinção de caixa", async
 	).rejects.toMatchObject({ code: "23505" });
 });
 
+test("migração recusa um banco de outro histórico sem aplicar nada", async () => {
+	await pool.query("INSERT INTO schema_migrations (arquivo, checksum) VALUES ($1, 'x')", [
+		"018_contratos_base.sql",
+	]);
+	try {
+		await expect(migrar()).rejects.toThrow(
+			"O banco tem migrações que não existem neste repositório (018_contratos_base.sql)",
+		);
+		expect(await contar("SELECT count(*)::int AS n FROM schema_migrations")).toBe(18);
+	} finally {
+		await pool.query("DELETE FROM schema_migrations WHERE arquivo = $1", [
+			"018_contratos_base.sql",
+		]);
+	}
+});
+
 test("login sem checkbox autentica e não fabrica aceite jurídico (sem termos configurados)", async () => {
 	const corretor = presente(usuarios.get("corretor"), "corretor");
 	const url = process.env.LOGIN_TERMOS_URL;
