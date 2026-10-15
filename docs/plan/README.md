@@ -131,5 +131,4 @@ Gate before any commit that touches code: `bun run format:check && bun run check
 
 ## Known external follow-ups
 
-- `git push` from the development machine fails with `Permission denied (publickey)`; until that is fixed the user pushes, and CI only runs on what is pushed.
 - Never run the Imobzi scripts or `db:init` on a non-empty database unless the user asks (`AGENTS.md`).
