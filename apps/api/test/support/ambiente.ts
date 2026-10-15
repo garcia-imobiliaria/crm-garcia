@@ -150,6 +150,9 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	process.env.LOGIN_TERMOS_URL = "https://teste.example/termos";
 	process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
 	process.env.LOGIN_LEGAL_REVISAO = "teste-1";
+	// Sem provedores externos: chaves do .env local fariam os testes chamarem a rede do Google.
+	delete process.env.GOOGLE_GEOCODING_API_KEY;
+	delete process.env.GOOGLE_PLACES_API_KEY;
 	// Como em produção: o painel é o único salto à frente da API e repassa X-Forwarded-For.
 	process.env.TRUST_PROXY = "1";
 	// PDFs de contrato sem LibreOffice instalado; defina LIBREOFFICE_BIN para usar o real.
