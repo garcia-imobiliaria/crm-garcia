@@ -108,6 +108,8 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
+      - name: LibreOffice e pdftotext (PDF dos contratos)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation poppler-utils
       - run: bun run build
       - run: bun run --filter @crm/api test:stack
       - run: bun run --filter @crm/api test:integration
