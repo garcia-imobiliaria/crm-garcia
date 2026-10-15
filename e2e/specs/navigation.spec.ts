@@ -1,5 +1,10 @@
-import type { ElementHandle, Page } from "@playwright/test";
-import { contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
+import type { ElementHandle, Locator, Page } from "@playwright/test";
+import {
+	contactWriteResponse,
+	deletionRequestListResponse,
+	editRequestListResponse,
+	propertyCreatedResponse,
+} from "@crm/shared";
 import { buildContact, buildProperty, checked, faker } from "@crm/testing";
 import { entrar, expect, test } from "../fixtures";
 
@@ -34,6 +39,31 @@ async function esperarMesmoMenu(menu: ElementHandle<HTMLElement | SVGElement>): 
 		return conteudo.getBoundingClientRect().left >= fimMenu ? null : "<main> sob o menu lateral";
 	});
 	expect(sobreposicao).toBeNull();
+}
+
+/**
+ * Contraste entre a cor do texto e a do fundo de um elemento (fórmula da WCAG).
+ *
+ * @param alvo - Elemento com texto e fundo próprio.
+ *
+ * @returns A razão de contraste, de 1 a 21.
+ */
+async function contrasteDoTexto(alvo: Locator): Promise<number> {
+	return alvo.evaluate((n) => {
+		const luminancia = (cor: string) => {
+			const [r = 0, g = 0, b = 0] = (cor.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+			const canal = (v: number) => {
+				const c = v / 255;
+				return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+			};
+			return 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b);
+		};
+		const estilo = getComputedStyle(n);
+		const [claro, escuro] = [luminancia(estilo.color), luminancia(estilo.backgroundColor)].sort(
+			(a, b) => b - a,
+		);
+		return ((claro ?? 0) + 0.05) / ((escuro ?? 0) + 0.05);
+	});
 }
 
 test("o menu lateral permanece montado ao trocar de seção pelo menu", async ({ page }) => {
@@ -73,7 +103,7 @@ test("o menu lateral permanece montado ao abrir a edição de um contato e de um
 	await entrar(page, "gerente");
 	await page.goto(`/contatos?busca=${encodeURIComponent(contato.nome)}`);
 	let menu = await menuMontado(page);
-	await page.getByRole("button", { name: contato.nome }).click();
+	await page.getByRole("button", { name: contato.nome, exact: true }).click();
 	const ficha = page.getByRole("region", { name: "Detalhes do contato" });
 	await ficha.getByRole("link", { name: "Editar contato" }).click();
 	await expect(page.getByRole("heading", { level: 1, name: "Editar contato" })).toBeVisible();
@@ -106,13 +136,21 @@ test("o contador de pedidos no menu acompanha a aprovação sem recarregar a pá
 	);
 
 	await entrar(page, "gerente");
-	await page.goto("/solicitacoes-edicao");
-	const menu = await menuMontado(page);
 	const gestao = page
 		.getByRole("navigation", { name: "Navegação principal" })
 		.getByRole("link", { name: /^Gerente/ });
-	const pendentes = Number((await gestao.textContent())?.replace(/\D/g, "") ?? "");
-	expect(pendentes).toBeGreaterThan(0);
+	const pendentes =
+		checked(await gerente.get("/api/solicitacoes-edicao"), 200, editRequestListResponse).total +
+		checked(await gerente.get("/api/solicitacoes-exclusao"), 200, deletionRequestListResponse)
+			.total;
+	await expect(gestao).toHaveText(`Gerente${String(pendentes)}`);
+	// O número precisa ser legível (WCAG AA, 4,5:1) com o item inativo e ativo; o axe não
+	// avalia o menu fixo.
+	const contador = gestao.getByText(String(pendentes), { exact: true });
+	expect(await contrasteDoTexto(contador)).toBeGreaterThanOrEqual(4.5);
+	await page.goto("/solicitacoes-edicao");
+	expect(await contrasteDoTexto(contador)).toBeGreaterThanOrEqual(4.5);
+	const menu = await menuMontado(page);
 
 	const pedido = page.getByRole("article").filter({ hasText: novoTitulo });
 	await pedido.getByRole("button", { name: "Aprovar alterações" }).click();
