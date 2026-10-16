@@ -20,7 +20,7 @@
 	},
 	"dependencies": {
 		"@crm/shared": "workspace:*",
-		"@xmldom/xmldom": "^0.8.10",
+		"@xmldom/xmldom": "^0.8.15",
 		"cors": "^2.8.5",
 		"express": "^5",
 		"jsonwebtoken": "^9.0.2",
