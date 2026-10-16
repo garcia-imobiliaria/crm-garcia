@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { contactBankData } from "./contacts";
 import { successEnvelope } from "./envelope";
 
 // Contratos de locação e venda (`/api/contratos`). Named "agreements" here because "contract"
@@ -76,6 +77,24 @@ export type AgreementParty = z.infer<typeof agreementParty>;
 /** Witness of a generated rental agreement. */
 export const agreementWitness = z.object({ nome: z.string(), cpf: z.string() });
 
+/** Immutable administration data captured with the rental agreement version. */
+export const administrationData = z.object({
+	locadores: z.array(z.object({ pessoa: agreementParty, banco: contactBankData })),
+	endereco_imovel: z.string(),
+	aluguel: z.string(),
+	uso: z.string(),
+	assinatura: z.string(),
+	cidade_assinatura: z.string(),
+	testemunhas: z.array(agreementWitness),
+});
+
+/** Snapshot of an administration agreement. */
+export type AdministrationData = z.infer<typeof administrationData>;
+const administrationFields = {
+	com_administracao: z.boolean().optional(),
+	administracao: administrationData.nullable().optional(),
+};
+
 /** Default conditions copied from the settings into each rental version. */
 export const leaseDefaults = z.object({
 	multa_atraso: z.string(),
@@ -85,6 +104,7 @@ export const leaseDefaults = z.object({
 
 /** Rental agreement generated from the original Word models (fiador, seguro-fiança, caução). */
 export const leaseData = z.object({
+	...administrationFields,
 	modalidade: z.literal("locacao"),
 	externo: z.literal(false),
 	imovel_id: z.uuid(),
@@ -137,6 +157,7 @@ export const SALE_FIELDS = [
 
 /** Sale of a property by heirs, generated from the Word model. Sellers are `locadores`. */
 export const saleData = z.object({
+	...administrationFields,
 	modalidade: z.literal("venda"),
 	externo: z.literal(false),
 	imovel_id: z.uuid(),
@@ -162,6 +183,7 @@ export const externalParty = z.object({
 
 /** Agreement made outside the CRM: metadata for the lists, the file is attached. */
 export const externalData = z.object({
+	...administrationFields,
 	modalidade: agreementKindSchema,
 	externo: z.literal(true),
 	imovel_id: z.uuid(),
@@ -234,6 +256,7 @@ export const agreementDetailResponse = successEnvelope(agreementDetail);
 
 /** Row of the agreement list of one kind. `arquivo` is the current attached file, if any. */
 export const agreementListItem = z.object({
+	com_administracao: z.boolean().optional(),
 	id: z.uuid(),
 	titulo: z.string(),
 	versao: z.number().int().positive(),

@@ -6,7 +6,7 @@
 !**/.env.example
 *.log
 tmp/
-apps/api/uploads/
+**/uploads/
 backups/
 
 
@@ -44,3 +44,6 @@ e2e/playwright-report/
 
 # Screenshots and snapshots from the Playwright MCP server
 .playwright-mcp/
+
+# Generated code graphs (graphify and similar agent tools) stay local.
+graphify-out/

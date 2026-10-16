@@ -470,12 +470,25 @@ function validarVenda(b: Record<string, unknown>): SaleData {
  */
 export function validarContrato(b: unknown): AgreementData {
 	if (!objeto(b)) throw new ErroContrato("Dados do contrato inválidos.");
-	if (b.externo === true) return validarExterno(b);
-	if (b.modalidade === "venda") return validarVenda(b);
-	if (b.modalidade === "locacao") return validarLocacao(b);
-	throw new ErroContrato("Temporada usa somente contratos externos.", 400, {
-		modalidade: "Selecione a modalidade.",
-	});
+	if (b.com_administracao !== undefined && typeof b.com_administracao !== "boolean")
+		throw new ErroContrato("Revise a administração.", 400, {
+			com_administracao: "Selecione com ou sem administração.",
+		});
+	if (b.com_administracao === true && b.modalidade !== "locacao")
+		throw new ErroContrato("Administração automática disponível apenas em locação.", 400, {
+			com_administracao: "Disponível apenas em locação.",
+		});
+	let dados: AgreementData;
+	if (b.externo === true) dados = validarExterno(b);
+	else if (b.modalidade === "venda") dados = validarVenda(b);
+	else if (b.modalidade === "locacao") dados = validarLocacao(b);
+	else
+		throw new ErroContrato("Temporada usa somente contratos externos.", 400, {
+			modalidade: "Selecione a modalidade.",
+		});
+	// Never accept a client-supplied snapshot: the server captures it after access checks.
+	if (b.com_administracao !== undefined) dados.com_administracao = b.com_administracao;
+	return dados;
 }
 
 /**

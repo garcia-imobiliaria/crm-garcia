@@ -7,6 +7,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { pathToFileURL } from "node:url";
 import { ErroContrato } from "./validacaoContrato";
 
 const executar = promisify(execFile);
@@ -24,7 +25,7 @@ const libreOffice: Conversor = async (entrada, pasta) => {
 	await executar(
 		process.env.LIBREOFFICE_BIN || "soffice",
 		[
-			`-env:UserInstallation=file://${path.join(pasta, "perfil")}`,
+			`-env:UserInstallation=${pathToFileURL(path.join(pasta, "perfil")).href}`,
 			"--headless",
 			"--norestore",
 			"--convert-to",

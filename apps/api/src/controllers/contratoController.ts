@@ -1,3 +1,4 @@
+import { capturarAdministracao, wordAdministracao } from "../services/administracaoContrato";
 import type { NextFunction, Request, Response } from "express";
 import {
 	AGREEMENT_FILE_TYPES,
@@ -120,6 +121,10 @@ async function persistir(usuario: Usuario, entrada: unknown, id?: string, versao
 		if (atual && versao !== atual.versao)
 			throw new ErroContrato("Este contrato foi atualizado. Reabra a versão mais recente.", 409);
 		await sincronizarContatos(db, usuario, d);
+		if (d.com_administracao) {
+			d.administracao = await capturarAdministracao(db, d);
+			await conferirAcesso(db, usuario, d);
+		}
 		const dados = JSON.stringify(d);
 		const gravado = (
 			atual
@@ -157,7 +162,13 @@ async function salvar(req: Request, res: Response, next: NextFunction) {
 		const corpo: Record<string, unknown> =
 			typeof req.body === "object" && req.body !== null ? { ...req.body } : {};
 		const r = await persistir(usuarioDe(req), corpo.dados, id, corpo.versao);
-		res.status(id ? 200 : 201).json({ sucesso: true, dados: r });
+		res.status(id ? 200 : 201).json({
+			sucesso: true,
+			dados: {
+				...r,
+				dados: gestao(usuarioDe(req)) ? r.dados : { ...r.dados, administracao: null },
+			},
+		});
 	} catch (e) {
 		tratar(e, res, next);
 	}
@@ -212,6 +223,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 				inicio: d.inicio,
 				fim: "fim" in d ? d.fim : "",
 				externo: d.externo,
+				com_administracao: !!d.com_administracao,
 				arquivo,
 			});
 		}
@@ -250,6 +262,7 @@ async function detalhe(req: Request, res: Response, next: NextFunction) {
 			sucesso: true,
 			dados: {
 				...r,
+				dados: gestao(usuario) ? r.dados : { ...r.dados, administracao: null },
 				arquivos,
 				versoes,
 				pendencias: pendencias(r.dados),
@@ -343,6 +356,21 @@ async function baixar(req: Request, res: Response, next: NextFunction) {
 		if (!snapshot) throw new ErroContrato("Versão não encontrada.", 404);
 		const d = snapshot.dados;
 		await conferirAcesso(pool, usuario, d);
+		if (req.query.tipo && req.query.tipo !== "administracao")
+			throw new ErroContrato("Tipo de documento inválido.");
+		if (req.query.tipo === "administracao") {
+			if (d.modalidade !== "locacao" || !d.com_administracao || !d.administracao)
+				throw new ErroContrato("Esta versão não possui contrato de administração.", 404);
+			const word = await wordAdministracao(d.administracao);
+			enviar(
+				res,
+				formato === "pdf" ? await pdfDeWord(word) : word,
+				formato === "pdf" ? "application/pdf" : DOCX,
+				nomeArquivo("Administração - " + r.titulo, formato),
+				req.query.visualizar === "1",
+			);
+			return;
+		}
 		if (d.externo) throw new ErroContrato("Esta versão é externa. Use o arquivo anexado.", 422);
 		const faltas = pendencias(d);
 		if (faltas.length) throw new ErroContrato(faltas.join(" "), 422);

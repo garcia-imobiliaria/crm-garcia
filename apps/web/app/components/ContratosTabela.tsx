@@ -92,11 +92,10 @@ export default function ContratosTabela({
 		venda ? "Vendedor" : "Proprietário",
 		venda ? "Comprador" : "Inquilino",
 		"Valor",
-		venda ? "Data de fechamento" : "Data de início",
-		...(venda ? [] : ["Data de fim"]),
-		"Contrato",
-		...(gestor ? ["Word", "PDF"] : []),
+		"Datas",
+		...(gestor ? ["Arquivos Contrato", "Contrato ADM"] : []),
 		"Histórico",
+		"Contrato",
 	];
 	return (
 		<>
@@ -128,70 +127,95 @@ export default function ContratosTabela({
 										<td>{nomes(c.locadores)}</td>
 										<td>{nomes(c.locatarios)}</td>
 										<td>{moeda(c.valor)}</td>
-										<td>{dataBR(c.inicio)}</td>
-										{!venda && <td>{dataBR(c.fim)}</td>}
 										<td>
-											<div className="crm-contract-actions">
-												<Link href={`/contratos/${c.id}`} aria-label={`Editar ${c.titulo}`}>
-													Editar
-												</Link>
-												{gestor && (
-													<button
-														type="button"
-														className="crm-text-button"
-														disabled={!!excluindo}
-														aria-label={`Excluir ${c.titulo}`}
-														onClick={() => void excluir(c)}
-													>
-														{excluindo === c.id ? "Excluindo…" : "Excluir"}
-													</button>
-												)}
+											<div className="crm-contract-dates">
+												<span>
+													{venda ? "Fechamento" : "Início"}: {dataBR(c.inicio)}
+												</span>
+												{!venda && <span>Fim: {dataBR(c.fim)}</span>}
 											</div>
 										</td>
 										{gestor && (
 											<>
 												<td>
-													{pdfAnexo || (c.externo && !c.arquivo) ? (
-														<span className="crm-muted">—</span>
-													) : (
-														<a
-															href={
-																c.arquivo
-																	? `/api/contratos/${c.id}/documentos/${c.arquivo.id}`
-																	: `/api/contratos/${c.id}/baixar/docx`
-															}
-															download
-															aria-label={`Baixar Word de ${c.titulo}`}
-														>
-															Download
-														</a>
-													)}
+													<div className="crm-contract-files">
+														{c.externo && !c.arquivo ? (
+															<span className="crm-muted">Anexo pendente</span>
+														) : (
+															<>
+																<Link
+																	href={`/contratos/${c.id}/visualizar`}
+																	target="_blank"
+																	rel="noopener noreferrer"
+																	aria-label={`Visualizar PDF de ${c.titulo}`}
+																>
+																	<IconeContrato tipo="olho" />
+																	Visualizar
+																</Link>
+																{pdfAnexo ? (
+																	<span
+																		className="crm-muted"
+																		title="O arquivo externo foi enviado somente em PDF"
+																	>
+																		Word indisponível
+																	</span>
+																) : (
+																	<a
+																		href={
+																			c.arquivo
+																				? `/api/contratos/${c.id}/documentos/${c.arquivo.id}`
+																				: `/api/contratos/${c.id}/baixar/docx`
+																		}
+																		download
+																		aria-label={`Baixar Word de ${c.titulo}`}
+																	>
+																		Download Word
+																	</a>
+																)}
+																<a
+																	href={
+																		c.arquivo
+																			? `/api/contratos/${c.id}/documentos/${c.arquivo.id}${pdfAnexo ? "" : "?formato=pdf"}`
+																			: `/api/contratos/${c.id}/baixar/pdf`
+																	}
+																	download
+																	aria-label={`Baixar PDF de ${c.titulo}`}
+																>
+																	Download PDF
+																</a>
+															</>
+														)}
+													</div>
 												</td>
 												<td>
-													{c.externo && !c.arquivo ? (
-														<span className="crm-muted">Anexo pendente</span>
-													) : (
-														<div className="crm-contract-actions">
+													{c.com_administracao ? (
+														<div className="crm-contract-files">
 															<Link
-																href={`/contratos/${c.id}/visualizar`}
+																href={`/contratos/${c.id}/visualizar?tipo=administracao`}
 																target="_blank"
 																rel="noopener noreferrer"
-																aria-label={`Visualizar PDF de ${c.titulo}`}
+																aria-label={`Visualizar administração de ${c.titulo}`}
 															>
+																<IconeContrato tipo="olho" />
 																Visualizar
 															</Link>
 															<a
-																href={
-																	c.arquivo
-																		? `/api/contratos/${c.id}/documentos/${c.arquivo.id}${pdfAnexo ? "" : "?formato=pdf"}`
-																		: `/api/contratos/${c.id}/baixar/pdf`
-																}
+																href={`/api/contratos/${c.id}/baixar/docx?tipo=administracao`}
 																download
-																aria-label={`Baixar PDF de ${c.titulo}`}
+																aria-label={`Baixar Word da administração de ${c.titulo}`}
 															>
-																Download
+																Download Word
+															</a>
+															<a
+																href={`/api/contratos/${c.id}/baixar/pdf?tipo=administracao`}
+																download
+																aria-label={`Baixar PDF da administração de ${c.titulo}`}
+															>
+																Download PDF
 															</a>
 														</div>
+													) : (
+														<span className="crm-muted">—</span>
 													)}
 												</td>
 											</>
@@ -240,6 +264,30 @@ export default function ContratosTabela({
 												</div>
 											)}
 										</td>
+										<td>
+											<div className="crm-contract-row-actions">
+												<Link
+													href={`/contratos/${c.id}`}
+													className="crm-contract-edit"
+													aria-label={`Editar ${c.titulo}`}
+												>
+													<IconeContrato tipo="lapis" />
+													Editar
+												</Link>
+												{gestor && (
+													<button
+														type="button"
+														className="crm-contract-delete"
+														disabled={!!excluindo}
+														aria-label={`Excluir ${c.titulo}`}
+														onClick={() => void excluir(c)}
+													>
+														<IconeContrato tipo="lixeira" />
+														{excluindo === c.id ? "Excluindo…" : "Excluir"}
+													</button>
+												)}
+											</div>
+										</td>
 									</tr>
 								);
 							})}
@@ -250,5 +298,27 @@ export default function ContratosTabela({
 				<div className="crm-empty">Nenhum contrato nesta modalidade.</div>
 			)}
 		</>
+	);
+}
+
+/** Accessible actions use text labels; the accompanying icon is decorative. */
+function IconeContrato({ tipo }: { tipo: "olho" | "lapis" | "lixeira" }) {
+	const desenho = {
+		olho: "M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+		lapis: "m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5",
+		lixeira: "M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7",
+	};
+	return (
+		<svg
+			width="16"
+			height="16"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.7"
+			aria-hidden="true"
+		>
+			<path d={desenho[tipo]} />
+		</svg>
 	);
 }

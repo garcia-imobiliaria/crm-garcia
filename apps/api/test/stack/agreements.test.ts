@@ -613,3 +613,128 @@ test("modelo base para download: gestão escolhe modalidade e garantia", async (
 		403,
 	);
 });
+
+test("administração: snapshot, download, validação e concorrência", async () => {
+	const gerente = como("gerente");
+	const { dados, contatos } = await locacao(gerente, "Administração QA");
+	checked(
+		await gerente.put(`/api/contatos/${contatos[0].id}`, {
+			nome: contatos[0].nome,
+			dados_bancarios: {
+				banco: "Banco QA",
+				agencia: "0001",
+				conta: "123-4",
+				tipo: "corrente",
+				titular: contatos[0].nome,
+				documento: dados.locadores[0]!.cpf,
+			},
+		}),
+		200,
+		contactWriteResponse,
+	);
+	const payload = { ...dados, com_administracao: true };
+	const c = checked(
+		await gerente.post("/api/contratos", { dados: payload }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	expect(c.dados.administracao?.locadores[0]?.banco.banco).toBe("Banco QA");
+	expect((await gerente.get(`/api/contratos/${c.id}/baixar/docx?tipo=administracao`)).status).toBe(
+		200,
+	);
+	checked(
+		await gerente.post("/api/contratos", { dados: { ...payload, com_administracao: "sim" } }),
+		400,
+		failureEnvelope,
+	);
+	checked(
+		await gerente.get(`/api/contratos/${inexistente}/baixar/docx?tipo=administracao`),
+		404,
+		failureEnvelope,
+	);
+	const results = await Promise.all(
+		[1, 2].map(() => gerente.put(`/api/contratos/${c.id}`, { dados: payload, versao: c.versao })),
+	);
+	expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+	for (const perfil of ["administrador", "gerente", "corretor"] as const) {
+		expect(
+			(await como(perfil).get(`/api/contratos/${c.id}/baixar/docx?tipo=administracao`)).status,
+		).toBe(perfil === "corretor" ? 403 : 200);
+	}
+});
+
+test("administração de locação externa mantém dados históricos de repasse", async () => {
+	const gerente = como("gerente");
+	const { dados, contatos } = await locacao(gerente, "ADM externa QA");
+	const c0 = contatos[0],
+		banco = {
+			banco: "Banco original QA",
+			agencia: "001",
+			conta: "111-2",
+			tipo: "corrente",
+			titular: c0.nome,
+			documento: dados.locadores[0]!.cpf,
+		};
+	checked(
+		await gerente.put(`/api/contatos/${c0.id}`, {
+			nome: c0.nome,
+			sexo: "feminino",
+			cpf: dados.locadores[0]!.cpf,
+			nacionalidade: "Brasileira",
+			dados_bancarios: banco,
+		}),
+		200,
+		contactWriteResponse,
+	);
+	const payload = { ...dados, externo: true, com_administracao: true };
+	const c = checked(
+		await gerente.post("/api/contratos", { dados: payload }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	expect(c.dados.administracao?.locadores[0]?.banco.banco).toBe("Banco original QA");
+	checked(
+		await gerente.put(`/api/contatos/${c0.id}`, {
+			nome: c0.nome,
+			dados_bancarios: { ...banco, banco: "Banco novo QA" },
+		}),
+		200,
+		contactWriteResponse,
+	);
+	const antigo = checked(
+		await gerente.get(`/api/contratos/${c.id}`),
+		200,
+		agreementDetailResponse,
+	).dados;
+	expect(antigo.dados.administracao?.locadores[0]?.banco.banco).toBe("Banco original QA");
+	expect(
+		(await gerente.get(`/api/contratos/${c.id}/baixar/docx?tipo=administracao&versao=1`)).status,
+	).toBe(200);
+	const novo = checked(
+		await gerente.put(`/api/contratos/${c.id}`, { dados: payload, versao: c.versao }),
+		200,
+		agreementWriteResponse,
+	).dados;
+	expect(novo.dados.administracao?.locadores[0]?.banco.banco).toBe("Banco novo QA");
+	checked(
+		await gerente.get(`/api/contratos/${c.id}/baixar/docx?tipo=invalido`),
+		400,
+		failureEnvelope,
+	);
+	checked(
+		await gerente.put(`/api/contratos/${c.id}`, {
+			dados: { ...payload, com_administracao: false },
+			versao: novo.versao,
+		}),
+		200,
+		agreementWriteResponse,
+	);
+	checked(
+		await gerente.get(`/api/contratos/${c.id}/baixar/docx?tipo=administracao`),
+		404,
+		failureEnvelope,
+	);
+	expect(
+		(await gerente.get(`/api/contratos/${c.id}/baixar/docx?tipo=administracao&versao=1`)).status,
+	).toBe(200);
+});

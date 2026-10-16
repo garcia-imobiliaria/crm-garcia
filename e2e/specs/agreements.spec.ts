@@ -1,4 +1,9 @@
-import { agreementListResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
+import {
+	agreementWriteResponse,
+	agreementListResponse,
+	contactWriteResponse,
+	propertyCreatedResponse,
+} from "@crm/shared";
 import { buildContact, buildProperty, checked, cpf, faker } from "@crm/testing";
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 
@@ -63,6 +68,8 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 	await expect(page.getByRole("heading", { name: "Novo contrato" })).toBeVisible();
 	await expectAccessible(page);
 
+	await expect(page.getByRole("checkbox", { name: "Com administração" })).toBeChecked();
+	await page.getByRole("checkbox", { name: "Com administração" }).uncheck();
 	// Salvar sem preencher aponta o que falta e não envia nada.
 	await page.getByRole("button", { name: "Salvar contrato" }).click();
 	await expect(
@@ -114,6 +121,12 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 	await expect(linha).toContainText("10/10/2027");
 	await expectAccessible(page);
 
+	await expect(page.getByRole("columnheader", { name: "Datas", exact: true })).toBeVisible();
+	await expect(
+		page.getByRole("columnheader", { name: "Arquivos Contrato", exact: true }),
+	).toBeVisible();
+	await expect(page.getByRole("columnheader", { name: "Contrato ADM", exact: true })).toBeVisible();
+	await expect(page.getByRole("columnheader").last()).toHaveText("Contrato");
 	// O Word e o PDF saem da versão salva.
 	const word = await gerente.get(
 		`/api/contratos/${await idDoContrato(gerente, imovel.id)}/baixar/docx`,
@@ -246,4 +259,68 @@ test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF pa
 	await expect(linha).toContainText("R$ 900,00");
 	await expect(linha.getByRole("link", { name: /^Visualizar PDF/ })).toBeVisible();
 	await expectAccessible(page);
+});
+
+test("administração de locação aparece na tabela em desktop e celular", async ({
+	page,
+	api,
+}, testInfo) => {
+	const gerente = await api.como("gerente");
+	const imovel = checked(
+		await gerente.post(
+			"/api/imoveis",
+			buildProperty({ tipo_imovel: "casa", finalidade: "aluguel" }),
+		),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	const dono = await pessoa(gerente, {
+		sexo: "feminino",
+		nacionalidade: "Brasileira",
+		dados_bancarios: {
+			banco: "Banco QA",
+			agencia: "001",
+			conta: "123-4",
+			tipo: "corrente",
+			titular: "Titular QA",
+			documento: cpf(),
+		},
+	});
+	const inquilino = await pessoa(gerente, { sexo: "masculino" });
+	const dados = {
+		modalidade: "locacao",
+		externo: true,
+		com_administracao: true,
+		imovel_id: imovel.id,
+		titulo: "Administração visual QA",
+		locadores: [{ contato_id: dono.id, nome: dono.nome, tipo_pessoa: "fisica" }],
+		locatarios: [{ contato_id: inquilino.id, nome: inquilino.nome, tipo_pessoa: "fisica" }],
+		aluguel: "1500.00",
+		inicio: "2026-10-16",
+		fim: "2027-10-16",
+	};
+	const c = checked(
+		await gerente.post("/api/contratos", { dados }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	await entrar(page, "gerente");
+	await page.goto("/contratos?modalidade=locacao");
+	const linha = page.getByRole("row").filter({ hasText: "Administração visual QA" });
+	await expect(
+		linha.getByRole("link", { name: "Visualizar administração de Administração visual QA" }),
+	).toHaveAttribute("href", `/contratos/${c.id}/visualizar?tipo=administracao`);
+	await expect(
+		linha.getByRole("link", { name: "Baixar Word da administração de Administração visual QA" }),
+	).toBeVisible();
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.screenshot({
+			path: testInfo.outputPath(`contratos-${String(width)}.png`),
+			fullPage: true,
+		});
+		await expect(
+			linha.getByRole("button", { name: "Excluir Administração visual QA" }),
+		).toBeVisible();
+	}
 });

@@ -39,6 +39,7 @@ function pessoas(d: AgreementData): { contato_id: string | null }[] {
 	const grupos: { contato_id: string | null; conjuge?: { contato_id: string | null } | null }[] = [
 		...d.locadores,
 		...d.locatarios,
+		...(d.administracao?.locadores.map((p) => p.pessoa) ?? []),
 		...("fiadores" in d ? d.fiadores : []),
 	];
 	return grupos.flatMap((p) => (p.conjuge ? [p, p.conjuge] : [p]));
