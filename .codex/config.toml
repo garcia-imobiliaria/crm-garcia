@@ -1,0 +1,18 @@
+# Same MCP servers as .mcp.json (Claude Code), so Codex can see the running app.
+# Codex loads this file only when the project is trusted. See docs/qa/README.md.
+
+[mcp_servers.next-devtools]
+command = "bunx"
+args = ["next-devtools-mcp@0.4.0"]
+
+[mcp_servers.playwright]
+command = "bunx"
+args = [
+  "@playwright/mcp@0.0.83",
+  "--browser",
+  "chromium",
+  "--headless",
+  "--isolated",
+  "--viewport-size",
+  "1280x800",
+]
