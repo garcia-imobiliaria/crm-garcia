@@ -92,7 +92,7 @@ Order: F-01 first. F-02, F-03 and F-04 touch different code and can run in paral
 
 ### F-09 Monorepo hygiene
 
-- **Problem:** `packages/database` is only SQL and `apps/api/scripts/migrar.ts` reaches it with `../../../`; six workspaces have independent `tsconfig`s with different module settings; six ESLint configs repeat each other; versions drift (`@types/nodemailer` 8 against `nodemailer` 10, two ESLint ranges, `eslint-config-next` behind `next`); `engines` says Bun `>=1.3` while `.bun-version` pins 1.4.2.
+- **Problem:** `packages/database` is only SQL and `apps/api/scripts/migrar.ts` reaches it with `../../../`; six workspaces have independent `tsconfig`s with different module settings; six ESLint configs repeat each other; versions drift (`@types/nodemailer` 8 against `nodemailer` 10, two ESLint ranges, `eslint-config-next` behind `next`); `engines` says Bun `>=1.3` while `.bun-version` pins 1.4.3.
 - **Acceptance:**
   - `@crm/database` workspace owns the migrations and the runner (`bun run --filter @crm/database migrate`); the API image and tests call it.
   - `tsconfig.base.json` with the shared strict options; each workspace extends it and keeps only what differs.
