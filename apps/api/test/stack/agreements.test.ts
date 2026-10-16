@@ -12,7 +12,7 @@ import {
 	type AgreementSettings,
 	type Perfil,
 } from "@crm/shared";
-import { checked, parsed, type Session } from "@crm/testing";
+import { checked, parsed, presente, rawData, type Session } from "@crm/testing";
 import JSZip from "jszip";
 import { expect, test } from "vitest";
 import { como, novoImovel, stack } from "../support/stack";
@@ -626,7 +626,7 @@ test("administração: snapshot, download, validação e concorrência", async (
 				conta: "123-4",
 				tipo: "corrente",
 				titular: contatos[0].nome,
-				documento: dados.locadores[0]!.cpf,
+				documento: presente(dados.locadores[0], "locadora").cpf,
 			},
 		}),
 		200,
@@ -673,13 +673,13 @@ test("administração de locação externa mantém dados históricos de repasse"
 			conta: "111-2",
 			tipo: "corrente",
 			titular: c0.nome,
-			documento: dados.locadores[0]!.cpf,
+			documento: presente(dados.locadores[0], "locadora").cpf,
 		};
 	checked(
 		await gerente.put(`/api/contatos/${c0.id}`, {
 			nome: c0.nome,
 			sexo: "feminino",
-			cpf: dados.locadores[0]!.cpf,
+			cpf: presente(dados.locadores[0], "locadora").cpf,
 			nacionalidade: "Brasileira",
 			dados_bancarios: banco,
 		}),
@@ -737,4 +737,41 @@ test("administração de locação externa mantém dados históricos de repasse"
 	expect(
 		(await gerente.get(`/api/contratos/${c.id}/baixar/docx?tipo=administracao&versao=1`)).status,
 	).toBe(200);
+});
+
+test("corretor salva locação com administração sem receber os dados bancários do repasse", async () => {
+	const corretor = como("corretor"),
+		gerente = como("gerente");
+	const { dados, contatos } = await locacao(corretor, "ADM corretor QA");
+	checked(
+		await gerente.put(`/api/contatos/${contatos[0].id}`, {
+			nome: contatos[0].nome,
+			dados_bancarios: {
+				banco: "Banco sigiloso QA",
+				agencia: "0002",
+				conta: "987-6",
+				tipo: "corrente",
+				titular: contatos[0].nome,
+				documento: presente(dados.locadores[0], "locadora").cpf,
+			},
+		}),
+		200,
+		contactWriteResponse,
+	);
+	const salvo = await corretor.post("/api/contratos", {
+		dados: { ...dados, com_administracao: true },
+	});
+	const { id } = checked(salvo, 201, agreementWriteResponse).dados;
+	const lido = await corretor.get(`/api/contratos/${id}`);
+	checked(lido, 200, agreementDetailResponse);
+	for (const resposta of [salvo, lido]) {
+		const contrato = rawData(resposta).dados;
+		expect(contrato).toMatchObject({ com_administracao: true, administracao: null });
+		expect(resposta.text).not.toContain("Banco sigiloso QA");
+	}
+	// A gestão recebe o mesmo contrato com o repasse capturado.
+	expect(
+		checked(await gerente.get(`/api/contratos/${id}`), 200, agreementDetailResponse).dados.dados
+			.administracao?.locadores[0]?.banco.banco,
+	).toBe("Banco sigiloso QA");
 });
