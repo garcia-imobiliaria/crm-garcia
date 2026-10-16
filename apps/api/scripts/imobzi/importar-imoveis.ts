@@ -3,6 +3,7 @@
 // no nosso banco de dados. Pode ser rodado várias vezes sem duplicar
 // (usa o imobzi_id para saber se já existe).
 
+import { createHash } from "node:crypto";
 import type { PropertyStage } from "@crm/shared";
 import type { PoolClient } from "pg";
 import pool from "../../src/db/pool";
@@ -29,6 +30,9 @@ interface FotoImobzi {
 
 /** Detalhe de imóvel do Imobzi; apenas os campos usados na importação. */
 interface ImovelImobzi {
+	latitude?: number;
+	longitude?: number;
+	features?: Record<string, { name: string; active?: boolean }[]>;
 	db_id: string | number;
 	code?: string;
 	alternative_code?: string;
@@ -223,6 +227,12 @@ function traduzirSituacao(original?: string): PropertyStage | null {
 function mapearImovel(p: ImovelImobzi) {
 	return {
 		imobzi_id: String(p.db_id),
+		...(Number.isFinite(p.latitude) &&
+		Number.isFinite(p.longitude) &&
+		Math.abs(p.latitude!) <= 90 &&
+		Math.abs(p.longitude!) <= 180
+			? { latitude: p.latitude, longitude: p.longitude }
+			: {}),
 		codigo_referencia: p.code || `IMV-${p.db_id}`,
 		codigo_alternativo: p.alternative_code || null,
 		titulo: p.building_name || `Imóvel ${p.code || p.db_id}`,
@@ -279,7 +289,7 @@ function mapearImovel(p: ImovelImobzi) {
 async function gravarImovel(
 	client: PoolClient,
 	imovel: Record<string, unknown>,
-	detalhe: Pick<ImovelImobzi, "photos" | "cover_photo">,
+	detalhe: Pick<ImovelImobzi, "photos" | "cover_photo" | "features">,
 ) {
 	const colunas = Object.keys(imovel);
 	const valores = Object.values(imovel);
@@ -304,6 +314,53 @@ async function gravarImovel(
 			"Imóvel com temporada no CRM: importação ignorada; revise o conflito manualmente.",
 		);
 	const imovelId = unico({ rows }).id;
+	// Only an explicit feature collection replaces the associations.
+	if (detalhe.features && typeof detalhe.features === "object") {
+		const catalogo = await client.query<{ codigo: string; nome: string; categoria: string }>(
+			"SELECT codigo,nome,categoria FROM caracteristicas WHERE ativo=true",
+		);
+		const normalizar = (v: string) =>
+			v
+				.normalize("NFD")
+				.replace(/[\u0300-\u036f]/g, "")
+				.toLowerCase()
+				.trim();
+		const codigos = new Set<string>();
+		for (const [grupo, itens] of Object.entries(detalhe.features)) {
+			if (!Array.isArray(itens)) continue;
+			const categoria = normalizar(grupo).includes("condominio")
+				? "condominio"
+				: normalizar(grupo) === "imovel"
+					? "imovel"
+					: "gerais";
+			for (const item of itens) {
+				if (item.active === false || !item.name?.trim()) continue;
+				const nome = item.name.trim();
+				const existente = catalogo.rows.find(
+					(c) => c.categoria === categoria && normalizar(c.nome) === normalizar(nome),
+				);
+				const codigo =
+					existente?.codigo ??
+					"imobzi_" +
+						createHash("sha256")
+							.update(categoria + ":" + normalizar(nome))
+							.digest("hex")
+							.slice(0, 32);
+				if (!existente)
+					await client.query(
+						"INSERT INTO caracteristicas(codigo,nome,categoria,grupo,grupos_tipo,ordem,ativo) VALUES($1,$2,$3,$4,'{}',500,true) ON CONFLICT(codigo) DO NOTHING",
+						[codigo, nome.slice(0, 120), categoria, grupo.slice(0, 60)],
+					);
+				codigos.add(codigo);
+			}
+		}
+		await client.query("DELETE FROM imovel_caracteristicas WHERE imovel_id=$1", [imovelId]);
+		for (const codigo of codigos)
+			await client.query(
+				"INSERT INTO imovel_caracteristicas(imovel_id,caracteristica_codigo) VALUES($1,$2) ON CONFLICT DO NOTHING",
+				[imovelId, codigo],
+			);
+	}
 
 	// Galeria completa de fotos: apaga as antigas e grava a lista atual,
 	// marcando como capa a que bater com o db_id do cover_photo.

@@ -1,0 +1,47 @@
+import { expect, test, vi } from "vitest";
+import { capturarAdministracao, wordAdministracao } from "../src/services/administracaoContrato";
+import { locacao, pessoa } from "./support/contratos";
+import JSZip from "jszip";
+import type { AdministrationData } from "@crm/shared";
+const banco = {
+	banco: "Banco de teste",
+	agencia: "0001",
+	conta: "1000-1",
+	tipo: "corrente",
+	titular: "Pessoa A",
+	documento: "99122233344",
+};
+const exemplo = (): AdministrationData => ({
+	...locacao("caucao"),
+	locadores: [{ pessoa: pessoa("Pessoa A", "99122233344"), banco }],
+});
+test("administração preserva cláusulas e estilos e substitui dados e assinaturas", async () => {
+	const d = exemplo();
+	d.locadores[0]!.pessoa.conjuge = pessoa("Pessoa Casada", "99522233344");
+	d.locadores.push({
+		pessoa: pessoa("Pessoa D", "99622233344"),
+		banco: { ...banco, titular: "Pessoa D" },
+	});
+	const zip = await JSZip.loadAsync(await wordAdministracao(d));
+	const xml = await zip.file("word/document.xml")!.async("string");
+	expect(xml).toContain("Pessoa A");
+	expect(xml).toContain("Pessoa Casada");
+	expect(xml).toContain("Pessoa D");
+	expect(xml).toContain("1.000,00");
+	expect(xml).toContain("mil reais");
+	expect(xml).toContain("50%");
+	expect(xml).toContain("10%");
+	expect(xml).not.toContain("nome completo");
+	expect(xml).not.toContain("xx por extenso");
+	expect(xml).toContain("Banco de teste");
+});
+test("administração não permite gerar um documento sem dados de repasse", async () => {
+	const d = exemplo();
+	d.locadores[0]!.banco = {};
+	await expect(wordAdministracao(d)).rejects.toThrow(/repasse/);
+});
+test("snapshot fica desativado para venda, temporada e locação sem administração", async () => {
+	const db = { query: vi.fn() };
+	expect(await capturarAdministracao(db, { ...locacao(), com_administracao: false })).toBeNull();
+	expect(db.query).not.toHaveBeenCalled();
+});

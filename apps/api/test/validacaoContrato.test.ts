@@ -100,3 +100,17 @@ test("contrato externo: metadados obrigatórios por modalidade", () => {
 	expect(campos({ ...externo, locatarios: externo.locadores })).toHaveProperty("locatarios");
 	expect(campos({ ...externo, modalidade: "outra" })).toHaveProperty("modalidade");
 });
+
+test("administração é opcional apenas para locação", () => {
+	const d = locacao("caucao");
+	expect(validarContrato({ ...d, com_administracao: true })).toHaveProperty(
+		"com_administracao",
+		true,
+	);
+	expect(validarContrato({ ...d, com_administracao: false })).toHaveProperty(
+		"com_administracao",
+		false,
+	);
+	expect(campos({ ...venda(), com_administracao: true })).toHaveProperty("com_administracao");
+	expect(campos({ ...d, com_administracao: "sim" })).toHaveProperty("com_administracao");
+});

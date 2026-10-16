@@ -78,6 +78,9 @@ export default function ContratoExternoEditor({
 	const router = useRouter();
 	const dados = inicial?.dados;
 	const venda = !externo;
+	const [comAdministracao, setComAdministracao] = useState(
+		inicial ? !!dados?.com_administracao : modalidade === "locacao",
+	);
 	const [titulo, setTitulo] = useState(dados?.titulo ?? ""),
 		[imovelId, setImovelId] = useState(dados?.imovel_id ?? ""),
 		[locadores, setLocadores] = useState<(Parte | PessoaForm)[]>(dados?.locadores ?? []),
@@ -133,6 +136,7 @@ export default function ContratoExternoEditor({
 					}
 				: {
 						externo: true,
+						com_administracao: modalidade === "locacao" && comAdministracao,
 						modalidade,
 						titulo,
 						imovel_id: imovelId,
@@ -192,6 +196,16 @@ export default function ContratoExternoEditor({
 			<div className="crm-property-form">
 				<fieldset disabled={busy} className="crm-contract-fieldset">
 					<legend className="sr-only">Dados do contrato</legend>
+					{modalidade === "locacao" && (
+						<label className="crm-check">
+							<input
+								type="checkbox"
+								checked={comAdministracao}
+								onChange={(e) => setComAdministracao(e.target.checked)}
+							/>
+							Com administração
+						</label>
+					)}
 					<section className="crm-form-card">
 						<div className="crm-form-grid">
 							<label className="crm-field">

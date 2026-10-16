@@ -4684,3 +4684,48 @@ button:disabled {
 		max-width: calc(100vw - 48px);
 	}
 }
+
+.crm-contract-dates,
+.crm-contract-files,
+.crm-contract-row-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	align-items: flex-start;
+}
+.crm-contract-files a {
+	color: #245b43;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+}
+.crm-contract-row-actions .crm-contract-edit,
+.crm-contract-row-actions .crm-contract-delete {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-width: 92px;
+	padding: 9px 12px;
+	border-radius: 7px;
+	text-decoration: none;
+	font: inherit;
+	font-weight: 600;
+	border: 1px solid transparent;
+	cursor: pointer;
+}
+.crm-contract-row-actions .crm-contract-edit {
+	background: #e8f1ed;
+	color: #245b43;
+	border-color: #c1d8cc;
+}
+.crm-contract-row-actions .crm-contract-delete {
+	background: #fce9e8;
+	color: #a32424;
+	border-color: #efc4c1;
+}
+.crm-contract-row-actions button:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}

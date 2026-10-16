@@ -1,0 +1,1160 @@
+{
+  "api/scripts/criar-admin.js": {
+    "mtime": 1790219027.6000183,
+    "seen": 1790600371.2693603,
+    "ast_hash": "39c6ae6aca33f0443395ef78e4f7818d",
+    "semantic_hash": "39c6ae6aca33f0443395ef78e4f7818d"
+  },
+  "api/scripts/migrar.js": {
+    "mtime": 1790218409.9660542,
+    "seen": 1790600371.2693615,
+    "ast_hash": "2274336e1a1d1c04e5cbcad710b3cf6c",
+    "semantic_hash": "2274336e1a1d1c04e5cbcad710b3cf6c"
+  },
+  "api/scripts/verificar-sintaxe.js": {
+    "mtime": 1790219024.9079065,
+    "seen": 1790600371.2693627,
+    "ast_hash": "7d8eee520a148c9d0b73968d64caf7f7",
+    "semantic_hash": "7d8eee520a148c9d0b73968d64caf7f7"
+  },
+  "api/src/app.js": {
+    "mtime": 1791383935.3375268,
+    "seen": 1791384506.5877182,
+    "ast_hash": "e19e6ec43048e541cbc67a9f9021aa7d",
+    "semantic_hash": "e19e6ec43048e541cbc67a9f9021aa7d"
+  },
+  "api/src/controllers/cadastroAvancadoController.js": {
+    "mtime": 1791897115.686273,
+    "seen": 1791989025.8357003,
+    "ast_hash": "afe1550f4e889c719f196106be898de2",
+    "semantic_hash": "afe1550f4e889c719f196106be898de2"
+  },
+  "api/src/controllers/caracteristicaController.js": {
+    "mtime": 1790223189.5340025,
+    "seen": 1790600371.2693665,
+    "ast_hash": "2cd3ce6e7ccaad542392b64d80239dba",
+    "semantic_hash": "2cd3ce6e7ccaad542392b64d80239dba"
+  },
+  "api/src/controllers/edicaoController.js": {
+    "mtime": 1790692415.7615027,
+    "seen": 1790734470.607862,
+    "ast_hash": "07f38e51b33cc4a5bcd54146b5827e31",
+    "semantic_hash": "07f38e51b33cc4a5bcd54146b5827e31"
+  },
+  "api/src/controllers/exclusaoController.js": {
+    "mtime": 1790561789.7931757,
+    "seen": 1790600371.269369,
+    "ast_hash": "53240d60715ef57be1611b6878d4e04b",
+    "semantic_hash": "53240d60715ef57be1611b6878d4e04b"
+  },
+  "api/src/controllers/fotoController.js": {
+    "mtime": 1790692514.6808233,
+    "seen": 1790734470.6080222,
+    "ast_hash": "7746ad3173383a45b82e0d650076da82",
+    "semantic_hash": "7746ad3173383a45b82e0d650076da82"
+  },
+  "api/src/controllers/imovelController.js": {
+    "mtime": 1791598483.22886,
+    "seen": 1791598934.306165,
+    "ast_hash": "f2273286d57384dd4eb2f60caa2ce2ac",
+    "semantic_hash": "f2273286d57384dd4eb2f60caa2ce2ac"
+  },
+  "api/src/controllers/recuperacaoController.js": {
+    "mtime": 1790277819.5927453,
+    "seen": 1790600371.2693722,
+    "ast_hash": "1f836a038fa7c9ccb9e30d128529ba17",
+    "semantic_hash": "1f836a038fa7c9ccb9e30d128529ba17"
+  },
+  "api/src/controllers/usuarioController.js": {
+    "mtime": 1790281105.9828699,
+    "seen": 1790600371.2693732,
+    "ast_hash": "7def5eb42095daff75351635bc64e449",
+    "semantic_hash": "7def5eb42095daff75351635bc64e449"
+  },
+  "api/src/db/pool.js": {
+    "mtime": 1791382277.3503323,
+    "seen": 1791382413.5793545,
+    "ast_hash": "99cb799a816c3c314e0b23a4bc9684f7",
+    "semantic_hash": "99cb799a816c3c314e0b23a4bc9684f7"
+  },
+  "api/src/db/transacao.js": {
+    "mtime": 1790218204.2536633,
+    "seen": 1790600371.2693758,
+    "ast_hash": "963882dfc6885e6123b0fcea5e954666",
+    "semantic_hash": "963882dfc6885e6123b0fcea5e954666"
+  },
+  "api/src/middlewares/autenticar.js": {
+    "mtime": 1790277810.9934354,
+    "seen": 1790600371.2693768,
+    "ast_hash": "c7fc736d6ad98bfe6fb0f95d18b2da8d",
+    "semantic_hash": "c7fc736d6ad98bfe6fb0f95d18b2da8d"
+  },
+  "api/src/middlewares/autorizar.js": {
+    "mtime": 1790218109.0287826,
+    "seen": 1790600371.2693777,
+    "ast_hash": "743851963fea181157527bea93a298f5",
+    "semantic_hash": "743851963fea181157527bea93a298f5"
+  },
+  "api/src/middlewares/limitarLogin.js": {
+    "mtime": 1790218110.2817712,
+    "seen": 1790600371.2693799,
+    "ast_hash": "bf0ddc7dff5a46af170a8bf1f672fd81",
+    "semantic_hash": "bf0ddc7dff5a46af170a8bf1f672fd81"
+  },
+  "api/src/middlewares/validarId.js": {
+    "mtime": 1790218201.6709826,
+    "seen": 1790600371.269381,
+    "ast_hash": "eeecdab253996eb95932b58faecdff06",
+    "semantic_hash": "eeecdab253996eb95932b58faecdff06"
+  },
+  "api/src/middlewares/validarImovel.js": {
+    "mtime": 1790537619.346205,
+    "seen": 1790600371.2693822,
+    "ast_hash": "b8a293ec258b6d4eacb85d902ddcf07b",
+    "semantic_hash": "b8a293ec258b6d4eacb85d902ddcf07b"
+  },
+  "api/src/routes/imovelRoutes.js": {
+    "mtime": 1791988094.2738316,
+    "seen": 1791989025.8449607,
+    "ast_hash": "5fa3bcbb232047936bc8504953efa428",
+    "semantic_hash": "5fa3bcbb232047936bc8504953efa428"
+  },
+  "api/src/routes/usuarioRoutes.js": {
+    "mtime": 1790277822.700699,
+    "seen": 1790600371.2693846,
+    "ast_hash": "e24aae4c7de790efc4625cd2b76bbc83",
+    "semantic_hash": "e24aae4c7de790efc4625cd2b76bbc83"
+  },
+  "api/src/server.js": {
+    "mtime": 1791580345.0648446,
+    "seen": 1791597044.596517,
+    "ast_hash": "edd3b3c74c0c445f032a05f380add504",
+    "semantic_hash": "edd3b3c74c0c445f032a05f380add504"
+  },
+  "api/src/services/acessoImoveis.js": {
+    "mtime": 1790537668.6907296,
+    "seen": 1790600371.269387,
+    "ast_hash": "0222eaf5af038c92d7fbb8455122e572",
+    "semantic_hash": "0222eaf5af038c92d7fbb8455122e572"
+  },
+  "api/src/services/alterarImovel.js": {
+    "mtime": 1790692986.6099212,
+    "seen": 1790734470.6095047,
+    "ast_hash": "aae1a2f68561fd11d5da7775706a219a",
+    "semantic_hash": "aae1a2f68561fd11d5da7775706a219a"
+  },
+  "api/src/services/arquivosLocais.js": {
+    "mtime": 1790305357.2714086,
+    "seen": 1790600371.2693894,
+    "ast_hash": "4f2324f8863b4bdd703755f24b5b179e",
+    "semantic_hash": "4f2324f8863b4bdd703755f24b5b179e"
+  },
+  "api/src/services/caracteristicas.js": {
+    "mtime": 1790692353.1545515,
+    "seen": 1790734470.6096187,
+    "ast_hash": "bd11715a6d41a55f8b08e9f9f13b3f1a",
+    "semantic_hash": "bd11715a6d41a55f8b08e9f9f13b3f1a"
+  },
+  "api/src/services/complementosImovel.js": {
+    "mtime": 1790692414.9321904,
+    "seen": 1790734470.6096196,
+    "ast_hash": "5525644cae8a5182d5a7ec381a71ba77",
+    "semantic_hash": "5525644cae8a5182d5a7ec381a71ba77"
+  },
+  "api/src/services/configLogin.js": {
+    "mtime": 1790277805.310636,
+    "seen": 1790600371.2693927,
+    "ast_hash": "74bf4a1c8e7a7f48532888573f8255e7",
+    "semantic_hash": "74bf4a1c8e7a7f48532888573f8255e7"
+  },
+  "api/src/services/email.js": {
+    "mtime": 1790277816.5019476,
+    "seen": 1790600371.2693937,
+    "ast_hash": "83560804fdc5a3ad2f3217633462f737",
+    "semantic_hash": "83560804fdc5a3ad2f3217633462f737"
+  },
+  "api/src/services/fichaCompleta.js": {
+    "mtime": 1791598483.2300541,
+    "seen": 1791598934.31028,
+    "ast_hash": "f01fc9a8d1757bc2d473a8121711f7c5",
+    "semantic_hash": "f01fc9a8d1757bc2d473a8121711f7c5"
+  },
+  "api/src/services/filtrosImoveis.js": {
+    "mtime": 1791381903.381453,
+    "seen": 1791382413.5861375,
+    "ast_hash": "9fa8d2afccf91ab9017a91d646ea7044",
+    "semantic_hash": "9fa8d2afccf91ab9017a91d646ea7044"
+  },
+  "api/src/services/qualidadeImovel.js": {
+    "mtime": 1790693351.4502397,
+    "seen": 1790734470.6099794,
+    "ast_hash": "9cfa126903bf24e37bdbc28522dd7e14",
+    "semantic_hash": "9cfa126903bf24e37bdbc28522dd7e14"
+  },
+  "api/src/validacoes/imovel.js": {
+    "mtime": 1790955247.906375,
+    "seen": 1791206344.6715407,
+    "ast_hash": "104bb2f021fb0d7c2eac3332e8ee1a26",
+    "semantic_hash": "104bb2f021fb0d7c2eac3332e8ee1a26"
+  },
+  "api/src/validacoes/usuario.js": {
+    "mtime": 1790339996.5278175,
+    "seen": 1790600371.2694,
+    "ast_hash": "7fb3edc303b64d03e7f3f799fc7fb06e",
+    "semantic_hash": "7fb3edc303b64d03e7f3f799fc7fb06e"
+  },
+  "api/test/apresentacao-web.test.js": {
+    "mtime": 1790561956.516369,
+    "seen": 1790600371.269402,
+    "ast_hash": "0f8fdbdfa74e31c00f533c8153763854",
+    "semantic_hash": "0f8fdbdfa74e31c00f533c8153763854"
+  },
+  "api/test/arquivos.test.js": {
+    "mtime": 1790305530.518057,
+    "seen": 1790600371.2694032,
+    "ast_hash": "4d7e77b2a2d9e7f3a97df7082bd4c037",
+    "semantic_hash": "4d7e77b2a2d9e7f3a97df7082bd4c037"
+  },
+  "api/test/integration/crm.test.js": {
+    "mtime": 1791988489.0853205,
+    "seen": 1791989025.873221,
+    "ast_hash": "91e89049c7c4680f3301bcf9e3623906",
+    "semantic_hash": "91e89049c7c4680f3301bcf9e3623906"
+  },
+  "api/test/qualidade.test.js": {
+    "mtime": 1790538880.0003726,
+    "seen": 1790600371.2694058,
+    "ast_hash": "14a4b2c1c5f04d166a8b70538cf46f56",
+    "semantic_hash": "14a4b2c1c5f04d166a8b70538cf46f56"
+  },
+  "api/test/validacoes.test.js": {
+    "mtime": 1790253626.8939304,
+    "seen": 1790600371.2694073,
+    "ast_hash": "ac8132cb6a267418bb707eb57ecabeec",
+    "semantic_hash": "ac8132cb6a267418bb707eb57ecabeec"
+  },
+  "api/test/web-smoke.js": {
+    "mtime": 1791988807.6425622,
+    "seen": 1791989025.8749425,
+    "ast_hash": "6ea41a8b1d23566c9dd15915f1eb3977",
+    "semantic_hash": "6ea41a8b1d23566c9dd15915f1eb3977"
+  },
+  "web/app/api/[...path]/route.js": {
+    "mtime": 1791988094.2738316,
+    "seen": 1791989025.8762057,
+    "ast_hash": "4bfe2e00674931a725b569fc8f35bd8e",
+    "semantic_hash": "4bfe2e00674931a725b569fc8f35bd8e"
+  },
+  "web/app/arquivo/[id]/page.js": {
+    "mtime": 1790955656.8000803,
+    "seen": 1791206344.672286,
+    "ast_hash": "44ca174e2c4fe86a0bb8dd3d4ae8e534",
+    "semantic_hash": "44ca174e2c4fe86a0bb8dd3d4ae8e534"
+  },
+  "web/app/arquivo/page.js": {
+    "mtime": 1791382015.8125548,
+    "seen": 1791382413.5920422,
+    "ast_hash": "5dedfc91781008fd0dfdb0246bddfdea",
+    "semantic_hash": "5dedfc91781008fd0dfdb0246bddfdea"
+  },
+  "web/app/components/CabecalhoPainel.js": {
+    "mtime": 1790516690.497231,
+    "seen": 1790600371.2694125,
+    "ast_hash": "547d1ee04735b16c0217b55dc95aa6bd",
+    "semantic_hash": "547d1ee04735b16c0217b55dc95aa6bd"
+  },
+  "web/app/components/CanalIcone.js": {
+    "mtime": 1790562021.2588253,
+    "seen": 1790600371.2694137,
+    "ast_hash": "741938901f4120cf08dbe4657e96922f",
+    "semantic_hash": "741938901f4120cf08dbe4657e96922f"
+  },
+  "web/app/components/CaracteristicasCampos.js": {
+    "mtime": 1790692353.1602376,
+    "seen": 1790734470.6117175,
+    "ast_hash": "8b167b75809a72e4bb5015d8903718b2",
+    "semantic_hash": "8b167b75809a72e4bb5015d8903718b2"
+  },
+  "web/app/components/CaracteristicasDetalhe.js": {
+    "mtime": 1790692353.1602376,
+    "seen": 1790734470.611719,
+    "ast_hash": "88633e97ae509f2bee7a7523b46fdcb9",
+    "semantic_hash": "88633e97ae509f2bee7a7523b46fdcb9"
+  },
+  "web/app/components/CatalogoImoveis.js": {
+    "mtime": 1791382443.092152,
+    "seen": 1791382515.6010902,
+    "ast_hash": "6a4d395950571bc397bceab810ddec7c",
+    "semantic_hash": "6a4d395950571bc397bceab810ddec7c"
+  },
+  "web/app/components/DocumentosImovel.js": {
+    "mtime": 1790692773.5086691,
+    "seen": 1790734470.6119604,
+    "ast_hash": "b4009f25540ee3c90b79cf522d723627",
+    "semantic_hash": "b4009f25540ee3c90b79cf522d723627"
+  },
+  "web/app/components/ExcluirImovel.js": {
+    "mtime": 1790218814.6788168,
+    "seen": 1790600371.2694194,
+    "ast_hash": "a49cca09d4ee53c9b2cbcc67c55df4cc",
+    "semantic_hash": "a49cca09d4ee53c9b2cbcc67c55df4cc"
+  },
+  "web/app/components/FichaImovel.js": {
+    "mtime": 1791469996.0253377,
+    "seen": 1791470417.887714,
+    "ast_hash": "692da921a244a0c0185510d8b92d9bdf",
+    "semantic_hash": "692da921a244a0c0185510d8b92d9bdf"
+  },
+  "web/app/components/FiltrosImoveis.js": {
+    "mtime": 1790254486.9955475,
+    "seen": 1790600371.2694218,
+    "ast_hash": "e334a80cf47c536af0ffd29a8bd5222e",
+    "semantic_hash": "e334a80cf47c536af0ffd29a8bd5222e"
+  },
+  "web/app/components/FotoAmpliada.js": {
+    "mtime": 1790516871.8371534,
+    "seen": 1790600371.2694228,
+    "ast_hash": "16af6346d92558b16edbf7025f3b649b",
+    "semantic_hash": "16af6346d92558b16edbf7025f3b649b"
+  },
+  "web/app/components/GaleriaImovel.js": {
+    "mtime": 1790736278.7470877,
+    "seen": 1790737124.8782558,
+    "ast_hash": "156f2a81a4e202c37ca6495835b55c65",
+    "semantic_hash": "156f2a81a4e202c37ca6495835b55c65"
+  },
+  "web/app/components/GaleriaVisual.js": {
+    "mtime": 1790516875.2443833,
+    "seen": 1790600371.269425,
+    "ast_hash": "5ba466af6870f9b5a96beeb90137be48",
+    "semantic_hash": "5ba466af6870f9b5a96beeb90137be48"
+  },
+  "web/app/components/ImovelForm.js": {
+    "mtime": 1791636929.3969598,
+    "seen": 1791637247.50076,
+    "ast_hash": "bf1874f2af6eecd0ec8121f32f2ff624",
+    "semantic_hash": "bf1874f2af6eecd0ec8121f32f2ff624"
+  },
+  "web/app/components/LocalizacaoImovel.js": {
+    "mtime": 1791206216.9335313,
+    "seen": 1791206344.673703,
+    "ast_hash": "904138a4ee28266314d9000dd6539f59",
+    "semantic_hash": "904138a4ee28266314d9000dd6539f59"
+  },
+  "web/app/components/LoginForm.js": {
+    "mtime": 1790289927.5271251,
+    "seen": 1790600371.2694283,
+    "ast_hash": "f643c8c114599b66b8cac6f7d3048b20",
+    "semantic_hash": "f643c8c114599b66b8cac6f7d3048b20"
+  },
+  "web/app/components/MapaImoveis.js": {
+    "mtime": 1791486084.7946987,
+    "seen": 1791486111.2529688,
+    "ast_hash": "e3f36967a6cd22adcc51a408e1c45afa",
+    "semantic_hash": "e3f36967a6cd22adcc51a408e1c45afa"
+  },
+  "web/app/components/MenuPainel.js": {
+    "mtime": 1791758187.510636,
+    "seen": 1791759179.5323029,
+    "ast_hash": "112a3d475d9a03d8f0062e2b24ffc9c8",
+    "semantic_hash": "112a3d475d9a03d8f0062e2b24ffc9c8"
+  },
+  "web/app/components/PrecosDetalhe.js": {
+    "mtime": 1790692551.4594927,
+    "seen": 1790734470.6130066,
+    "ast_hash": "20e1c81bfe40edd138292f4bbf7aee0f",
+    "semantic_hash": "20e1c81bfe40edd138292f4bbf7aee0f"
+  },
+  "web/app/components/RecuperarSenhaForm.js": {
+    "mtime": 1790289926.0988688,
+    "seen": 1790600371.2694325,
+    "ast_hash": "05c0e3860853a5244d393ec3f37a3380",
+    "semantic_hash": "05c0e3860853a5244d393ec3f37a3380"
+  },
+  "web/app/components/ResumoCard.js": {
+    "mtime": 1790522699.8259337,
+    "seen": 1790600371.2694337,
+    "ast_hash": "5d4f51dbd28868ab586f2a7e28b000b6",
+    "semantic_hash": "5d4f51dbd28868ab586f2a7e28b000b6"
+  },
+  "web/app/components/RevisarEdicao.js": {
+    "mtime": 1790340249.537484,
+    "seen": 1790600371.269435,
+    "ast_hash": "ab49e24ff822d4008460982ea5bcd98b",
+    "semantic_hash": "ab49e24ff822d4008460982ea5bcd98b"
+  },
+  "web/app/components/RevisarExclusao.js": {
+    "mtime": 1790218817.120134,
+    "seen": 1790600371.269436,
+    "ast_hash": "51b29f3529c36da146b70e7770efe04a",
+    "semantic_hash": "51b29f3529c36da146b70e7770efe04a"
+  },
+  "web/app/components/Sair.js": {
+    "mtime": 1790516690.497231,
+    "seen": 1790600371.269437,
+    "ast_hash": "ece11d7cddf440942d9c0cbca81a4be0",
+    "semantic_hash": "ece11d7cddf440942d9c0cbca81a4be0"
+  },
+  "web/app/components/UsuarioForm.js": {
+    "mtime": 1790340423.8063557,
+    "seen": 1790600371.2694383,
+    "ast_hash": "d5895fd6b2f7274b7b0ed938628e3c72",
+    "semantic_hash": "d5895fd6b2f7274b7b0ed938628e3c72"
+  },
+  "web/app/components/ValoresImovel.js": {
+    "mtime": 1790253486.1375587,
+    "seen": 1790600371.2694392,
+    "ast_hash": "2cb3b0e016e4433f36d65ac35cc746dc",
+    "semantic_hash": "2cb3b0e016e4433f36d65ac35cc746dc"
+  },
+  "web/app/components/VoltarImoveis.js": {
+    "mtime": 1790516578.3605459,
+    "seen": 1790600371.2694402,
+    "ast_hash": "f4c43ccbb2d432a9a5490d2ae421b164",
+    "semantic_hash": "f4c43ccbb2d432a9a5490d2ae421b164"
+  },
+  "web/app/error.js": {
+    "mtime": 1790218551.8977156,
+    "seen": 1790600371.2694414,
+    "ast_hash": "71498f5661f274d4bb11a1dab8464d4f",
+    "semantic_hash": "71498f5661f274d4bb11a1dab8464d4f"
+  },
+  "web/app/esqueci-senha/page.js": {
+    "mtime": 1790277990.3632827,
+    "seen": 1790600371.2694423,
+    "ast_hash": "fa9fbb856072f82b58e314d51b7ca87a",
+    "semantic_hash": "fa9fbb856072f82b58e314d51b7ca87a"
+  },
+  "web/app/imovel/[id]/editar/page.js": {
+    "mtime": 1790538451.4273608,
+    "seen": 1790600371.2694435,
+    "ast_hash": "61ef89210cc06854141afad0152b5982",
+    "semantic_hash": "61ef89210cc06854141afad0152b5982"
+  },
+  "web/app/imovel/[id]/midia/page.js": {
+    "mtime": 1790372850.8665698,
+    "seen": 1790600371.2694447,
+    "ast_hash": "e7b9496159802b0031cb1889dc98c6d6",
+    "semantic_hash": "e7b9496159802b0031cb1889dc98c6d6"
+  },
+  "web/app/imovel/[id]/page.js": {
+    "mtime": 1790373011.9774158,
+    "seen": 1790600371.2694457,
+    "ast_hash": "d7725a23f4c544322c5bf95a7de3cdef",
+    "semantic_hash": "d7725a23f4c544322c5bf95a7de3cdef"
+  },
+  "web/app/imovel/novo/page.js": {
+    "mtime": 1791640562.7888596,
+    "seen": 1791640813.1554453,
+    "ast_hash": "b6e10228eb40905fe684d998697bdcbe",
+    "semantic_hash": "b6e10228eb40905fe684d998697bdcbe"
+  },
+  "web/app/layout.js": {
+    "mtime": 1790218907.956498,
+    "seen": 1790600371.2694476,
+    "ast_hash": "638487d629bc8a7aa0d6e31e7320c52b",
+    "semantic_hash": "638487d629bc8a7aa0d6e31e7320c52b"
+  },
+  "web/app/loading.js": {
+    "mtime": 1790218554.5591629,
+    "seen": 1790600371.2694488,
+    "ast_hash": "6dd56b8c0dd7526f7d15e2b9a6ca5775",
+    "semantic_hash": "6dd56b8c0dd7526f7d15e2b9a6ca5775"
+  },
+  "web/app/login/page.js": {
+    "mtime": 1790277983.2150686,
+    "seen": 1790600371.26945,
+    "ast_hash": "f742e7e9477de24068f376dab12d2b8d",
+    "semantic_hash": "f742e7e9477de24068f376dab12d2b8d"
+  },
+  "web/app/not-found.js": {
+    "mtime": 1790218557.2225628,
+    "seen": 1790600371.269451,
+    "ast_hash": "1091634773e61789d44ad83d39344835",
+    "semantic_hash": "1091634773e61789d44ad83d39344835"
+  },
+  "web/app/page.js": {
+    "mtime": 1790516690.497231,
+    "seen": 1790600371.269453,
+    "ast_hash": "d55e26b1b438d6824c0c009fcf0160b4",
+    "semantic_hash": "d55e26b1b438d6824c0c009fcf0160b4"
+  },
+  "web/app/redefinir-senha/page.js": {
+    "mtime": 1790277993.788103,
+    "seen": 1790600371.2694542,
+    "ast_hash": "2c3b6ed1f61c95e17499e40645f11499",
+    "semantic_hash": "2c3b6ed1f61c95e17499e40645f11499"
+  },
+  "web/app/solicitacoes-edicao/page.js": {
+    "mtime": 1790340256.777546,
+    "seen": 1790600371.2694554,
+    "ast_hash": "41aa2d39465e616fb12d083fc6da7c11",
+    "semantic_hash": "41aa2d39465e616fb12d083fc6da7c11"
+  },
+  "web/app/solicitacoes-exclusao/page.js": {
+    "mtime": 1790218824.1160321,
+    "seen": 1790600371.2694564,
+    "ast_hash": "b27361f79275b3660c56303ad35fae93",
+    "semantic_hash": "b27361f79275b3660c56303ad35fae93"
+  },
+  "web/app/usuarios/novo/page.js": {
+    "mtime": 1790218831.3731344,
+    "seen": 1790600371.2694573,
+    "ast_hash": "cc5c6a0eba86403cdd02d2ae3e983bd2",
+    "semantic_hash": "cc5c6a0eba86403cdd02d2ae3e983bd2"
+  },
+  "web/eslint.config.mjs": {
+    "mtime": 1791988651.6396215,
+    "seen": 1791989025.913429,
+    "ast_hash": "fd99c98cedcb60301dabe55db6c762aa",
+    "semantic_hash": "fd99c98cedcb60301dabe55db6c762aa"
+  },
+  "web/lib/api-client.js": {
+    "mtime": 1791897115.686273,
+    "seen": 1791989025.9138265,
+    "ast_hash": "60db3643d9613394ad486ea7f89c563d",
+    "semantic_hash": "60db3643d9613394ad486ea7f89c563d"
+  },
+  "web/lib/api-server.js": {
+    "mtime": 1790254489.7573404,
+    "seen": 1790600371.2694607,
+    "ast_hash": "864379d82e82544911354726cd3be99b",
+    "semantic_hash": "864379d82e82544911354726cd3be99b"
+  },
+  "web/lib/apresentacao-imovel.js": {
+    "mtime": 1790956650.9063468,
+    "seen": 1791206344.676929,
+    "ast_hash": "b6a3447a1d3bbfa92dbbb25b94d661e6",
+    "semantic_hash": "b6a3447a1d3bbfa92dbbb25b94d661e6"
+  },
+  "web/lib/filtros-imoveis.js": {
+    "mtime": 1790254484.4558194,
+    "seen": 1790600371.2694628,
+    "ast_hash": "1ebdd32f604f0e8845c21370f1114841",
+    "semantic_hash": "1ebdd32f604f0e8845c21370f1114841"
+  },
+  "web/lib/finalidades.js": {
+    "mtime": 1790253483.3164895,
+    "seen": 1790600371.2694638,
+    "ast_hash": "8058636f536d42f6113db759f9261d82",
+    "semantic_hash": "8058636f536d42f6113db759f9261d82"
+  },
+  "web/lib/formatacao.js": {
+    "mtime": 1790219782.4534101,
+    "seen": 1790600371.2694647,
+    "ast_hash": "94696664ff8e2df280fd23aef2dd501e",
+    "semantic_hash": "94696664ff8e2df280fd23aef2dd501e"
+  },
+  "web/lib/foto-url.js": {
+    "mtime": 1790516867.5880356,
+    "seen": 1790600371.269466,
+    "ast_hash": "cb840e8ed1ebd006240db0e2be296f2f",
+    "semantic_hash": "cb840e8ed1ebd006240db0e2be296f2f"
+  },
+  "web/next.config.mjs": {
+    "mtime": 1791897116.1213377,
+    "seen": 1791989025.9170122,
+    "ast_hash": "2999a086a70da04faca2d0cf53c7908e",
+    "semantic_hash": "2999a086a70da04faca2d0cf53c7908e"
+  },
+  "web/postcss.config.mjs": {
+    "mtime": 1790108050.37071,
+    "seen": 1790600371.2694678,
+    "ast_hash": "239f3ebf717465dc636818a1a619398d",
+    "semantic_hash": "239f3ebf717465dc636818a1a619398d"
+  },
+  "api/src/controllers/fechamentoController.js": {
+    "mtime": 1790955247.8987143,
+    "seen": 1791206344.6684062,
+    "ast_hash": "3e94cdce2207ac3f5e6077563d76f291",
+    "semantic_hash": "3e94cdce2207ac3f5e6077563d76f291"
+  },
+  "tools/graphify.ps1": {
+    "mtime": 1790600435.7223437,
+    "seen": 1790603358.6731935,
+    "ast_hash": "1b46cb7d11be8317d3a31b735a006d32",
+    "semantic_hash": "1b46cb7d11be8317d3a31b735a006d32"
+  },
+  "web/app/components/RegistrarFechamento.js": {
+    "mtime": 1790692516.940609,
+    "seen": 1790734470.6131222,
+    "ast_hash": "d4d753d5ad25a84650689d3b34c38976",
+    "semantic_hash": "d4d753d5ad25a84650689d3b34c38976"
+  },
+  "api/src/services/contatosVinculados.js": {
+    "mtime": 1791598483.22886,
+    "seen": 1791598934.3100567,
+    "ast_hash": "daa5ad524fcec2ad33a40a830b026a73",
+    "semantic_hash": "daa5ad524fcec2ad33a40a830b026a73"
+  },
+  "web/app/components/VinculosContatos.js": {
+    "mtime": 1790955391.424474,
+    "seen": 1791206344.674768,
+    "ast_hash": "772479757f90b30ed90d5d5a4ff42927",
+    "semantic_hash": "772479757f90b30ed90d5d5a4ff42927"
+  },
+  "api/src/controllers/grupoOlxController.js": {
+    "mtime": 1791382234.1345706,
+    "seen": 1791382413.5782099,
+    "ast_hash": "8948f158c4c27a1a14ba129448ad4861",
+    "semantic_hash": "8948f158c4c27a1a14ba129448ad4861"
+  },
+  "api/src/services/grupoOlx.js": {
+    "mtime": 1790955851.711838,
+    "seen": 1791206344.6714344,
+    "ast_hash": "51e63faacf3e146bf0509e86a374f1e4",
+    "semantic_hash": "51e63faacf3e146bf0509e86a374f1e4"
+  },
+  "api/test/grupoOlx.test.js": {
+    "mtime": 1790736854.9052835,
+    "seen": 1790737124.8764608,
+    "ast_hash": "6690ebec0e9c7be26364951d3dee3178",
+    "semantic_hash": "6690ebec0e9c7be26364951d3dee3178"
+  },
+  "web/app/components/GrupoOlx.js": {
+    "mtime": 1790736538.6955514,
+    "seen": 1790737124.8783627,
+    "ast_hash": "506b54f1d58f6bab34c0461cace61f50",
+    "semantic_hash": "506b54f1d58f6bab34c0461cace61f50"
+  },
+  "web/app/integracoes/grupo-olx/page.js": {
+    "mtime": 1790736538.6955514,
+    "seen": 1790737124.8807058,
+    "ast_hash": "26be4e8320a135bf72eda21e76bd8a6d",
+    "semantic_hash": "26be4e8320a135bf72eda21e76bd8a6d"
+  },
+  "api/src/controllers/arquivoReaberturaController.js": {
+    "mtime": 1790955752.1971302,
+    "seen": 1791206344.668051,
+    "ast_hash": "1ab67af09d79ae5328c108bf32d3980b",
+    "semantic_hash": "1ab67af09d79ae5328c108bf32d3980b"
+  },
+  "api/src/controllers/contatoController.js": {
+    "mtime": 1791670687.0314636,
+    "seen": 1791671388.0928564,
+    "ast_hash": "32dfb41d78f1641017272a3c4047c818",
+    "semantic_hash": "32dfb41d78f1641017272a3c4047c818"
+  },
+  "api/src/services/acessoContatos.js": {
+    "mtime": 1791598483.2278523,
+    "seen": 1791598934.3083668,
+    "ast_hash": "7df04dc8dda01064e51d8836a8730ab6",
+    "semantic_hash": "7df04dc8dda01064e51d8836a8730ab6"
+  },
+  "api/src/services/arquivoSnapshot.js": {
+    "mtime": 1790955247.8987143,
+    "seen": 1791206344.6705294,
+    "ast_hash": "da4c95728c783ff2e21e3e74d2a40d7d",
+    "semantic_hash": "da4c95728c783ff2e21e3e74d2a40d7d"
+  },
+  "web/app/administracao/page.js": {
+    "mtime": 1790955391.424474,
+    "seen": 1791206344.6722834,
+    "ast_hash": "b03ca7d6ba9e6b05f06a55f6ef804c4a",
+    "semantic_hash": "b03ca7d6ba9e6b05f06a55f6ef804c4a"
+  },
+  "web/app/components/ContatoEditor.js": {
+    "mtime": 1791682612.6674173,
+    "seen": 1791682922.1282806,
+    "ast_hash": "abaac6201d506f3baa0547d710dc105c",
+    "semantic_hash": "abaac6201d506f3baa0547d710dc105c"
+  },
+  "web/app/components/FichaArquivo.js": {
+    "mtime": 1790956650.908406,
+    "seen": 1791206344.6730719,
+    "ast_hash": "b38a59d9d88b405f5cf7df52fda97557",
+    "semantic_hash": "b38a59d9d88b405f5cf7df52fda97557"
+  },
+  "web/app/components/FichaContato.js": {
+    "mtime": 1791670687.0304558,
+    "seen": 1791671388.1010828,
+    "ast_hash": "2ae0a595c0699266908db9b807027956",
+    "semantic_hash": "2ae0a595c0699266908db9b807027956"
+  },
+  "web/app/contatos/[id]/page.js": {
+    "mtime": 1791640562.7878466,
+    "seen": 1791640813.1512907,
+    "ast_hash": "464d2ea49f5fe4ed0812e81889a26002",
+    "semantic_hash": "464d2ea49f5fe4ed0812e81889a26002"
+  },
+  "web/app/contatos/novo/page.js": {
+    "mtime": 1790955656.7966695,
+    "seen": 1791206344.6748888,
+    "ast_hash": "9c71ebcfb71b54cbe00b57bcbda73460",
+    "semantic_hash": "9c71ebcfb71b54cbe00b57bcbda73460"
+  },
+  "web/app/contatos/page.js": {
+    "mtime": 1791640809.0004473,
+    "seen": 1791640813.1516633,
+    "ast_hash": "5ffc595bc6fed9d4b499b98a3e07b4d2",
+    "semantic_hash": "5ffc595bc6fed9d4b499b98a3e07b4d2"
+  },
+  "web/app/solicitacoes/page.js": {
+    "mtime": 1790955391.424474,
+    "seen": 1791206344.6764834,
+    "ast_hash": "ad6e6e582cabce51129739b62947ffc2",
+    "semantic_hash": "ad6e6e582cabce51129739b62947ffc2"
+  },
+  "web/app/components/GeocodificacaoEndereco.js": {
+    "mtime": 1791208259.3836527,
+    "seen": 1791208364.932022,
+    "ast_hash": "73e5034f09e93db163c5b1b3bbc32a2b",
+    "semantic_hash": "73e5034f09e93db163c5b1b3bbc32a2b"
+  },
+  "web/lib/geocodificacao.mjs": {
+    "mtime": 1791206919.0132277,
+    "seen": 1791207008.4585369,
+    "ast_hash": "cbc32bf2dae8d9d3420944a8588c0cbf",
+    "semantic_hash": "cbc32bf2dae8d9d3420944a8588c0cbf"
+  },
+  "api/src/controllers/geocodificacaoController.js": {
+    "mtime": 1791600697.06787,
+    "seen": 1791637247.4865623,
+    "ast_hash": "ae7961e0b74912a65a9cef18c6104124",
+    "semantic_hash": "ae7961e0b74912a65a9cef18c6104124"
+  },
+  "api/test/geocodificacao.test.js": {
+    "mtime": 1791639640.756769,
+    "seen": 1791639701.0749073,
+    "ast_hash": "61abb8412e82a9ca3b9459f8a43a073b",
+    "semantic_hash": "61abb8412e82a9ca3b9459f8a43a073b"
+  },
+  "api/scripts/geocodificar-acervo.js": {
+    "mtime": 1791209242.543187,
+    "seen": 1791246138.950176,
+    "ast_hash": "c2b1792cee31f45edee13e0e8d8ddfaf",
+    "semantic_hash": "c2b1792cee31f45edee13e0e8d8ddfaf"
+  },
+  "web/lib/agrupamento-mapa.mjs": {
+    "mtime": 1791246018.0608668,
+    "seen": 1791246139.0009592,
+    "ast_hash": "a6eee58010aacbb6aa8fe2d68de11caf",
+    "semantic_hash": "a6eee58010aacbb6aa8fe2d68de11caf"
+  },
+  "web/test/mapa.test.mjs": {
+    "mtime": 1791246100.2433748,
+    "seen": 1791246139.005222,
+    "ast_hash": "ba7eed0af47a4b1f7524a709da952591",
+    "semantic_hash": "ba7eed0af47a4b1f7524a709da952591"
+  },
+  "api/src/controllers/vitrineController.js": {
+    "mtime": 1791469998.631122,
+    "seen": 1791470417.8692374,
+    "ast_hash": "78883d353c8f5472dd0d5f73cddf762c",
+    "semantic_hash": "78883d353c8f5472dd0d5f73cddf762c"
+  },
+  "web/app/site/Galeria.js": {
+    "mtime": 1791384183.2665489,
+    "seen": 1791384506.5990913,
+    "ast_hash": "3e00aa4276404339902c6ab1b4793778",
+    "semantic_hash": "3e00aa4276404339902c6ab1b4793778"
+  },
+  "web/app/site/error.js": {
+    "mtime": 1791384186.3267136,
+    "seen": 1791384506.5990925,
+    "ast_hash": "cf702b6c2f2aa3d10e01e2e8334d4f95",
+    "semantic_hash": "cf702b6c2f2aa3d10e01e2e8334d4f95"
+  },
+  "web/app/site/imovel/[id]/page.js": {
+    "mtime": 1791403454.6831083,
+    "seen": 1791403715.6114554,
+    "ast_hash": "8992cd05de18a0d14b3273d24d2b9e15",
+    "semantic_hash": "8992cd05de18a0d14b3273d24d2b9e15"
+  },
+  "web/app/site/layout.js": {
+    "mtime": 1791470044.775927,
+    "seen": 1791470417.8978176,
+    "ast_hash": "3d8bc0d86b49d15aeac02e59dec13d81",
+    "semantic_hash": "3d8bc0d86b49d15aeac02e59dec13d81"
+  },
+  "web/app/site/midia/[nome]/route.js": {
+    "mtime": 1791384038.1659672,
+    "seen": 1791384506.5990963,
+    "ast_hash": "c9e1cef5a608ca20606b2ad864c8d974",
+    "semantic_hash": "c9e1cef5a608ca20606b2ad864c8d974"
+  },
+  "web/app/site/not-found.js": {
+    "mtime": 1791384186.8918002,
+    "seen": 1791384506.5990975,
+    "ast_hash": "775e4087d755b7cca5d8ae42c55162a1",
+    "semantic_hash": "775e4087d755b7cca5d8ae42c55162a1"
+  },
+  "web/app/site/page.js": {
+    "mtime": 1791403659.1045365,
+    "seen": 1791403715.611667,
+    "ast_hash": "6f4cf5c7926fc097eebe84ebd63db8df",
+    "semantic_hash": "6f4cf5c7926fc097eebe84ebd63db8df"
+  },
+  "web/lib/vitrine.js": {
+    "mtime": 1791384031.7473884,
+    "seen": 1791384506.601037,
+    "ast_hash": "8b6e9c03334925572b56583244d6bca6",
+    "semantic_hash": "8b6e9c03334925572b56583244d6bca6"
+  },
+  "api/src/services/regiaoPublica.js": {
+    "mtime": 1791469997.3952868,
+    "seen": 1791470417.8798742,
+    "ast_hash": "a461c72fa64efe144dc36295009b5508",
+    "semantic_hash": "a461c72fa64efe144dc36295009b5508"
+  },
+  "api/test/regiaoPublica.test.js": {
+    "mtime": 1791469999.9508965,
+    "seen": 1791470417.8821838,
+    "ast_hash": "981bec9358df2cb1aecdbe9f254e51d3",
+    "semantic_hash": "981bec9358df2cb1aecdbe9f254e51d3"
+  },
+  "web/app/site/FatosImovel.js": {
+    "mtime": 1791403270.8544683,
+    "seen": 1791403715.6112401,
+    "ast_hash": "3789ed2118ca3c5ecd320986883d7792",
+    "semantic_hash": "3789ed2118ca3c5ecd320986883d7792"
+  },
+  "web/app/site/MapaRegioes.js": {
+    "mtime": 1791470869.9125266,
+    "seen": 1791471221.2138588,
+    "ast_hash": "ade4012ffa445f68c2a14ef66e934724",
+    "semantic_hash": "ade4012ffa445f68c2a14ef66e934724"
+  },
+  "web/app/site/privacidade/page.js": {
+    "mtime": 1791470074.4579747,
+    "seen": 1791470417.8982875,
+    "ast_hash": "6a9ae5c98ebdada1d8495053a21a5963",
+    "semantic_hash": "6a9ae5c98ebdada1d8495053a21a5963"
+  },
+  "web/app/site/quem-somos/page.js": {
+    "mtime": 1791464784.8051271,
+    "seen": 1791470417.8982897,
+    "ast_hash": "7f0f8475862ee99dec93068bce3e94f8",
+    "semantic_hash": "7f0f8475862ee99dec93068bce3e94f8"
+  },
+  "web/app/components/LinkPublicoImovel.js": {
+    "mtime": 1791469995.2845683,
+    "seen": 1791470417.8898013,
+    "ast_hash": "2404577eed48df1561bd3cd781cd4500",
+    "semantic_hash": "2404577eed48df1561bd3cd781cd4500"
+  },
+  "web/app/site/MenuEmpresa.js": {
+    "mtime": 1791469994.805738,
+    "seen": 1791470417.8974788,
+    "ast_hash": "2873399b1013784792454bfb65db3401",
+    "semantic_hash": "2873399b1013784792454bfb65db3401"
+  },
+  "api/src/controllers/documentosContatoController.js": {
+    "mtime": 1791600697.065257,
+    "seen": 1791637247.4859312,
+    "ast_hash": "ccdc835144874acf1272a3f37a38fed9",
+    "semantic_hash": "ccdc835144874acf1272a3f37a38fed9"
+  },
+  "api/src/services/participantesContrato.js": {
+    "mtime": 1791579243.4324055,
+    "seen": 1791579416.0669143,
+    "ast_hash": "fa939309fbf95df0800c282c9829a52c",
+    "semantic_hash": "fa939309fbf95df0800c282c9829a52c"
+  },
+  "api/test/participantesContrato.test.js": {
+    "mtime": 1791579244.9598649,
+    "seen": 1791579416.06787,
+    "ast_hash": "98d880b7e859e1e5f5fbe947b070cd16",
+    "semantic_hash": "98d880b7e859e1e5f5fbe947b070cd16"
+  },
+  "web/app/components/DocumentosContato.js": {
+    "mtime": 1791639339.03386,
+    "seen": 1791639701.0777435,
+    "ast_hash": "618fbb86965b21a6e659c1cb2489b357",
+    "semantic_hash": "618fbb86965b21a6e659c1cb2489b357"
+  },
+  "api/src/services/retencaoDocumentosContatos.js": {
+    "mtime": 1791580343.8967006,
+    "seen": 1791597044.60239,
+    "ast_hash": "47daa357823ce607a257780517b54a60",
+    "semantic_hash": "47daa357823ce607a257780517b54a60"
+  },
+  "api/src/services/cadastroContato.js": {
+    "mtime": 1791682506.0909426,
+    "seen": 1791682922.1235402,
+    "ast_hash": "d64a76941e5c067e9465d33af57ec751",
+    "semantic_hash": "d64a76941e5c067e9465d33af57ec751"
+  },
+  "web/app/components/RelacoesContato.js": {
+    "mtime": 1791670687.0324697,
+    "seen": 1791671388.1029158,
+    "ast_hash": "9063ae444159e10711245e763a29e10f",
+    "semantic_hash": "9063ae444159e10711245e763a29e10f"
+  },
+  "web/app/components/AnexosNovoContato.js": {
+    "mtime": 1791642108.18826,
+    "seen": 1791642165.758197,
+    "ast_hash": "389be22d6e62c576de3e565f75c63adb",
+    "semantic_hash": "389be22d6e62c576de3e565f75c63adb"
+  },
+  "web/app/components/EnderecoCampos.js": {
+    "mtime": 1791639545.1521206,
+    "seen": 1791639701.0779164,
+    "ast_hash": "4e9b74e442e313f25391bb5e0746fd1f",
+    "semantic_hash": "4e9b74e442e313f25391bb5e0746fd1f"
+  },
+  "api/src/controllers/enderecoSugestoesController.js": {
+    "mtime": 1791639375.5981126,
+    "seen": 1791639701.0666509,
+    "ast_hash": "95db7ccb61b86b120b821ef8648d57af",
+    "semantic_hash": "95db7ccb61b86b120b821ef8648d57af"
+  },
+  "api/test/enderecoSugestoes.test.js": {
+    "mtime": 1791639611.2816758,
+    "seen": 1791639701.074905,
+    "ast_hash": "3d958b1d2b25457d57534767a73e7379",
+    "semantic_hash": "3d958b1d2b25457d57534767a73e7379"
+  },
+  "web/app/components/SeletorBusca.js": {
+    "mtime": 1791640619.902519,
+    "seen": 1791640813.149853,
+    "ast_hash": "7a614a3750d16b66984b28d7dacc1fa9",
+    "semantic_hash": "7a614a3750d16b66984b28d7dacc1fa9"
+  },
+  "web/app/components/ContatosPainel.js": {
+    "mtime": 1791640562.785434,
+    "seen": 1791640813.1369207,
+    "ast_hash": "b40e5ad6092279fe21931fb7b5a38fa9",
+    "semantic_hash": "b40e5ad6092279fe21931fb7b5a38fa9"
+  },
+  "web/app/components/EnquadrarFotoContato.js": {
+    "mtime": 1791642431.192441,
+    "seen": 1791642456.7012448,
+    "ast_hash": "ba4b118728dab2d4256080e103977558",
+    "semantic_hash": "ba4b118728dab2d4256080e103977558"
+  },
+  "api/src/controllers/contratoController.js": {
+    "mtime": 1791988094.2738316,
+    "seen": 1791989025.8367236,
+    "ast_hash": "5a7021e7bd09c606d47a587000ff0df3",
+    "semantic_hash": "5a7021e7bd09c606d47a587000ff0df3"
+  },
+  "api/src/services/contratoBase.js": {
+    "mtime": 1791918500.902779,
+    "seen": 1791989025.8553824,
+    "ast_hash": "4f65303932d2b29f61dd82ca24e0d06c",
+    "semantic_hash": "4f65303932d2b29f61dd82ca24e0d06c"
+  },
+  "api/src/services/documentoContrato.js": {
+    "mtime": 1791758958.200903,
+    "seen": 1791759179.5248823,
+    "ast_hash": "a2c12b20a0c27aab77fc3adfe78943a8",
+    "semantic_hash": "a2c12b20a0c27aab77fc3adfe78943a8"
+  },
+  "web/app/components/ContratoEditor.js": {
+    "mtime": 1791897576.239896,
+    "seen": 1791989025.8817432,
+    "ast_hash": "ad3f24e4b32f9daed6d617ad35eb0e4a",
+    "semantic_hash": "ad3f24e4b32f9daed6d617ad35eb0e4a"
+  },
+  "web/app/contratos/[id]/page.js": {
+    "mtime": 1791758775.3544195,
+    "seen": 1791759179.5343082,
+    "ast_hash": "2c469b62afc51ef83023f7ad9cfae96e",
+    "semantic_hash": "2c469b62afc51ef83023f7ad9cfae96e"
+  },
+  "web/app/contratos/novo/page.js": {
+    "mtime": 1791758775.3533518,
+    "seen": 1791759179.5343175,
+    "ast_hash": "1beecfae44512f05c2321e102834169b",
+    "semantic_hash": "1beecfae44512f05c2321e102834169b"
+  },
+  "web/app/contratos/page.js": {
+    "mtime": 1791988255.9243672,
+    "seen": 1791989025.901518,
+    "ast_hash": "56d3ee1ce63eaa97d9689686435c9c02",
+    "semantic_hash": "56d3ee1ce63eaa97d9689686435c9c02"
+  },
+  "api/src/services/contratoConfiguracao.js": {
+    "mtime": 1791670743.5037758,
+    "seen": 1791671388.096742,
+    "ast_hash": "97e193a8ec140547f0f5aaa0ffbcd779",
+    "semantic_hash": "97e193a8ec140547f0f5aaa0ffbcd779"
+  },
+  "api/src/services/contratoContatos.js": {
+    "mtime": 1791818124.795372,
+    "seen": 1791989025.8557968,
+    "ast_hash": "25f19df096efcb24432f9374947df103",
+    "semantic_hash": "25f19df096efcb24432f9374947df103"
+  },
+  "api/test/contrato-formulario.test.js": {
+    "mtime": 1791671282.3708255,
+    "seen": 1791671388.098245,
+    "ast_hash": "f78aa700daa101c044388dc74efe8ed6",
+    "semantic_hash": "f78aa700daa101c044388dc74efe8ed6"
+  },
+  "web/app/components/ConfiguracaoContrato.js": {
+    "mtime": 1791758430.701907,
+    "seen": 1791759179.5294216,
+    "ast_hash": "4891b0450d52b8654c4d12664f171f27",
+    "semantic_hash": "4891b0450d52b8654c4d12664f171f27"
+  },
+  "web/app/contratos/configuracao/page.js": {
+    "mtime": 1791758430.701907,
+    "seen": 1791759179.5343165,
+    "ast_hash": "ac32a278e7c95541954ffb0801581f2c",
+    "semantic_hash": "ac32a278e7c95541954ffb0801581f2c"
+  },
+  "web/lib/contrato-formulario.js": {
+    "mtime": 1791897115.6947532,
+    "seen": 1791989025.9146483,
+    "ast_hash": "bb104ea62d68fcc807e72966cfe52e7c",
+    "semantic_hash": "bb104ea62d68fcc807e72966cfe52e7c"
+  },
+  "api/src/services/contratoModeloOriginal.js": {
+    "mtime": 1791988731.2137728,
+    "seen": 1791989025.8600435,
+    "ast_hash": "3747138949538051a8c83e54f075c84a",
+    "semantic_hash": "3747138949538051a8c83e54f075c84a"
+  },
+  "api/test/modelos-originais.test.js": {
+    "mtime": 1791903330.0899005,
+    "seen": 1791989025.8732243,
+    "ast_hash": "83f1b874d991331868686b4115960f84",
+    "semantic_hash": "83f1b874d991331868686b4115960f84"
+  },
+  "web/app/components/ContratoDownload.js": {
+    "mtime": 1791682671.7149062,
+    "seen": 1791682922.1285307,
+    "ast_hash": "60cd560cf7f8d71cb1249cd27def1c8d",
+    "semantic_hash": "60cd560cf7f8d71cb1249cd27def1c8d"
+  },
+  "api/scripts/contrato-word.ps1": {
+    "mtime": 1791988094.2738316,
+    "seen": 1791989025.8329878,
+    "ast_hash": "51832726e4829393e2a0fe5e8c03c61c",
+    "semantic_hash": "51832726e4829393e2a0fe5e8c03c61c"
+  },
+  "api/src/services/contratoExterno.js": {
+    "mtime": 1791758134.7511296,
+    "seen": 1791759179.5248775,
+    "ast_hash": "06683e38ad1fd6787b92b8f24c4e2c9c",
+    "semantic_hash": "06683e38ad1fd6787b92b8f24c4e2c9c"
+  },
+  "api/src/services/contratoVenda.js": {
+    "mtime": 1791987888.591296,
+    "seen": 1791989025.8600461,
+    "ast_hash": "d2414b66474e2940a395e3d9fe8ec5bc",
+    "semantic_hash": "d2414b66474e2940a395e3d9fe8ec5bc"
+  },
+  "api/src/services/conversaoWord.js": {
+    "mtime": 1791988807.6425622,
+    "seen": 1791989025.860048,
+    "ast_hash": "09f910b06d5c1102a29d746f6a3fefa0",
+    "semantic_hash": "09f910b06d5c1102a29d746f6a3fefa0"
+  },
+  "api/test/contrato-venda.test.js": {
+    "mtime": 1791773651.9497435,
+    "seen": 1791774078.5973577,
+    "ast_hash": "daf38ab6b5f1d154bb56d5e778b60df1",
+    "semantic_hash": "daf38ab6b5f1d154bb56d5e778b60df1"
+  },
+  "web/app/components/ContratoExternoEditor.js": {
+    "mtime": 1791898064.8652122,
+    "seen": 1791989025.8817468,
+    "ast_hash": "e09399a4da2b7fc7b19fb55634bf0ffe",
+    "semantic_hash": "e09399a4da2b7fc7b19fb55634bf0ffe"
+  },
+  "web/app/components/ContratoIcone.js": {
+    "mtime": 1791758187.511593,
+    "seen": 1791759179.5298061,
+    "ast_hash": "98f0489dd2a0cb74e079cac92c2a2334",
+    "semantic_hash": "98f0489dd2a0cb74e079cac92c2a2334"
+  },
+  "web/app/components/ContratoPdfViewer.js": {
+    "mtime": 1791759101.3309455,
+    "seen": 1791759179.5298073,
+    "ast_hash": "e20e4e60398352a1483a8e0163f8b535",
+    "semantic_hash": "e20e4e60398352a1483a8e0163f8b535"
+  },
+  "web/app/components/ContratosTabela.js": {
+    "mtime": 1791897115.6933339,
+    "seen": 1791989025.8830314,
+    "ast_hash": "d5904766075188c6a0f98ec03f571d9a",
+    "semantic_hash": "d5904766075188c6a0f98ec03f571d9a"
+  },
+  "web/app/contratos/[id]/ver/page.js": {
+    "mtime": 1791773651.9497435,
+    "seen": 1791774078.6062295,
+    "ast_hash": "df0c9c0551865ab7860a9edbd01fc1cf",
+    "semantic_hash": "df0c9c0551865ab7860a9edbd01fc1cf"
+  },
+  "web/app/contratos/[id]/visualizar/page.js": {
+    "mtime": 1791897115.8608763,
+    "seen": 1791989025.9005833,
+    "ast_hash": "c848618a0bc52d3c87a099c52870be05",
+    "semantic_hash": "c848618a0bc52d3c87a099c52870be05"
+  },
+  "api/scripts/dados-teste-contratos.js": {
+    "mtime": 1791897283.7893372,
+    "seen": 1791989025.833548,
+    "ast_hash": "376efd33b5a8b14fe06bd4c33e2d69ef",
+    "semantic_hash": "376efd33b5a8b14fe06bd4c33e2d69ef"
+  },
+  "api/src/services/contratoModeloBase.js": {
+    "mtime": 1791988731.2137728,
+    "seen": 1791989025.8600397,
+    "ast_hash": "23c5f6c3a73837511233f72d27d3fb7c",
+    "semantic_hash": "23c5f6c3a73837511233f72d27d3fb7c"
+  },
+  "api/src/services/extensoContrato.js": {
+    "mtime": 1791989115.6603544,
+    "seen": 1791989119.0163093,
+    "ast_hash": "782992618dc519a7f7f857a8467c47f6",
+    "semantic_hash": "782992618dc519a7f7f857a8467c47f6"
+  },
+  "api/src/services/nomeArquivoContrato.js": {
+    "mtime": 1791903327.2715485,
+    "seen": 1791989025.8636506,
+    "ast_hash": "f81c3553b563138d719f3e401d117d96",
+    "semantic_hash": "f81c3553b563138d719f3e401d117d96"
+  },
+  "api/src/services/qualificacaoContrato.js": {
+    "mtime": 1791903326.497953,
+    "seen": 1791989025.8666532,
+    "ast_hash": "bfadefe2baf226d7a83865263941c83a",
+    "semantic_hash": "bfadefe2baf226d7a83865263941c83a"
+  },
+  "api/test/contrato-ajustes.test.js": {
+    "mtime": 1791903330.105247,
+    "seen": 1791989025.8711154,
+    "ast_hash": "6226d8d5ff9f0490ab18d54b484bec4f",
+    "semantic_hash": "6226d8d5ff9f0490ab18d54b484bec4f"
+  },
+  "api/test/contrato-extenso.test.js": {
+    "mtime": 1791988731.2137728,
+    "seen": 1791989025.8711185,
+    "ast_hash": "5f4e46f17853a8ca5b9e72e4af7078a1",
+    "semantic_hash": "5f4e46f17853a8ca5b9e72e4af7078a1"
+  },
+  "api/test/contrato-refinamento.test.js": {
+    "mtime": 1791903417.5678642,
+    "seen": 1791989025.8715997,
+    "ast_hash": "b1d5845d2595d215f24de9e6b3c93501",
+    "semantic_hash": "b1d5845d2595d215f24de9e6b3c93501"
+  },
+  "api/test/participante-contrato.test.js": {
+    "mtime": 1791897573.6081405,
+    "seen": 1791989025.8732262,
+    "ast_hash": "9debd940cb4a43888fc51271788a3048",
+    "semantic_hash": "9debd940cb4a43888fc51271788a3048"
+  },
+  "web/app/components/ContratoPdfAbrir.js": {
+    "mtime": 1791898064.8652122,
+    "seen": 1791989025.8824675,
+    "ast_hash": "40239c8f10b2b51c670be68a9ad77f8f",
+    "semantic_hash": "40239c8f10b2b51c670be68a9ad77f8f"
+  },
+  "web/app/components/DownloadContratoBase.js": {
+    "mtime": 1791988094.2738316,
+    "seen": 1791989025.8841813,
+    "ast_hash": "f9e764e15590a53123b0961be9e5406d",
+    "semantic_hash": "f9e764e15590a53123b0961be9e5406d"
+  },
+  "web/lib/participante-contrato.js": {
+    "mtime": 1791896998.5497253,
+    "seen": 1791989025.9166183,
+    "ast_hash": "47bbdbb0d220306302b3e2ef02f15632",
+    "semantic_hash": "47bbdbb0d220306302b3e2ef02f15632"
+  }
+}

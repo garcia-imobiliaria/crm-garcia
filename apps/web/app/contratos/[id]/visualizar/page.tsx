@@ -29,6 +29,14 @@ export default async function Pdf({
 	const c = r.dados;
 	const arquivoId = typeof q.arquivo === "string" ? q.arquivo : "";
 	const versao = typeof q.versao === "string" ? q.versao : String(c.versao);
+	if (q.tipo === "administracao") {
+		if (!c.versoes.some((v) => String(v.versao) === versao)) notFound();
+		return (
+			<ContratoPdfAbrir
+				src={`/api/contratos/${id}/baixar/pdf?tipo=administracao&visualizar=1&versao=${versao}`}
+			/>
+		);
+	}
 	// Contrato externo: o arquivo atual; gerado: a versão pedida.
 	const atual = c.arquivos.find((a) =>
 		c.dados.externo ? a.versao <= c.versao : a.versao === c.versao,

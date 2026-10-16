@@ -46,6 +46,7 @@ type CampoTexto =
 
 /** Dados da locação como o formulário os edita. */
 interface Estado {
+	com_administracao: boolean;
 	titulo: string;
 	imovel_id: string;
 	garantia: Garantia | "";
@@ -108,9 +109,15 @@ const CHAVE_CLAUSULA = {
 function iniciar(config: AgreementSettingsData, versao: number, inicial?: AgreementDetail): Estado {
 	const d = inicial?.dados;
 	const salvo = d && !d.externo && d.modalidade === "locacao" ? d : undefined;
-	if (salvo) return { ...salvo, descricao_imovel: salvo.descricao_imovel };
+	if (salvo)
+		return {
+			...salvo,
+			com_administracao: !!salvo.com_administracao,
+			descricao_imovel: salvo.descricao_imovel,
+		};
 	return {
 		titulo: "Contrato de locação",
+		com_administracao: true,
 		imovel_id: "",
 		garantia: "",
 		locadores: [],
@@ -395,6 +402,14 @@ export default function ContratoEditor({
 							<header>
 								<span>01</span>
 								<h2>Garantia do contrato</h2>
+								<label className="crm-check">
+									<input
+										type="checkbox"
+										checked={d.com_administracao}
+										onChange={(e) => setD((a) => ({ ...a, com_administracao: e.target.checked }))}
+									/>
+									Com administração
+								</label>
 							</header>
 							<label className="crm-field">
 								<span>Garantia {aviso("garantia")}</span>

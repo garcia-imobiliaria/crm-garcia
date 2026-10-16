@@ -1,6 +1,6 @@
 import { afterAll, expect, test, vi } from "vitest";
 import pool from "../src/db/pool";
-import { mapearImovel, traduzirSituacao } from "../scripts/imobzi/importar-imoveis";
+import { gravarImovel, mapearImovel, traduzirSituacao } from "../scripts/imobzi/importar-imoveis";
 
 afterAll(() => pool.end());
 
@@ -31,4 +31,27 @@ test("o imóvel importado leva área do terreno e situação às colunas, sem da
 	expect(imovel.area_terreno).toBe(360.5);
 	expect(imovel.situacao).toBe("em_construcao");
 	expect(imovel).not.toHaveProperty("dados_complementares");
+});
+
+test("importação preserva coordenadas e as características ativas de cada grupo", async () => {
+	const dados = mapearImovel({ db_id: 7, latitude: -7.1, longitude: -34.8 });
+	expect(dados).toMatchObject({ latitude: -7.1, longitude: -34.8 });
+	const query = vi
+		.fn()
+		.mockResolvedValue({ rows: [{ id: "00000000-0000-4000-8000-000000000001" }] });
+	await gravarImovel({ query } as unknown as import("pg").PoolClient, dados, {
+		features: {
+			Imóvel: [
+				{ name: "Cozinha", active: true },
+				{ name: "Piscina", active: false },
+			],
+			Condomínio: [{ name: "Academia", active: true }],
+		},
+	});
+	expect(
+		query.mock.calls.some(([sql]) => String(sql).includes("INSERT INTO imovel_caracteristicas")),
+	).toBe(true);
+	expect(JSON.stringify(query.mock.calls)).toContain("Cozinha");
+	expect(JSON.stringify(query.mock.calls)).toContain("Academia");
+	expect(JSON.stringify(query.mock.calls)).not.toContain("Piscina");
 });
