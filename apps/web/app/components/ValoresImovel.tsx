@@ -1,6 +1,7 @@
-import type { Imovel } from "@/lib/tipos";
-import { formatarValor } from "@/lib/formatacao";
 import { finalidadesDoImovel } from "@/lib/finalidades";
+import { formatarValor } from "@/lib/formatacao";
+
+import type { Imovel } from "@/lib/tipos";
 
 /**
  * Prices of the active modalities; prices of inactive ones stay stored but are not shown.

@@ -1,4 +1,5 @@
 import type { Coordenada } from "@/lib/tipos";
+
 interface ResultadoGeocodificacao {
 	partial_match?: boolean;
 	types?: string[];

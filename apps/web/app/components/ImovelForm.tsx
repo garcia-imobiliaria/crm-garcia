@@ -1,29 +1,36 @@
 "use client";
-import type { ImovelCompleto } from "./tipos";
-import {
-	CatalogoCaracteristicas,
-	DadosComplementaresForm,
-	OpcoesVinculos,
-	RegistroArquivo,
-	VinculoProprietario,
-	dadosDaResposta,
-	mensagemDeErro,
-} from "./tipos";
-import { useCallback, useState, type SubmitEvent, type InputHTMLAttributes } from "react";
-import VinculosContatos from "./VinculosContatos";
+
 import { useRouter } from "next/navigation";
-import { enviarApi } from "@/lib/api-client";
-import { FINALIDADES } from "@/lib/finalidades";
-import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
-import LocalizacaoImovel from "./LocalizacaoImovel";
-import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
-import EnderecoCampos from "./EnderecoCampos";
+import { useCallback, useState } from "react";
+
 import {
 	archiveWriteResponse,
 	createdIdResponse,
 	propertyCreatedResponse,
 	propertyWriteResponse,
 } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+import { FINALIDADES } from "@/lib/finalidades";
+
+import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
+import EnderecoCampos from "./EnderecoCampos";
+import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
+import LocalizacaoImovel from "./LocalizacaoImovel";
+import {
+	CatalogoCaracteristicas,
+	DadosComplementaresForm,
+	dadosDaResposta,
+	mensagemDeErro,
+	OpcoesVinculos,
+	RegistroArquivo,
+	VinculoProprietario,
+} from "./tipos";
+import VinculosContatos from "./VinculosContatos";
+
+import type { InputHTMLAttributes, SubmitEvent } from "react";
+
+import type { ImovelCompleto } from "./tipos";
 
 /** Estado do formulário: textos e valores monetários como string, para edição. */
 interface DadosForm {
@@ -116,9 +123,9 @@ const numeroExtra = [
 	"taxas_extras",
 ];
 const monetario = (n: unknown) =>
-	n === null || n === undefined || n === ""
-		? ""
-		: Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+	n === null || n === undefined || n === "" ?
+		""
+	:	Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function iniciar(v: Partial<ImovelCompleto>, padrao = false): DadosForm {
 	const campos: Record<string, unknown> = v;
 	return {
@@ -157,7 +164,9 @@ function normalizar(dados: DadosForm): Payload {
 		dados_complementares: Object.fromEntries(
 			Object.entries(dados.dados_complementares).map(([k, v]) => [
 				k,
-				v === "" ? null : numeroExtra.includes(k) ? Number(v) : v,
+				v === "" ? null
+				: numeroExtra.includes(k) ? Number(v)
+				: v,
 			]),
 		),
 	};
@@ -325,13 +334,14 @@ export default function ImovelForm({
 		try {
 			const novos = normalizar(dados),
 				antes = normalizar(originais);
-			const payload: Record<string, unknown> = imovelId
-				? Object.fromEntries(
+			const payload: Record<string, unknown> =
+				imovelId ?
+					Object.fromEntries(
 						Object.entries(novos).filter(
 							([k, v]) => JSON.stringify(v) !== JSON.stringify(antes[k]),
 						),
 					)
-				: novos;
+				:	novos;
 			if (solicitarAprovacao && payload.dados_complementares)
 				payload.dados_complementares = Object.fromEntries(
 					Object.entries(payload.dados_complementares as Record<string, unknown>).filter(
@@ -715,11 +725,9 @@ export default function ImovelForm({
 							["imobiliaria", "portaria", "proprietario", "caseiro", "vizinho", "outros"].map(
 								(x) => [
 									x,
-									x === "imobiliaria"
-										? "Imobiliária"
-										: x === "proprietario"
-											? "Proprietário"
-											: x.charAt(0).toUpperCase() + x.slice(1),
+									x === "imobiliaria" ? "Imobiliária"
+									: x === "proprietario" ? "Proprietário"
+									: x.charAt(0).toUpperCase() + x.slice(1),
 								],
 							),
 							true,
@@ -780,9 +788,9 @@ export default function ImovelForm({
 									/>
 								</div>
 								<small>
-									{dados.publicar_portais
-										? "Cota pendente de conexão ao integrador."
-										: "Ative a publicação no Grupo OLX para solicitar destaque."}
+									{dados.publicar_portais ?
+										"Cota pendente de conexão ao integrador."
+									:	"Ative a publicação no Grupo OLX para solicitar destaque."}
 								</small>
 							</div>
 							{toggle("exibir_valor_venda", "Exibir preço de venda", true)}
@@ -803,22 +811,22 @@ export default function ImovelForm({
 			<footer className="crm-form-save">
 				{erro && <p role="alert">{erro}</p>}
 				<span>
-					{arquivo
-						? "Registro histórico separado do portfólio"
-						: solicitarAprovacao
-							? "Alteração sujeita à aprovação"
-							: "As alterações só serão gravadas ao salvar"}
+					{arquivo ?
+						"Registro histórico separado do portfólio"
+					: solicitarAprovacao ?
+						"Alteração sujeita à aprovação"
+					:	"As alterações só serão gravadas ao salvar"}
 				</span>
 				<button className="crm-primary" disabled={enviando || geoBusy || incomp.length > 0}>
-					{geoBusy
-						? "Localizando endereço…"
-						: enviando
-							? "Salvando…"
-							: arquivo
-								? "Salvar no Arquivo"
-								: solicitarAprovacao
-									? "Enviar para aprovação"
-									: "Salvar imóvel"}
+					{geoBusy ?
+						"Localizando endereço…"
+					: enviando ?
+						"Salvando…"
+					: arquivo ?
+						"Salvar no Arquivo"
+					: solicitarAprovacao ?
+						"Enviar para aprovação"
+					:	"Salvar imóvel"}
 				</button>
 			</footer>
 		</form>

@@ -1,16 +1,20 @@
-import type { Request, Response, NextFunction } from "express";
 import {
 	CONTACT_DOCUMENT_KINDS,
 	CONTACT_DOCUMENT_MAX_BYTES,
 	CONTACT_DOCUMENTS_MAX,
 	CONTACT_PHOTO_MAX_BYTES,
 } from "@crm/shared";
-import { usuarioDe } from "./erros";
-import type { Executor, Usuario } from "../tipos";
+
 import transacao from "../db/transacao";
 import { filtro, parametrosFiltro } from "../services/acessoContatos";
 import { extensaoImagem } from "../services/arquivosLocais";
 import { parametro } from "../validacoes/parametros";
+
+import { usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { Executor, Usuario } from "../tipos";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 

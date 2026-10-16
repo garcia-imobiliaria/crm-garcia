@@ -1,5 +1,7 @@
-import type { Imovel } from "@/lib/tipos";
 import { finalidadesDoImovel } from "@/lib/finalidades";
+
+import type { Imovel } from "@/lib/tipos";
+
 const estados: Record<string, [string, string]> = {
 	disponivel: ["Disp.", "Disponível"],
 	reservado: ["Neg.", "Em negociação"],
@@ -65,9 +67,9 @@ export function PrecosCard({ imovel }: { imovel: Imovel }) {
 			aria-label={`${f.nome}: ${valores[f.campo] ? Number(valores[f.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Valor não informado"}`}
 			className={`crm-card-price price-${f.codigo}`}
 		>
-			{valores[f.campo]
-				? Number(valores[f.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-				: "Sob consulta"}
+			{valores[f.campo] ?
+				Number(valores[f.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+			:	"Sob consulta"}
 			{f.codigo === "aluguel" && <small> / mês</small>}
 			{f.codigo === "temporada" && <small> / diária</small>}
 		</p>

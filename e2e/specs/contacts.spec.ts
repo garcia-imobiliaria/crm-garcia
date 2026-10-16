@@ -9,6 +9,7 @@ import {
 	png,
 	presente,
 } from "@crm/testing";
+
 import { entrar, expect, test } from "../fixtures";
 
 test("gerente cadastra, edita, registra atividade, vincula a um imóvel e encontra o contato @smoke", async ({

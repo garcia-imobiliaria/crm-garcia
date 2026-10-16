@@ -1,17 +1,17 @@
 "use client";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-	acknowledgement,
-	agreementDetailResponse,
-	type AgreementDetail,
-	type AgreementKind,
-	type AgreementListItem,
-} from "@crm/shared";
+
+import { acknowledgement, agreementDetailResponse } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
 import { dataBR, moeda } from "@/lib/contrato";
+
 import { mensagemDeErro } from "./tipos";
+
+import type { AgreementDetail, AgreementKind, AgreementListItem } from "@crm/shared";
 
 /**
  * Names of the parties: first and last name when there are several.
@@ -104,7 +104,7 @@ export default function ContratosTabela({
 					{erro}
 				</p>
 			)}
-			{dados.length ? (
+			{dados.length ?
 				<div className="crm-contract-table-wrap">
 					<table className="crm-contract-table">
 						<thead>
@@ -139,10 +139,9 @@ export default function ContratosTabela({
 											<>
 												<td>
 													<div className="crm-contract-files">
-														{c.externo && !c.arquivo ? (
+														{c.externo && !c.arquivo ?
 															<span className="crm-muted">Anexo pendente</span>
-														) : (
-															<>
+														:	<>
 																<Link
 																	href={`/contratos/${c.id}/visualizar`}
 																	target="_blank"
@@ -152,31 +151,30 @@ export default function ContratosTabela({
 																	<IconeContrato tipo="olho" />
 																	Visualizar
 																</Link>
-																{pdfAnexo ? (
+																{pdfAnexo ?
 																	<span
 																		className="crm-muted"
 																		title="O arquivo externo foi enviado somente em PDF"
 																	>
 																		Word indisponível
 																	</span>
-																) : (
-																	<a
+																:	<a
 																		href={
-																			c.arquivo
-																				? `/api/contratos/${c.id}/documentos/${c.arquivo.id}`
-																				: `/api/contratos/${c.id}/baixar/docx`
+																			c.arquivo ?
+																				`/api/contratos/${c.id}/documentos/${c.arquivo.id}`
+																			:	`/api/contratos/${c.id}/baixar/docx`
 																		}
 																		download
 																		aria-label={`Baixar Word de ${c.titulo}`}
 																	>
 																		Download Word
 																	</a>
-																)}
+																}
 																<a
 																	href={
-																		c.arquivo
-																			? `/api/contratos/${c.id}/documentos/${c.arquivo.id}${pdfAnexo ? "" : "?formato=pdf"}`
-																			: `/api/contratos/${c.id}/baixar/pdf`
+																		c.arquivo ?
+																			`/api/contratos/${c.id}/documentos/${c.arquivo.id}${pdfAnexo ? "" : "?formato=pdf"}`
+																		:	`/api/contratos/${c.id}/baixar/pdf`
 																	}
 																	download
 																	aria-label={`Baixar PDF de ${c.titulo}`}
@@ -184,11 +182,11 @@ export default function ContratosTabela({
 																	Download PDF
 																</a>
 															</>
-														)}
+														}
 													</div>
 												</td>
 												<td>
-													{c.com_administracao ? (
+													{c.com_administracao ?
 														<div className="crm-contract-files">
 															<Link
 																href={`/contratos/${c.id}/visualizar?tipo=administracao`}
@@ -214,9 +212,7 @@ export default function ContratosTabela({
 																Download PDF
 															</a>
 														</div>
-													) : (
-														<span className="crm-muted">—</span>
-													)}
+													:	<span className="crm-muted">—</span>}
 												</td>
 											</>
 										)}
@@ -232,7 +228,7 @@ export default function ContratosTabela({
 											</button>
 											{h && (
 												<div className="crm-contract-history">
-													{gestor ? (
+													{gestor ?
 														<>
 															{h.versoes
 																.filter((v) => !v.externo)
@@ -258,9 +254,7 @@ export default function ContratosTabela({
 																</Link>
 															))}
 														</>
-													) : (
-														<span>Versão {c.versao}</span>
-													)}
+													:	<span>Versão {c.versao}</span>}
 												</div>
 											)}
 										</td>
@@ -294,9 +288,7 @@ export default function ContratosTabela({
 						</tbody>
 					</table>
 				</div>
-			) : (
-				<div className="crm-empty">Nenhum contrato nesta modalidade.</div>
-			)}
+			:	<div className="crm-empty">Nenhum contrato nesta modalidade.</div>}
 		</>
 	);
 }

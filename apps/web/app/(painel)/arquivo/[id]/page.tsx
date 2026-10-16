@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
-import FichaArquivo from "@/app/components/FichaArquivo";
-import { buscarApi, exigirPerfil } from "@/lib/api-server";
 
 import { archiveDetailResponse } from "@crm/shared";
+
+import FichaArquivo from "@/app/components/FichaArquivo";
+import { buscarApi, exigirPerfil } from "@/lib/api-server";
 
 /**
  * Archive event file: the snapshot of a closed or withdrawn property.

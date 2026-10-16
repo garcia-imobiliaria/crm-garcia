@@ -1,13 +1,18 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import JSZip from "jszip";
+
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
-import type { AdministrationData, AgreementData, AgreementParty, ContactRecord } from "@crm/shared";
-import type { Executor } from "../tipos";
-import { ErroContrato } from "./validacaoContrato";
-import { dinheiro, data } from "./extensoContrato";
-import { documento } from "./qualificacaoContrato";
+import JSZip from "jszip";
+
+import { data, dinheiro } from "./extensoContrato";
 import { concordancia } from "./participantesContrato";
+import { documento } from "./qualificacaoContrato";
+import { ErroContrato } from "./validacaoContrato";
+
+import type { AdministrationData, AgreementData, AgreementParty, ContactRecord } from "@crm/shared";
+
+import type { Executor } from "../tipos";
+
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
 /**
@@ -62,15 +67,17 @@ export async function capturarAdministracao(
 	return {
 		locadores,
 		aluguel: d.aluguel,
-		endereco_imovel: !d.externo
-			? d.endereco_imovel
-			: [imovel?.endereco, imovel?.bairro, imovel?.cidade, imovel?.estado, imovel?.cep]
+		endereco_imovel:
+			!d.externo ?
+				d.endereco_imovel
+			:	[imovel?.endereco, imovel?.bairro, imovel?.cidade, imovel?.estado, imovel?.cep]
 					.filter(Boolean)
 					.join(", "),
 		uso: !d.externo ? d.uso : "",
-		assinatura: !d.externo
-			? d.assinatura
-			: new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date()),
+		assinatura:
+			!d.externo ?
+				d.assinatura
+			:	new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date()),
 		cidade_assinatura: !d.externo ? d.cidade_assinatura : "João Pessoa",
 		testemunhas: !d.externo ? d.testemunhas : [],
 	};
@@ -101,11 +108,9 @@ function pessoaDoContato(c: ContactRecord): AgreementParty {
 		nome: c.nome,
 		tipo_pessoa: c.tipo_pessoa,
 		tratamento:
-			c.tipo_pessoa === "juridica"
-				? "feminino"
-				: c.sexo === "masculino" || c.sexo === "feminino"
-					? c.sexo
-					: "",
+			c.tipo_pessoa === "juridica" ? "feminino"
+			: c.sexo === "masculino" || c.sexo === "feminino" ? c.sexo
+			: "",
 		cpf: c.cpf ?? "",
 		cnpj: c.cnpj ?? "",
 		rg: c.rg ?? "",

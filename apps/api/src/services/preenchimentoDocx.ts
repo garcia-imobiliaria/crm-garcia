@@ -2,10 +2,14 @@
 // assinaturas. Cada parágrafo substituído mantém a formatação do trecho que muda; valores, datas,
 // nomes e papéis ficam em negrito; o modelo base pinta os campos [ASSIM] de vermelho.
 import { readFile } from "node:fs/promises";
+
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import JSZip from "jszip";
+
+import { arquivoModelo } from "./modelosContrato";
+
+import type { ArquivoModelo } from "./modelosContrato";
 import type { Assinante } from "./participantesContrato";
-import { arquivoModelo, type ArquivoModelo } from "./modelosContrato";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const XML = "http://www.w3.org/XML/1998/namespace";
@@ -337,7 +341,11 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 							atributo(
 								e,
 								"val",
-								nome === "u" ? (tem("endereco") ? "single" : "none") : tem("rotulo") ? "1" : "0",
+								nome === "u" ?
+									tem("endereco") ? "single"
+									:	"none"
+								: tem("rotulo") ? "1"
+								: "0",
 							);
 							pr.appendChild(e);
 						}

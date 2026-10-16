@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
-import ContratoEditor from "@/app/components/ContratoEditor";
-import ContratoExternoEditor from "@/app/components/ContratoExternoEditor";
-import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+
 import {
 	agreementDetailResponse,
 	agreementSettingsResponse,
 	formOptionsResponse,
 } from "@crm/shared";
+
+import ContratoEditor from "@/app/components/ContratoEditor";
+import ContratoExternoEditor from "@/app/components/ContratoExternoEditor";
+import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 
 /**
  * Edit a contract: the form that matches its modality, or the external contract's data.
@@ -30,16 +32,14 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
 	return (
 		<main>
-			{d.externo || d.modalidade === "venda" ? (
+			{d.externo || d.modalidade === "venda" ?
 				<ContratoExternoEditor
 					modalidade={d.modalidade}
 					externo={d.externo}
 					opcoes={opcoes}
 					inicial={r.dados}
 				/>
-			) : (
-				<ContratoEditor config={config.dados} opcoes={opcoes} gestor={gestor} inicial={r.dados} />
-			)}
+			:	<ContratoEditor config={config.dados} opcoes={opcoes} gestor={gestor} inicial={r.dados} />}
 		</main>
 	);
 }

@@ -1,7 +1,10 @@
 "use client";
+
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+
 import { CONTACT_PHOTO_MAX_BYTES } from "@crm/shared";
+
 import { mensagemDeErro } from "./tipos";
 
 /** Frame of the crop, in CSS pixels (3:4, like the photo on the contact file). */
@@ -137,14 +140,14 @@ export default function EnquadrarFotoContato({
 					}
 					onError={() => setErro("Não foi possível abrir a imagem.")}
 					style={
-						dim
-							? {
-									width: dim.w * escala,
-									height: dim.h * escala,
-									left: QUADRO.w / 2 - (dim.w * escala) / 2 + pos.x,
-									top: QUADRO.h / 2 - (dim.h * escala) / 2 + pos.y,
-								}
-							: { visibility: "hidden" }
+						dim ?
+							{
+								width: dim.w * escala,
+								height: dim.h * escala,
+								left: QUADRO.w / 2 - (dim.w * escala) / 2 + pos.x,
+								top: QUADRO.h / 2 - (dim.h * escala) / 2 + pos.y,
+							}
+						:	{ visibility: "hidden" }
 					}
 				/>
 			</div>

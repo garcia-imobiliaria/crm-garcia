@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef } from "react";
+
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 /**
  * Company menu of the showcase header; closes on outside click and Escape.

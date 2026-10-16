@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buscarApi, obterUsuario } from "@/lib/api-server";
-import GaleriaImovel from "@/app/components/GaleriaImovel";
+
 import { propertyDetailResponse } from "@crm/shared";
+
+import GaleriaImovel from "@/app/components/GaleriaImovel";
+import { buscarApi, obterUsuario } from "@/lib/api-server";
 
 /**
  * Photo management page of a property.

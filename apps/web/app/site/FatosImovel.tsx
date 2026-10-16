@@ -1,4 +1,5 @@
 import type { ImovelVitrine } from "@/lib/tipos";
+
 const paths: Record<string, string> = {
 	area: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M4 4l16 16",
 	quartos: "M3 18V7 M21 18V11H3 M6 11V7h6v4 M12 7h6a3 3 0 0 1 3 3 M3 16h18",

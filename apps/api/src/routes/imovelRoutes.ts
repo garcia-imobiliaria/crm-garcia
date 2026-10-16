@@ -2,26 +2,40 @@
 // Endpoints usados tanto pelo Web (site/painel) quanto pelo App Mobile.
 
 import express from "express";
-const router = express.Router();
 
+import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+
+import * as arquivoReaberturaController from "../controllers/arquivoReaberturaController";
+import * as avancado from "../controllers/cadastroAvancadoController";
+import { listarCaracteristicas } from "../controllers/caracteristicaController";
+import * as contatos from "../controllers/contatoController";
+import * as contratos from "../controllers/contratoController";
+import * as documentosContato from "../controllers/documentosContatoController";
+import * as edicoes from "../controllers/edicaoController";
+import * as enderecoSugestoesController from "../controllers/enderecoSugestoesController";
 import {
+	listarSolicitacoes,
+	revisarSolicitacao,
+	solicitarExclusao,
+} from "../controllers/exclusaoController";
+import * as fechamentoController from "../controllers/fechamentoController";
+import * as fotos from "../controllers/fotoController";
+import * as geocodificacaoController from "../controllers/geocodificacaoController";
+import * as grupoOlxController from "../controllers/grupoOlxController";
+import {
+	atualizarImovel,
+	buscarImovel,
 	criarImovel,
 	listarImoveis,
-	buscarImovel,
-	atualizarImovel,
 	removerImovel,
 } from "../controllers/imovelController";
-
-import validarImovel from "../middlewares/validarImovel";
 import autenticar from "../middlewares/autenticar";
 import autorizar from "../middlewares/autorizar";
 import validarId from "../middlewares/validarId";
-import {
-	solicitarExclusao,
-	listarSolicitacoes,
-	revisarSolicitacao,
-} from "../controllers/exclusaoController";
-import { listarCaracteristicas } from "../controllers/caracteristicaController";
+import validarImovel from "../middlewares/validarImovel";
+import { LIMITE_FOTO } from "../services/arquivosLocais";
+
+const router = express.Router();
 
 router.use(autenticar);
 router.post(
@@ -45,10 +59,7 @@ router.post(
 	validarId,
 	fechamentoController.fechar,
 );
-import * as avancado from "../controllers/cadastroAvancadoController";
-import * as contatos from "../controllers/contatoController";
-import * as documentosContato from "../controllers/documentosContatoController";
-import { CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+
 const equipeContatos = autorizar("administrador", "gerente", "corretor");
 router.get("/contatos/:id/foto", equipeContatos, validarId, documentosContato.lerFoto);
 router.put(
@@ -160,7 +171,7 @@ router.post(
 );
 router.get("/documentos/:id", validarId, avancado.lerDocumento);
 router.delete("/documentos/:id", validarId, avancado.removerDocumento);
-import * as edicoes from "../controllers/edicaoController";
+
 router.get(
 	"/solicitacoes-edicao",
 	autorizar("administrador", "gerente", "corretor"),
@@ -172,21 +183,14 @@ router.post(
 	validarId,
 	edicoes.revisar,
 );
-import * as fotos from "../controllers/fotoController";
+
 router.post(
 	"/imoveis/:id/fotos/remover",
 	autorizar("administrador", "gerente", "corretor", "marketing"),
 	validarId,
 	fotos.removerLote,
 );
-import { LIMITE_FOTO } from "../services/arquivosLocais";
-import * as geocodificacaoController from "../controllers/geocodificacaoController";
-import * as enderecoSugestoesController from "../controllers/enderecoSugestoesController";
-import * as contratos from "../controllers/contratoController";
-import { AGREEMENT_FILE_TYPES } from "@crm/shared";
-import * as grupoOlxController from "../controllers/grupoOlxController";
-import * as fechamentoController from "../controllers/fechamentoController";
-import * as arquivoReaberturaController from "../controllers/arquivoReaberturaController";
+
 router.get("/arquivos/:nome", fotos.ler);
 router.post(
 	"/imoveis/:id/fotos",

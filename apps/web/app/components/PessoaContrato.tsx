@@ -1,18 +1,25 @@
 "use client";
+
 import { useState } from "react";
-import { contactDetailResponse, contactSpouseResponse, type FormOptions } from "@crm/shared";
+
+import { contactDetailResponse, contactSpouseResponse } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
+import { mascaraTelefone } from "@/lib/contato";
 import {
-	ESTADOS_CIVIS,
 	ajustarNacionalidade,
+	ESTADOS_CIVIS,
 	mascaraCPF,
 	pessoaDoContato,
 	pessoaVazia,
-	type PessoaForm,
 } from "@/lib/contrato";
-import { mascaraTelefone } from "@/lib/contato";
+
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
+
+import type { FormOptions } from "@crm/shared";
+
+import type { PessoaForm } from "@/lib/contrato";
 
 type Campo =
 	| "cpf"
@@ -68,11 +75,11 @@ export default function PessoaContrato({
 	const [erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
 	const aviso = (k: string) =>
-		invalidos[`${prefixo}.${k}`] ? (
+		invalidos[`${prefixo}.${k}`] ?
 			<b className="crm-field-error-icon" title={invalidos[`${prefixo}.${k}`]} aria-hidden="true">
 				!
 			</b>
-		) : null;
+		:	null;
 	const erroDe = (k: string) => invalidos[`${prefixo}.${k}`];
 	const mudar = (k: Campo, v: string) => onChange({ ...pessoa, [k]: v });
 	async function preencher(id: string) {
@@ -120,18 +127,18 @@ export default function PessoaContrato({
 		}
 	}
 	const campos: [Campo, string][] = [
-		...(pessoa.tipo_pessoa === "juridica"
-			? ([["cnpj", "CNPJ"]] as [Campo, string][])
-			: ([["cpf", "CPF"]] as [Campo, string][])),
+		...(pessoa.tipo_pessoa === "juridica" ?
+			([["cnpj", "CNPJ"]] as [Campo, string][])
+		:	([["cpf", "CPF"]] as [Campo, string][])),
 		["rg", "RG (opcional)"],
 		...(pessoa.rg ? ([["orgao_expedidor", "Órgão expedidor"]] as [Campo, string][]) : []),
-		...(pessoa.tipo_pessoa === "juridica"
-			? ([["representante", "Representante e qualificação"]] as [Campo, string][])
-			: ([
-					["nacionalidade", "Nacionalidade"],
-					["estado_civil", "Estado civil"],
-					["profissao", "Profissão"],
-				] as [Campo, string][])),
+		...(pessoa.tipo_pessoa === "juridica" ?
+			([["representante", "Representante e qualificação"]] as [Campo, string][])
+		:	([
+				["nacionalidade", "Nacionalidade"],
+				["estado_civil", "Estado civil"],
+				["profissao", "Profissão"],
+			] as [Campo, string][])),
 		["telefone", "Telefone / celular"],
 		["email", "E-mail"],
 	];
@@ -190,9 +197,9 @@ export default function PessoaContrato({
 						value={pessoa.tratamento}
 						onChange={(e) => {
 							const t =
-								e.target.value === "masculino" || e.target.value === "feminino"
-									? e.target.value
-									: "";
+								e.target.value === "masculino" || e.target.value === "feminino" ?
+									e.target.value
+								:	"";
 							onChange({
 								...pessoa,
 								tratamento: t,
@@ -210,7 +217,7 @@ export default function PessoaContrato({
 						<span>
 							{n} {aviso(k)}
 						</span>
-						{k === "estado_civil" ? (
+						{k === "estado_civil" ?
 							<select
 								aria-invalid={!!erroDe(k)}
 								value={pessoa[k]}
@@ -223,26 +230,29 @@ export default function PessoaContrato({
 									</option>
 								))}
 							</select>
-						) : (
-							<input
+						:	<input
 								aria-invalid={!!erroDe(k)}
-								type={k === "telefone" ? "tel" : k === "email" ? "email" : "text"}
+								type={
+									k === "telefone" ? "tel"
+									: k === "email" ?
+										"email"
+									:	"text"
+								}
 								maxLength={200}
 								value={pessoa[k]}
 								onChange={(e) =>
 									mudar(
 										k,
-										k === "cpf"
-											? mascaraCPF(e.target.value)
-											: k === "telefone"
-												? e.target.value.startsWith("+")
-													? e.target.value
-													: mascaraTelefone(e.target.value, "55")
-												: e.target.value,
+										k === "cpf" ? mascaraCPF(e.target.value)
+										: k === "telefone" ?
+											e.target.value.startsWith("+") ?
+												e.target.value
+											:	mascaraTelefone(e.target.value, "55")
+										:	e.target.value,
 									)
 								}
 							/>
-						)}
+						}
 					</label>
 				))}
 			</div>

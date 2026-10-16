@@ -1,3 +1,6 @@
+import JSZip from "jszip";
+import { expect, test } from "vitest";
+
 import {
 	agreementDetailResponse,
 	agreementFileResponse,
@@ -9,13 +12,13 @@ import {
 	contactWriteResponse,
 	failureEnvelope,
 	formOptionsResponse,
-	type AgreementSettings,
-	type Perfil,
 } from "@crm/shared";
-import { checked, parsed, presente, rawData, type Session } from "@crm/testing";
-import JSZip from "jszip";
-import { expect, test } from "vitest";
+import { checked, parsed, presente, rawData } from "@crm/testing";
+
 import { como, novoImovel, stack } from "../support/stack";
+
+import type { AgreementSettings, Perfil } from "@crm/shared";
+import type { Session } from "@crm/testing";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const inexistente = "00000000-0000-4000-8000-000000000000";

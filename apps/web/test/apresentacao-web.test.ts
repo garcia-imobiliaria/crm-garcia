@@ -1,5 +1,7 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
+
+import { test } from "vitest";
+
 test("cartões usam título alternativo e evitam duplicar o edifício", async () => {
 	const { tituloImovel, enderecoCard } = await import("../lib/apresentacao-imovel");
 	assert.equal(

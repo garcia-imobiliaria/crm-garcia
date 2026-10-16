@@ -1,10 +1,13 @@
-import type { Request, Response } from "express";
-import { test } from "vitest";
 import assert from "node:assert/strict";
-import { validarDadosImovel, validarValoresFinalidade } from "../src/validacoes/imovel";
-import { validarCredenciais } from "../src/validacoes/usuario";
+
+import { test } from "vitest";
+
 import criarLimitador from "../src/middlewares/limitarLogin";
 import { grupoTipo } from "../src/services/caracteristicas";
+import { validarDadosImovel, validarValoresFinalidade } from "../src/validacoes/imovel";
+import { validarCredenciais } from "../src/validacoes/usuario";
+
+import type { Request, Response } from "express";
 
 test("normaliza campos opcionais e preserva tipos importados", () => {
 	const { dados, erros } = validarDadosImovel({

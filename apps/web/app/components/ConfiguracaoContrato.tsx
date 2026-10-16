@@ -1,15 +1,16 @@
 "use client";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-	LEASE_INDEXES,
-	agreementSettingsResponse,
-	type AgreementSettings,
-	type AgreementSettingsData,
-} from "@crm/shared";
+
+import { agreementSettingsResponse, LEASE_INDEXES } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
+
 import { mensagemDeErro } from "./tipos";
+
+import type { AgreementSettings, AgreementSettingsData } from "@crm/shared";
 
 type CampoNumero = "prazo_meses" | "multa_atraso" | "juros_mensal" | "multa_rescisao";
 type CampoClausula = "clausula_fiador" | "clausula_seguro" | "clausula_caucao";

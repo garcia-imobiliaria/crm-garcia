@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto";
+
+import { describe, expect, test } from "vitest";
+
 import { messageResponse } from "@crm/shared";
 import { buildUser, latestMessageTo, parsed } from "@crm/testing";
-import { createHash } from "node:crypto";
-import { describe, expect, test } from "vitest";
+
 import { baseUrl, db, novaConta, stack } from "../support/stack";
 
 describe("recuperação de senha", () => {

@@ -1,11 +1,14 @@
 // Locação gerada pelos modelos originais (fiador, seguro-fiança LOFT e caução): substitui os
 // parágrafos de qualificação, imóvel, valores, prazo e garantia, e ajusta a concordância dos papéis.
-import type { AgreementParty, LeaseData } from "@crm/shared";
 import * as extenso from "./extensoContrato";
-import { assinaturas, concordancia, type Assinante, type Papel } from "./participantesContrato";
 import { modeloLocacao } from "./modelosContrato";
-import type { ConteudoDocumento } from "./preenchimentoDocx";
+import { assinaturas, concordancia } from "./participantesContrato";
 import { cpf, qualificar } from "./qualificacaoContrato";
+
+import type { AgreementParty, LeaseData } from "@crm/shared";
+
+import type { Assinante, Papel } from "./participantesContrato";
+import type { ConteudoDocumento } from "./preenchimentoDocx";
 
 const PAGAMENTOS: Record<LeaseData["pagamento"], string> = {
 	pix: "Pix",
@@ -84,13 +87,11 @@ export function gerarLocacao(d: LeaseData): ConteudoDocumento {
 				),
 				(_todo: string, espaco: string, artigo: string) => {
 					const low = artigo.toLowerCase();
-					const novo = low.startsWith("pel")
-						? `pel${c.artigo}`
-						: low.startsWith("d")
-							? c.de
-							: /^(aos|às|ao|à)$/.test(low)
-								? c.a
-								: c.artigo;
+					const novo =
+						low.startsWith("pel") ? `pel${c.artigo}`
+						: low.startsWith("d") ? c.de
+						: /^(aos|às|ao|à)$/.test(low) ? c.a
+						: c.artigo;
 					const inicial = artigo.slice(0, 1);
 					const maiuscula = inicial === inicial.toUpperCase();
 					return `${espaco}${maiuscula ? novo.charAt(0).toUpperCase() + novo.slice(1) : novo} ${nome}`;
@@ -130,9 +131,9 @@ export function gerarLocacao(d: LeaseData): ConteudoDocumento {
 	const textosGarantia = clausula.split(/\n\s*\n/);
 	paragrafosGarantia.forEach((p, i) => {
 		const t =
-			i === paragrafosGarantia.length - 1
-				? textosGarantia.slice(i).join("\n")
-				: (textosGarantia[i] ?? "");
+			i === paragrafosGarantia.length - 1 ?
+				textosGarantia.slice(i).join("\n")
+			:	(textosGarantia[i] ?? "");
 		substituicoes[p.indice] = tratamento(t);
 	});
 	let pulaGarantia = false;
@@ -161,13 +162,14 @@ export function gerarLocacao(d: LeaseData): ConteudoDocumento {
 		if (t.startsWith("Endereço do Imóvel:"))
 			t = `Endereço do Imóvel: ${d.endereco_imovel}${d.descricao_imovel ? ". " + d.descricao_imovel : ""}`;
 		if (t.startsWith("Como aluguel mensal")) {
-			const condominio = d.condominio_incluso
-				? "já incluso o condomínio"
-				: `não incluso o condomínio, no valor de ${moeda(d.condominio)}`;
+			const condominio =
+				d.condominio_incluso ? "já incluso o condomínio" : (
+					`não incluso o condomínio, no valor de ${moeda(d.condominio)}`
+				);
 			const consumo =
-				d.condominio_incluso && d.agua_inclusa && d.gas_incluso
-					? " (estando a água e o gás inclusos no valor do condomínio)"
-					: `. Água ${d.agua_inclusa ? "inclusa" : "não inclusa"} e gás ${d.gas_incluso ? "incluso" : "não incluso"}`;
+				d.condominio_incluso && d.agua_inclusa && d.gas_incluso ?
+					" (estando a água e o gás inclusos no valor do condomínio)"
+				:	`. Água ${d.agua_inclusa ? "inclusa" : "não inclusa"} e gás ${d.gas_incluso ? "incluso" : "não incluso"}`;
 			t = `Como aluguel mensal, a LOCATÁRIA se obrigará a pagar, no dia ${String(Number(d.vencimento.slice(-2)))} de todo mês mediante ${PAGAMENTOS[d.pagamento]}, o valor de ${moeda(d.aluguel)}, ${condominio}${consumo}. Caso o condomínio sofra algum reajuste, o valor será repassado a LOCATÁRIA.`;
 		}
 		// O índice escolhido substitui a lista de exemplos do modelo. "Sem reajuste" mantém o texto
@@ -202,19 +204,19 @@ export function gerarLocacao(d: LeaseData): ConteudoDocumento {
 	const pares = [
 		...assinaturas("locatario", d.locatarios),
 		...(d.fiadores.length ? assinaturas("fiador", d.fiadores) : []),
-		testemunhas.length
-			? testemunhas
-			: [
-					{ nome: "", papel: "Testemunha", documento: "CPF:" },
-					{ nome: "", papel: "Testemunha", documento: "CPF:" },
-				],
+		testemunhas.length ? testemunhas : (
+			[
+				{ nome: "", papel: "Testemunha", documento: "CPF:" },
+				{ nome: "", papel: "Testemunha", documento: "CPF:" },
+			]
+		),
 	];
 	return {
 		substituicoes,
 		titulo:
-			d.garantia === "caucao"
-				? "CONTRATO DE LOCAÇÃO RESIDENCIAL, COM CAUÇÃO"
-				: (base[0]?.texto ?? "CONTRATO DE LOCAÇÃO"),
+			d.garantia === "caucao" ?
+				"CONTRATO DE LOCAÇÃO RESIDENCIAL, COM CAUÇÃO"
+			:	(base[0]?.texto ?? "CONTRATO DE LOCAÇÃO"),
 		local: `${d.cidade_assinatura}, ${extenso.data(d.assinatura)}`,
 		pares,
 		nomes: [...d.locadores, ...d.locatarios, ...d.fiadores].flatMap((p) =>

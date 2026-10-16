@@ -1,6 +1,8 @@
+import { expect, test } from "vitest";
+
 import { featureCatalogResponse, propertyWriteResponse } from "@crm/shared";
 import { buildProperty, checked } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, db, ficha, novoImovel, stack } from "../support/stack";
 
 test("catálogo autenticado, categorias distintas e cadastro persistido", async () => {

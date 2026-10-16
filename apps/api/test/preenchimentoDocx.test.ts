@@ -1,9 +1,11 @@
 import { DOMParser } from "@xmldom/xmldom";
 import JSZip from "jszip";
 import { expect, test } from "vitest";
+
 import * as documento from "../src/services/documentoContrato";
 import { prepararModeloBase } from "../src/services/modeloBaseContrato";
 import { renderizar } from "../src/services/preenchimentoDocx";
+
 import { locacao, venda } from "./support/contratos";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";

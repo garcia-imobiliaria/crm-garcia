@@ -1,18 +1,19 @@
-import type { Request, Response, NextFunction } from "express";
-import { comoErro, usuarioDe } from "./erros";
-import type { Executor, Usuario } from "../tipos";
+import { contactRelationInput } from "@crm/shared";
+
 import pool from "../db/pool";
 import transacao from "../db/transacao";
-import { gestao, podeVer } from "../services/acessoImoveis";
 import { filtro, gerenciaAcesso, parametrosFiltro } from "../services/acessoContatos";
-import {
-	alteraRestritos,
-	semRestritos,
-	validarExtras,
-	type ExtrasContato,
-} from "../services/cadastroContato";
+import { gestao, podeVer } from "../services/acessoImoveis";
+import { alteraRestritos, semRestritos, validarExtras } from "../services/cadastroContato";
 import { parametro, parametroOpcional } from "../validacoes/parametros";
-import { contactRelationInput } from "@crm/shared";
+
+import { comoErro, usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { ExtrasContato } from "../services/cadastroContato";
+import type { Executor, Usuario } from "../tipos";
+
 const PAPEIS = [
 	"lead",
 	"proprietario",
@@ -468,9 +469,10 @@ async function conjuges(req: Request, res: Response, next: NextFunction) {
 			)
 		).rows[0];
 		const visivel = parceiro ? await acessivel(pool, usuario, parceiro.parceiro_id) : undefined;
-		const opcoes = parceiro
-			? []
-			: (
+		const opcoes =
+			parceiro ?
+				[]
+			:	(
 					await pool.query<{ id: string; nome: string }>(
 						`SELECT c.id,c.nome FROM contatos c WHERE c.id<>$1 AND c.tipo_pessoa='fisica' AND NOT EXISTS(SELECT 1 FROM contato_conjuges cj WHERE cj.contato_id=c.id) AND ${filtro(usuario, "c", "$2")} ORDER BY lower(c.nome),c.id`,
 						[c.id, ...parametrosFiltro(usuario)],

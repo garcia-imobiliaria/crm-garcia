@@ -1,5 +1,6 @@
 import { propertyCreatedResponse } from "@crm/shared";
 import { buildProperty, checked } from "@crm/testing";
+
 import { entrar, expect, test } from "../fixtures";
 
 test("o Grupo OLX lista os imóveis marcados para portais com os ajustes necessários", async ({

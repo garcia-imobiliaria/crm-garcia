@@ -1,10 +1,13 @@
-import type { Request, Response, NextFunction } from "express";
-import { usuarioDe } from "./erros";
 import transacao from "../db/transacao";
-import { CAMPOS } from "../validacoes/imovel";
 import * as arquivoSnapshot from "../services/arquivoSnapshot";
-import type { Imovel } from "../tipos";
+import { CAMPOS } from "../validacoes/imovel";
 import { parametro } from "../validacoes/parametros";
+
+import { usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { Imovel } from "../tipos";
 
 interface Resultado {
 	status?: number;
@@ -36,9 +39,9 @@ async function fechar(req: Request, res: Response, next: NextFunction) {
 		)
 			return res.status(400).json({ sucesso: false, mensagem: "Comissão inválida." });
 		const data =
-			typeof data_evento === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data_evento)
-				? new Date(data_evento)
-				: null;
+			typeof data_evento === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data_evento) ?
+				new Date(data_evento)
+			:	null;
 		const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
 			new Date(),
 		);

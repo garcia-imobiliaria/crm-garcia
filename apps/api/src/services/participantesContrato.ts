@@ -1,7 +1,8 @@
 // Concordância dos papéis e assinaturas dos contratos. Nunca infere o tratamento pelo nome nem
 // atribui papel contratual ao cônjuge.
-import type { AgreementParty } from "@crm/shared";
 import { documento } from "./qualificacaoContrato";
+
+import type { AgreementParty } from "@crm/shared";
 
 /** Papéis contratuais com as formas masculina e feminina no singular. */
 const PAPEIS = {
@@ -59,12 +60,22 @@ export function concordancia(papel: Papel, participantes: readonly Participante[
 		plural = participantes.length > 1,
 		s = plural ? "s" : "";
 	const termo =
-		PAPEIS[papel][f ? 1 : 0] + (plural ? (papel !== "locatario" && !f ? "es" : "s") : "");
+		PAPEIS[papel][f ? 1 : 0] +
+		(plural ?
+			papel !== "locatario" && !f ?
+				"es"
+			:	"s"
+		:	"");
 	return {
 		termo,
 		artigo: (f ? "a" : "o") + s,
 		de: (f ? "da" : "do") + s,
-		a: f ? (plural ? "às" : "à") : plural ? "aos" : "ao",
+		a:
+			f ?
+				plural ? "às"
+				:	"à"
+			: plural ? "aos"
+			: "ao",
 	};
 }
 

@@ -1,7 +1,12 @@
 "use client";
-import { useEffect, useRef, useState, type TouchEvent } from "react";
+
 import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+
 import FotoAmpliada from "./FotoAmpliada";
+
+import type { TouchEvent } from "react";
+
 import type { FotoGaleria } from "./tipos";
 
 /**

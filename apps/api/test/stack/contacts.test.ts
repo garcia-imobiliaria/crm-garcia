@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import {
 	acknowledgement,
 	contactAccessUsersResponse,
@@ -9,7 +11,7 @@ import {
 	propertyWriteResponse,
 } from "@crm/shared";
 import { checked, item, parsed, rawData } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, db, ficha, idDe, novoImovel, stack } from "../support/stack";
 
 /**

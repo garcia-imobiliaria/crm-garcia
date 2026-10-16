@@ -1,5 +1,6 @@
-import type { Perfil } from "@crm/shared";
 import { validarCredenciais } from "../validacoes/usuario";
+
+import type { Perfil } from "@crm/shared";
 
 const VARIAVEIS = ["ADMIN_NOME", "ADMIN_EMAIL", "ADMIN_SENHA"] as const;
 

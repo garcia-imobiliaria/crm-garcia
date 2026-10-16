@@ -1,6 +1,7 @@
-import type { NextFunction, Request, Response } from "express";
 import * as complementosImovel from "../services/complementosImovel";
 import { validarDadosImovel, validarValoresFinalidade } from "../validacoes/imovel";
+
+import type { NextFunction, Request, Response } from "express";
 
 export default (req: Request, res: Response, next: NextFunction) => {
 	const parcial = req.method === "PUT";

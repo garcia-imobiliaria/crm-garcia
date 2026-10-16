@@ -1,4 +1,5 @@
 import type { Request } from "express";
+
 import type { Usuario } from "../tipos";
 
 /** Campos de erro do PostgreSQL e do Node que os controllers inspecionam. */

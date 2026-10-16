@@ -1,4 +1,3 @@
-import type { ElementHandle, Locator, Page } from "@playwright/test";
 import {
 	contactWriteResponse,
 	deletionRequestListResponse,
@@ -6,7 +5,10 @@ import {
 	propertyCreatedResponse,
 } from "@crm/shared";
 import { buildContact, buildProperty, checked, faker } from "@crm/testing";
+
 import { entrar, expect, test } from "../fixtures";
+
+import type { ElementHandle, Locator, Page } from "@playwright/test";
 
 /**
  * Elemento do menu lateral montado agora. Se ele continuar conectado depois de uma navegação,

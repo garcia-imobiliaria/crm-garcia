@@ -1,12 +1,19 @@
 "use client";
-import { useState, type SubmitEvent } from "react";
 
-import { loginResponse, type LoginConfig } from "@crm/shared";
-import { chamarApi } from "@/lib/api-client";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { loginResponse } from "@crm/shared";
+
+import { chamarApi } from "@/lib/api-client";
+
 import styles from "./AutenticacaoLayout.module.css";
+
+import type { SubmitEvent } from "react";
+
+import type { LoginConfig } from "@crm/shared";
 
 /**
  * Login form with field validation and the links to the terms and privacy policy.
@@ -29,11 +36,10 @@ export default function LoginForm({
 	const [entrando, setEntrando] = useState(false);
 	const [mostrarSenha, setMostrarSenha] = useState(false);
 	const [documento, setDocumento] = useState<string | null>(null);
-	const erroEmail = !email.trim()
-		? "E-mail é obrigatório."
-		: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-			? "Informe um e-mail válido."
-			: "";
+	const erroEmail =
+		!email.trim() ? "E-mail é obrigatório."
+		: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? "Informe um e-mail válido."
+		: "";
 	const erroSenha = !senha ? "Senha é obrigatória." : "";
 	const tocar = (campo: "email" | "senha") => setTocados((atual) => ({ ...atual, [campo]: true }));
 
@@ -188,7 +194,7 @@ export default function LoginForm({
 				<footer className={styles.rodape}>
 					<p>© 2026 Garcia Negócios Imobiliários — Todos os direitos reservados.</p>
 					<p>
-						{config.termos ? (
+						{config.termos ?
 							<a
 								href={config.termos}
 								target="_blank"
@@ -197,17 +203,16 @@ export default function LoginForm({
 							>
 								Termos e condições de uso
 							</a>
-						) : (
-							<a
+						:	<a
 								href="#documento-login"
 								onClick={() => setDocumento("Termos e condições de uso")}
 								className={styles.link}
 							>
 								Termos e condições de uso
 							</a>
-						)}
+						}
 						{" | "}
-						{config.privacidade ? (
+						{config.privacidade ?
 							<a
 								href={config.privacidade}
 								target="_blank"
@@ -216,15 +221,14 @@ export default function LoginForm({
 							>
 								Política de Privacidade
 							</a>
-						) : (
-							<a
+						:	<a
 								href="#documento-login"
 								onClick={() => setDocumento("Política de Privacidade")}
 								className={styles.link}
 							>
 								Política de Privacidade
 							</a>
-						)}
+						}
 					</p>
 				</footer>
 				{documento && (

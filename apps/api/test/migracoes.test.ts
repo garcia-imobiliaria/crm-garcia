@@ -1,5 +1,7 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
+
+import { test } from "vitest";
+
 import { migracoesDesconhecidas } from "../src/db/migracoes";
 
 test("um banco com o mesmo histórico do repositório não tem migrações desconhecidas", () => {

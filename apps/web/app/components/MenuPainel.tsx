@@ -1,13 +1,19 @@
 "use client";
-import Link from "next/link";
+
 import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+
 import Sair from "./Sair";
 import { retornoCatalogo } from "./VoltarImoveis";
-import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+
 import type { MouseEvent } from "react";
-import type { Usuario } from "@/lib/tipos";
+
 import type { Perfil } from "@crm/shared";
+
+import type { Usuario } from "@/lib/tipos";
+
 type ItemMenu = [href: string, rotulo: string, desenho: string];
 
 /**
@@ -64,31 +70,31 @@ export default function MenuPainel({
 	const gestor = ["administrador", "gerente"].includes(perfil);
 	const itens: ItemMenu[] = [
 		["/", "Imóveis", "M3 10l9-7 9 7v10H3z M9 20v-7h6v7"],
-		...(["administrador", "gerente", "corretor"].includes(perfil)
-			? ([
-					[
-						"/contatos",
-						"Contatos",
-						"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
-					],
-					["/contratos", "Contratos", "M5 3h10l4 4v14H5z M9 11h6 M9 15h6"],
-					["/arquivo", "Arquivo", "M3 6h18v15H3z M3 3h18v3 M9 11h6"],
-					[
-						gestor ? "/administracao" : "/solicitacoes",
-						gestor ? perfis[perfil] : "Minhas solicitações",
-						"M4 5h16v14H4z M8 9h8 M8 13h5",
-					],
-				] satisfies ItemMenu[])
-			: []),
-		...(gestor
-			? ([
-					[
-						"/integracoes/grupo-olx",
-						"Grupo OLX",
-						"M4 4h6v6H4z M14 14h6v6h-6z M14 4h6v6h-6z M4 14h6v6H4z",
-					],
-				] satisfies ItemMenu[])
-			: []),
+		...(["administrador", "gerente", "corretor"].includes(perfil) ?
+			([
+				[
+					"/contatos",
+					"Contatos",
+					"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+				],
+				["/contratos", "Contratos", "M5 3h10l4 4v14H5z M9 11h6 M9 15h6"],
+				["/arquivo", "Arquivo", "M3 6h18v15H3z M3 3h18v3 M9 11h6"],
+				[
+					gestor ? "/administracao" : "/solicitacoes",
+					gestor ? perfis[perfil] : "Minhas solicitações",
+					"M4 5h16v14H4z M8 9h8 M8 13h5",
+				],
+			] satisfies ItemMenu[])
+		:	[]),
+		...(gestor ?
+			([
+				[
+					"/integracoes/grupo-olx",
+					"Grupo OLX",
+					"M4 4h6v6H4z M14 14h6v6h-6z M14 4h6v6h-6z M4 14h6v6H4z",
+				],
+			] satisfies ItemMenu[])
+		:	[]),
 	];
 	return (
 		<aside className="crm-sidebar">
@@ -116,14 +122,13 @@ export default function MenuPainel({
 			<nav aria-label="Navegação principal">
 				{itens.map(([href, label, d]) => {
 					const ativo =
-						href === "/"
-							? pathname === "/" || pathname.startsWith("/imovel/")
-							: pathname.startsWith(href) ||
-								(href === "/administracao" &&
-									(pathname.startsWith("/solicitacoes-") || pathname.startsWith("/usuarios/")));
-					const quantidade = ["/administracao", "/solicitacoes"].includes(href)
-						? pendentes + exclusoes
-						: 0;
+						href === "/" ?
+							pathname === "/" || pathname.startsWith("/imovel/")
+						:	pathname.startsWith(href) ||
+							(href === "/administracao" &&
+								(pathname.startsWith("/solicitacoes-") || pathname.startsWith("/usuarios/")));
+					const quantidade =
+						["/administracao", "/solicitacoes"].includes(href) ? pendentes + exclusoes : 0;
 					return (
 						<Link
 							key={href}

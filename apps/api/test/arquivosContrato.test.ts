@@ -1,11 +1,13 @@
-import JSZip from "jszip";
-import { afterEach, expect, test } from "vitest";
-import { validarConfiguracao } from "../src/services/configuracaoContrato";
-import { pdfDeWord, usarConversor } from "../src/services/conversaoPdf";
-import { arquivoValido, nomeArquivo } from "../src/services/arquivosContrato";
-import { ErroContrato } from "../src/services/validacaoContrato";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
+
+import JSZip from "jszip";
+import { afterEach, expect, test } from "vitest";
+
+import { arquivoValido, nomeArquivo } from "../src/services/arquivosContrato";
+import { validarConfiguracao } from "../src/services/configuracaoContrato";
+import { pdfDeWord, usarConversor } from "../src/services/conversaoPdf";
+import { ErroContrato } from "../src/services/validacaoContrato";
 
 afterEach(() => usarConversor());
 

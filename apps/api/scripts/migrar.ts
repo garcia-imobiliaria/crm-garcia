@@ -1,11 +1,14 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
-import type { PoolClient } from "pg";
+
+import { migracoesDesconhecidas } from "../src/db/migracoes";
 import pool from "../src/db/pool";
 import transacao from "../src/db/transacao";
 import { unico } from "../src/db/unico";
-import { migracoesDesconhecidas } from "../src/db/migracoes";
+
+import type { PoolClient } from "pg";
+
 const pasta = path.resolve(import.meta.dirname, "../../../packages/database/migrations");
 
 /**

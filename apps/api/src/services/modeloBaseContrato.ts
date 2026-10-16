@@ -1,8 +1,10 @@
 // Modelos editáveis para download: os modelos originais com campos descritivos em maiúsculas
 // (pintados de vermelho no Word), sem dados de contatos, imóveis ou da configuração.
-import type { ConteudoDocumento } from "./preenchimentoDocx";
-import { modeloLocacao, modeloVenda, type ArquivoModelo } from "./modelosContrato";
+import { modeloLocacao, modeloVenda } from "./modelosContrato";
 import { ErroContrato } from "./validacaoContrato";
+
+import type { ArquivoModelo } from "./modelosContrato";
+import type { ConteudoDocumento } from "./preenchimentoDocx";
 
 const campo = (nome: string) => `[${nome}]`;
 const pessoa = (papel: string) =>
@@ -16,15 +18,15 @@ const assinatura = (papel: string, conjuge = true) => [
 		papel: papel.replace(/^DO |^DA /, ""),
 		documento: `CPF/CNPJ: ${campo(`CPF OU CNPJ ${papel}`)}`,
 	},
-	...(conjuge
-		? [
-				{
-					nome: campo("NOME DO CÔNJUGE — SE HOUVER"),
-					papel: "Cônjuge",
-					documento: `CPF: ${campo("CPF DO CÔNJUGE — SE HOUVER")}`,
-				},
-			]
-		: []),
+	...(conjuge ?
+		[
+			{
+				nome: campo("NOME DO CÔNJUGE — SE HOUVER"),
+				papel: "Cônjuge",
+				documento: `CPF: ${campo("CPF DO CÔNJUGE — SE HOUVER")}`,
+			},
+		]
+	:	[]),
 ];
 
 /** Modelo base pronto para preencher: conteúdo, arquivo Word e nome do download. */
@@ -64,7 +66,10 @@ export function prepararModeloBase(modalidade: unknown, garantia: unknown): Mode
 		pares: [],
 		modeloBase: true,
 		nomes: [],
-		dataIndice: venda ? 61 : seguro ? 142 : 118,
+		dataIndice:
+			venda ? 61
+			: seguro ? 142
+			: 118,
 		semAdministradora: venda,
 		enderecoImovel: "",
 		adicionais: "",
@@ -119,9 +124,9 @@ export function prepararModeloBase(modalidade: unknown, garantia: unknown): Mode
 				t = `III – LOCATÁRIO: ${pessoa("DO LOCATÁRIO")}, telefone ${campo("TELEFONE DO LOCATÁRIO")}, e-mail ${campo("E-MAIL DO LOCATÁRIO")}.`;
 			if (/^IV\s*[–-]\s*FIADOR/.test(t))
 				t =
-					garantia === "fiador"
-						? `IV – FIADOR: ${pessoa("DO FIADOR")}${contato("DO FIADOR")}.`
-						: "";
+					garantia === "fiador" ?
+						`IV – FIADOR: ${pessoa("DO FIADOR")}${contato("DO FIADOR")}.`
+					:	"";
 			if (
 				/declara receber uma Tag do portão|Parágrafo Único: Fica autorizado pelo LOCADOR o remanejamento/i.test(
 					t,
@@ -169,16 +174,17 @@ export function prepararModeloBase(modalidade: unknown, garantia: unknown): Mode
 	// Nenhum "xxx" ou exemplo do arquivo original pode sobreviver no modelo para download.
 	if (Object.values(s).some((t) => /\bxxx?\b|nome completo pessoa/i.test(t)))
 		throw new Error("Modelo base contém variável não mapeada.");
-	const nome = venda
-		? "Venda herdeiros"
-		: seguro
-			? "Locação seguro-fiança"
-			: caucao
-				? "Locação caução"
-				: "Locação fiador";
+	const nome =
+		venda ? "Venda herdeiros"
+		: seguro ? "Locação seguro-fiança"
+		: caucao ? "Locação caução"
+		: "Locação fiador";
 	return {
 		conteudo: c,
-		modelo: venda ? "venda" : seguro ? "seguro" : "fiador",
+		modelo:
+			venda ? "venda"
+			: seguro ? "seguro"
+			: "fiador",
 		nome: `Contrato base - ${nome}.docx`,
 	};
 }

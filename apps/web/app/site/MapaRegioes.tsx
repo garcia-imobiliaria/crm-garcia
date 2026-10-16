@@ -1,7 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
 import { carregarGoogle } from "@/app/components/MapaImoveis";
+
 import type { RegiaoVitrine } from "@/lib/tipos";
 
 /**

@@ -1,11 +1,18 @@
 "use client";
-import { mensagemDeErro } from "./tipos";
-import type { Imovel } from "@/lib/tipos";
+
 import { useSearchParams } from "next/navigation";
-import { useState, type SubmitEvent } from "react";
+import { useState } from "react";
+
+import { acknowledgement } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
 import { confirmacaoFechamento } from "@/lib/avisos";
-import { acknowledgement } from "@crm/shared";
+
+import { mensagemDeErro } from "./tipos";
+
+import type { SubmitEvent } from "react";
+
+import type { Imovel } from "@/lib/tipos";
 
 /**
  * Registro do negócio fechado (venda ou locação) na ficha do imóvel, só para a gestão.
@@ -126,12 +133,12 @@ export default function RegistrarFechamento({
 							onChange={(e) => {
 								const n = e.target.value.replace(/\D/g, "");
 								setValor(
-									n
-										? (Number(n) / 100).toLocaleString("pt-BR", {
-												minimumFractionDigits: 2,
-												maximumFractionDigits: 2,
-											})
-										: "",
+									n ?
+										(Number(n) / 100).toLocaleString("pt-BR", {
+											minimumFractionDigits: 2,
+											maximumFractionDigits: 2,
+										})
+									:	"",
 								);
 							}}
 						/>
@@ -146,12 +153,12 @@ export default function RegistrarFechamento({
 							onChange={(e) => {
 								const v = e.target.value.replace(/\D/g, "");
 								setComissao(
-									v
-										? (Number(v) / 100).toLocaleString("pt-BR", {
-												minimumFractionDigits: 2,
-												maximumFractionDigits: 2,
-											})
-										: "",
+									v ?
+										(Number(v) / 100).toLocaleString("pt-BR", {
+											minimumFractionDigits: 2,
+											maximumFractionDigits: 2,
+										})
+									:	"",
 								);
 							}}
 						/>

@@ -64,9 +64,9 @@ export function documento(p: Pick<AgreementParty, "tipo_pessoa" | "cpf" | "cnpj"
  */
 function identidade(q: Qualificado): string {
 	const documentos =
-		q.tipo_pessoa === "juridica"
-			? `inscrita no CNPJ nº ${q.cnpj}; representada por ${q.representante}`
-			: `${q.tratamento === "feminino" ? "inscrita" : "inscrito"} no ${q.rg ? `RG nº ${q.rg}${q.orgao_expedidor ? " " + q.orgao_expedidor : ""} e ` : ""}CPF nº ${cpf(q.cpf)}`;
+		q.tipo_pessoa === "juridica" ?
+			`inscrita no CNPJ nº ${q.cnpj}; representada por ${q.representante}`
+		:	`${q.tratamento === "feminino" ? "inscrita" : "inscrito"} no ${q.rg ? `RG nº ${q.rg}${q.orgao_expedidor ? " " + q.orgao_expedidor : ""} e ` : ""}CPF nº ${cpf(q.cpf)}`;
 	return [
 		q.nome,
 		inicialMinuscula(q.nacionalidade),
@@ -95,7 +95,11 @@ export function qualificar(p: Qualificado): string {
 		telefone = campo("telefone"),
 		email = campo("email");
 	if (endereco)
-		texto += `, ${c ? "residentes e domiciliados à " : p.tratamento === "feminino" ? "residente e domiciliada à " : "residente e domiciliado à "}${endereco}`;
+		texto += `, ${
+			c ? "residentes e domiciliados à "
+			: p.tratamento === "feminino" ? "residente e domiciliada à "
+			: "residente e domiciliado à "
+		}${endereco}`;
 	if (telefone) texto += `, telefone para contato ${telefone}`;
 	if (email) texto += `, e-mail: ${email}`;
 	return texto;

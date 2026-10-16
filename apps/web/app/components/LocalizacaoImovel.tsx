@@ -1,7 +1,11 @@
 "use client";
+
 import { useEffect, useRef, useState } from "react";
-import type { Coordenada } from "@/lib/tipos";
+
 import { carregarGoogle } from "./MapaImoveis";
+
+import type { Coordenada } from "@/lib/tipos";
+
 import type { PontoEndereco } from "./tipos";
 
 /**
@@ -126,19 +130,19 @@ export default function LocalizacaoImovel({
 			{!temPonto && (
 				<p className="crm-notice">
 					Localização exata ainda não cadastrada.{" "}
-					{editar
-						? "Clique no mapa ou informe as coordenadas e salve o imóvel."
-						: "Defina o ponto na edição do imóvel para exibir o marcador. O mapa mostra apenas uma visão de referência."}
+					{editar ?
+						"Clique no mapa ou informe as coordenadas e salve o imóvel."
+					:	"Defina o ponto na edição do imóvel para exibir o marcador. O mapa mostra apenas uma visão de referência."
+					}
 				</p>
 			)}
-			{editar ? (
+			{editar ?
 				<p className="crm-muted">
-					{chave
-						? "Clique no mapa ou arraste o pino para ajustar o ponto exato."
-						: "Use as coordenadas manuais enquanto o mapa não estiver configurado."}
+					{chave ?
+						"Clique no mapa ou arraste o pino para ajustar o ponto exato."
+					:	"Use as coordenadas manuais enquanto o mapa não estiver configurado."}
 				</p>
-			) : (
-				<>
+			:	<>
 					<p>{texto || "Endereço não informado"}</p>
 					<div className="crm-action-row">
 						<a
@@ -165,7 +169,7 @@ export default function LocalizacaoImovel({
 						</button>
 					</div>
 				</>
-			)}
+			}
 		</section>
 	);
 }

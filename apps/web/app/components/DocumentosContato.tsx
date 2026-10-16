@@ -1,16 +1,21 @@
 "use client";
+
 import { useState } from "react";
+
 import {
 	acknowledgement,
 	CONTACT_DOCUMENT_MAX_BYTES,
 	CONTACT_DOCUMENT_TYPES,
 	contactDocumentCreatedResponse,
 	contactDocumentListResponse,
-	type ContactDocumentRecord,
 } from "@crm/shared";
+
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
+
 import { CATEGORIAS_DOCUMENTO } from "./AnexosNovoContato";
 import { mensagemDeErro } from "./tipos";
+
+import type { ContactDocumentRecord } from "@crm/shared";
 
 const ehCategoria = (v: string): v is ContactDocumentRecord["tipo"] => v in CATEGORIAS_DOCUMENTO;
 

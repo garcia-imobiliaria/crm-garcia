@@ -7,21 +7,23 @@ import {
 	galleryResponse,
 	PROPERTY_STATUSES,
 	PROPERTY_TYPES,
-	type Perfil,
 	propertyCreatedResponse,
 	propertyWriteResponse,
 	PURPOSES,
-	type PropertyInput,
-	type PropertyOwnerShare,
 } from "@crm/shared";
+
+import { emailTeste, SENHA_TESTE } from "./accounts";
 import { presente } from "./assert";
 import { buildArchiveEvent } from "./builders/archive";
 import { buildContact } from "./builders/contact";
 import { buildProperty } from "./builders/property";
 import { faker } from "./faker";
 import { png } from "./images";
-import { checked, type Session, type StackClient } from "./stack-client";
-import { emailTeste, SENHA_TESTE } from "./accounts";
+import { checked } from "./stack-client";
+
+import type { Perfil, PropertyInput, PropertyOwnerShare } from "@crm/shared";
+
+import type { Session, StackClient } from "./stack-client";
 
 type PropertyType = (typeof PROPERTY_TYPES)[number];
 type PropertyStatus = (typeof PROPERTY_STATUSES)[number];
@@ -129,12 +131,10 @@ function planProperties(): PropertyPlan[] {
 			visivel_corretores: isManagement(autor) && i % 3 !== 0,
 			publicado_site: false,
 			publicar_portais: false,
-			photos: faker.datatype.boolean({ probability: 0.7 })
-				? faker.number.int({ min: 1, max: 4 })
-				: 0,
-			features: faker.datatype.boolean({ probability: 0.5 })
-				? faker.number.int({ min: 2, max: 4 })
-				: 0,
+			photos:
+				faker.datatype.boolean({ probability: 0.7 }) ? faker.number.int({ min: 1, max: 4 }) : 0,
+			features:
+				faker.datatype.boolean({ probability: 0.5 }) ? faker.number.int({ min: 2, max: 4 }) : 0,
 			owners: faker.helpers.weightedArrayElement([
 				{ weight: 40, value: 0 as const },
 				{ weight: 40, value: 1 as const },
@@ -184,9 +184,9 @@ function pickFeatures(
  * @returns The `proprietarios` list of the property body.
  */
 function ownerShares(ids: string[]): PropertyOwnerShare[] {
-	return ids.length === 1
-		? ids.map((id) => ({ id, percentual: 100 }))
-		: ids.map((id, i) => ({ id, percentual: i === 0 ? 60 : 40 }));
+	return ids.length === 1 ?
+			ids.map((id) => ({ id, percentual: 100 }))
+		:	ids.map((id, i) => ({ id, percentual: i === 0 ? 60 : 40 }));
 }
 
 /**
@@ -238,7 +238,12 @@ export async function seedBaseline(
 	// contacts they created, so agents get their own pool.
 	const contacts: SeedManifest["contacts"] = [];
 	for (let i = 0; i < SEED_COUNTS.contacts; i++) {
-		const autor = i % 8 < 5 ? (i % 2 === 0 ? "gerente" : "administrador") : "corretor";
+		const autor =
+			i % 8 < 5 ?
+				i % 2 === 0 ?
+					"gerente"
+				:	"administrador"
+			:	"corretor";
 		const created = checked(
 			await sessions[autor].post("/api/contatos", buildContact()),
 			201,
@@ -264,9 +269,9 @@ export async function seedBaseline(
 			visivel_corretores: plan.visivel_corretores,
 			publicado_site: plan.publicado_site,
 			publicar_portais: plan.publicar_portais,
-			...(plan.features > 0
-				? { caracteristicas: pickFeatures(catalog, plan.tipo_imovel, plan.features) }
-				: {}),
+			...(plan.features > 0 ?
+				{ caracteristicas: pickFeatures(catalog, plan.tipo_imovel, plan.features) }
+			:	{}),
 			...(owners.length > 0 ? { proprietarios: ownerShares(owners) } : {}),
 		};
 		const created = checked(

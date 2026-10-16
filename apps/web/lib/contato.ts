@@ -1,6 +1,8 @@
-import type { CONTACT_ADDRESS_FIELDS, CONTACT_BANK_FIELDS } from "@crm/shared";
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
+
 import paisesTelefone from "./paises-telefone.json";
+
+import type { CONTACT_ADDRESS_FIELDS, CONTACT_BANK_FIELDS } from "@crm/shared";
 
 /** Country of a phone: ISO code, calling code and name in Portuguese. */
 export interface PaisTelefone {
@@ -157,9 +159,9 @@ export function pixValido(tipo: string, chave: string): boolean {
  */
 export function ajustarAgencia(valor: string): string {
 	const bruto = valor.trim();
-	return !bruto.includes("-") && /^\d{5}$/.test(bruto)
-		? `${bruto.slice(0, 4)}-${bruto.slice(4)}`
-		: valor;
+	return !bruto.includes("-") && /^\d{5}$/.test(bruto) ?
+			`${bruto.slice(0, 4)}-${bruto.slice(4)}`
+		:	valor;
 }
 
 /**
@@ -171,9 +173,9 @@ export function ajustarAgencia(valor: string): string {
  */
 export function ajustarConta(valor: string): string {
 	const bruto = valor.trim();
-	return !bruto.includes("-") && /^\d{2,}$/.test(bruto)
-		? `${bruto.slice(0, -1)}-${bruto.slice(-1)}`
-		: valor;
+	return !bruto.includes("-") && /^\d{2,}$/.test(bruto) ?
+			`${bruto.slice(0, -1)}-${bruto.slice(-1)}`
+		:	valor;
 }
 
 /**
@@ -300,18 +302,18 @@ export function corpoContato(
 		profissao: d.profissao || null,
 		sexo: d.sexo || null,
 		endereco: d.endereco,
-		...(gerenciar
-			? {
-					dados_bancarios: {
-						...d.dados_bancarios,
-						tipo: d.dados_bancarios.tipo || "corrente",
-						pix_tipo: tipoPix(d),
-					},
-					privado: d.privado,
-					acesso_usuarios: d.acesso_usuarios,
-					// Privado: só os liberados veem, então bloqueios não se aplicam.
-					bloqueados: d.privado ? [] : d.bloqueados,
-				}
-			: {}),
+		...(gerenciar ?
+			{
+				dados_bancarios: {
+					...d.dados_bancarios,
+					tipo: d.dados_bancarios.tipo || "corrente",
+					pix_tipo: tipoPix(d),
+				},
+				privado: d.privado,
+				acesso_usuarios: d.acesso_usuarios,
+				// Privado: só os liberados veem, então bloqueios não se aplicam.
+				bloqueados: d.privado ? [] : d.bloqueados,
+			}
+		:	{}),
 	};
 }

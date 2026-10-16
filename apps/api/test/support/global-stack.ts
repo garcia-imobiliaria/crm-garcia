@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
 import { PERFIS } from "@crm/shared";
 import {
 	emailTeste,
@@ -10,11 +11,14 @@ import {
 	seedBaseline,
 	SENHA_TESTE,
 	StackClient,
-	type SeedManifest,
 	summarizeSeed,
 	uncoveredRoutes,
 } from "@crm/testing";
+
 import type { TestProject } from "vitest/node";
+
+import type { SeedManifest } from "@crm/testing";
+
 import type { Ambiente } from "./ambiente";
 
 declare module "vitest" {

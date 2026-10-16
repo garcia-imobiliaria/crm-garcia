@@ -1,5 +1,7 @@
 "use client";
+
 import { useEffect, useRef, useState } from "react";
+
 import type { AgreementKind } from "@crm/shared";
 
 const MODELOS = {
@@ -64,9 +66,9 @@ export default function DownloadContratoBase({
 			if (!r.ok) {
 				const j: unknown = await r.json();
 				throw new Error(
-					typeof j === "object" && j !== null && "mensagem" in j && typeof j.mensagem === "string"
-						? j.mensagem
-						: "Não foi possível baixar o modelo.",
+					typeof j === "object" && j !== null && "mensagem" in j && typeof j.mensagem === "string" ?
+						j.mensagem
+					:	"Não foi possível baixar o modelo.",
 				);
 			}
 			const url = URL.createObjectURL(await r.blob());

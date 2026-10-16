@@ -1,6 +1,9 @@
+import { loginConfigResponse } from "@crm/shared";
+
 import LoginForm from "@/app/components/LoginForm";
-import { ErroConexaoApi, buscarApiPublica } from "@/lib/api-server";
-import { loginConfigResponse, type LoginConfig } from "@crm/shared";
+import { buscarApiPublica, ErroConexaoApi } from "@/lib/api-server";
+
+import type { LoginConfig } from "@crm/shared";
 
 export const metadata = { title: "Entrar | Garcia Negócios Imobiliários" };
 
@@ -24,9 +27,9 @@ export default async function PaginaLogin() {
 		config = {
 			...semConfiguracao,
 			erro:
-				erro instanceof ErroConexaoApi
-					? "Não foi possível conectar ao serviço de acesso. Tente novamente em instantes."
-					: "O serviço de acesso está indisponível. Tente novamente em instantes.",
+				erro instanceof ErroConexaoApi ?
+					"Não foi possível conectar ao serviço de acesso. Tente novamente em instantes."
+				:	"O serviço de acesso está indisponível. Tente novamente em instantes.",
 		};
 	}
 	return <LoginForm config={config} />;

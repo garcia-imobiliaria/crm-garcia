@@ -1,13 +1,18 @@
-import type { Request, Response, NextFunction } from "express";
-import type { PoolClient } from "pg";
-import { comoErro, usuarioDe } from "./erros";
-import type { Usuario } from "../tipos";
 import path from "node:path";
+
 import pool from "../db/pool";
 import transacao from "../db/transacao";
 import { podeVer } from "../services/acessoImoveis";
 import * as arquivos from "../services/arquivosLocais";
 import { parametro } from "../validacoes/parametros";
+
+import { comoErro, usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+import type { PoolClient } from "pg";
+
+import type { Usuario } from "../tipos";
+
 const PREFIXO = "/api/arquivos/";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -60,9 +65,9 @@ const responder = (res: Response, resultado: Resultado, status = 200) =>
 	res
 		.status(resultado.status || status)
 		.json(
-			resultado.status
-				? { sucesso: false, mensagem: resultado.mensagem }
-				: { sucesso: true, dados: resultado.dados },
+			resultado.status ?
+				{ sucesso: false, mensagem: resultado.mensagem }
+			:	{ sucesso: true, dados: resultado.dados },
 		);
 
 /** POST /imoveis/:id/fotos: grava uma foto enviada como corpo binário e devolve a galeria. */
@@ -237,9 +242,9 @@ async function renomear(req: Request, res: Response, next: NextFunction) {
 				"UPDATE imovel_fotos SET titulo=$1 WHERE id=$2 AND imovel_id=$3 RETURNING id",
 				[req.body.titulo.trim() || null, parametro(req, "fotoId"), parametro(req, "id")],
 			);
-			return r.rows.length
-				? { dados: await galeria(client, parametro(req, "id")) }
-				: { status: 404, mensagem: "Foto não encontrada." };
+			return r.rows.length ?
+					{ dados: await galeria(client, parametro(req, "id")) }
+				:	{ status: 404, mensagem: "Foto não encontrada." };
 		});
 		return responder(res, resultado);
 	} catch (e) {

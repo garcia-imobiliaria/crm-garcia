@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+
+import { contactDetailResponse, formOptionsResponse } from "@crm/shared";
+
 import FichaContato from "@/app/components/FichaContato";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
+
 import type { ParametrosBusca } from "@/lib/tipos";
-import { contactDetailResponse, formOptionsResponse } from "@crm/shared";
 
 /**
  * Contact file page.

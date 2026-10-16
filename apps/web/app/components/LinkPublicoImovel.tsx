@@ -1,6 +1,8 @@
 "use client";
-import type { Imovel } from "@/lib/tipos";
+
 import { useState } from "react";
+
+import type { Imovel } from "@/lib/tipos";
 
 /**
  * Public link of a property: open or copy it when the property is published on the site.
@@ -31,7 +33,7 @@ export default function LinkPublicoImovel({ imovel }: { imovel: Imovel }) {
 	return (
 		<section className="crm-sheet crm-public-link">
 			<h2>Imóvel no site</h2>
-			{publicado ? (
+			{publicado ?
 				<>
 					<p className="crm-muted">Compartilhe a página deste imóvel com seu cliente.</p>
 					<div className="crm-public-link-actions">
@@ -51,12 +53,11 @@ export default function LinkPublicoImovel({ imovel }: { imovel: Imovel }) {
 						</small>
 					)}
 				</>
-			) : (
-				<p className="crm-muted">
+			:	<p className="crm-muted">
 					Este imóvel não está disponível no site. Para compartilhar, ele precisa estar ativo,
 					disponível ou em negociação e com “Publicar no site” habilitado.
 				</p>
-			)}
+			}
 		</section>
 	);
 }

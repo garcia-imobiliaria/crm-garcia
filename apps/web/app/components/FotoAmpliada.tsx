@@ -1,7 +1,11 @@
 "use client";
+
+import Image from "next/image";
 import { useState } from "react";
-import Image, { type ImageProps } from "next/image";
+
 import { fotoAmpliada } from "@/lib/foto-url";
+
+import type { ImageProps } from "next/image";
 
 /**
  * Image that asks for the large version of a photo and falls back to the original URL when that fails.

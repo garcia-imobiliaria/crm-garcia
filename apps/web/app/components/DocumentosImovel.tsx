@@ -1,9 +1,17 @@
 "use client";
-import type { ImovelCompleto } from "./tipos";
-import { mensagemDeErro } from "./tipos";
-import { useState, type ChangeEvent } from "react";
-import { enviarApi } from "@/lib/api-client";
+
+import { useState } from "react";
+
 import { failureEnvelope, messageResponse } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+
+import { mensagemDeErro } from "./tipos";
+
+import type { ChangeEvent } from "react";
+
+import type { ImovelCompleto } from "./tipos";
+
 const nomes = {
 	termo_venda: "Termo de Venda",
 	termo_locacao: "Termo de Locação",
@@ -81,10 +89,9 @@ export default function DocumentosImovel({
 			<summary>
 				Documentos <span>{q.percentual}% preenchido · ⌄</span>
 			</summary>
-			{!imovel.acesso_documentos ? (
+			{!imovel.acesso_documentos ?
 				<p className="crm-muted">Acesso reservado ao responsável e à gestão.</p>
-			) : (
-				<>
+			:	<>
 					<div className="crm-doc-quality">
 						<span>Qualidade documental</span>
 						<strong>{q.percentual}%</strong>
@@ -103,16 +110,15 @@ export default function DocumentosImovel({
 										<h3>
 											▤ {n} {!q.aplicaveis.includes(t) && <small>Opcional neste contexto</small>}
 										</h3>
-										{docs.length ? (
+										{docs.length ?
 											docs.map((d) => (
 												<div className="crm-document" key={d.id}>
-													{t === "contrato" && !imovel.pode_baixar_contrato ? (
+													{t === "contrato" && !imovel.pode_baixar_contrato ?
 														<span>{d.nome} · download pela gestão</span>
-													) : (
-														<a href={`/api/documentos/${d.id}`} download>
+													:	<a href={`/api/documentos/${d.id}`} download>
 															{d.nome} ↗
 														</a>
-													)}
+													}
 													<button
 														disabled={busy}
 														className="crm-text-button"
@@ -123,9 +129,7 @@ export default function DocumentosImovel({
 													</button>
 												</div>
 											))
-										) : (
-											<span className="crm-empty-tag">Não informado</span>
-										)}
+										:	<span className="crm-empty-tag">Não informado</span>}
 									</div>
 								);
 							})}
@@ -173,7 +177,7 @@ export default function DocumentosImovel({
 						<small>PDF · até 10 MB · máximo de 50 documentos</small>
 					</div>
 				</>
-			)}
+			}
 			{erro && <p role="alert">{erro}</p>}
 		</details>
 	);

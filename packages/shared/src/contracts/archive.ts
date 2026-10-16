@@ -1,4 +1,5 @@
 import * as z from "zod";
+
 import { archiveOriginSchema } from "./enums";
 import { propertyInput, propertyOwnerShare, propertySnapshotJson } from "./properties";
 

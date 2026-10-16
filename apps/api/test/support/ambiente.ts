@@ -4,16 +4,20 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
-import type { Server } from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { PERFIS } from "@crm/shared";
+
 import { Pool } from "pg";
+
+import { PERFIS } from "@crm/shared";
+import { emailTeste, SENHA_TESTE } from "@crm/testing";
+
+import migrar from "../../scripts/migrar";
 import pool from "../../src/db/pool";
 import { OPCOES_SENHA } from "../../src/services/senhas";
-import migrar from "../../scripts/migrar";
-import { emailTeste, SENHA_TESTE } from "@crm/testing";
+
+import type { Server } from "node:http";
 
 /** Ambiente em execução e como encerrá-lo. */
 export interface Ambiente {

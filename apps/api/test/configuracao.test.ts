@@ -1,8 +1,10 @@
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
+
 import { describe, expect, test } from "vitest";
-import { origensCors, problemasDeConfiguracao, confiancaProxy } from "../src/configuracao";
+
+import { confiancaProxy, origensCors, problemasDeConfiguracao } from "../src/configuracao";
 
 const segredo = "x".repeat(32);
 

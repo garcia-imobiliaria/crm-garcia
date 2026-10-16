@@ -1,8 +1,12 @@
 import Link from "next/link";
+
+import { contactListResponse } from "@crm/shared";
+
 import ContatosPainel from "@/app/components/ContatosPainel";
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+
 import type { ParametrosBusca } from "@/lib/tipos";
-import { contactListResponse } from "@crm/shared";
+
 const tipos: Record<string, string> = {
 	lead: "Leads",
 	proprietario: "Proprietários",

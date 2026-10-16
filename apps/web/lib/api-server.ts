@@ -1,9 +1,14 @@
 import "server-only";
+
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+
+import { meResponse } from "@crm/shared";
+
 import type * as z from "zod";
-import { meResponse, type Perfil, type SessionUser } from "@crm/shared";
+
+import type { Perfil, SessionUser } from "@crm/shared";
 
 export const COOKIE_SESSAO = "crm_sessao";
 export const API_URL = (process.env.API_URL || "http://localhost:3000").replace(/\/$/, "");

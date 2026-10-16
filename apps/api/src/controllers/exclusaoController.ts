@@ -1,10 +1,13 @@
-import type { Request, Response, NextFunction } from "express";
-import { usuarioDe } from "./erros";
 import pool from "../db/pool";
 import transacao from "../db/transacao";
 import { podeVer } from "../services/acessoImoveis";
-import type { Imovel } from "../tipos";
 import { parametro } from "../validacoes/parametros";
+
+import { usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { Imovel } from "../tipos";
 
 interface Resultado {
 	status?: number;

@@ -1,6 +1,8 @@
 "use client";
-import { useState, useEffect } from "react";
+
 import Image from "next/image";
+import { useEffect, useState } from "react";
+
 import type { ImovelVitrine } from "@/lib/tipos";
 
 /**

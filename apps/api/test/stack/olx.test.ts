@@ -1,6 +1,8 @@
+import { expect, test } from "vitest";
+
 import { olxBlockedResponse, olxFeedResponse, propertyWriteResponse } from "@crm/shared";
 import { checked, faker, presente, rawData } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, db, novoImovel, stack } from "../support/stack";
 
 test("Grupo OLX: conferência privada, seleção e download bloqueado sem requisitos", async () => {

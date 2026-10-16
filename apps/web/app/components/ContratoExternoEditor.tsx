@@ -1,29 +1,26 @@
 "use client";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+
 import {
-	SALE_FIELDS,
 	agreementFileResponse,
 	agreementWriteResponse,
 	contactDetailResponse,
-	type AgreementDetail,
-	type AgreementKind,
-	type FormOptions,
+	SALE_FIELDS,
 } from "@crm/shared";
+
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
-import {
-	dataBR,
-	dataISO,
-	mascaraData,
-	moeda,
-	pessoaDoContato,
-	valorMoeda,
-	type PessoaForm,
-} from "@/lib/contrato";
+import { dataBR, dataISO, mascaraData, moeda, pessoaDoContato, valorMoeda } from "@/lib/contrato";
+
 import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
+
+import type { AgreementDetail, AgreementKind, FormOptions } from "@crm/shared";
+
+import type { PessoaForm } from "@/lib/contrato";
 
 /** Participante de um contrato externo: só o contato. */
 interface Parte {
@@ -106,9 +103,10 @@ export default function ContratoExternoEditor({
 		try {
 			const c = await enviarApi(`/contatos/${id}`, contactDetailResponse, { method: "GET" });
 			if (!c) return;
-			const novo = venda
-				? pessoaDoContato(c.dados)
-				: { contato_id: id, nome: c.dados.nome, tipo_pessoa: c.dados.tipo_pessoa ?? "fisica" };
+			const novo =
+				venda ?
+					pessoaDoContato(c.dados)
+				:	{ contato_id: id, nome: c.dados.nome, tipo_pessoa: c.dados.tipo_pessoa ?? "fisica" };
 			(grupo === 0 ? setLocadores : setLocatarios)((a) => [...a, novo]);
 		} catch (e) {
 			setErro(mensagemDeErro(e));
@@ -122,8 +120,9 @@ export default function ContratoExternoEditor({
 		setErro("");
 		setBusy(true);
 		try {
-			const corpo = venda
-				? {
+			const corpo =
+				venda ?
+					{
 						modalidade: "venda",
 						titulo,
 						imovel_id: imovelId,
@@ -134,7 +133,7 @@ export default function ContratoExternoEditor({
 						cidade_assinatura: "João Pessoa",
 						venda: vendaCampos,
 					}
-				: {
+				:	{
 						externo: true,
 						com_administracao: modalidade === "locacao" && comAdministracao,
 						modalidade,
@@ -228,7 +227,7 @@ export default function ContratoExternoEditor({
 							<div key={g}>
 								<h3>{rotulos[g]}</h3>
 								{lista.map((p, i) =>
-									"conjuge" in p ? (
+									"conjuge" in p ?
 										<details key={p.contato_id ?? i} className="crm-contract-person" open>
 											<summary>{p.nome}</summary>
 											<PessoaContrato
@@ -276,8 +275,7 @@ export default function ContratoExternoEditor({
 												Remover {p.nome}
 											</button>
 										</details>
-									) : (
-										<p key={p.contato_id}>
+									:	<p key={p.contato_id}>
 											{p.nome}{" "}
 											<button
 												type="button"
@@ -290,8 +288,7 @@ export default function ContratoExternoEditor({
 											>
 												Remover {p.nome}
 											</button>
-										</p>
-									),
+										</p>,
 								)}
 								<SeletorBusca
 									label={`Adicionar ${rotulos[g]?.toLowerCase() ?? ""}`}
@@ -312,14 +309,13 @@ export default function ContratoExternoEditor({
 									onChange={(e) => setAluguel(valorMoeda(e.target.value))}
 								/>
 							</label>
-							{modalidade === "venda" ? (
+							{modalidade === "venda" ?
 								campoData("inicio", "Data de fechamento")
-							) : (
-								<>
+							:	<>
 									{campoData("inicio", "Data de início")}
 									{campoData("fim", "Data de fim")}
 								</>
-							)}
+							}
 						</div>
 						{venda && (
 							<section>
@@ -336,9 +332,10 @@ export default function ContratoExternoEditor({
 												onChange={(e) =>
 													setVendaCampos((a) => ({
 														...a,
-														[k]: VALORES_VENDA.includes(k)
-															? valorMoeda(e.target.value)
-															: e.target.value,
+														[k]:
+															VALORES_VENDA.includes(k) ?
+																valorMoeda(e.target.value)
+															:	e.target.value,
 													}))
 												}
 											/>

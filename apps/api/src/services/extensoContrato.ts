@@ -106,13 +106,20 @@ export function inteiro(valor: string | number | bigint): string {
 		partes.unshift({
 			grupo,
 			texto:
-				i === 1 && grupo === 1
-					? "mil"
-					: pequeno(grupo) + (i ? ` ${grupo === 1 ? escala[0] : escala[1]}` : ""),
+				i === 1 && grupo === 1 ?
+					"mil"
+				:	pequeno(grupo) + (i ? ` ${grupo === 1 ? escala[0] : escala[1]}` : ""),
 		});
 	}
 	return partes
-		.map((p, j) => (j ? (p.grupo < 100 || p.grupo % 100 === 0 ? " e " : " ") : "") + p.texto)
+		.map(
+			(p, j) =>
+				(j ?
+					p.grupo < 100 || p.grupo % 100 === 0 ?
+						" e "
+					:	" "
+				:	"") + p.texto,
+		)
 		.join("");
 }
 
@@ -152,9 +159,8 @@ export function monetario(valor: string): string {
 	const c = centavos(valor),
 		r = c / 100n,
 		f = c % 100n;
-	const reais = r
-		? `${inteiro(r)}${r % 1000000n === 0n ? " de" : ""}${r === 1n ? " real" : " reais"}`
-		: "";
+	const reais =
+		r ? `${inteiro(r)}${r % 1000000n === 0n ? " de" : ""}${r === 1n ? " real" : " reais"}` : "";
 	const fracao = f ? `${inteiro(f)}${f === 1n ? " centavo" : " centavos"}` : "";
 	return reais + (reais && fracao ? " e " : "") + fracao || "zero reais";
 }
@@ -259,8 +265,8 @@ export function valoresNoTexto(texto: string): string {
 	return texto.replace(
 		/R\$\s*((?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{2})?)(?![\d.,])/g,
 		(todo: string, n: string, posicao: number, s: string) =>
-			/^\s*\(/.test(s.slice(posicao + todo.length))
-				? todo
-				: dinheiro(n.replaceAll(".", "").replace(",", ".")),
+			/^\s*\(/.test(s.slice(posicao + todo.length)) ? todo : (
+				dinheiro(n.replaceAll(".", "").replace(",", "."))
+			),
 	);
 }

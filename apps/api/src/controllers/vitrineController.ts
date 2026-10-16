@@ -1,11 +1,15 @@
-import type { Request, Response, NextFunction } from "express";
-import pool from "../db/pool";
-import type { Imovel } from "../tipos";
 import path from "node:path";
+
+import pool from "../db/pool";
+import { unico } from "../db/unico";
 import * as arquivos from "../services/arquivosLocais";
 import { regiaoPublica } from "../services/regiaoPublica";
 import { parametro } from "../validacoes/parametros";
-import { unico } from "../db/unico";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { Imovel } from "../tipos";
+
 const elegivel =
 	"i.publicado_site=TRUE AND i.ativo IS DISTINCT FROM FALSE AND i.status IN ('disponivel','reservado')";
 const campos = [
@@ -40,16 +44,15 @@ function publico(i: ImovelPublico) {
 	d.regiao = regiaoPublica(i);
 	for (const c of ["venda", "aluguel", "temporada"])
 		d["valor_" + c] =
-			i.mostrar_valor_site === false || i.dados_complementares?.["exibir_valor_" + c] === false
-				? null
-				: i["valor_" + c];
+			i.mostrar_valor_site === false || i.dados_complementares?.["exibir_valor_" + c] === false ?
+				null
+			:	i["valor_" + c];
 	d.fotos = (i.fotos || [])
 		.map((f) => ({
-			url: f.url?.startsWith("/api/arquivos/")
-				? f.url.replace("/api/arquivos/", "/site/midia/")
-				: /^https?:\/\//i.test(f.url || "")
-					? f.url
-					: null,
+			url:
+				f.url?.startsWith("/api/arquivos/") ? f.url.replace("/api/arquivos/", "/site/midia/")
+				: /^https?:\/\//i.test(f.url || "") ? f.url
+				: null,
 		}))
 		.filter((f) => f.url);
 	d.caracteristicas = (i.caracteristicas || []).map((c) => c.nome);

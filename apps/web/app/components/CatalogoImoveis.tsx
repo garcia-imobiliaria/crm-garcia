@@ -1,19 +1,26 @@
 "use client";
-import { useState, useEffect, useRef, useCallback, type SubmitEvent } from "react";
-import Link from "next/link";
+
 import Image from "next/image";
-import { TagsImovel, PrecosCard } from "./ResumoCard";
-import MapaImoveis from "./MapaImoveis";
-import { FAIXAS, MINIMOS, BOOLEANOS, STATUS } from "@/lib/filtros-imoveis";
-import { enderecoCard, tituloImovel, areaReferencia } from "@/lib/apresentacao-imovel";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { areaReferencia, enderecoCard, tituloImovel } from "@/lib/apresentacao-imovel";
 import { lerPaginaCatalogo } from "@/lib/catalogo";
+import { BOOLEANOS, FAIXAS, MINIMOS, STATUS } from "@/lib/filtros-imoveis";
+
+import MapaImoveis from "./MapaImoveis";
+import { PrecosCard, TagsImovel } from "./ResumoCard";
+import { mensagemDeErro } from "./tipos";
+
+import type { SubmitEvent } from "react";
+
 import type { Usuario } from "@/lib/tipos";
-import {
-	mensagemDeErro,
-	type CatalogoCaracteristicas,
-	type ItemCatalogo,
-	type LimitesMapa,
-	type ResultadoCatalogo,
+
+import type {
+	CatalogoCaracteristicas,
+	ItemCatalogo,
+	LimitesMapa,
+	ResultadoCatalogo,
 } from "./tipos";
 
 /**
@@ -87,13 +94,13 @@ export default function CatalogoImoveis({
 				setResultado((prev) => ({
 					...json,
 					dados:
-						pagina === 1
-							? json.dados
-							: [
-									...new Map<string, ItemCatalogo>(
-										[...prev.dados, ...json.dados].map((i): [string, ItemCatalogo] => [i.id, i]),
-									).values(),
-								],
+						pagina === 1 ?
+							json.dados
+						:	[
+								...new Map<string, ItemCatalogo>(
+									[...prev.dados, ...json.dados].map((i): [string, ItemCatalogo] => [i.id, i]),
+								).values(),
+							],
 				}));
 			} catch (e) {
 				if (!(e instanceof Error && e.name === "AbortError")) setErro(mensagemDeErro(e));
@@ -155,11 +162,11 @@ export default function CatalogoImoveis({
 		<div className={`crm-catalog ${mapa ? "" : "crm-catalog-wide"}`}>
 			{arquivo && (
 				<small className="crm-archive-period">
-					{params.get("periodo") === "todos"
-						? "Todo o histórico"
-						: params.get("periodo") === "personalizado"
-							? `Período: ${params.get("data_inicio")} a ${params.get("data_fim")}`
-							: "Últimos 5 anos"}{" "}
+					{params.get("periodo") === "todos" ?
+						"Todo o histórico"
+					: params.get("periodo") === "personalizado" ?
+						`Período: ${params.get("data_inicio")} a ${params.get("data_fim")}`
+					:	"Últimos 5 anos"}{" "}
 					· Altere o período nos filtros avançados.
 				</small>
 			)}
@@ -198,9 +205,10 @@ export default function CatalogoImoveis({
 			</form>
 			<div className="crm-catalog-meta">
 				<span aria-live="polite">
-					{carregando
-						? "Atualizando…"
-						: `${resultado.total || 0} ${resultado.total === 1 ? "imóvel" : "imóveis"}${mapa && bounds && params.get("localizacao") !== "sem" ? " nesta região" : ""}`}
+					{carregando ?
+						"Atualizando…"
+					:	`${resultado.total || 0} ${resultado.total === 1 ? "imóvel" : "imóveis"}${mapa && bounds && params.get("localizacao") !== "sem" ? " nesta região" : ""}`
+					}
 				</span>
 				<div>
 					{mapa && usuario.perfil !== "marketing" && (
@@ -251,7 +259,7 @@ export default function CatalogoImoveis({
 									</small>
 								)}
 								<div className="crm-property-image">
-									{i.foto_capa ? (
+									{i.foto_capa ?
 										<Image
 											src={i.foto_capa}
 											alt={i.titulo ?? ""}
@@ -259,11 +267,10 @@ export default function CatalogoImoveis({
 											height={240}
 											unoptimized
 										/>
-									) : (
-										<div className="crm-no-photo">
+									:	<div className="crm-no-photo">
 											⌂<small>Sem foto</small>
 										</div>
-									)}
+									}
 									<TagsImovel imovel={i} />
 								</div>
 								<div className="crm-property-info">
@@ -303,13 +310,11 @@ export default function CatalogoImoveis({
 						</div>
 					)}
 					<div ref={sentinel} className="crm-scroll-footer">
-						{carregando ? (
+						{carregando ?
 							"Carregando imóveis…"
-						) : resultado.page < resultado.total_paginas ? (
+						: resultado.page < resultado.total_paginas ?
 							<button onClick={() => carregar(resultado.page + 1)}>Carregar mais imóveis</button>
-						) : (
-							"Você chegou ao fim dos resultados."
-						)}
+						:	"Você chegou ao fim dos resultados."}
 					</div>
 				</section>
 				{mapa && (

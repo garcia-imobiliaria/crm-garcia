@@ -1,5 +1,7 @@
 import Link from "next/link";
+
 import { contato } from "@/lib/vitrine";
+
 export const metadata = { title: "Quem somos" };
 
 /**

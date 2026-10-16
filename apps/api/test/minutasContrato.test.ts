@@ -1,9 +1,11 @@
 import { expect, test } from "vitest";
+
 import * as extenso from "../src/services/extensoContrato";
 import { gerarLocacao } from "../src/services/minutaLocacao";
 import { gerarVenda } from "../src/services/minutaVenda";
 import { prepararModeloBase } from "../src/services/modeloBaseContrato";
 import { modeloLocacao } from "../src/services/modelosContrato";
+
 import { locacao, pessoa, venda } from "./support/contratos";
 
 /**

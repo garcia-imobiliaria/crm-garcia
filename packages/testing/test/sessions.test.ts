@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+
 import { decodeSessions, encodeSessions } from "../src/sessions";
 
 describe("sessions", () => {

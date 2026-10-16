@@ -1,4 +1,7 @@
 import { inflateSync } from "node:zlib";
+
+import { describe, expect, test } from "vitest";
+
 import {
 	archiveEventInput,
 	contactInput,
@@ -6,7 +9,7 @@ import {
 	PERFIS,
 	propertyInput,
 } from "@crm/shared";
-import { describe, expect, test } from "vitest";
+
 import {
 	buildArchiveEvent,
 	buildContact,

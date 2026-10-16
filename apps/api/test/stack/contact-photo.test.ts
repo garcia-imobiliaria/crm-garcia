@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import {
 	acknowledgement,
 	contactDetailResponse,
@@ -5,9 +7,11 @@ import {
 	contactWriteResponse,
 	failureEnvelope,
 } from "@crm/shared";
-import { checked, parsed, png, type Session } from "@crm/testing";
-import { expect, test } from "vitest";
+import { checked, parsed, png } from "@crm/testing";
+
 import { como, stack } from "../support/stack";
+
+import type { Session } from "@crm/testing";
 
 /**
  * Sends a contact photo the way the panel does.

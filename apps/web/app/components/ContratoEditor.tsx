@@ -1,34 +1,38 @@
 "use client";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+
 import {
-	LEASE_PAYMENTS,
 	agreementDetailResponse,
 	agreementFileResponse,
 	agreementWriteResponse,
+	LEASE_PAYMENTS,
 	propertyDetailResponse,
-	type AgreementDetail,
-	type AgreementSettingsData,
-	type FormOptions,
 } from "@crm/shared";
+
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
 import {
-	INDICES,
 	dataBR,
 	dataISO,
 	hoje,
+	INDICES,
 	mascaraData,
 	moeda,
 	pessoaVazia,
 	somarMeses,
 	validarLocacao,
 	valorMoeda,
-	type PessoaForm,
 } from "@/lib/contrato";
+
 import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
+
+import type { AgreementDetail, AgreementSettingsData, FormOptions } from "@crm/shared";
+
+import type { PessoaForm } from "@/lib/contrato";
 
 type Grupo = "locadores" | "locatarios" | "fiadores";
 type Garantia = "fiador" | "seguro" | "caucao";
@@ -203,11 +207,11 @@ export default function ContratoEditor({
 		setMensagem("");
 	};
 	const aviso = (k: string) =>
-		invalidos[k] ? (
+		invalidos[k] ?
 			<b className="crm-field-error-icon" title={invalidos[k]} aria-hidden="true">
 				!
 			</b>
-		) : null;
+		:	null;
 	async function selecionarImovel(id: string) {
 		const seq = ++seqImovel.current;
 		mudar("imovel_id", id);
@@ -249,9 +253,9 @@ export default function ContratoEditor({
 		setD((a) => ({
 			...a,
 			[k]: iso,
-			...(k === "inicio" && iso && !fimManual.current
-				? { fim: somarMeses(iso, config.dados.prazo_meses) }
-				: {}),
+			...(k === "inicio" && iso && !fimManual.current ?
+				{ fim: somarMeses(iso, config.dados.prazo_meses) }
+			:	{}),
 		}));
 		if (k === "inicio" && iso && !fimManual.current)
 			setDatas((a) => ({ ...a, fim: dataBR(somarMeses(iso, config.dados.prazo_meses)) }));
@@ -680,8 +684,8 @@ export default function ContratoEditor({
 								Configuração padrão →
 							</Link>
 						)}
-						{registro && gestor ? (
-							pendencias.length ? (
+						{registro && gestor ?
+							pendencias.length ?
 								<details open>
 									<summary>Pendências para gerar</summary>
 									<ul>
@@ -690,8 +694,7 @@ export default function ContratoEditor({
 										))}
 									</ul>
 								</details>
-							) : (
-								<div className="crm-contract-downloads">
+							:	<div className="crm-contract-downloads">
 									<a
 										className="crm-secondary"
 										href={`/api/contratos/${registro.id}/baixar/docx`}
@@ -708,14 +711,13 @@ export default function ContratoEditor({
 										Visualizar PDF
 									</Link>
 								</div>
-							)
-						) : (
-							<p className="crm-muted">
-								{gestor
-									? "Salve o contrato para gerar o Word e o PDF."
-									: "Downloads disponíveis para Administrador/Gerente."}
+
+						:	<p className="crm-muted">
+								{gestor ?
+									"Salve o contrato para gerar o Word e o PDF."
+								:	"Downloads disponíveis para Administrador/Gerente."}
 							</p>
-						)}
+						}
 					</section>
 					<section className="crm-sheet">
 						<h2>Contrato externo</h2>

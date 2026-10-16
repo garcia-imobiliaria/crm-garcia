@@ -1,10 +1,12 @@
 // Compra e venda de imóvel de herdeiros, gerada pelo modelo enviado pela imobiliária.
-import type { SaleData } from "@crm/shared";
 import * as extenso from "./extensoContrato";
-import { assinaturas } from "./participantesContrato";
 import { modeloVenda } from "./modelosContrato";
-import type { ConteudoDocumento } from "./preenchimentoDocx";
+import { assinaturas } from "./participantesContrato";
 import { qualificar } from "./qualificacaoContrato";
+
+import type { SaleData } from "@crm/shared";
+
+import type { ConteudoDocumento } from "./preenchimentoDocx";
 
 const EXTENSO = "R$ xxx (xxx por extenso)";
 

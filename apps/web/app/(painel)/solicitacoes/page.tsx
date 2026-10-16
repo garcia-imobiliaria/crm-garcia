@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { exigirPerfil, buscarApi } from "@/lib/api-server";
+
 import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
+
+import { buscarApi, exigirPerfil } from "@/lib/api-server";
 
 /**
  * Broker's request hub: own edit and deletion requests.
@@ -19,11 +21,11 @@ export default async function Gestao() {
 				<div>
 					<p className="crm-eyebrow">ESPAÇO DE TRABALHO</p>
 					<h1>
-						{u.perfil === "administrador"
-							? "Administrador"
-							: u.perfil === "gerente"
-								? "Gerente"
-								: "Minhas solicitações"}
+						{u.perfil === "administrador" ?
+							"Administrador"
+						: u.perfil === "gerente" ?
+							"Gerente"
+						:	"Minhas solicitações"}
 					</h1>
 					<p>Solicitações e ferramentas de gestão em um só lugar.</p>
 				</div>
@@ -38,9 +40,9 @@ export default async function Gestao() {
 							"Acompanhar pedidos de exclusão",
 							e?.total || 0,
 						],
-						...(u.perfil === "administrador"
-							? [["/usuarios/novo", "Novo usuário", "Cadastrar acesso à equipe", null]]
-							: []),
+						...(u.perfil === "administrador" ?
+							[["/usuarios/novo", "Novo usuário", "Cadastrar acesso à equipe", null]]
+						:	[]),
 					] as [string, string, string, number | null][]
 				).map(([url, n, desc, total]) => (
 					<Link className="crm-sheet crm-management-card" href={url} key={url}>

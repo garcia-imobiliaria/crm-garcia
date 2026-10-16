@@ -1,7 +1,9 @@
+import { readFile } from "node:fs/promises";
+
 import { propertyCreatedResponse } from "@crm/shared";
 import { buildDocumentPdf, buildProperty, checked } from "@crm/testing";
-import { readFile } from "node:fs/promises";
-import { entrar, expect, test, sair } from "../fixtures";
+
+import { entrar, expect, sair, test } from "../fixtures";
 
 test("corretor anexa, baixa e remove um PDF da ficha", async ({ page, api }) => {
 	const corretor = await api.como("corretor");

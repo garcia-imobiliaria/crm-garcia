@@ -1,9 +1,14 @@
-import { galleryResponse } from "@crm/shared";
-import { checked, item, png, type Session } from "@crm/testing";
 import fs from "node:fs";
 import path from "node:path";
+
 import { expect, test } from "vitest";
+
+import { galleryResponse } from "@crm/shared";
+import { checked, item, png } from "@crm/testing";
+
 import { como, ficha, novoImovel, stack, uploadDir } from "../support/stack";
+
+import type { Session } from "@crm/testing";
 
 test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
 	const i = await novoImovel("corretor", {

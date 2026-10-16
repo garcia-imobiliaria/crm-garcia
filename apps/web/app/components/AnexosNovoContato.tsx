@@ -1,15 +1,21 @@
 "use client";
+
 import Image from "next/image";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState } from "react";
+
 import {
 	CONTACT_DOCUMENT_MAX_BYTES,
 	CONTACT_DOCUMENT_TYPES,
 	CONTACT_DOCUMENTS_MAX,
 	CONTACT_PHOTO_MAX_BYTES,
 	CONTACT_PHOTO_TYPES,
-	type ContactDocumentRecord,
 } from "@crm/shared";
+
 import EnquadrarFotoContato from "./EnquadrarFotoContato";
+
+import type { Dispatch, SetStateAction } from "react";
+
+import type { ContactDocumentRecord } from "@crm/shared";
 
 /** Document chosen before the contact exists; it is sent after the contact is saved. */
 export interface DocumentoPendente {
@@ -82,11 +88,9 @@ export function FotoContatoCampo({
 			)}
 			<div className="crm-photo-contact">
 				<label className="crm-photo-pick" title="Selecionar ou trocar foto">
-					{atual ? (
+					{atual ?
 						<Image unoptimized src={atual} alt="Foto do contato" width={90} height={120} />
-					) : (
-						<span aria-hidden="true">＋</span>
-					)}
+					:	<span aria-hidden="true">＋</span>}
 					<b aria-hidden="true">✎</b>
 					<input
 						aria-label="Foto do contato"

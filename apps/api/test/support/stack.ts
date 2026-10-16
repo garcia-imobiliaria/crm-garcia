@@ -1,23 +1,20 @@
-// Acesso dos testes `stack` à pilha iniciada por `global-stack.ts`.
+import path from "node:path";
+
+import { Pool } from "pg";
+import { afterAll, expect, inject } from "vitest";
+
 import {
 	createUserResponse,
 	meResponse,
-	type Perfil,
 	propertyCreatedResponse,
 	propertyDetailResponse,
-	type PropertyInput,
 } from "@crm/shared";
-import {
-	buildProperty,
-	buildUser,
-	parsed,
-	reseedFor,
-	type Session,
-	StackClient,
-} from "@crm/testing";
-import path from "node:path";
-import { Pool } from "pg";
-import { afterAll, expect, inject } from "vitest";
+import { buildProperty, buildUser, parsed, reseedFor, StackClient } from "@crm/testing";
+
+import type { Perfil, PropertyInput } from "@crm/shared";
+import type { Session } from "@crm/testing";
+
+// Acesso dos testes `stack` à pilha iniciada por `global-stack.ts`.
 
 // Os arquivos compartilham o banco: cada um gera dados próprios a partir do seu nome.
 const arquivo = expect.getState().testPath;

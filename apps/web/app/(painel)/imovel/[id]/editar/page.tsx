@@ -1,9 +1,11 @@
 // app/imovel/[id]/editar/page.js
 import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { featureCatalogResponse, formOptionsResponse, propertyDetailResponse } from "@crm/shared";
+
 import ImovelForm from "@/app/components/ImovelForm";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
-import { notFound } from "next/navigation";
-import { featureCatalogResponse, formOptionsResponse, propertyDetailResponse } from "@crm/shared";
 
 async function buscarImovel(id: string) {
 	const dados = await buscarApi(`/imoveis/${id}`, propertyDetailResponse);

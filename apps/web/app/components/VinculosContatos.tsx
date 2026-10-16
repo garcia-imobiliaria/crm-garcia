@@ -1,7 +1,11 @@
 "use client";
+
 import { useState } from "react";
-import type { Contato, ContatoOpcao } from "@/lib/tipos";
+
 import ContatoEditor from "./ContatoEditor";
+
+import type { Contato, ContatoOpcao } from "@/lib/tipos";
+
 import type { DadosComplementaresForm, OpcoesVinculos, VinculoProprietario } from "./tipos";
 
 function Pesquisa({
@@ -21,11 +25,12 @@ function Pesquisa({
 			.normalize("NFD")
 			.replace(/[\u0300-\u036f]/g, "")
 			.toLowerCase();
-	const resultados = busca.trim()
-		? contatos
+	const resultados =
+		busca.trim() ?
+			contatos
 				.filter((c) => !excluir.includes(c.id) && normal(c.nome).includes(normal(busca.trim())))
 				.slice(0, 12)
-		: [];
+		:	[];
 	return (
 		<div className="crm-contact-search">
 			<label className="crm-field">
@@ -154,12 +159,12 @@ export default function VinculosContatos({
 								onChange={(e) =>
 									alterarProprietarios(
 										proprietarios.map((x) =>
-											x.id === p.id
-												? {
-														...x,
-														percentual: e.target.value === "" ? null : Number(e.target.value),
-													}
-												: x,
+											x.id === p.id ?
+												{
+													...x,
+													percentual: e.target.value === "" ? null : Number(e.target.value),
+												}
+											:	x,
 										),
 									)
 								}
@@ -194,7 +199,7 @@ export default function VinculosContatos({
 					contatos={contatos}
 					escolher={(c) => extra("captador_contato_id", c.id)}
 				/>
-				{dados.captador_contato_id ? (
+				{dados.captador_contato_id ?
 					<div className="crm-contact-item">
 						<button type="button" onClick={() => editar(dados.captador_contato_id)}>
 							{nome(dados.captador_contato_id)} ✎
@@ -207,14 +212,13 @@ export default function VinculosContatos({
 							×
 						</button>
 					</div>
-				) : (
-					legados.captador &&
+				:	legados.captador &&
 					dados.captador_contato_id === undefined && (
 						<p className="crm-muted">
 							Cadastro anterior: {legados.captador}. Selecione um contato para substituir.
 						</p>
 					)
-				)}
+				}
 			</div>
 			<div>
 				<Pesquisa

@@ -1,7 +1,11 @@
-import { createdIdResponse, messageResponse } from "@crm/shared";
-import { buildDocumentPdf, checked, presente, type Session } from "@crm/testing";
 import { expect, test } from "vitest";
+
+import { createdIdResponse, messageResponse } from "@crm/shared";
+import { buildDocumentPdf, checked, presente } from "@crm/testing";
+
 import { como, ficha, novoImovel } from "../support/stack";
+
+import type { Session } from "@crm/testing";
 
 /**
  * Attaches a PDF to a property the way the panel does.

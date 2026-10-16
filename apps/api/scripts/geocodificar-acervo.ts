@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+
 import pool from "../src/db/pool";
+
 interface Imovel {
 	id: number;
 	codigo_referencia: string;

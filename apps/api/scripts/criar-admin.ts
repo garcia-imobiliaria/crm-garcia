@@ -1,9 +1,10 @@
-import type { PoolClient } from "pg";
 import pool from "../src/db/pool";
 import transacao from "../src/db/transacao";
-import { lerAdministradorInicial } from "../src/services/administradorInicial";
 import { unico } from "../src/db/unico";
+import { lerAdministradorInicial } from "../src/services/administradorInicial";
 import { OPCOES_SENHA } from "../src/services/senhas";
+
+import type { PoolClient } from "pg";
 
 async function criar() {
 	const dados = lerAdministradorInicial(process.env);

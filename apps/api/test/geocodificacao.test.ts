@@ -1,7 +1,11 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
-import type { Request, Response } from "express";
+
+import { test } from "vitest";
+
 import { localizar } from "../src/controllers/geocodificacaoController";
+
+import type { Request, Response } from "express";
+
 test("Geocoding v4: valida entrada, precisão, erros e limite sem expor chave", async () => {
 	const antigo = global.fetch,
 		key = process.env.GOOGLE_GEOCODING_API_KEY;

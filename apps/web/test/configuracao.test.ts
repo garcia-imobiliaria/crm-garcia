@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+
 import { problemasDoPainel } from "../lib/configuracao";
 
 /** Ambiente de produção completo e válido; cada teste remove ou troca uma variável. */

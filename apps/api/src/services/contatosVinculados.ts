@@ -1,5 +1,6 @@
-import type { DadosComplementares, Executor, ProprietarioVinculado, Usuario } from "../tipos";
 import { filtro, parametrosFiltro } from "./acessoContatos";
+
+import type { DadosComplementares, Executor, ProprietarioVinculado, Usuario } from "../tipos";
 
 const uuid = (v: unknown): v is string =>
 	typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
@@ -86,9 +87,9 @@ async function validar(
 		`SELECT c.id FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${usuario ? filtro(usuario, "c", "$2") : "TRUE"}`,
 		[ids, ...(usuario ? parametrosFiltro(usuario) : [])],
 	);
-	return ids.some((id) => !r.rows.some((c) => c.id === id))
-		? ["Contato vinculado não encontrado ou sem acesso."]
-		: [];
+	return ids.some((id) => !r.rows.some((c) => c.id === id)) ?
+			["Contato vinculado não encontrado ou sem acesso."]
+		:	[];
 }
 
 /**

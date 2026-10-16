@@ -1,6 +1,9 @@
-import type { Imovel } from "@/lib/tipos";
-import type { ComparacaoMercado, ImovelCompleto } from "./tipos";
 import { areaReferencia } from "@/lib/apresentacao-imovel";
+
+import type { Imovel } from "@/lib/tipos";
+
+import type { ComparacaoMercado, ImovelCompleto } from "./tipos";
+
 const moeda = (n: unknown) =>
 	Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -27,12 +30,18 @@ export default function PrecosDetalhe({
 					const c: Partial<ComparacaoMercado> = i.comparacoes?.[f] ?? {},
 						valor = valores[`valor_${f}`],
 						referencia =
-							f === "venda" && Number(i.valor_referencia_venda) > 0
-								? i.valor_referencia_venda
-								: valor;
+							f === "venda" && Number(i.valor_referencia_venda) > 0 ?
+								i.valor_referencia_venda
+							:	valor;
 					return (
 						<article key={f}>
-							<h3>{f === "venda" ? "Venda" : f === "aluguel" ? "Locação" : "Temporada"}</h3>
+							<h3>
+								{f === "venda" ?
+									"Venda"
+								: f === "aluguel" ?
+									"Locação"
+								:	"Temporada"}
+							</h3>
 							<div className="crm-price-line">
 								<strong className="crm-price-headline">
 									{Number(valor) > 0 ? moeda(valor) : "Não informado"}
@@ -43,9 +52,9 @@ export default function PrecosDetalhe({
 									<div>
 										<dt>m² imóvel</dt>
 										<dd>
-											{area > 0 && Number(referencia) > 0
-												? moeda(Number(referencia) / area)
-												: "Não informado"}
+											{area > 0 && Number(referencia) > 0 ?
+												moeda(Number(referencia) / area)
+											:	"Não informado"}
 										</dd>
 									</div>
 									{(
@@ -86,9 +95,9 @@ export default function PrecosDetalhe({
 					["IPTU anual", i.valor_iptu == null ? null : moeda(i.valor_iptu)],
 					[
 						"Taxas extras",
-						i.dados_complementares?.taxas_extras == null
-							? null
-							: moeda(i.dados_complementares.taxas_extras),
+						i.dados_complementares?.taxas_extras == null ?
+							null
+						:	moeda(i.dados_complementares.taxas_extras),
 					],
 				].map(([n, v]) => (
 					<div key={n}>

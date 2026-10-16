@@ -1,16 +1,20 @@
-import type { Request, Response, NextFunction } from "express";
-import { usuarioDe } from "./erros";
-import transacao from "../db/transacao";
-import { gestao } from "../services/acessoImoveis";
-import { validarDadosImovel, validarValoresFinalidade } from "../validacoes/imovel";
-import { enderecoObrigatorio } from "../services/complementosImovel";
-import { validarCaracteristicas, salvarCaracteristicas } from "../services/caracteristicas";
 import { randomBytes } from "node:crypto";
-import * as contatosVinculados from "../services/contatosVinculados";
-import * as complementosImovel from "../services/complementosImovel";
-import type { DadosImovel, Imovel } from "../tipos";
-import { parametro } from "../validacoes/parametros";
+
+import transacao from "../db/transacao";
 import { unico } from "../db/unico";
+import { gestao } from "../services/acessoImoveis";
+import { salvarCaracteristicas, validarCaracteristicas } from "../services/caracteristicas";
+import { enderecoObrigatorio } from "../services/complementosImovel";
+import * as complementosImovel from "../services/complementosImovel";
+import * as contatosVinculados from "../services/contatosVinculados";
+import { validarDadosImovel, validarValoresFinalidade } from "../validacoes/imovel";
+import { parametro } from "../validacoes/parametros";
+
+import { usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { DadosImovel, Imovel } from "../tipos";
 
 interface EventoArquivo {
 	id: string;

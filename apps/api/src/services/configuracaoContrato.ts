@@ -1,6 +1,10 @@
-// Configuração padrão dos contratos de locação: índice, prazo, multas e cláusulas de garantia.
-import { LEASE_INDEXES, type AgreementSettingsData } from "@crm/shared";
+import { LEASE_INDEXES } from "@crm/shared";
+
 import { ErroContrato } from "./validacaoContrato";
+
+import type { AgreementSettingsData } from "@crm/shared";
+
+// Configuração padrão dos contratos de locação: índice, prazo, multas e cláusulas de garantia.
 
 /**
  * Valida a configuração enviada pela gestão.

@@ -1,10 +1,14 @@
 "use client";
-import { LimitesMapa, mensagemDeErro } from "./tipos";
-import { lerPaginaCatalogo } from "@/lib/catalogo";
-import type { Imovel } from "@/lib/tipos";
+
 import { useEffect, useRef, useState } from "react";
+
 import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-mapa";
+import { lerPaginaCatalogo } from "@/lib/catalogo";
 import { fecharAoInteragirFora } from "@/lib/janela-mapa";
+
+import { LimitesMapa, mensagemDeErro } from "./tipos";
+
+import type { Imovel } from "@/lib/tipos";
 
 declare global {
 	interface Window {
@@ -187,9 +191,10 @@ export default function MapaImoveis({
 						for (const grupo of agruparPontos(imoveis, mapa.getZoom() || 7)) {
 							const varios = grupo.itens.length > 1;
 							const elemento = document.createElement(varios ? "button" : "a");
-							elemento.className = varios
-								? `crm-map-cluster ${grupo.itens.length >= 10 ? "large" : ""}`
-								: "crm-map-pin";
+							elemento.className =
+								varios ?
+									`crm-map-cluster ${grupo.itens.length >= 10 ? "large" : ""}`
+								:	"crm-map-pin";
 							if (varios) {
 								elemento.setAttribute("type", "button");
 								elemento.textContent = String(grupo.itens.length);
@@ -197,9 +202,10 @@ export default function MapaImoveis({
 								elemento.setAttribute("href", `${destino}/${grupo.itens[0].id}`);
 								elemento.appendChild(document.createElement("span"));
 							}
-							const titulo = varios
-								? `${grupo.itens.length} imóveis nesta área`
-								: grupo.itens[0].titulo || "Ver imóvel";
+							const titulo =
+								varios ?
+									`${grupo.itens.length} imóveis nesta área`
+								:	grupo.itens[0].titulo || "Ver imóvel";
 							elemento.setAttribute("aria-label", titulo);
 							elemento.title = titulo;
 							const marcador = new AdvancedMarkerElement({
@@ -303,13 +309,18 @@ export default function MapaImoveis({
 					<span className="crm-map-symbol">⌖</span>
 					<small>PARAÍBA · VISÃO DO ACERVO</small>
 					<h2>
-						{restrito ? "Localização restrita" : erro ? "Mapa indisponível" : "Seu acervo no mapa"}
+						{restrito ?
+							"Localização restrita"
+						: erro ?
+							"Mapa indisponível"
+						:	"Seu acervo no mapa"}
 					</h2>
 					<p>
-						{restrito
-							? "O perfil Marketing não acessa a localização exata dos imóveis."
-							: erro ||
-								"O Google Maps está preparado para ativação. A chave de acesso será configurada quando você decidir habilitar o serviço."}
+						{restrito ?
+							"O perfil Marketing não acessa a localização exata dos imóveis."
+						:	erro ||
+							"O Google Maps está preparado para ativação. A chave de acesso será configurada quando você decidir habilitar o serviço."
+						}
 					</p>
 					<p className="crm-map-caption">
 						Os imóveis continuam disponíveis na lista. Nenhum endereço foi estimado automaticamente.

@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+
+import { useEffect, useId, useRef, useState } from "react";
+
+import type { ReactNode } from "react";
 
 /** Option of the picker. */
 export interface OpcaoBusca {

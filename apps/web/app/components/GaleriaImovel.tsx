@@ -1,10 +1,16 @@
 "use client";
-import { galleryAnswer } from "@crm/shared";
-import { useRef, useState, useTransition, type ChangeEvent } from "react";
-import { useRouter } from "next/navigation";
+
 import Image from "next/image";
-import type { Foto } from "@/lib/tipos";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+
+import { galleryAnswer } from "@crm/shared";
+
 import { mensagemDeErro } from "./tipos";
+
+import type { ChangeEvent } from "react";
+
+import type { Foto } from "@/lib/tipos";
 
 /**
  * Photo manager of a property: upload, order, cover, titles and deletion.

@@ -1,5 +1,6 @@
 import { propertyCreatedResponse, propertyDetailResponse } from "@crm/shared";
 import { buildProperty, checked, png } from "@crm/testing";
+
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 
 test("gerente registra uma venda: o status muda e o imóvel sai do site", async ({ page, api }) => {

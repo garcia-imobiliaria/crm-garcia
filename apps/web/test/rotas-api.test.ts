@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+
 import { arquivoBinario, pdfDeContrato, ROTAS_API } from "../lib/rotas-api";
 
 const id = "7d0f3f5e-8c1a-4c2b-9a39-3f4f6f1d2b10";

@@ -1,4 +1,5 @@
 import * as z from "zod";
+
 import { propertyStageSchema, propertyStatusSchema, purposeSchema, stateSchema } from "./enums";
 import { propertyDetailsSchema } from "./property-details";
 

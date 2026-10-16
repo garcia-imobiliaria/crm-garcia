@@ -1,17 +1,24 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+
 import Link from "next/link";
-import GaleriaVisual from "./GaleriaVisual";
-import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
-import PrecosDetalhe from "./PrecosDetalhe";
-import LocalizacaoImovel from "./LocalizacaoImovel";
-import { enviarApi } from "@/lib/api-client";
-import type { Foto } from "@/lib/tipos";
-import { dadosDaResposta, mensagemDeErro, type FotoGaleria, type RegistroArquivo } from "./tipos";
-import { tituloImovel, endereco } from "@/lib/apresentacao-imovel";
-import { formatarValor } from "@/lib/formatacao";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
 import { createdIdResponse } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+import { endereco, tituloImovel } from "@/lib/apresentacao-imovel";
+import { formatarValor } from "@/lib/formatacao";
+
+import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
+import GaleriaVisual from "./GaleriaVisual";
+import LocalizacaoImovel from "./LocalizacaoImovel";
+import PrecosDetalhe from "./PrecosDetalhe";
+import { dadosDaResposta, mensagemDeErro } from "./tipos";
+
+import type { Foto } from "@/lib/tipos";
+
+import type { FotoGaleria, RegistroArquivo } from "./tipos";
 
 /**
  * Archive event file: snapshot, photos and the action that reopens it as a property.
@@ -52,15 +59,14 @@ export default function FichaArquivo({ registro }: { registro: RegistroArquivo }
 				<Link className="crm-secondary" href="/arquivo">
 					← Voltar ao Arquivo
 				</Link>
-				{registro.imovel_id || registro.reaberto_imovel_id ? (
+				{registro.imovel_id || registro.reaberto_imovel_id ?
 					<button className="crm-primary" disabled={busy} onClick={reabrir}>
 						{busy ? "Reabrindo…" : "Reabrir cadastro do imóvel"}
 					</button>
-				) : (
-					<Link className="crm-primary" href={`/imovel/novo?origem_arquivo=${registro.id}`}>
+				:	<Link className="crm-primary" href={`/imovel/novo?origem_arquivo=${registro.id}`}>
 						Criar imóvel a partir deste registro
 					</Link>
-				)}
+				}
 			</nav>
 			<p className="crm-notice">
 				Registro histórico protegido. Para editar, reabra o cadastro do imóvel. As informações deste
@@ -140,7 +146,13 @@ export default function FichaArquivo({ registro }: { registro: RegistroArquivo }
 								.map(([k, v]) => (
 									<div key={k}>
 										<dt>{k.replaceAll("_", " ")}</dt>
-										<dd>{typeof v === "boolean" ? (v ? "Sim" : "Não") : String(v)}</dd>
+										<dd>
+											{typeof v === "boolean" ?
+												v ?
+													"Sim"
+												:	"Não"
+											:	String(v)}
+										</dd>
 									</div>
 								))}
 							{Object.entries(i.dados_complementares ?? {})
@@ -148,7 +160,13 @@ export default function FichaArquivo({ registro }: { registro: RegistroArquivo }
 								.map(([k, v]) => (
 									<div key={k}>
 										<dt>{k.replaceAll("_", " ")}</dt>
-										<dd>{typeof v === "boolean" ? (v ? "Sim" : "Não") : String(v)}</dd>
+										<dd>
+											{typeof v === "boolean" ?
+												v ?
+													"Sim"
+												:	"Não"
+											:	String(v)}
+										</dd>
 									</div>
 								))}
 						</dl>

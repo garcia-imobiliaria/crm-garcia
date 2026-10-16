@@ -4,10 +4,13 @@
 // (usa o imobzi_id para saber se já existe).
 
 import { createHash } from "node:crypto";
-import type { PropertyStage } from "@crm/shared";
-import type { PoolClient } from "pg";
+
 import pool from "../../src/db/pool";
 import { unico } from "../../src/db/unico";
+
+import type { PoolClient } from "pg";
+
+import type { PropertyStage } from "@crm/shared";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 const BASE_URL = "https://api.imobzi.app/v1";
@@ -105,9 +108,10 @@ async function buscarIdsDeUmaLista(smartList: string) {
 	let pagina = 1;
 
 	while (true) {
-		const caminho = cursor
-			? `/properties?smart_list=${smartList}&cursor=${encodeURIComponent(cursor)}`
-			: `/properties?smart_list=${smartList}`;
+		const caminho =
+			cursor ?
+				`/properties?smart_list=${smartList}&cursor=${encodeURIComponent(cursor)}`
+			:	`/properties?smart_list=${smartList}`;
 
 		const resp: ListaImobzi = await chamarImobzi<ListaImobzi>(caminho);
 		const pagAtual = resp.properties ?? [];
@@ -249,11 +253,9 @@ function mapearImovel(p: ImovelImobzi) {
 		descricao: p.description || null,
 		tipo_imovel: p.property_type || "apartamento",
 		finalidade:
-			(p.rental_value ?? 0) > 0 && (p.sale_value ?? 0) > 0
-				? "venda_aluguel"
-				: (p.rental_value ?? 0) > 0
-					? "aluguel"
-					: "venda",
+			(p.rental_value ?? 0) > 0 && (p.sale_value ?? 0) > 0 ? "venda_aluguel"
+			: (p.rental_value ?? 0) > 0 ? "aluguel"
+			: "venda",
 		status: traduzirStatus(p.status),
 		situacao: traduzirSituacao(p.property_situation),
 		ativo: p.active !== undefined ? p.active : true,
@@ -338,11 +340,10 @@ async function gravarImovel(
 		const codigos = new Set<string>();
 		for (const [grupo, itens] of Object.entries(detalhe.features)) {
 			if (!Array.isArray(itens)) continue;
-			const categoria = normalizar(grupo).includes("condominio")
-				? "condominio"
-				: normalizar(grupo) === "imovel"
-					? "imovel"
-					: "gerais";
+			const categoria =
+				normalizar(grupo).includes("condominio") ? "condominio"
+				: normalizar(grupo) === "imovel" ? "imovel"
+				: "gerais";
 			for (const item of itens) {
 				if (item.active === false || !item.name?.trim()) continue;
 				const nome = item.name.trim();

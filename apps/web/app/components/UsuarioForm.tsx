@@ -1,8 +1,14 @@
 "use client";
-import { useState, type SubmitEvent } from "react";
-import { enviarApi } from "@/lib/api-client";
-import { mensagemDeErro } from "./tipos";
+
+import { useState } from "react";
+
 import { createUserResponse } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+
+import { mensagemDeErro } from "./tipos";
+
+import type { SubmitEvent } from "react";
 
 /**
  * Form that creates a team member's account.

@@ -1,9 +1,13 @@
-import Link from "next/link";
 import Image from "next/image";
-import MapaRegioes from "./MapaRegioes";
-import FatosImovel from "./FatosImovel";
-import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
+import Link from "next/link";
+
 import { showcaseListResponse } from "@crm/shared";
+
+import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
+
+import FatosImovel from "./FatosImovel";
+import MapaRegioes from "./MapaRegioes";
+
 import type { ParametrosBusca, RespostaVitrine } from "@/lib/tipos";
 
 /**
@@ -51,7 +55,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 					</a>
 				</div>
 				<div className="g-hero-photo">
-					{capa ? (
+					{capa ?
 						<Image
 							src={capa}
 							alt="Conheça os imóveis disponíveis na Garcia"
@@ -60,11 +64,10 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 							preload
 							sizes="50vw"
 						/>
-					) : (
-						<div className="g-architecture" aria-hidden="true">
+					:	<div className="g-architecture" aria-hidden="true">
 							⌂
 						</div>
-					)}
+					}
 					<div className="g-photo-note">
 						<span>PARA MORAR. PARA INVESTIR.</span>
 						<strong>O seu lugar está aqui.</strong>
@@ -137,13 +140,13 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 				)}
 				<div className="g-catalog-map">
 					<div>
-						{erro ? (
+						{erro ?
 							<div className="g-empty" role="alert">
 								<h3>Não conseguimos carregar o acervo</h3>
 								<p>{erro}</p>
 								<a href="/site">Tentar novamente</a>
 							</div>
-						) : !r?.dados.length ? (
+						: !r?.dados.length ?
 							<div className="g-empty">
 								<h3>Ainda não encontramos o seu próximo endereço.</h3>
 								<p>Experimente outros filtros ou conte à nossa equipe o que você procura.</p>
@@ -151,12 +154,11 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 									Conversar com a Garcia
 								</a>
 							</div>
-						) : (
-							<div className="g-grid">
+						:	<div className="g-grid">
 								{r.dados.map((i) => (
 									<Link href={`/site/imovel/${i.id}`} className="g-card" key={i.id}>
 										<div className="g-card-photo">
-											{i.fotos[0] ? (
+											{i.fotos[0] ?
 												<Image
 													src={i.fotos[0].url}
 													alt={i.titulo || i.tipo_imovel}
@@ -164,9 +166,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 													sizes="(max-width:700px) 100vw,33vw"
 													unoptimized
 												/>
-											) : (
-												<div className="g-placeholder">Foto em breve</div>
-											)}
+											:	<div className="g-placeholder">Foto em breve</div>}
 											<div className="g-badges">
 												{i.finalidade
 													.split("_")
@@ -196,7 +196,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 									</Link>
 								))}
 							</div>
-						)}
+						}
 						{r && r.paginas > 1 && (
 							<nav className="g-pagination" aria-label="Paginação">
 								{r.page > 1 && <Link href={pagina(r.page - 1)}>← Anterior</Link>}

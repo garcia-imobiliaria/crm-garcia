@@ -1,8 +1,11 @@
-import type { Executor, Imovel, Usuario } from "../tipos";
-import * as acesso from "./acessoImoveis";
-import { filtro, parametrosFiltro } from "./acessoContatos";
-import { qualidade, documentosAplicaveis } from "./qualidadeImovel";
 import { unico } from "../db/unico";
+
+import { filtro, parametrosFiltro } from "./acessoContatos";
+import * as acesso from "./acessoImoveis";
+import { documentosAplicaveis, qualidade } from "./qualidadeImovel";
+
+import type { Executor, Imovel, Usuario } from "../tipos";
+
 interface Nomeado {
 	id: string;
 	nome: string;
@@ -50,14 +53,15 @@ async function completar(
 	const privado =
 		acesso.gestao(usuario) || (usuario.perfil === "corretor" && usuario.id === i.criado_por);
 	const idsContatos = [d.captador_contato_id, ...(d.corretores ?? [])].filter(Boolean);
-	const contatosResponsaveis = privado
-		? (
+	const contatosResponsaveis =
+		privado ?
+			(
 				await client.query<Nomeado>(
 					`SELECT c.id,c.nome FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${filtro(usuario, "c", "$2")}`,
 					[idsContatos, ...parametrosFiltro(usuario)],
 				)
 			).rows
-		: [];
+		:	[];
 	if (privado) {
 		i.responsaveis.captador =
 			contatosResponsaveis.find((c) => c.id === d.captador_contato_id)?.nome ||
@@ -68,14 +72,15 @@ async function completar(
 				.filter(Boolean)
 				.join(", ") || i.responsaveis.corretor;
 	}
-	i.fechamentos = privado
-		? (
+	i.fechamentos =
+		privado ?
+			(
 				await client.query<Record<string, unknown>>(
 					"SELECT id,data_evento,comissao,dados->>'finalidade' AS modalidade, dados->>'valor_venda' AS valor_venda,dados->>'valor_aluguel' AS valor_aluguel FROM arquivo_eventos WHERE imovel_id=$1 AND origem='imobiliaria' ORDER BY data_evento DESC,criado_em DESC",
 					[i.id],
 				)
 			).rows
-		: [];
+		:	[];
 	const vinculo = await client.query<{ tem: boolean }>(
 		"SELECT EXISTS(SELECT 1 FROM imovel_proprietarios WHERE imovel_id=$1) AS tem",
 		[i.id],

@@ -1,6 +1,7 @@
-import type { Request, Response, NextFunction } from "express";
 import pool from "../db/pool";
-import { TIPOS_BASE, grupoTipo } from "../services/caracteristicas";
+import { grupoTipo, TIPOS_BASE } from "../services/caracteristicas";
+
+import type { NextFunction, Request, Response } from "express";
 
 /** GET /caracteristicas: catálogo de características ativas. */
 async function listarCaracteristicas(req: Request, res: Response, next: NextFunction) {

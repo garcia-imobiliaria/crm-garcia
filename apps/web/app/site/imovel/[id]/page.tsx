@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buscarVitrine, moeda, contato } from "@/lib/vitrine";
+
 import { showcaseDetailResponse } from "@crm/shared";
+
+import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
+
 import Galeria from "../../Galeria";
 import MapaRegioes from "../../MapaRegioes";
 
@@ -17,9 +20,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 	const r = await buscarVitrine(showcaseDetailResponse, "/" + (await params).id);
 	return {
 		title: r?.dados.titulo || "Imóvel",
-		description: r
-			? `${r.dados.tipo_imovel} em ${r.dados.bairro || ""}, ${r.dados.cidade || "Paraíba"}. Conheça os detalhes e fale com a Garcia.`
-			: "Imóvel indisponível",
+		description:
+			r ?
+				`${r.dados.tipo_imovel} em ${r.dados.bairro || ""}, ${r.dados.cidade || "Paraíba"}. Conheça os detalhes e fale com a Garcia.`
+			:	"Imóvel indisponível",
 	};
 }
 

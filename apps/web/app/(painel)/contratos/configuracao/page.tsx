@@ -1,7 +1,9 @@
+import { agreementSettingsResponse } from "@crm/shared";
+
 import ConfiguracaoContrato from "@/app/components/ConfiguracaoContrato";
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+
 import type { ParametrosBusca } from "@/lib/tipos";
-import { agreementSettingsResponse } from "@crm/shared";
 
 /**
  * Default settings of the rental contracts, for management.

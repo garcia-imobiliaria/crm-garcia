@@ -1,5 +1,7 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
+
+import { test } from "vitest";
+
 import { agruparPontos, focoInicial } from "../lib/agrupamento-mapa";
 
 test("pinos pequenos se agrupam somente quando encostam, e se separam com zoom", () => {

@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import {
 	acknowledgement,
 	CONTACT_DOCUMENTS_MAX,
@@ -7,9 +9,11 @@ import {
 	contactWriteResponse,
 	failureEnvelope,
 } from "@crm/shared";
-import { buildDocumentPdf, checked, parsed, png, rawItems, type Session } from "@crm/testing";
-import { expect, test } from "vitest";
+import { buildDocumentPdf, checked, parsed, png, rawItems } from "@crm/testing";
+
 import { como, db, idDe, stack } from "../support/stack";
+
+import type { Session } from "@crm/testing";
 
 /**
  * Attaches a document to a contact the way the panel does.

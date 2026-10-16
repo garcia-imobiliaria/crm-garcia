@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import {
 	archiveDetailResponse,
 	archiveListResponse,
@@ -7,7 +9,7 @@ import {
 	propertyWriteResponse,
 } from "@crm/shared";
 import { buildProperty, checked, faker, item } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, db, ficha, novoImovel } from "../support/stack";
 
 test("Arquivo aceita endereço reduzido, cria eventos independentes e mantém imóvel atual", async () => {

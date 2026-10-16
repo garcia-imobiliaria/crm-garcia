@@ -1,5 +1,6 @@
 "use client";
-import type { CatalogoCaracteristicas, CaracteristicaCatalogo } from "./tipos";
+
+import type { CaracteristicaCatalogo, CatalogoCaracteristicas } from "./tipos";
 
 /** Parte dos dados do formulário usada na validação e na seleção de características. */
 export interface DadosCaracteristicas {
@@ -30,21 +31,16 @@ function motivoIncompatibilidade(
 	const normal = String(dados.tipo_imovel || "").replaceAll("_", " ");
 	const grupo =
 		catalogo.tipos.find((t) => t.valor === dados.tipo_imovel)?.grupo ||
-		(/terreno|lote/.test(normal)
-			? "terreno"
-			: /comercial|galpao|loja/.test(normal)
-				? "comercial"
-				: normal.includes("rural")
-					? "rural"
-					: "residencial");
+		(/terreno|lote/.test(normal) ? "terreno"
+		: /comercial|galpao|loja/.test(normal) ? "comercial"
+		: normal.includes("rural") ? "rural"
+		: "residencial");
 	const uso = dados.dados_complementares.uso;
-	const grupos = ["terreno", "rural"].includes(grupo)
-		? [grupo]
-		: uso === "residencial_comercial"
-			? ["residencial", "comercial"]
-			: uso
-				? [uso]
-				: [grupo];
+	const grupos =
+		["terreno", "rural"].includes(grupo) ? [grupo]
+		: uso === "residencial_comercial" ? ["residencial", "comercial"]
+		: uso ? [uso]
+		: [grupo];
 	if (grupo && item.grupos_tipo.length && !grupos.some((g) => item.grupos_tipo.includes(g)))
 		return "Revise o tipo do imóvel ou desmarque esta característica.";
 	return "";
@@ -90,9 +86,9 @@ export default function CaracteristicasCampos({
 	function alternar(codigo: string) {
 		atualizarCampo(
 			"caracteristicas",
-			dados.caracteristicas.includes(codigo)
-				? dados.caracteristicas.filter((c) => c !== codigo)
-				: [...dados.caracteristicas, codigo],
+			dados.caracteristicas.includes(codigo) ?
+				dados.caracteristicas.filter((c) => c !== codigo)
+			:	[...dados.caracteristicas, codigo],
 		);
 	}
 	return (

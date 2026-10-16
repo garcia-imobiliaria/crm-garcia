@@ -1,9 +1,14 @@
 import Link from "next/link";
+
+import { agreementListResponse } from "@crm/shared";
+
 import ContratosTabela from "@/app/components/ContratosTabela";
 import DownloadContratoBase from "@/app/components/DownloadContratoBase";
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+
+import type { AgreementKind } from "@crm/shared";
+
 import type { ParametrosBusca } from "@/lib/tipos";
-import { agreementListResponse, type AgreementKind } from "@crm/shared";
 
 const MODALIDADES: Record<AgreementKind, string> = {
 	venda: "Venda",
@@ -28,9 +33,8 @@ export default async function Contratos({
 	const q = await searchParams;
 	const mod = (Object.keys(MODALIDADES) as AgreementKind[]).find((k) => k === q.modalidade);
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
-	const lista = mod
-		? await buscarApiObrigatoria(`/contratos?modalidade=${mod}`, agreementListResponse)
-		: null;
+	const lista =
+		mod ? await buscarApiObrigatoria(`/contratos?modalidade=${mod}`, agreementListResponse) : null;
 	return (
 		<main>
 			{mod && (
@@ -69,10 +73,9 @@ export default async function Contratos({
 					)}
 				</div>
 			</div>
-			{lista && mod ? (
+			{lista && mod ?
 				<ContratosTabela dados={lista.dados} modalidade={mod} gestor={gestor} />
-			) : (
-				<div className="crm-management-grid">
+			:	<div className="crm-management-grid">
 					{Object.entries(MODALIDADES).map(([v, n]) => (
 						<Link
 							className="crm-sheet crm-management-card"
@@ -84,7 +87,7 @@ export default async function Contratos({
 						</Link>
 					))}
 				</div>
-			)}
+			}
 		</main>
 	);
 }

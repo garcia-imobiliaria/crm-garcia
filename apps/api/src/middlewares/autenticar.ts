@@ -1,6 +1,9 @@
-import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+
 import pool from "../db/pool";
+
+import type { NextFunction, Request, Response } from "express";
+
 import type { Usuario } from "../tipos";
 
 /** Valida o Bearer JWT e anexa `req.usuario`; rejeita contas inativas e sessões revogadas pela versão da sessão. */

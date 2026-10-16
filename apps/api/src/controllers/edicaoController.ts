@@ -1,15 +1,18 @@
-import type { Request, Response, NextFunction } from "express";
-import type { PoolClient } from "pg";
-import { usuarioDe } from "./erros";
-import type { DadosImovel, Imovel, Usuario } from "../tipos";
 import pool from "../db/pool";
 import transacao from "../db/transacao";
+import { unico } from "../db/unico";
 import * as alterar from "../services/alterarImovel";
-import { validarDadosImovel } from "../validacoes/imovel";
 import { buscarCaracteristicas } from "../services/caracteristicas";
 import * as complementosImovel from "../services/complementosImovel";
+import { validarDadosImovel } from "../validacoes/imovel";
 import { parametro } from "../validacoes/parametros";
-import { unico } from "../db/unico";
+
+import { usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+import type { PoolClient } from "pg";
+
+import type { DadosImovel, Imovel, Usuario } from "../tipos";
 
 /** Desfecho de uma operação de edição: sucesso com `dados` ou falha com `status` HTTP. */
 export interface Resultado {
@@ -73,16 +76,15 @@ async function solicitar(
 	const base = Object.fromEntries(
 		Object.keys(body).map((c) => [
 			c,
-			c === "caracteristicas"
-				? anteriores
-				: c === "dados_complementares"
-					? Object.fromEntries(
-							Object.keys(dados_complementares ?? {}).map((k) => [
-								k,
-								atual.dados_complementares?.[k] ?? null,
-							]),
-						)
-					: atual[c],
+			c === "caracteristicas" ? anteriores
+			: c === "dados_complementares" ?
+				Object.fromEntries(
+					Object.keys(dados_complementares ?? {}).map((k) => [
+						k,
+						atual.dados_complementares?.[k] ?? null,
+					]),
+				)
+			:	atual[c],
 		]),
 	);
 	const { rows } = await client.query(
@@ -173,13 +175,14 @@ async function revisar(req: Request, res: Response, next: NextFunction) {
 				)
 			).rows[0];
 			if (!inicial) return { status: 404, mensagem: "Pedido não encontrado." };
-			const atual = inicial.imovel_id
-				? (
+			const atual =
+				inicial.imovel_id ?
+					(
 						await client.query<Imovel>("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
 							inicial.imovel_id,
 						])
 					).rows[0]
-				: null;
+				:	null;
 			const pedido = unico(
 				await client.query<SolicitacaoEdicao>(
 					"SELECT * FROM solicitacoes_edicao WHERE id=$1 FOR UPDATE",
@@ -201,16 +204,15 @@ async function revisar(req: Request, res: Response, next: NextFunction) {
 						([campo, valor]) =>
 							!igual(
 								valor,
-								campo === "caracteristicas"
-									? caracteristicas
-									: campo === "dados_complementares"
-										? Object.fromEntries(
-												Object.keys(valor as object).map((k) => [
-													k,
-													atual.dados_complementares?.[k] ?? null,
-												]),
-											)
-										: atual[campo],
+								campo === "caracteristicas" ? caracteristicas
+								: campo === "dados_complementares" ?
+									Object.fromEntries(
+										Object.keys(valor as object).map((k) => [
+											k,
+											atual.dados_complementares?.[k] ?? null,
+										]),
+									)
+								:	atual[campo],
 							),
 					)
 				)

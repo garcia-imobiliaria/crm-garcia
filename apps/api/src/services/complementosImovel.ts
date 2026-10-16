@@ -1,5 +1,7 @@
-import type { DadosComplementares, Executor, Imovel } from "../tipos";
 import * as contatosVinculados from "./contatosVinculados";
+
+import type { DadosComplementares, Executor, Imovel } from "../tipos";
+
 const ENUMS: Record<string, string[]> = {
 	uso: ["residencial", "comercial", "residencial_comercial", "rural"],
 	orientacao_solar: [
@@ -137,8 +139,9 @@ type Endereco = Partial<Pick<Imovel, "logradouro" | "bairro" | "cidade" | "estad
  */
 function enderecoObrigatorio(d: Endereco, arquivo = false): string[] {
 	return (
-		arquivo ? ["bairro", "cidade", "estado"] : ["logradouro", "bairro", "cidade", "estado", "cep"]
-	)
+		arquivo ?
+			["bairro", "cidade", "estado"]
+		:	["logradouro", "bairro", "cidade", "estado", "cep"])
 		.filter((c) => !d[c as keyof Endereco]?.trim())
 		.map((c) => `Informe ${c}.`);
 }

@@ -1,13 +1,15 @@
-import { validarValoresFinalidade, validarCoordenadas } from "../validacoes/imovel";
-import type { DadosImovel, Executor, Imovel, Usuario } from "../tipos";
-import * as contatosVinculados from "./contatosVinculados";
-import * as complementosImovel from "./complementosImovel";
+import { unico } from "../db/unico";
+import { validarCoordenadas, validarValoresFinalidade } from "../validacoes/imovel";
+
 import {
 	buscarCaracteristicas,
-	validarCaracteristicas,
 	salvarCaracteristicas,
+	validarCaracteristicas,
 } from "./caracteristicas";
-import { unico } from "../db/unico";
+import * as complementosImovel from "./complementosImovel";
+import * as contatosVinculados from "./contatosVinculados";
+
+import type { DadosImovel, Executor, Imovel, Usuario } from "../tipos";
 
 /**
  * Valida alterações parciais contra o imóvel atual e devolve os códigos de características anteriores.

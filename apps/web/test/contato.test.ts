@@ -1,4 +1,6 @@
 import { expect, test } from "vitest";
+
+import { separarNumero } from "../app/components/EnderecoCampos";
 import {
 	ajustarAgencia,
 	ajustarConta,
@@ -11,7 +13,6 @@ import {
 	telefoneExibicao,
 	validarContato,
 } from "../lib/contato";
-import { separarNumero } from "../app/components/EnderecoCampos";
 
 test("telefone salvo é separado em país, DDI e número local", () => {
 	expect(separarTelefone("+5583977773311")).toEqual({

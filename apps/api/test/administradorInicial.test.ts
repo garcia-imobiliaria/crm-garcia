@@ -1,5 +1,7 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
+
+import { test } from "vitest";
+
 import { lerAdministradorInicial } from "../src/services/administradorInicial";
 
 const ambiente = {

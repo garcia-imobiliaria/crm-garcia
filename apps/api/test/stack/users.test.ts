@@ -1,6 +1,8 @@
+import { describe, expect, test } from "vitest";
+
 import { createUserResponse } from "@crm/shared";
 import { buildUser, parsed } from "@crm/testing";
-import { describe, expect, test } from "vitest";
+
 import { como, stack } from "../support/stack";
 
 describe("usuários", () => {

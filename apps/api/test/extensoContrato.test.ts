@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+
 import * as e from "../src/services/extensoContrato";
 
 test("dinheiro por extenso: singular, centavos, centenas, milhares, milhões e bilhões", () => {

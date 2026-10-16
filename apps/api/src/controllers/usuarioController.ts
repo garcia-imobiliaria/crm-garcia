@@ -1,10 +1,14 @@
-import type { Request, Response } from "express";
 // src/controllers/usuarioController.js
 import jwt from "jsonwebtoken";
+
 import pool from "../db/pool";
-import { comoErro } from "./erros";
-import { validarCredenciais } from "../validacoes/usuario";
 import { OPCOES_SENHA } from "../services/senhas";
+import { validarCredenciais } from "../validacoes/usuario";
+
+import { comoErro } from "./erros";
+
+import type { Request, Response } from "express";
+
 const HASH_INEXISTENTE = await Bun.password.hash("conta-inexistente", OPCOES_SENHA);
 
 // POST /api/usuarios — cria um usuário novo (senha nunca é salva em texto puro)

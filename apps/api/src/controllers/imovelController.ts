@@ -1,26 +1,31 @@
-import type { Request, Response, NextFunction } from "express";
-import { usuarioDe } from "./erros";
 import { randomBytes } from "node:crypto";
+
 import pool from "../db/pool";
 import transacao from "../db/transacao";
-import * as acesso from "../services/acessoImoveis";
-import { construirFiltros } from "../services/filtrosImoveis";
-import * as complementosImovel from "../services/complementosImovel";
-import * as contatosVinculados from "../services/contatosVinculados";
+import { unico } from "../db/unico";
 import { filtro, parametrosFiltro } from "../services/acessoContatos";
-import * as fichaCompleta from "../services/fichaCompleta";
-import * as edicaoController from "./edicaoController";
-import type { Resultado } from "./edicaoController";
-import type { DadosImovel, Imovel } from "../tipos";
-import type { FichaImovel } from "../services/fichaCompleta";
+import * as acesso from "../services/acessoImoveis";
 import * as alterarImovel from "../services/alterarImovel";
 import {
 	buscarCaracteristicas,
-	validarCaracteristicas,
 	salvarCaracteristicas,
+	validarCaracteristicas,
 } from "../services/caracteristicas";
+import * as complementosImovel from "../services/complementosImovel";
+import * as contatosVinculados from "../services/contatosVinculados";
+import * as fichaCompleta from "../services/fichaCompleta";
+import { construirFiltros } from "../services/filtrosImoveis";
 import { parametro } from "../validacoes/parametros";
-import { unico } from "../db/unico";
+
+import * as edicaoController from "./edicaoController";
+import { usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { FichaImovel } from "../services/fichaCompleta";
+import type { DadosImovel, Imovel } from "../tipos";
+
+import type { Resultado } from "./edicaoController";
 
 /**
  * POST /imoveis: cadastra um imóvel com fotos, características, proprietários e contatos vinculados.
@@ -165,14 +170,14 @@ async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 			[id],
 		);
 		const proprietarios =
-			acesso.gestao(usuario) || rows[0].criado_por === usuario.id
-				? (
-						await pool.query<{ id: string; nome: string; percentual: number }>(
-							`SELECT c.id, c.nome, ip.percentual FROM imovel_proprietarios ip JOIN contatos c ON c.id=ip.contato_id WHERE ip.imovel_id=$1 AND ${filtro(usuario, "c", "$2")}`,
-							[id, ...parametrosFiltro(usuario)],
-						)
-					).rows
-				: [];
+			acesso.gestao(usuario) || rows[0].criado_por === usuario.id ?
+				(
+					await pool.query<{ id: string; nome: string; percentual: number }>(
+						`SELECT c.id, c.nome, ip.percentual FROM imovel_proprietarios ip JOIN contatos c ON c.id=ip.contato_id WHERE ip.imovel_id=$1 AND ${filtro(usuario, "c", "$2")}`,
+						[id, ...parametrosFiltro(usuario)],
+					)
+				).rows
+			:	[];
 		const ficha: FichaImovel = { ...rows[0], historico: historico.rows, proprietarios };
 		await fichaCompleta.completar(
 			pool,

@@ -1,11 +1,19 @@
 "use client";
-import { contactDetailResponse, formOptionsResponse, type ContactDetail } from "@crm/shared";
+
 import Image from "next/image";
 import { useRef, useState } from "react";
+
+import { contactDetailResponse, formOptionsResponse } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
+
 import { papeisContato } from "./ContatoEditor";
 import FichaContato from "./FichaContato";
-import { mensagemDeErro, type ImovelOpcao } from "./tipos";
+import { mensagemDeErro } from "./tipos";
+
+import type { ContactDetail } from "@crm/shared";
+
+import type { ImovelOpcao } from "./tipos";
 
 /** Contact card of the list, as `GET /api/contatos` returns it. */
 export interface CartaoContato {
@@ -66,7 +74,7 @@ export default function ContatosPainel({ contatos }: { contatos: CartaoContato[]
 					>
 						<div className="crm-contact-card-title">
 							<span className="crm-contact-avatar">
-								{c.tem_foto ? (
+								{c.tem_foto ?
 									<Image
 										unoptimized
 										src={`/api/contatos/${c.id}/foto`}
@@ -74,9 +82,7 @@ export default function ContatosPainel({ contatos }: { contatos: CartaoContato[]
 										width={38}
 										height={38}
 									/>
-								) : (
-									c.nome.slice(0, 2).toUpperCase()
-								)}
+								:	c.nome.slice(0, 2).toUpperCase()}
 							</span>
 							<div>
 								<h2>
@@ -109,9 +115,9 @@ export default function ContatosPainel({ contatos }: { contatos: CartaoContato[]
 				))}
 			</div>
 			<section className="crm-contact-preview" aria-label="Detalhes do contato" aria-busy={busy}>
-				{busy ? (
+				{busy ?
 					<p role="status">Carregando contato…</p>
-				) : erro ? (
+				: erro ?
 					<p role="alert">
 						{erro}
 						<button
@@ -123,7 +129,7 @@ export default function ContatosPainel({ contatos }: { contatos: CartaoContato[]
 							Tentar novamente
 						</button>
 					</p>
-				) : contato ? (
+				: contato ?
 					<FichaContato
 						key={contato.id}
 						contato={contato}
@@ -131,9 +137,7 @@ export default function ContatosPainel({ contatos }: { contatos: CartaoContato[]
 						embutido
 						onRefresh={() => void selecionar(contato.id)}
 					/>
-				) : (
-					<div className="crm-contact-placeholder">Nenhum contato selecionado</div>
-				)}
+				:	<div className="crm-contact-placeholder">Nenhum contato selecionado</div>}
 			</section>
 		</div>
 	);

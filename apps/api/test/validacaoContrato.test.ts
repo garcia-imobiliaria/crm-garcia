@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
+
 import { ErroContrato, pendencias, validarContrato } from "../src/services/validacaoContrato";
+
 import { locacao, pessoa, venda } from "./support/contratos";
 
 /**

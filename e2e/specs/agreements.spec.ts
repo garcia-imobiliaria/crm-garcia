@@ -1,10 +1,11 @@
 import {
-	agreementWriteResponse,
 	agreementListResponse,
+	agreementWriteResponse,
 	contactWriteResponse,
 	propertyCreatedResponse,
 } from "@crm/shared";
 import { buildContact, buildProperty, checked, cpf, faker } from "@crm/testing";
+
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 
 /**

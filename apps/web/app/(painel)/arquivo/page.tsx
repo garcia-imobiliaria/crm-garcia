@@ -1,8 +1,10 @@
+import { archiveListResponse, featureCatalogResponse } from "@crm/shared";
+
 import CatalogoImoveis from "@/app/components/CatalogoImoveis";
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import { parametrosFiltros } from "@/lib/filtros-imoveis";
+
 import type { ParametrosBusca } from "@/lib/tipos";
-import { archiveListResponse, featureCatalogResponse } from "@crm/shared";
 
 /**
  * Archive catalog: closed and withdrawn properties, filtered by period and the catalog filters.

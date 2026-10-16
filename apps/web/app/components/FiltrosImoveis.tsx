@@ -1,6 +1,8 @@
 import Link from "next/link";
+
+import { BOOLEANOS, FAIXAS, MINIMOS, ROTULOS, STATUS, urlFiltros } from "@/lib/filtros-imoveis";
+
 import type { CatalogoCaracteristicas } from "./tipos";
-import { FAIXAS, MINIMOS, BOOLEANOS, ROTULOS, STATUS, urlFiltros } from "@/lib/filtros-imoveis";
 
 const rotulosStatus: Record<string, string> = STATUS;
 const input = "mt-1 w-full min-w-0 border rounded p-2 bg-white";
@@ -42,19 +44,15 @@ export default function FiltrosImoveis({
 	const ativos = [...filtros.entries()].filter(([c]) => c !== "page");
 	if (!publico && !filtros.has("status")) ativos.unshift(["status", "disponivel"]);
 	const nomeValor = (chave: string, valor: string) =>
-		chave === "caracteristicas"
-			? catalogo.dados.find((c) => c.codigo === valor)?.nome || valor
-			: chave === "status"
-				? rotulosStatus[valor] || valor
-				: valor === "true"
-					? "Sim"
-					: valor === "false"
-						? "Não"
-						: chave === "localizacao"
-							? valor === "com"
-								? "Com coordenadas"
-								: "Sem coordenadas"
-							: valor.replaceAll("_", " + ");
+		chave === "caracteristicas" ? catalogo.dados.find((c) => c.codigo === valor)?.nome || valor
+		: chave === "status" ? rotulosStatus[valor] || valor
+		: valor === "true" ? "Sim"
+		: valor === "false" ? "Não"
+		: chave === "localizacao" ?
+			valor === "com" ?
+				"Com coordenadas"
+			:	"Sem coordenadas"
+		:	valor.replaceAll("_", " + ");
 	return (
 		<section aria-label="Filtros de imóveis" className="mb-6">
 			<form
@@ -246,11 +244,9 @@ export default function FiltrosImoveis({
 								filtros,
 								{
 									[c]:
-										c === "caracteristicas"
-											? selecionadas.filter((x) => x !== v)
-											: c === "status"
-												? "todos"
-												: null,
+										c === "caracteristicas" ? selecionadas.filter((x) => x !== v)
+										: c === "status" ? "todos"
+										: null,
 								},
 								base,
 							)}

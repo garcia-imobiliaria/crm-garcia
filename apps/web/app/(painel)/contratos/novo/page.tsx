@@ -1,8 +1,12 @@
+import { agreementSettingsResponse, formOptionsResponse } from "@crm/shared";
+
 import ContratoEditor from "@/app/components/ContratoEditor";
 import ContratoExternoEditor from "@/app/components/ContratoExternoEditor";
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+
+import type { AgreementKind } from "@crm/shared";
+
 import type { ParametrosBusca } from "@/lib/tipos";
-import { agreementSettingsResponse, formOptionsResponse, type AgreementKind } from "@crm/shared";
 
 /**
  * New contract: the rental form, the sale form for heirs, or an external contract (file attached).
@@ -24,15 +28,13 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
 	return (
 		<main>
-			{q.externo === "1" || modalidade !== "locacao" ? (
+			{q.externo === "1" || modalidade !== "locacao" ?
 				<ContratoExternoEditor
 					modalidade={modalidade}
 					externo={q.externo === "1" || modalidade === "temporada"}
 					opcoes={opcoes}
 				/>
-			) : (
-				<ContratoEditor config={config.dados} opcoes={opcoes} gestor={gestor} />
-			)}
+			:	<ContratoEditor config={config.dados} opcoes={opcoes} gestor={gestor} />}
 		</main>
 	);
 }

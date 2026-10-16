@@ -5,7 +5,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+
 import { expect, test } from "vitest";
+
 import * as documento from "../../src/services/documentoContrato";
 import { locacao, venda } from "../support/contratos";
 

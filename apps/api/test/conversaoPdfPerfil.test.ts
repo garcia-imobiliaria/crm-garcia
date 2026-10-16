@@ -1,7 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+
 import { expect, test, vi } from "vitest";
+
+import { pdfDeWord } from "../src/services/conversaoPdf";
 
 const chamada = vi.hoisted(() => ({ argumentos: [] as string[] }));
 vi.mock("node:child_process", () => ({
@@ -19,8 +22,6 @@ vi.mock("node:child_process", () => ({
 		);
 	},
 }));
-
-import { pdfDeWord } from "../src/services/conversaoPdf";
 
 test("LibreOffice recebe o perfil como URL de arquivo válida no sistema operacional", async () => {
 	await pdfDeWord(Buffer.from("perfil isolado"));

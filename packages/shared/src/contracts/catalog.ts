@@ -1,4 +1,5 @@
 import * as z from "zod";
+
 import { featureCategorySchema } from "./enums";
 
 /** Feature catalog entry (`features` table). */

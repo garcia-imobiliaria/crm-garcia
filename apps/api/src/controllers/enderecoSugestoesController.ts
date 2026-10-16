@@ -1,7 +1,10 @@
-import type { Request, Response } from "express";
 import { addressSuggestionInput } from "@crm/shared";
-import { usuarioDe } from "./erros";
+
 import { consultarSugestoes } from "../services/sugestoesEndereco";
+
+import { usuarioDe } from "./erros";
+
+import type { Request, Response } from "express";
 
 /** Buscas feitas por um usuário na janela atual de um minuto. */
 interface Limite {

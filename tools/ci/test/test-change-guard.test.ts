@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
+
 import {
-	type ChangedFile,
 	countTestCalls,
 	evaluateTestChange,
 	isGuardedSource,
 	parseNameStatus,
-	type TestCalls,
 } from "../src/test-change-guard";
+
+import type { ChangedFile, TestCalls } from "../src/test-change-guard";
 
 const noCalls: TestCalls = { added: 0, removed: 0, skipped: 0 };
 const file = (path: string, status: ChangedFile["status"] = "M"): ChangedFile => ({ path, status });

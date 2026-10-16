@@ -2,9 +2,10 @@
 // as substituições) e o arquivo Word que é preenchido. Os índices são as posições dos parágrafos
 // diretamente no corpo do documento (`w:body/w:p`).
 import path from "node:path";
+
 import fiador from "../../modelos/contratos/fiador.json";
-import loft from "../../modelos/contratos/loft.json";
 import herdeiros from "../../modelos/contratos/herdeiros.json";
+import loft from "../../modelos/contratos/loft.json";
 
 /** Parágrafo de um modelo: posição no corpo do documento e texto original. */
 export interface ParagrafoModelo {

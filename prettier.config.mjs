@@ -1,4 +1,4 @@
-/** @type {import("prettier").Config} */
+/** @type {import("prettier").Config & import("@ianvs/prettier-plugin-sort-imports").PluginConfig} */
 export default {
 	semi: true,
 	tabWidth: 2,
@@ -6,16 +6,51 @@ export default {
 	printWidth: 100,
 	endOfLine: "lf",
 	singleQuote: false,
+	insertPragma: false,
 	trailingComma: "all",
 	bracketSpacing: true,
 	proseWrap: "preserve",
 	arrowParens: "always",
+	bracketSameLine: false,
 	quoteProps: "consistent",
+	experimentalTernaries: true,
+	embeddedLanguageFormatting: "auto",
 	overrides: [
 		{
-			files: ["*.json"],
+			files: ["*.d.ts", "*.json"],
 			excludeFiles: ["package.json", "package-lock.json"],
-			options: { tabWidth: 4, useTabs: false },
+			options: {
+				tabWidth: 4,
+				useTabs: false,
+			},
 		},
 	],
+	plugins: ["@ianvs/prettier-plugin-sort-imports"],
+	// Groups, top to bottom: Node built-ins, npm packages, workspace packages (@crm/*), the panel's
+	// `@/` alias, then relative paths; type-only imports follow the same order after the values.
+	importOrder: [
+		"<BUILTIN_MODULES>",
+		"",
+		"<THIRD_PARTY_MODULES>",
+		"",
+		"^@crm/",
+		"",
+		"^@/",
+		"",
+		"^[.][.]/",
+		"",
+		"^[.]/",
+		"",
+		"<TYPES>",
+		"",
+		"<TYPES>^@crm/",
+		"",
+		"<TYPES>^@/",
+		"",
+		"<TYPES>^[.][.]/",
+		"",
+		"<TYPES>^[.]/",
+	],
+	// Workspaces compile with TypeScript 5.9: inline `type` modifiers are kept and merged.
+	importOrderTypeScriptVersion: "5.9.0",
 };

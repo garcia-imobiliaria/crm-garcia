@@ -1,15 +1,22 @@
 "use client";
-import { acknowledgement } from "@crm/shared";
+
 import Image from "next/image";
-import { useId, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+
+import { acknowledgement } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+import { telefoneExibicao } from "@/lib/contato";
+
 import ContatoEditor, { papeisContato } from "./ContatoEditor";
 import DocumentosContato from "./DocumentosContato";
 import RelacoesContato from "./RelacoesContato";
-import { enviarApi } from "@/lib/api-client";
-import { telefoneExibicao } from "@/lib/contato";
-import { mensagemDeErro, type ContatoFicha, type ImovelOpcao } from "./tipos";
+import { mensagemDeErro } from "./tipos";
+
+import type { ContatoFicha, ImovelOpcao } from "./tipos";
+
 const data = (v: string) => new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const SEXOS: Record<string, string> = {
 	feminino: "Feminino",
@@ -82,15 +89,14 @@ export default function FichaContato({
 		<div className="crm-contact-detail">
 			{contato && !editando && (
 				<div className="crm-contact-edit-top">
-					{embutido ? (
+					{embutido ?
 						<Link className="crm-primary" href={`/contatos/${contato.id}?editar=1`}>
 							Editar contato
 						</Link>
-					) : (
-						<button className="crm-primary" onClick={() => setEditando(true)}>
+					:	<button className="crm-primary" onClick={() => setEditando(true)}>
 							Editar contato
 						</button>
-					)}
+					}
 				</div>
 			)}
 			{!embutido && (
@@ -100,7 +106,7 @@ export default function FichaContato({
 					</Link>
 				</nav>
 			)}
-			{editando || !contato ? (
+			{editando || !contato ?
 				<>
 					<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">
 						{contato ? "Editar contato" : "Novo contato"}
@@ -114,12 +120,11 @@ export default function FichaContato({
 						/>
 					</div>
 				</>
-			) : (
-				<>
+			:	<>
 					<header className="crm-contact-hero">
 						<div className="crm-contact-identity">
 							<span className="crm-contact-avatar">
-								{contato.tem_foto ? (
+								{contato.tem_foto ?
 									<Image
 										unoptimized
 										src={`/api/contatos/${contato.id}/foto`}
@@ -127,9 +132,7 @@ export default function FichaContato({
 										width={72}
 										height={96}
 									/>
-								) : (
-									contato.nome.slice(0, 2).toUpperCase()
-								)}
+								:	contato.nome.slice(0, 2).toUpperCase()}
 							</span>
 							<div className="crm-contact-tags">
 								{contato.papeis_efetivos.map((p) => (
@@ -309,7 +312,7 @@ export default function FichaContato({
 						</section>
 					</div>
 				</>
-			)}
+			}
 			{erro && (
 				<p role="alert" className="crm-notice">
 					{erro}

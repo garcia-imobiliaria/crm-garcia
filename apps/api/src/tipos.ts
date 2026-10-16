@@ -1,5 +1,6 @@
-import type { Perfil } from "@crm/shared";
 import type { PoolClient } from "pg";
+
+import type { Perfil } from "@crm/shared";
 
 /** Perfis de acesso aceitos pela constraint `usuarios_perfil_check`. */
 

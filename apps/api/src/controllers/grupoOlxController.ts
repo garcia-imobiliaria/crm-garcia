@@ -1,7 +1,10 @@
-import type { Request, Response, NextFunction } from "express";
+import { timingSafeEqual } from "node:crypto";
+
 import pool from "../db/pool";
 import { prepararFeed } from "../services/grupoOlx";
-import { timingSafeEqual } from "node:crypto";
+
+import type { NextFunction, Request, Response } from "express";
+
 interface OpcoesFeed {
 	/** Baixa o XML em vez de apenas conferir pendências. */
 	exportar: boolean;

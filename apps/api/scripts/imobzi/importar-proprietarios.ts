@@ -6,9 +6,10 @@
 //    `imovel_proprietarios`, usando o imobzi_id que já está nos
 //    imóveis importados anteriormente.
 
-import type { PoolClient } from "pg";
 import pool from "../../src/db/pool";
 import { unico } from "../../src/db/unico";
+
+import type { PoolClient } from "pg";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 const BASE_URL = "https://api.imobzi.app/v1";
@@ -59,9 +60,10 @@ async function buscarContatosProprietarios() {
 	let pagina = 1;
 
 	while (true) {
-		const caminho = cursor
-			? `/contacts?tags=property-owner&contact_type=all&cursor=${encodeURIComponent(cursor)}`
-			: "/contacts?tags=property-owner&contact_type=all";
+		const caminho =
+			cursor ?
+				`/contacts?tags=property-owner&contact_type=all&cursor=${encodeURIComponent(cursor)}`
+			:	"/contacts?tags=property-owner&contact_type=all";
 
 		const resp: ListaContatos = await chamarImobzi<ListaContatos>(caminho);
 		const pagAtual = resp.contacts ?? [];

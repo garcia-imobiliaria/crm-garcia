@@ -1,7 +1,9 @@
-import { failureEnvelope, loginResponse, meResponse, propertyCreatedResponse } from "@crm/shared";
-import { buildProperty, emailTeste, parsed, SENHA_TESTE } from "@crm/testing";
 import jwt from "jsonwebtoken";
 import { describe, expect, test } from "vitest";
+
+import { failureEnvelope, loginResponse, meResponse, propertyCreatedResponse } from "@crm/shared";
+import { buildProperty, emailTeste, parsed, SENHA_TESTE } from "@crm/testing";
+
 import { como, db, idDe, jwtSecret, novaConta, stack } from "../support/stack";
 
 describe("sessão", () => {

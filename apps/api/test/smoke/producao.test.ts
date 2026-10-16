@@ -1,8 +1,12 @@
 // Painel compilado com a configuração de produção: recusa iniciar sem API_URL ou APP_ORIGIN e
 // emite o cookie de sessão com Secure. Requer `bun run build` antes.
-import { emailTeste, SENHA_TESTE } from "@crm/testing";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { subirAmbiente, subirPainel, type Ambiente } from "../support/ambiente";
+
+import { emailTeste, SENHA_TESTE } from "@crm/testing";
+
+import { subirAmbiente, subirPainel } from "../support/ambiente";
+
+import type { Ambiente } from "../support/ambiente";
 
 let ambiente: Ambiente;
 

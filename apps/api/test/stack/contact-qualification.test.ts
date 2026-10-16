@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import {
 	acknowledgement,
 	contactDetailResponse,
@@ -8,7 +10,7 @@ import {
 	formOptionsResponse,
 } from "@crm/shared";
 import { checked, parsed } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, stack } from "../support/stack";
 
 const inexistente = "00000000-0000-4000-8000-000000000000";

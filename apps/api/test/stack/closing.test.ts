@@ -1,6 +1,8 @@
+import { expect, test } from "vitest";
+
 import { archiveListResponse, closingResponse, propertyWriteResponse } from "@crm/shared";
 import { checked, faker, item, png, presente } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, db, ficha, novoImovel } from "../support/stack";
 
 test("fechamento: transação, valor confirmado, concorrência, sigilo e novos ciclos", async () => {

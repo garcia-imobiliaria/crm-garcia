@@ -30,7 +30,9 @@ export function componentesEndereco(lista: unknown): AddressComponents {
 			const tipos: unknown = c.types;
 			if (!Array.isArray(tipos) || !tipos.includes(tipo)) continue;
 			const texto: unknown =
-				curto && "shortText" in c ? c.shortText : "longText" in c ? c.longText : "";
+				curto && "shortText" in c ? c.shortText
+				: "longText" in c ? c.longText
+				: "";
 			return typeof texto === "string" ? texto : "";
 		}
 		return "";
@@ -86,29 +88,31 @@ export async function consultarSugestoes(
 	buscar: BuscarGoogle = fetch,
 ): Promise<ResultadoSugestao> {
 	const detalhe = "placeId" in pedido;
-	const url = detalhe
-		? `https://places.googleapis.com/v1/places/${encodeURIComponent(pedido.placeId)}?languageCode=pt-BR&sessionToken=${encodeURIComponent(pedido.sessao)}`
-		: "https://places.googleapis.com/v1/places:autocomplete";
+	const url =
+		detalhe ?
+			`https://places.googleapis.com/v1/places/${encodeURIComponent(pedido.placeId)}?languageCode=pt-BR&sessionToken=${encodeURIComponent(pedido.sessao)}`
+		:	"https://places.googleapis.com/v1/places:autocomplete";
 	try {
 		const resposta = await buscar(url, {
 			method: detalhe ? "GET" : "POST",
 			headers: {
 				"Content-Type": "application/json",
 				"X-Goog-Api-Key": chave,
-				"X-Goog-FieldMask": detalhe
-					? "addressComponents,formattedAddress"
-					: "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text",
+				"X-Goog-FieldMask":
+					detalhe ?
+						"addressComponents,formattedAddress"
+					:	"suggestions.placePrediction.placeId,suggestions.placePrediction.text.text",
 			},
-			...(detalhe
-				? {}
-				: {
-						body: JSON.stringify({
-							input: pedido.texto.trim(),
-							includedRegionCodes: ["br"],
-							languageCode: "pt-BR",
-							sessionToken: pedido.sessao,
-						}),
+			...(detalhe ?
+				{}
+			:	{
+					body: JSON.stringify({
+						input: pedido.texto.trim(),
+						includedRegionCodes: ["br"],
+						languageCode: "pt-BR",
+						sessionToken: pedido.sessao,
 					}),
+				}),
 			signal: AbortSignal.timeout(8000),
 		});
 		if (!resposta.ok)
@@ -116,16 +120,16 @@ export async function consultarSugestoes(
 				ok: false,
 				status: 502,
 				mensagem:
-					resposta.status === 403
-						? "Habilite a Places API (New) e permita seu uso na chave do servidor para ativar sugestões."
-						: "Sugestões indisponíveis. Você pode preencher o endereço manualmente.",
+					resposta.status === 403 ?
+						"Habilite a Places API (New) e permita seu uso na chave do servidor para ativar sugestões."
+					:	"Sugestões indisponíveis. Você pode preencher o endereço manualmente.",
 			};
 		const corpo: unknown = await resposta.json();
 		if (!detalhe) return { ok: true, dados: previsoes(corpo) };
 		const componentes =
-			typeof corpo === "object" && corpo !== null && "addressComponents" in corpo
-				? corpo.addressComponents
-				: [];
+			typeof corpo === "object" && corpo !== null && "addressComponents" in corpo ?
+				corpo.addressComponents
+			:	[];
 		return { ok: true, dados: { endereco: componentesEndereco(componentes) } };
 	} catch {
 		return {

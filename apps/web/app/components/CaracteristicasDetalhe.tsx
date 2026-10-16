@@ -1,4 +1,5 @@
 import type { Imovel } from "@/lib/tipos";
+
 const CATEGORIAS = { imovel: "Do imóvel", condominio: "Área Comum", gerais: "Informações gerais" };
 
 /**

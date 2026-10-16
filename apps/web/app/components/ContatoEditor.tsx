@@ -1,16 +1,16 @@
 "use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
+
 import {
 	acknowledgement,
 	CONTACT_PHONES_MAX,
 	contactAccessUsersResponse,
 	contactDocumentCreatedResponse,
 	contactWriteResponse,
-	type ContactAccessUser,
-	type ContactDetail,
-	type ContactSaved,
 } from "@crm/shared";
-import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
 import bancos from "@/lib/bancos.json";
 import {
@@ -23,14 +23,21 @@ import {
 	separarTelefone,
 	tipoPix,
 	validarContato,
-	type TelefoneForm,
 } from "@/lib/contato";
-import { DocumentosPendentes, FotoContatoCampo, type DocumentoPendente } from "./AnexosNovoContato";
+
+import { DocumentosPendentes, FotoContatoCampo } from "./AnexosNovoContato";
 import DocumentosContato from "./DocumentosContato";
-import EnderecoCampos, { type CamposEndereco } from "./EnderecoCampos";
+import EnderecoCampos from "./EnderecoCampos";
 import RelacoesContato from "./RelacoesContato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
+
+import type { ContactAccessUser, ContactDetail, ContactSaved } from "@crm/shared";
+
+import type { TelefoneForm } from "@/lib/contato";
+
+import type { DocumentoPendente } from "./AnexosNovoContato";
+import type { CamposEndereco } from "./EnderecoCampos";
 
 /** Names of the contact roles, as tags show them. */
 export const papeisContato: Record<string, string> = {
@@ -373,15 +380,13 @@ export default function ContatoEditor({
 			</div>
 			{!compacto && (
 				<div className="crm-form-grid">
-					{d.tipo_pessoa === "fisica" ? (
+					{d.tipo_pessoa === "fisica" ?
 						<>
 							{campo("cpf", "CPF", "text", 20)}
 							{campo("rg", "RG (opcional)", "text", 30)}
 							{d.rg && campo("orgao_expedidor", "Órgão expedidor", "text", 40)}
 						</>
-					) : (
-						campo("cnpj", "CNPJ", "text", 20)
-					)}
+					:	campo("cnpj", "CNPJ", "text", 20)}
 				</div>
 			)}
 			{/* Qualificação usada nos contratos. */}
@@ -422,10 +427,9 @@ export default function ContatoEditor({
 								}
 								valor={t.pais}
 								icone={
-									t.pais === "outro" ? (
+									t.pais === "outro" ?
 										"＋"
-									) : (
-										<Image
+									:	<Image
 											className="crm-country-flag"
 											src={`/flags/${t.pais}.svg`}
 											width={24}
@@ -433,7 +437,6 @@ export default function ContatoEditor({
 											alt={pais?.nome ?? "Brasil"}
 											unoptimized
 										/>
-									)
 								}
 								opcoes={opcoesPaises}
 								onChange={(v) =>
@@ -543,14 +546,12 @@ export default function ContatoEditor({
 						</>
 					)}
 					{!inicial.id && <DocumentosPendentes arquivos={pendentes} setArquivos={setPendentes} />}
-					{inicial.id ? (
+					{inicial.id ?
 						<>
 							<RelacoesContato contatoId={inicial.id} relacoes={inicial.relacoes ?? []} editar />
 							<DocumentosContato contatoId={inicial.id} editar />
 						</>
-					) : (
-						<p className="crm-muted">Salve o contato para adicionar vínculos pessoais.</p>
-					)}
+					:	<p className="crm-muted">Salve o contato para adicionar vínculos pessoais.</p>}
 					{gerenciar && (
 						<section className="crm-contact-section">
 							<label className="crm-private-switch">
@@ -564,10 +565,9 @@ export default function ContatoEditor({
 							</label>
 							<details className="crm-access-choices">
 								<summary>Definir quem pode visualizar</summary>
-								{carregandoAcessos ? (
+								{carregandoAcessos ?
 									<p role="status">Carregando usuários…</p>
-								) : (
-									<>
+								:	<>
 										<div className="crm-access-list">
 											{usuarios.map((u) => {
 												// Gestão e responsável têm acesso permanente, definido no servidor.
@@ -577,9 +577,9 @@ export default function ContatoEditor({
 													(!d.id && u.atual);
 												const marcado =
 													fixo ||
-													(d.privado
-														? d.acesso_usuarios.includes(u.id)
-														: !d.bloqueados.includes(u.id));
+													(d.privado ?
+														d.acesso_usuarios.includes(u.id)
+													:	!d.bloqueados.includes(u.id));
 												return (
 													<label key={u.id}>
 														<input
@@ -591,9 +591,9 @@ export default function ContatoEditor({
 																	adicionar = d.privado ? e.target.checked : !e.target.checked;
 																mudar(
 																	k,
-																	adicionar
-																		? [...new Set([...d[k], u.id])]
-																		: d[k].filter((id) => id !== u.id),
+																	adicionar ?
+																		[...new Set([...d[k], u.id])]
+																	:	d[k].filter((id) => id !== u.id),
 																);
 															}}
 														/>
@@ -617,7 +617,7 @@ export default function ContatoEditor({
 											contato.
 										</p>
 									</>
-								)}
+								}
 							</details>
 						</section>
 					)}

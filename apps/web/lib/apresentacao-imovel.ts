@@ -31,9 +31,10 @@ export function endereco(i: DadosImovel) {
  */
 export function areaReferencia(i: DadosImovel) {
 	const d = i.dados_complementares ?? {};
-	const areas = /terreno|lote/i.test(i.tipo_imovel || "")
-		? [i.area_terreno, i.area_total, i.area_util]
-		: [i.area_util, d.area_construida, i.area_total];
+	const areas =
+		/terreno|lote/i.test(i.tipo_imovel || "") ?
+			[i.area_terreno, i.area_total, i.area_util]
+		:	[i.area_util, d.area_construida, i.area_total];
 	return areas.map(Number).find((n) => Number.isFinite(n) && n > 0) || null;
 }
 
@@ -67,8 +68,8 @@ export function enderecoCard(i: DadosImovel) {
 			.toLowerCase()
 			.trim();
 	return endereco(
-		normal(i.titulo) === normal(i.nome_condominio) && i.nome_condominio
-			? { ...i, nome_condominio: null }
-			: i,
+		normal(i.titulo) === normal(i.nome_condominio) && i.nome_condominio ?
+			{ ...i, nome_condominio: null }
+		:	i,
 	);
 }

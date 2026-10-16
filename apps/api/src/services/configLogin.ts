@@ -4,9 +4,9 @@ function linkSeguro(valor: string | undefined, permitirEmail = false): string | 
 	try {
 		const url = new URL(valor!);
 		if (url.username || url.password || valor!.length > 2048) return null;
-		return ["https:", ...(permitirEmail ? ["mailto:"] : [])].includes(url.protocol)
-			? url.href
-			: null;
+		return ["https:", ...(permitirEmail ? ["mailto:"] : [])].includes(url.protocol) ?
+				url.href
+			:	null;
 	} catch {
 		return null;
 	}
@@ -21,11 +21,12 @@ function configLogin() {
 	return {
 		termos,
 		privacidade,
-		versao: pronto
-			? createHash("sha256")
+		versao:
+			pronto ?
+				createHash("sha256")
 					.update(JSON.stringify([termos, privacidade, revisao]))
 					.digest("hex")
-			: "pendente",
+			:	"pendente",
 		pronto,
 		recuperacao: "/esqueci-senha",
 	};

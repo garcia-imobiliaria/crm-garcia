@@ -1,6 +1,7 @@
 // Arquivos de contrato: nome seguro dos downloads e inspeção dos anexos externos.
-import { AGREEMENT_FILE_MAX_BYTES } from "@crm/shared";
 import JSZip from "jszip";
+
+import { AGREEMENT_FILE_MAX_BYTES } from "@crm/shared";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

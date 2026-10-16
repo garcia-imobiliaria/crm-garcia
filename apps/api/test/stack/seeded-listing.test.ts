@@ -1,6 +1,8 @@
+import { describe, expect, test } from "vitest";
+
 import { propertyListResponse } from "@crm/shared";
 import { checked, countBy, SEED_COUNTS } from "@crm/testing";
-import { describe, expect, test } from "vitest";
+
 import { como, seed } from "../support/stack";
 
 type Profile = Parameters<typeof como>[0];

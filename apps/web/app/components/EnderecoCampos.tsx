@@ -1,8 +1,12 @@
 "use client";
-import { addressDetailResponse, addressSuggestionsResponse } from "@crm/shared";
+
 import { useEffect, useId, useRef, useState } from "react";
 import * as z from "zod";
+
+import { addressDetailResponse, addressSuggestionsResponse } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
+
 import { mensagemDeErro } from "./tipos";
 
 /** Address fields shared by contacts and properties. */
@@ -147,15 +151,15 @@ export default function EnderecoCampos<T extends CamposEndereco>({
 					if (!r.ok || v.erro) throw Error("CEP não encontrado. Preencha manualmente.");
 					if (seq.current !== id) return;
 					setValor((a) =>
-						(a.cep ?? "").replace(/\D/g, "") !== limpo
-							? a
-							: {
-									...a,
-									logradouro: v.logradouro || a.logradouro,
-									bairro: v.bairro || a.bairro,
-									cidade: v.localidade || a.cidade,
-									estado: v.uf || a.estado,
-								},
+						(a.cep ?? "").replace(/\D/g, "") !== limpo ?
+							a
+						:	{
+								...a,
+								logradouro: v.logradouro || a.logradouro,
+								bairro: v.bairro || a.bairro,
+								cidade: v.localidade || a.cidade,
+								estado: v.uf || a.estado,
+							},
 					);
 					setMensagem("Endereço preenchido pelo CEP. Confira os dados.");
 				})

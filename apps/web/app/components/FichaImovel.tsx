@@ -1,23 +1,32 @@
 "use client";
-import type { DadosComplementaresDetalhe, ImovelCompleto } from "./tipos";
-import { mensagemDeErro } from "./tipos";
-import { useState, type CSSProperties, type ReactNode } from "react";
+
 import Link from "next/link";
-import GaleriaVisual from "./GaleriaVisual";
-import VoltarImoveis from "./VoltarImoveis";
-import { enviarApi } from "@/lib/api-client";
-import type { StatusImovel, Usuario } from "@/lib/tipos";
-import CanalIcone from "./CanalIcone";
-import PrecosDetalhe from "./PrecosDetalhe";
-import LocalizacaoImovel from "./LocalizacaoImovel";
-import DocumentosImovel from "./DocumentosImovel";
-import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
-import ExcluirImovel from "./ExcluirImovel";
-import RegistrarFechamento from "./RegistrarFechamento";
-import LinkPublicoImovel from "./LinkPublicoImovel";
-import { formatarValor } from "@/lib/formatacao";
-import { endereco, tituloImovel } from "@/lib/apresentacao-imovel";
+import { useState } from "react";
+
 import { propertyDetailResponse, propertyWriteResponse } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+import { endereco, tituloImovel } from "@/lib/apresentacao-imovel";
+import { formatarValor } from "@/lib/formatacao";
+
+import CanalIcone from "./CanalIcone";
+import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
+import DocumentosImovel from "./DocumentosImovel";
+import ExcluirImovel from "./ExcluirImovel";
+import GaleriaVisual from "./GaleriaVisual";
+import LinkPublicoImovel from "./LinkPublicoImovel";
+import LocalizacaoImovel from "./LocalizacaoImovel";
+import PrecosDetalhe from "./PrecosDetalhe";
+import RegistrarFechamento from "./RegistrarFechamento";
+import { mensagemDeErro } from "./tipos";
+import VoltarImoveis from "./VoltarImoveis";
+
+import type { CSSProperties, ReactNode } from "react";
+
+import type { StatusImovel, Usuario } from "@/lib/tipos";
+
+import type { DadosComplementaresDetalhe, ImovelCompleto } from "./tipos";
+
 const status: Record<StatusImovel, string> = {
 	disponivel: "Disponível",
 	reservado: "Em negociação",
@@ -142,35 +151,39 @@ export default function FichaImovel({
 						<span className="crm-status-tag">{statusAtual ? status[statusAtual] : null}</span>
 						{i.finalidade?.split("_").map((f) => (
 							<span className={`crm-business-tag is-${f}`} key={f}>
-								{f === "venda" ? "Venda" : f === "aluguel" ? "Aluguel" : "Temporada"}
+								{f === "venda" ?
+									"Venda"
+								: f === "aluguel" ?
+									"Aluguel"
+								:	"Temporada"}
 							</span>
 						))}
 					</div>
 					<p className="crm-permuta">
-						{i.dados_complementares?.aceita_permuta === undefined
-							? "Permuta: não informada"
-							: i.dados_complementares.aceita_permuta
-								? "⇄ Aceita permuta"
-								: "Permuta: não aceita"}
+						{i.dados_complementares?.aceita_permuta === undefined ?
+							"Permuta: não informada"
+						: i.dados_complementares.aceita_permuta ?
+							"⇄ Aceita permuta"
+						:	"Permuta: não aceita"}
 					</p>
 					<p>{endereco(i)}</p>
 					<p>{[i.bairro, i.cidade, i.estado].filter(Boolean).join(" · ")}</p>
 				</div>
 			</div>
 			<div className="crm-detail-facts">
-				{(/terreno|lote/i.test(i.tipo_imovel || "")
-					? [
-							["Área do terreno", i.area_terreno ?? i.area_total ?? i.area_util, "m²"],
-							["Área total", i.area_total, "m²"],
-						]
-					: [
-							["Área útil", i.area_util, "m²"],
-							["Área construída", i.dados_complementares?.area_construida, "m²"],
-							["Quartos", i.quartos],
-							["Suítes", i.suites],
-							["Banheiros", i.banheiros],
-							["Vagas", i.vagas_garagem],
-						]
+				{(/terreno|lote/i.test(i.tipo_imovel || "") ?
+					[
+						["Área do terreno", i.area_terreno ?? i.area_total ?? i.area_util, "m²"],
+						["Área total", i.area_total, "m²"],
+					]
+				:	[
+						["Área útil", i.area_util, "m²"],
+						["Área construída", i.dados_complementares?.area_construida, "m²"],
+						["Quartos", i.quartos],
+						["Suítes", i.suites],
+						["Banheiros", i.banheiros],
+						["Vagas", i.vagas_garagem],
+					]
 				).map(([n, v, u]) => (
 					<div key={n}>
 						<strong>
@@ -227,7 +240,7 @@ export default function FichaImovel({
 									<CanalIcone olx={!!k} />
 									{n}
 								</h3>
-								{k === 0 ? (
+								{k === 0 ?
 									<>
 										{toggle("publicado_site", "Publicar no site")}
 										<div className="crm-channel-price-flags">
@@ -235,8 +248,7 @@ export default function FichaImovel({
 											{toggleExtra("exibir_valor_aluguel", "Exibir preço de locação")}
 										</div>
 									</>
-								) : (
-									<>
+								:	<>
 										{toggle("publicar_portais", "Publicar no Grupo OLX")}
 										<div className="crm-toggle-row">
 											<span>Destaque</span>
@@ -251,7 +263,7 @@ export default function FichaImovel({
 										</div>
 										<small>Cota disponível após conexão ao integrador.</small>
 									</>
-								)}
+								}
 								<div className="crm-channel-metrics">
 									{["Geral", "Mensal"].map((p) => (
 										<div key={p}>
@@ -277,11 +289,11 @@ export default function FichaImovel({
 								<h3>Imóvel e dados</h3>
 								<p>
 									Cadastrado:{" "}
-									{i.criado_em
-										? new Date(i.criado_em).toLocaleDateString("pt-BR")
-										: "Não informado"}
+									{i.criado_em ?
+										new Date(i.criado_em).toLocaleDateString("pt-BR")
+									:	"Não informado"}
 								</p>
-								{i.historico?.length ? (
+								{i.historico?.length ?
 									<ol>
 										{i.historico.map((h, n) => (
 											<li key={n}>
@@ -294,13 +306,11 @@ export default function FichaImovel({
 											</li>
 										))}
 									</ol>
-								) : (
-									<p>Sem alterações registradas.</p>
-								)}
+								:	<p>Sem alterações registradas.</p>}
 							</section>
 							<section>
 								<h3>Negócios no Arquivo</h3>
-								{i.fechamentos?.length ? (
+								{i.fechamentos?.length ?
 									<ol>
 										{i.fechamentos.map((e) => (
 											<li key={e.id}>
@@ -318,21 +328,17 @@ export default function FichaImovel({
 											</li>
 										))}
 									</ol>
-								) : (
-									<p className="crm-muted">Nenhum fechamento registrado.</p>
-								)}
+								:	<p className="crm-muted">Nenhum fechamento registrado.</p>}
 							</section>
 							<section>
 								<h3>Documentos</h3>
-								{i.documentos?.length ? (
+								{i.documentos?.length ?
 									i.documentos.map((doc) => (
 										<p key={doc.id}>
 											{new Date(doc.criado_em).toLocaleDateString("pt-BR")} · {doc.nome}
 										</p>
 									))
-								) : (
-									<p className="crm-muted">Nenhum documento visível neste perfil.</p>
-								)}
+								:	<p className="crm-muted">Nenhum documento visível neste perfil.</p>}
 							</section>
 						</div>
 					</details>
@@ -393,11 +399,11 @@ export default function FichaImovel({
 						)}
 						<p className="crm-muted">
 							Última atualização:{" "}
-							{i.atualizado_em
-								? new Date(i.atualizado_em).toLocaleString("pt-BR", {
-										timeZone: "America/Sao_Paulo",
-									})
-								: "Não informada"}
+							{i.atualizado_em ?
+								new Date(i.atualizado_em).toLocaleString("pt-BR", {
+									timeZone: "America/Sao_Paulo",
+								})
+							:	"Não informada"}
 						</p>
 					</section>
 					<LinkPublicoImovel imovel={i} />
@@ -417,7 +423,7 @@ export default function FichaImovel({
 					{(gestao || proprio) && (
 						<section className="crm-sheet">
 							<h2>Proprietários</h2>
-							{i.proprietarios?.length ? (
+							{i.proprietarios?.length ?
 								i.proprietarios.map((p, n) => (
 									<div className="crm-owner" key={n}>
 										<span>{p.nome.slice(0, 1)}</span>
@@ -429,9 +435,7 @@ export default function FichaImovel({
 										</div>
 									</div>
 								))
-							) : (
-								<p className="crm-muted">Nenhum proprietário vinculado.</p>
-							)}
+							:	<p className="crm-muted">Nenhum proprietário vinculado.</p>}
 						</section>
 					)}
 					{["administrador", "gerente", "corretor"].includes(usuario.perfil) && (

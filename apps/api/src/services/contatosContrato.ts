@@ -1,11 +1,13 @@
 // Participantes do contrato e o cadastro de contatos: acesso, contatos novos, dados ausentes
 // completados e vínculo de cônjuge. O contrato guarda sua própria cópia dos dados.
-import type { AgreementData, AgreementParty } from "@crm/shared";
-import type { Executor, Usuario } from "../tipos";
 import { filtro, parametrosFiltro } from "./acessoContatos";
 import { podeVer } from "./acessoImoveis";
 import { validarExtras } from "./cadastroContato";
 import { ErroContrato } from "./validacaoContrato";
+
+import type { AgreementData, AgreementParty } from "@crm/shared";
+
+import type { Executor, Usuario } from "../tipos";
 
 /** Linha de contato com os campos que o contrato completa. */
 interface ContatoCadastro {

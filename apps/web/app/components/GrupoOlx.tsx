@@ -1,8 +1,13 @@
 "use client";
-import { useState } from "react";
+
 import Link from "next/link";
+import { useState } from "react";
+
 import { olxFeedAnswer } from "@crm/shared";
-import { mensagemDeErro, type DadosGrupoOlx } from "./tipos";
+
+import { mensagemDeErro } from "./tipos";
+
+import type { DadosGrupoOlx } from "./tipos";
 
 /**
  * OLX feed check: listings ready for the portal, problems found and the XML export.
@@ -125,11 +130,11 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 							<div>
 								<small>
 									{i.codigo} ·{" "}
-									{i.transacao === "Sale/Rent"
-										? "Venda e aluguel"
-										: i.transacao === "For Sale"
-											? "Venda"
-											: "Aluguel"}
+									{i.transacao === "Sale/Rent" ?
+										"Venda e aluguel"
+									: i.transacao === "For Sale" ?
+										"Venda"
+									:	"Aluguel"}
 								</small>
 								<h2>{i.titulo || "Sem título para anúncio"}</h2>
 							</div>
@@ -138,9 +143,9 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 							</Link>
 						</header>
 						<span className={`crm-olx-badge ${i.erros.length ? "pending" : ""}`}>
-							{i.erros.length
-								? `${i.erros.length} ajuste(s)`
-								: "Sem bloqueios locais · ativação pendente"}
+							{i.erros.length ?
+								`${i.erros.length} ajuste(s)`
+							:	"Sem bloqueios locais · ativação pendente"}
 						</span>
 						{!!i.erros.length && (
 							<ul className="crm-olx-errors">
@@ -176,11 +181,11 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 												<td>
 													{c.nome}
 													<small>
-														{c.categoria === "condominio"
-															? "Condomínio"
-															: c.categoria === "imovel"
-																? "Imóvel"
-																: "Infraestrutura"}
+														{c.categoria === "condominio" ?
+															"Condomínio"
+														: c.categoria === "imovel" ?
+															"Imóvel"
+														:	"Infraestrutura"}
 													</small>
 												</td>
 												<td>{c.destino || "Somente descrição (sem filtro equivalente)"}</td>

@@ -1,25 +1,26 @@
-import { capturarAdministracao, wordAdministracao } from "../services/administracaoContrato";
-import type { NextFunction, Request, Response } from "express";
-import {
-	AGREEMENT_FILE_TYPES,
-	AGREEMENT_FILES_MAX,
-	AGREEMENT_KINDS,
-	type AgreementData,
-} from "@crm/shared";
+import { AGREEMENT_FILE_TYPES, AGREEMENT_FILES_MAX, AGREEMENT_KINDS } from "@crm/shared";
+
 import pool from "../db/pool";
 import transacao from "../db/transacao";
 import { gestao } from "../services/acessoImoveis";
+import { capturarAdministracao, wordAdministracao } from "../services/administracaoContrato";
 import { arquivoValido, nomeArquivo } from "../services/arquivosContrato";
 import { validarConfiguracao } from "../services/configuracaoContrato";
-import { pdfDeWord } from "../services/conversaoPdf";
 import { conferirAcesso, sincronizarContatos } from "../services/contatosContrato";
+import { pdfDeWord } from "../services/conversaoPdf";
 import * as documentos from "../services/documentoContrato";
 import { prepararModeloBase } from "../services/modeloBaseContrato";
 import { renderizar } from "../services/preenchimentoDocx";
 import { ErroContrato, pendencias, validarContrato } from "../services/validacaoContrato";
-import type { Executor, Usuario } from "../tipos";
 import { parametro, parametroOpcional } from "../validacoes/parametros";
+
 import { comoErro, usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { AgreementData } from "@crm/shared";
+
+import type { Executor, Usuario } from "../tipos";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -127,16 +128,15 @@ async function persistir(usuario: Usuario, entrada: unknown, id?: string, versao
 		}
 		const dados = JSON.stringify(d);
 		const gravado = (
-			atual
-				? await db.query<Contrato>(
-						"UPDATE contratos SET titulo=$2,imovel_id=$3,dados=$4,versao=versao+1,atualizado_em=now() WHERE id=$1 RETURNING *",
-						[atual.id, d.titulo, d.imovel_id, dados],
-					)
-				: await db.query<Contrato>(
-						"INSERT INTO contratos(criado_por,imovel_id,titulo,dados) VALUES($1,$2,$3,$4) RETURNING *",
-						[usuario.id, d.imovel_id, d.titulo, dados],
-					)
-		).rows[0];
+			atual ?
+				await db.query<Contrato>(
+					"UPDATE contratos SET titulo=$2,imovel_id=$3,dados=$4,versao=versao+1,atualizado_em=now() WHERE id=$1 RETURNING *",
+					[atual.id, d.titulo, d.imovel_id, dados],
+				)
+			:	await db.query<Contrato>(
+					"INSERT INTO contratos(criado_por,imovel_id,titulo,dados) VALUES($1,$2,$3,$4) RETURNING *",
+					[usuario.id, d.imovel_id, d.titulo, dados],
+				)).rows[0];
 		if (!gravado) throw new Error("Contrato não gravado.");
 		await db.query(
 			"INSERT INTO contrato_versoes(contrato_id,versao,dados,criado_por) VALUES($1,$2,$3,$4)",

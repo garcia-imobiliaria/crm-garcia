@@ -1,6 +1,9 @@
-import type { Request, Response } from "express";
-import { usuarioDe } from "./erros";
 import { componentesEndereco } from "../services/sugestoesEndereco";
+
+import { usuarioDe } from "./erros";
+
+import type { Request, Response } from "express";
+
 interface Limite {
 	n: number;
 	ate: number;
@@ -57,9 +60,9 @@ async function localizar(req: Request, res: Response) {
 			return res.status(502).json({
 				sucesso: false,
 				mensagem:
-					resposta.status === 429
-						? "Cota de teste do Google atingida. Tente mais tarde ou ajuste o ponto manualmente."
-						: "O Google recusou a consulta. Confira a chave e a Geocoding API.",
+					resposta.status === 429 ?
+						"Cota de teste do Google atingida. Tente mais tarde ou ajuste o ponto manualmente."
+					:	"O Google recusou a consulta. Confira a chave e a Geocoding API.",
 			});
 		const r = dados.results?.[0],
 			p = r?.location;

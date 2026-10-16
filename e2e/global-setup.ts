@@ -1,6 +1,9 @@
-import type { FullConfig } from "@playwright/test";
-import { PERFIS, type Perfil } from "@crm/shared";
+import { PERFIS } from "@crm/shared";
 import { emailTeste, encodeSessions, presente, SENHA_TESTE, StackClient } from "@crm/testing";
+
+import type { FullConfig } from "@playwright/test";
+
+import type { Perfil } from "@crm/shared";
 
 /**
  * Entra uma vez com cada conta de teste e entrega as sessões aos workers pelo ambiente. O

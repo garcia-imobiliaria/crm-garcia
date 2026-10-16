@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+
 import {
 	ajustarNacionalidade,
 	dataBR,
@@ -7,11 +8,11 @@ import {
 	mascaraCPF,
 	mascaraData,
 	moeda,
+	pessoaDoContato,
+	pessoaVazia,
 	somarMeses,
 	validarLocacao,
 	valorMoeda,
-	pessoaVazia,
-	pessoaDoContato,
 } from "../lib/contrato";
 
 test("datas brasileiras: máscara, conversão, ano bissexto e prazo padrão", () => {

@@ -1,13 +1,14 @@
 // src/routes/usuarioRoutes.js
 import express from "express";
-const router = express.Router();
 
+import * as recuperacao from "../controllers/recuperacaoController";
 import { criarUsuario, login } from "../controllers/usuarioController";
 import autenticar from "../middlewares/autenticar";
 import autorizar from "../middlewares/autorizar";
 import criarLimitador from "../middlewares/limitarLogin";
 import { configLogin } from "../services/configLogin";
-import * as recuperacao from "../controllers/recuperacaoController";
+
+const router = express.Router();
 
 router.post("/usuarios", autenticar, autorizar("administrador"), criarUsuario);
 router.post("/login", criarLimitador(), login);

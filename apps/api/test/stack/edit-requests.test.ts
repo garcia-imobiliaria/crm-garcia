@@ -1,7 +1,11 @@
-import { editRequestListResponse, propertyWriteResponse, reviewResponse } from "@crm/shared";
-import { checked, faker, presente, rawItems, type StackResponse } from "@crm/testing";
 import { expect, test } from "vitest";
+
+import { editRequestListResponse, propertyWriteResponse, reviewResponse } from "@crm/shared";
+import { checked, faker, presente, rawItems } from "@crm/testing";
+
 import { como, ficha, idDe, novoImovel } from "../support/stack";
+
+import type { StackResponse } from "@crm/testing";
 
 /**
  * Checks that an edit became a pending request (202) and returns it.

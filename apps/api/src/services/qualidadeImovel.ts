@@ -20,17 +20,17 @@ function qualidade(i: ImovelQualificavel) {
 		terreno = /terreno|lote/i.test(i.tipo_imovel || ""),
 		rural = /rural|chacara|sítio|fazenda/i.test(i.tipo_imovel || "");
 	// Suítes já fazem parte de quartos/banheiros; não são somadas novamente.
-	const fotosMin = terreno
-		? 2
-		: Math.max(
+	const fotosMin =
+		terreno ? 2 : (
+			Math.max(
 				2,
 				Number(i.quartos || 0) +
 					Number(i.banheiros || 0) +
 					Math.max(
 						Number(d.salas || 0),
-						c.includes("sala_estar") || c.includes("sala_tv") || c.includes("sala_tv_integrada")
-							? 1
-							: 0,
+						c.includes("sala_estar") || c.includes("sala_tv") || c.includes("sala_tv_integrada") ?
+							1
+						:	0,
 					) +
 					Math.max(
 						Number(d.cozinhas || 0),
@@ -47,7 +47,8 @@ function qualidade(i: ImovelQualificavel) {
 					Math.max(Number(d.dependencias || 0), c.includes("dependencia") ? 1 : 0) +
 					(Number(i.vagas_garagem) > 0 ? 1 : 0) +
 					1,
-			);
+			)
+		);
 	const regras: [string, string, number, boolean][] = [
 		["titulo", "Título com 10 caracteres", 5, (i.titulo || "").trim().length >= 10],
 		["descricao", "Descrição com 200 caracteres", 8, (i.descricao || "").trim().length >= 200],
@@ -67,9 +68,9 @@ function qualidade(i: ImovelQualificavel) {
 			"comodos",
 			terreno ? "Área do terreno" : "Quantidades de cômodos preenchidas",
 			12,
-			terreno
-				? Number(i.area_terreno || i.area_total) > 0
-				: i.quartos != null && i.banheiros != null && i.vagas_garagem != null,
+			terreno ?
+				Number(i.area_terreno || i.area_total) > 0
+			:	i.quartos != null && i.banheiros != null && i.vagas_garagem != null,
 		],
 		[
 			"area",

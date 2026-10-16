@@ -1,12 +1,16 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
-import { qualidade, documentosAplicaveis } from "../src/services/qualidadeImovel";
+
+import { test } from "vitest";
+
+import { presente } from "@crm/testing";
+
 import {
-	validarComplementos,
 	enderecoObrigatorio,
 	metaDescricao,
+	validarComplementos,
 } from "../src/services/complementosImovel";
-import { presente } from "@crm/testing";
+import { documentosAplicaveis, qualidade } from "../src/services/qualidadeImovel";
+
 test("qualidade pondera os itens críticos e não soma suítes duas vezes", () => {
 	const i = {
 		titulo: "Apartamento completo",

@@ -208,9 +208,10 @@ function prepararImovel(i: ImovelPortal) {
 		d = i.dados_complementares ?? {};
 	const titulo = String(i.titulo || i.titulo_site || "").trim();
 	const chave = normalizar(i.tipo_imovel);
-	const tipo = ["terreno", "lote"].includes(chave)
-		? `${d.uso === "comercial" ? "Commercial" : "Residential"} / Land Lot`
-		: TIPOS[chave];
+	const tipo =
+		["terreno", "lote"].includes(chave) ?
+			`${d.uso === "comercial" ? "Commercial" : "Residential"} / Land Lot`
+		:	TIPOS[chave];
 	if (!tipo) erros.push("Tipo de imóvel sem correspondência VRSync.");
 	if (titulo.length < 10 || titulo.length > 100 || /<[^>]*>/.test(titulo))
 		erros.push("Título do anúncio: informe de 10 a 100 caracteres, sem HTML.");
@@ -227,7 +228,12 @@ function prepararImovel(i: ImovelPortal) {
 		erros.push(
 			"Aluguel mensal e temporada: o VRSync aceita apenas um período por anúncio. Revise a modalidade antes de exportar.",
 		);
-	const transacao = venda ? (aluguel || diaria ? "Sale/Rent" : "For Sale") : "For Rent";
+	const transacao =
+		venda ?
+			aluguel || diaria ?
+				"Sale/Rent"
+			:	"For Sale"
+		:	"For Rent";
 	const mapeamento: CaracteristicaMapeada[] = (i.caracteristicas ?? []).map((c) => ({
 		codigo: c.codigo,
 		nome: c.nome,
@@ -443,11 +449,10 @@ function prepararImovel(i: ImovelPortal) {
 		try {
 			const u = new URL(videos[0]?.url ?? "");
 			const codigo =
-				["youtube.com", "www.youtube.com"].includes(u.hostname) && u.pathname === "/watch"
-					? u.searchParams.get("v")
-					: u.hostname === "youtu.be"
-						? u.pathname.slice(1)
-						: null;
+				["youtube.com", "www.youtube.com"].includes(u.hostname) && u.pathname === "/watch" ?
+					u.searchParams.get("v")
+				: u.hostname === "youtu.be" ? u.pathname.slice(1)
+				: null;
 			if (!["https:", "http:"].includes(u.protocol) || !/^[a-zA-Z0-9_-]{11}$/.test(codigo || ""))
 				throw Error("YouTube inválido");
 			video = tag("Item", `https://www.youtube.com/watch?v=${codigo}`, ' medium="video"');
@@ -510,9 +515,10 @@ function prepararFeed(imoveis: ImovelPortal[], config: ConfigFeed = {}, agora = 
 		tag("Name", config.nome) +
 		tag("Email", config.email) +
 		(config.telefone ? tag("Telephone", config.telefone) : "");
-	const conteudo = liberado
-		? `<?xml version="1.0" encoding="UTF-8"?>\n<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.vivareal.com/schemas/1.0/VRSync http://xml.vivareal.com/vrsync.xsd"><Header>${tag("Provider", "Garcia CRM")}${tag("Email", config.email)}${tag("ContactName", config.nome)}${tag("PublishDate", agora.toISOString())}</Header><Listings>${registros.map((r) => `<Listing>${r.fragmento}<ContactInfo>${contato}</ContactInfo></Listing>`).join("")}</Listings></ListingDataFeed>`
-		: null;
+	const conteudo =
+		liberado ?
+			`<?xml version="1.0" encoding="UTF-8"?>\n<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.vivareal.com/schemas/1.0/VRSync http://xml.vivareal.com/vrsync.xsd"><Header>${tag("Provider", "Garcia CRM")}${tag("Email", config.email)}${tag("ContactName", config.nome)}${tag("PublishDate", agora.toISOString())}</Header><Listings>${registros.map((r) => `<Listing>${r.fragmento}<ContactInfo>${contato}</ContactInfo></Listing>`).join("")}</Listings></ListingDataFeed>`
+		:	null;
 	return {
 		modo: "preparacao_local",
 		erros,

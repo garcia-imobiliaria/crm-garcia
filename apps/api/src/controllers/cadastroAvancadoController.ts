@@ -1,17 +1,21 @@
-import type { Request, Response, NextFunction } from "express";
-import { usuarioDe } from "./erros";
 import pool from "../db/pool";
 import transacao from "../db/transacao";
-import { gestao } from "../services/acessoImoveis";
-import { validarDadosImovel } from "../validacoes/imovel";
-import { enderecoObrigatorio } from "../services/complementosImovel";
-import { TIPOS_DOC, documentosAplicaveis } from "../services/qualidadeImovel";
-import * as acessoImoveis from "../services/acessoImoveis";
 import * as acessoContatos from "../services/acessoContatos";
+import { gestao } from "../services/acessoImoveis";
+import * as acessoImoveis from "../services/acessoImoveis";
 import * as arquivoSnapshot from "../services/arquivoSnapshot";
+import { enderecoObrigatorio } from "../services/complementosImovel";
 import * as filtrosImoveis from "../services/filtrosImoveis";
-import type { Imovel, Usuario } from "../tipos";
+import { documentosAplicaveis, TIPOS_DOC } from "../services/qualidadeImovel";
+import { validarDadosImovel } from "../validacoes/imovel";
 import { parametro, parametroOpcional } from "../validacoes/parametros";
+
+import { usuarioDe } from "./erros";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { Imovel, Usuario } from "../tipos";
+
 interface EventoListado {
 	id: string;
 	dados: {

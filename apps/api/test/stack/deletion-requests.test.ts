@@ -1,6 +1,8 @@
+import { expect, test } from "vitest";
+
 import { createdIdResponse, deletionRequestListResponse, reviewResponse } from "@crm/shared";
 import { checked } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, db, novoImovel } from "../support/stack";
 
 /**

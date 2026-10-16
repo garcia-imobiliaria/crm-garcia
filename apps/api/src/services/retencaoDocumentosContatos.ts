@@ -47,7 +47,10 @@ export function iniciar(): () => void {
 			await excluirVencidos();
 		} catch (e) {
 			const erro = typeof e === "object" && e !== null ? e : {};
-			const codigo = "code" in erro ? erro.code : "name" in erro ? erro.name : "desconhecido";
+			const codigo =
+				"code" in erro ? erro.code
+				: "name" in erro ? erro.name
+				: "desconhecido";
 			console.error("Falha na retenção de documentos:", codigo);
 		} finally {
 			rodando = false;

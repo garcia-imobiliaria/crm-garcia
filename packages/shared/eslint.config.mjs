@@ -1,8 +1,9 @@
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
-import { jsdocConfig, jsdocRules, jsdocRulesOff } from "../../eslint.jsdoc.mjs";
 import tseslint from "typescript-eslint";
+
+import { jsdocConfig, jsdocRules, jsdocRulesOff } from "../../eslint.jsdoc.mjs";
 
 /** Runtime-neutral code: runs in the browser and on the server, so no platform APIs. */
 const platformGlobals = [

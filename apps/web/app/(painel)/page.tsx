@@ -1,10 +1,12 @@
-import { buscarApiObrigatoria, obterUsuario } from "@/lib/api-server";
+import { featureCatalogResponse, propertyListResponse } from "@crm/shared";
+
 import AvisoPainel from "@/app/components/AvisoPainel";
 import CatalogoImoveis from "@/app/components/CatalogoImoveis";
+import { buscarApiObrigatoria, obterUsuario } from "@/lib/api-server";
 import { textoAviso } from "@/lib/avisos";
 import { parametrosFiltros } from "@/lib/filtros-imoveis";
+
 import type { ParametrosBusca } from "@/lib/tipos";
-import { featureCatalogResponse, propertyListResponse } from "@crm/shared";
 
 /**
  * Listagem de imóveis, página inicial do painel. Mostra o aviso deixado por um

@@ -1,16 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, expect, type Page } from "@playwright/test";
-import type { Perfil } from "@crm/shared";
+import { test as base, expect } from "@playwright/test";
+
 import {
-	emailTeste,
 	decodeSessions,
+	emailTeste,
 	NOME_COOKIE,
 	presente,
 	reseedFor,
 	SENHA_TESTE,
-	type Session,
 	StackClient,
 } from "@crm/testing";
+
+import type { Page } from "@playwright/test";
+
+import type { Perfil } from "@crm/shared";
+import type { Session } from "@crm/testing";
 
 // Um worker novo (após uma falha) não pode repetir e-mails e títulos já criados na mesma execução.
 reseedFor(`${String(process.pid)}-${String(Date.now())}`);
@@ -50,9 +54,9 @@ async function sessaoDe(perfil: Perfil): Promise<Session> {
 	// Normalmente a sessão vem do `globalSetup`; o login aqui é só a alternativa.
 	const compartilhada = decodeSessions(process.env.E2E_SESSIONS)[perfil];
 	const nova =
-		compartilhada === undefined
-			? await cliente.login(emailTeste(perfil), SENHA_TESTE)
-			: cliente.withToken(compartilhada);
+		compartilhada === undefined ?
+			await cliente.login(emailTeste(perfil), SENHA_TESTE)
+		:	cliente.withToken(compartilhada);
 	sessoes.set(perfil, nova);
 	return nova;
 }

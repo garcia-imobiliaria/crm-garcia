@@ -1,5 +1,3 @@
-// Validação dos dados de uma versão de contrato: locação gerada pelos modelos originais, compra e
-// venda de herdeiros e contratos externos (só metadados e arquivo anexado).
 import {
 	AGREEMENT_KINDS,
 	AGREEMENT_PARTIES_MAX,
@@ -7,14 +5,21 @@ import {
 	LEASE_INDEXES,
 	LEASE_PAYMENTS,
 	SALE_FIELDS,
-	type AgreementData,
-	type AgreementParty,
-	type AgreementSpouse,
-	type ExternalData,
-	type LeaseData,
-	type SaleData,
 } from "@crm/shared";
+
 import { centavos } from "./extensoContrato";
+
+import type {
+	AgreementData,
+	AgreementParty,
+	AgreementSpouse,
+	ExternalData,
+	LeaseData,
+	SaleData,
+} from "@crm/shared";
+
+// Validação dos dados de uma versão de contrato: locação gerada pelos modelos originais, compra e
+// venda de herdeiros e contratos externos (só metadados e arquivo anexado).
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALOR = /^\d{1,10}(\.\d{1,2})?$/;
@@ -124,7 +129,11 @@ function dadosPessoa(p: unknown, campo: string): AgreementSpouse {
 		p.tratamento === "masculino" || p.tratamento === "feminino" ? p.tratamento : "";
 	const nacionalidade =
 		texto(p.nacionalidade) ||
-		(tratamento ? (tratamento === "feminino" ? "Brasileira" : "Brasileiro") : "");
+		(tratamento ?
+			tratamento === "feminino" ?
+				"Brasileira"
+			:	"Brasileiro"
+		:	"");
 	const contato = p.contato_id ?? null;
 	if (contato !== null && (typeof contato !== "string" || !UUID.test(contato)))
 		throw new ErroContrato("Contato inválido.", 400, { [`${campo}.nome`]: "Contato inválido." });
@@ -432,9 +441,9 @@ function validarVenda(b: Record<string, unknown>): SaleData {
 			p.nome &&
 			p.endereco &&
 			p.tratamento &&
-			(p.tipo_pessoa === "juridica"
-				? p.cnpj && p.representante
-				: p.cpf && p.nacionalidade && p.estado_civil && p.profissao);
+			(p.tipo_pessoa === "juridica" ?
+				p.cnpj && p.representante
+			:	p.cpf && p.nacionalidade && p.estado_civil && p.profissao);
 		if (!completo)
 			campos.participantes = "Complete a qualificação dos participantes no cadastro de contatos.";
 		const doc = (p.tipo_pessoa === "juridica" ? p.cnpj : p.cpf).replace(/\D/g, "");

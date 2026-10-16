@@ -1,9 +1,10 @@
 import * as z from "zod";
+
 import {
 	contactRoleSchema,
 	effectiveContactRoleSchema,
-	personTypeSchema,
 	linkRoleSchema,
+	personTypeSchema,
 } from "./enums";
 import { propertySnapshot } from "./properties";
 

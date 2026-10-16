@@ -1,9 +1,8 @@
 import { expect, test } from "vitest";
-import {
-	componentesEndereco,
-	consultarSugestoes,
-	type RespostaGoogle,
-} from "../src/services/sugestoesEndereco";
+
+import { componentesEndereco, consultarSugestoes } from "../src/services/sugestoesEndereco";
+
+import type { RespostaGoogle } from "../src/services/sugestoesEndereco";
 
 const sessao = "sessao-teste-123";
 const detalhes = {
@@ -28,14 +27,15 @@ function google(status = 200) {
 	const chamadas: { url: string; init: RequestInit }[] = [];
 	const buscar = (url: string, init: RequestInit): Promise<RespostaGoogle> => {
 		chamadas.push({ url, init });
-		const corpo = url.includes(":autocomplete")
-			? {
+		const corpo =
+			url.includes(":autocomplete") ?
+				{
 					suggestions: [
 						{ placePrediction: { placeId: "abc123", text: { text: "Rua Teste, João Pessoa" } } },
 						{ queryPrediction: { text: { text: "ignorada" } } },
 					],
 				}
-			: detalhes;
+			:	detalhes;
 		return Promise.resolve({
 			ok: status === 200,
 			status,

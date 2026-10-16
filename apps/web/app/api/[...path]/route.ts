@@ -1,9 +1,12 @@
-import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import * as z from "zod";
+
+import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+
 import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
 import { arquivoBinario, pdfDeContrato, ROTAS_API } from "@/lib/rotas-api";
-import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+
+import type { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
 
@@ -59,13 +62,12 @@ async function encaminhar(
 			(request.method === "POST" && (caminho.endsWith("/fotos") || documento));
 		contentType = request.headers.get("content-type")?.toLowerCase().split(";")[0] || "";
 		// Documentos de contatos aceitam também imagens (RG, comprovantes fotografados).
-		const formatos: readonly string[] = documento
-			? caminho.startsWith("contratos/")
-				? AGREEMENT_FILE_TYPES
-				: caminho.startsWith("contatos/")
-					? CONTACT_DOCUMENT_TYPES
-					: ["application/pdf"]
-			: CONTACT_PHOTO_TYPES;
+		const formatos: readonly string[] =
+			documento ?
+				caminho.startsWith("contratos/") ? AGREEMENT_FILE_TYPES
+				: caminho.startsWith("contatos/") ? CONTACT_DOCUMENT_TYPES
+				: ["application/pdf"]
+			:	CONTACT_PHOTO_TYPES;
 		if (upload ? !formatos.includes(contentType) : contentType !== "application/json")
 			return json(
 				{

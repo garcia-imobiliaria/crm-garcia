@@ -57,13 +57,10 @@ async function validarCaracteristicas(
 	const grupo = grupoTipo(imovel.tipo_imovel);
 	const uso = imovel.dados_complementares?.uso;
 	const grupos = [
-		grupo && ["terreno", "rural"].includes(grupo)
-			? [grupo]
-			: uso === "residencial_comercial"
-				? ["residencial", "comercial"]
-				: uso
-					? [String(uso)]
-					: [grupo],
+		grupo && ["terreno", "rural"].includes(grupo) ? [grupo]
+		: uso === "residencial_comercial" ? ["residencial", "comercial"]
+		: uso ? [String(uso)]
+		: [grupo],
 	].flat();
 	const erros: string[] = [];
 	for (const codigo of codigos) {

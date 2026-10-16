@@ -1,5 +1,6 @@
-import type { PoolClient } from "pg";
 import pool from "./pool";
+
+import type { PoolClient } from "pg";
 
 /** Executa `executar` numa transação: confirma no sucesso e desfaz em qualquer erro. */
 export default async function transacao<T>(

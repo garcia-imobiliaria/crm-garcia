@@ -1,4 +1,4 @@
-import { STATUS, FINALIDADES } from "../validacoes/imovel";
+import { FINALIDADES, STATUS } from "../validacoes/imovel";
 
 // Um único predicado para resultados, totais e futuras consultas do mapa.
 
@@ -97,9 +97,8 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 						paraiba: "pb",
 					} as Record<string, string>
 				)[normal] || normal;
-			const endereco = localizacaoExata
-				? ", i.logradouro, i.numero, i.complemento, i.numero_apartamento"
-				: "";
+			const endereco =
+				localizacaoExata ? ", i.logradouro, i.numero, i.complemento, i.numero_apartamento" : "";
 			adicionar(
 				"translate(lower(concat_ws(' ', i.titulo, i.codigo_referencia, i.bairro, i.cidade, i.estado, i.tipo_imovel, i.finalidade, i.status, i.nome_condominio" +
 					endereco +
@@ -171,9 +170,9 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 	// Todas as características selecionadas devem estar presentes (sem duplicar linhas).
 	for (const codigo of caracteristicas)
 		adicionar(
-			historico
-				? "COALESCE(e.dados->'caracteristicas', '[]'::jsonb) @> jsonb_build_array(?::text)"
-				: "EXISTS (SELECT 1 FROM imovel_caracteristicas ic WHERE ic.imovel_id = i.id AND ic.caracteristica_codigo = ?)",
+			historico ?
+				"COALESCE(e.dados->'caracteristicas', '[]'::jsonb) @> jsonb_build_array(?::text)"
+			:	"EXISTS (SELECT 1 FROM imovel_caracteristicas ic WHERE ic.imovel_id = i.id AND ic.caracteristica_codigo = ?)",
 			codigo,
 		);
 	return {

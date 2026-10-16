@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "vitest";
+
 import email from "../src/services/email";
 
 const VARIAVEIS = [

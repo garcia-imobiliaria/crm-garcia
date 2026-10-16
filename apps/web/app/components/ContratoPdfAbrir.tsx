@@ -1,4 +1,5 @@
 "use client";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -26,9 +27,14 @@ export default function ContratoPdfAbrir({ src }: { src: string }) {
 				if (!r.ok) {
 					const j: unknown = await r.json();
 					const mensagem =
-						typeof j === "object" && j !== null && "mensagem" in j && typeof j.mensagem === "string"
-							? j.mensagem
-							: "";
+						(
+							typeof j === "object" &&
+							j !== null &&
+							"mensagem" in j &&
+							typeof j.mensagem === "string"
+						) ?
+							j.mensagem
+						:	"";
 					throw new Error(mensagem || "Não foi possível gerar o PDF.");
 				}
 				if (!r.headers.get("content-type")?.includes("application/pdf"))
@@ -42,11 +48,10 @@ export default function ContratoPdfAbrir({ src }: { src: string }) {
 			} catch (e) {
 				if (estado.vivo)
 					setErro(
-						e instanceof DOMException && e.name === "AbortError"
-							? "A geração demorou mais que o esperado. O contrato está salvo; tente abrir o PDF novamente."
-							: e instanceof Error
-								? e.message
-								: "Não foi possível gerar o PDF.",
+						e instanceof DOMException && e.name === "AbortError" ?
+							"A geração demorou mais que o esperado. O contrato está salvo; tente abrir o PDF novamente."
+						: e instanceof Error ? e.message
+						: "Não foi possível gerar o PDF.",
 					);
 			} finally {
 				clearTimeout(timer);
@@ -61,7 +66,7 @@ export default function ContratoPdfAbrir({ src }: { src: string }) {
 	return (
 		<main className="crm-sheet">
 			<h1>{erro ? "Não foi possível abrir o PDF" : "Preparando o PDF"}</h1>
-			{erro ? (
+			{erro ?
 				<>
 					<p role="alert">{erro}</p>
 					<button
@@ -74,9 +79,7 @@ export default function ContratoPdfAbrir({ src }: { src: string }) {
 						Tentar novamente
 					</button>
 				</>
-			) : (
-				<p role="status">O PDF será aberto nesta aba assim que estiver pronto.</p>
-			)}
+			:	<p role="status">O PDF será aberto nesta aba assim que estiver pronto.</p>}
 			<p>
 				<Link href="/contratos">Voltar aos contratos</Link>
 			</p>

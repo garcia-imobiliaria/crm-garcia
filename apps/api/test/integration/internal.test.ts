@@ -2,33 +2,39 @@
 // importador Imobzi, a vitrine `/publico/*` (fora do painel) e a repetição das migrações.
 // Os demais testes de integração ficam em `test/stack`, só por HTTP no painel.
 // As fatias T08–T14 levam cada caso daqui para testes do core.
-import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
-import type { Server } from "node:http";
 import os from "node:os";
 import path from "node:path";
+
 import express from "express";
 import { Pool } from "pg";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+
 import {
 	contactWriteResponse,
-	type Perfil,
 	PERFIS,
 	propertyCreatedResponse,
 	propertyDetailResponse,
 	propertyWriteResponse,
 	showcaseListResponse,
 } from "@crm/shared";
-import { checked, item, presente, rawItems, readResponse, type StackResponse } from "@crm/testing";
-import pool from "../../src/db/pool";
-import migrar from "../../scripts/migrar";
+import { checked, item, presente, rawItems, readResponse } from "@crm/testing";
+
 import { gravarImovel } from "../../scripts/imobzi/importar-imoveis";
-import { configLogin } from "../../src/services/configLogin";
+import migrar from "../../scripts/migrar";
 import app from "../../src/app";
-import email from "../../src/services/email";
 import * as imovelController from "../../src/controllers/imovelController";
-import { OPCOES_SENHA } from "../../src/services/senhas";
+import pool from "../../src/db/pool";
+import { configLogin } from "../../src/services/configLogin";
+import email from "../../src/services/email";
 import { excluirVencidos } from "../../src/services/retencaoDocumentosContatos";
+import { OPCOES_SENHA } from "../../src/services/senhas";
+
+import type { Server } from "node:http";
+
+import type { Perfil } from "@crm/shared";
+import type { StackResponse } from "@crm/testing";
 
 // Todas as escritas são restritas a um schema e a uma pasta criados exclusivamente por este arquivo.
 const pastaFotosTeste = fs.mkdtempSync(path.join(os.tmpdir(), "crm-fotos-teste-"));

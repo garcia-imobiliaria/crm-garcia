@@ -1,7 +1,10 @@
 import { PROPERTY_STAGES } from "@crm/shared";
-import type { DadosImovel } from "../tipos";
+
 import * as complementosImovel from "../services/complementosImovel";
 import * as contatosVinculados from "../services/contatosVinculados";
+
+import type { DadosImovel } from "../tipos";
+
 const STATUS = ["disponivel", "reservado", "alugado", "vendido", "inativo"];
 const FINALIDADES = [
 	"venda",
@@ -166,16 +169,16 @@ function validarDadosImovel(
 					Number(numero.toFixed(2)) !== numero
 				)
 					erros.push(`${campo} deve ter no máximo duas casas decimais.`);
-				const max = INTEIROS.includes(campo)
-					? 32767
-					: VALORES.includes(campo)
-						? 999999999999.99
-						: AREAS.includes(campo)
-							? 99999999.99
-							: campo === "latitude"
-								? 90
-								: 180;
-				const min = campo === "latitude" ? -90 : campo === "longitude" ? -180 : 0;
+				const max =
+					INTEIROS.includes(campo) ? 32767
+					: VALORES.includes(campo) ? 999999999999.99
+					: AREAS.includes(campo) ? 99999999.99
+					: campo === "latitude" ? 90
+					: 180;
+				const min =
+					campo === "latitude" ? -90
+					: campo === "longitude" ? -180
+					: 0;
 				if (
 					!Number.isFinite(numero) ||
 					numero < min ||
@@ -267,9 +270,9 @@ function validarValoresFinalidade(dados: DadosImovel): string[] {
 function validarCoordenadas(dados: DadosImovel): string[] {
 	const temLatitude = dados.latitude !== null && dados.latitude !== undefined;
 	const temLongitude = dados.longitude !== null && dados.longitude !== undefined;
-	return temLatitude !== temLongitude
-		? ["Informe latitude e longitude juntas, ou remova ambas."]
-		: [];
+	return temLatitude !== temLongitude ?
+			["Informe latitude e longitude juntas, ou remova ambas."]
+		:	[];
 }
 export {
 	CAMPOS,

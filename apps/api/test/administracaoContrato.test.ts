@@ -1,8 +1,12 @@
-import { expect, test, vi } from "vitest";
-import { capturarAdministracao, wordAdministracao } from "../src/services/administracaoContrato";
-import { locacao, pessoa } from "./support/contratos";
 import JSZip from "jszip";
+import { expect, test, vi } from "vitest";
+
+import { capturarAdministracao, wordAdministracao } from "../src/services/administracaoContrato";
+
+import { locacao, pessoa } from "./support/contratos";
+
 import type { AdministrationData } from "@crm/shared";
+
 const banco = {
 	banco: "Banco de teste",
 	agencia: "0001",

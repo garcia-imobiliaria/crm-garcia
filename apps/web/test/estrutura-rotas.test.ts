@@ -1,7 +1,9 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import path from "node:path";
+
+import { test } from "vitest";
+
 import { problemasDeEstrutura } from "../lib/estrutura-rotas";
 
 test("páginas do painel dentro de (painel) e rotas públicas fora não têm problemas", () => {

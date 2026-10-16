@@ -10,14 +10,14 @@ const pool = new Pool({
 	user: process.env.DB_USER || "postgres",
 	password: process.env.DB_PASSWORD,
 	database: process.env.DB_NAME || "crm_imobiliario",
-	...(process.env.DB_SSL === "true"
-		? {
-				ssl: {
-					rejectUnauthorized: true,
-					...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, "\n") } : {}),
-				},
-			}
-		: {}),
+	...(process.env.DB_SSL === "true" ?
+		{
+			ssl: {
+				rejectUnauthorized: true,
+				...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, "\n") } : {}),
+			},
+		}
+	:	{}),
 	max: 10, // conexões simultâneas no pool
 	idleTimeoutMillis: 30000,
 	connectionTimeoutMillis: 5000,

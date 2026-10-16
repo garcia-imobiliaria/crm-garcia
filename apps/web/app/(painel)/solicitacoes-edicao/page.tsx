@@ -1,8 +1,12 @@
 import Link from "next/link";
-import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
-import RevisarEdicao from "@/app/components/RevisarEdicao";
-import type { ParametrosBusca } from "@/lib/tipos";
+
 import { editRequestListResponse } from "@crm/shared";
+
+import RevisarEdicao from "@/app/components/RevisarEdicao";
+import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+
+import type { ParametrosBusca } from "@/lib/tipos";
+
 const nomes: Record<string, string> = {
 	titulo: "Título",
 	descricao: "Descrição",
@@ -22,17 +26,14 @@ const nomes: Record<string, string> = {
 	ano_construcao: "Ano de construção",
 };
 const formatar = (valor: unknown, campo: string) =>
-	valor === null || valor === undefined
-		? "Não informado"
-		: typeof valor === "boolean"
-			? valor
-				? "Sim"
-				: "Não"
-			: Array.isArray(valor)
-				? valor.join(", ") || "Nenhuma"
-				: campo.startsWith("valor_")
-					? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-					: String(valor);
+	valor === null || valor === undefined ? "Não informado"
+	: typeof valor === "boolean" ?
+		valor ? "Sim"
+		:	"Não"
+	: Array.isArray(valor) ? valor.join(", ") || "Nenhuma"
+	: campo.startsWith("valor_") ?
+		Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+	:	String(valor);
 
 /**
  * Edit requests with the changed fields, filtered by status.
@@ -49,9 +50,10 @@ export default async function SolicitacoesEdicao({
 }) {
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const params = await searchParams;
-	const status = ["pendente", "aprovada", "negada", "todos"].includes(String(params.status))
-		? String(params.status)
-		: "pendente";
+	const status =
+		["pendente", "aprovada", "negada", "todos"].includes(String(params.status)) ?
+			String(params.status)
+		:	"pendente";
 	const page =
 		typeof params.page === "string" && /^[1-9]\d{0,5}$/.test(params.page) ? Number(params.page) : 1;
 	const resultado = await buscarApiObrigatoria(

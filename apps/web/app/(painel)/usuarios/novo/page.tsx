@@ -1,5 +1,5 @@
-import { exigirPerfil } from "@/lib/api-server";
 import UsuarioForm from "@/app/components/UsuarioForm";
+import { exigirPerfil } from "@/lib/api-server";
 
 /**
  * New user page, for administrators.

@@ -1,5 +1,6 @@
 import { propertyCreatedResponse, propertyDetailResponse } from "@crm/shared";
-import { buildProperty, checked, presente, png } from "@crm/testing";
+import { buildProperty, checked, png, presente } from "@crm/testing";
+
 import { entrar, expect, test } from "../fixtures";
 
 test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ page, api }) => {

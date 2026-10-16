@@ -1,6 +1,7 @@
 // Dados de contratos para os testes unitários: participantes completos e uma locação pronta.
-import type { AgreementParty, LeaseData, SaleData } from "@crm/shared";
 import { modeloLocacao } from "../../src/services/modelosContrato";
+
+import type { AgreementParty, LeaseData, SaleData } from "@crm/shared";
 
 /**
  * Pessoa física completa, tratada no feminino.

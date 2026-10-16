@@ -1,5 +1,6 @@
-import type { AgreementParty, ContactDetail, LeaseData } from "@crm/shared";
 import { mascaraTelefone } from "./contato";
+
+import type { AgreementParty, ContactDetail, LeaseData } from "@crm/shared";
 
 /** Índices de reajuste, como a API os aceita. */
 export { LEASE_INDEXES as INDICES } from "@crm/shared";
@@ -79,12 +80,14 @@ export function dataISO(v: string): string {
 	const [d = "", m = "", y = ""] = v.split("/");
 	const iso = `${y}-${m}-${d}`;
 	const ano = Number(y);
-	return ano >= 1900 &&
-		ano <= 2200 &&
-		Number.isFinite(Date.parse(iso)) &&
-		new Date(iso).toISOString().slice(0, 10) === iso
-		? iso
-		: "";
+	return (
+			ano >= 1900 &&
+				ano <= 2200 &&
+				Number.isFinite(Date.parse(iso)) &&
+				new Date(iso).toISOString().slice(0, 10) === iso
+		) ?
+			iso
+		:	"";
 }
 
 /**
@@ -130,11 +133,11 @@ export function somarMeses(iso: string, n = 12): string {
  * @returns `R$ 1.500,50`, ou vazio quando não há valor.
  */
 export function moeda(v: string | null | undefined): string {
-	return v
-		? Number(v)
+	return v ?
+			Number(v)
 				.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
 				.replace(/\u00a0/g, " ")
-		: "";
+		:	"";
 }
 
 /**
@@ -189,7 +192,11 @@ export function estadoCivilValor(v: string): string {
  * @returns "Brasileiro", "Brasileira" ou vazio.
  */
 function nacionalidadePadrao(tratamento: string): string {
-	return tratamento === "feminino" ? "Brasileira" : tratamento === "masculino" ? "Brasileiro" : "";
+	return (
+		tratamento === "feminino" ? "Brasileira"
+		: tratamento === "masculino" ? "Brasileiro"
+		: ""
+	);
 }
 
 /**
@@ -242,11 +249,9 @@ export function pessoaDoContato(
 	c: Pick<ContactDetail, "id" | "nome" | "tipo_pessoa"> & Partial<ContactDetail>,
 ): PessoaForm {
 	const tratamento =
-		c.sexo === "feminino" || c.tipo_pessoa === "juridica"
-			? "feminino"
-			: c.sexo === "masculino"
-				? "masculino"
-				: "";
+		c.sexo === "feminino" || c.tipo_pessoa === "juridica" ? "feminino"
+		: c.sexo === "masculino" ? "masculino"
+		: "";
 	const e = c.endereco ?? {};
 	const telefone = (c.telefone ?? "").replace(/^\+55/, "");
 	return {
@@ -260,9 +265,9 @@ export function pessoaDoContato(
 		rg: c.rg ?? "",
 		orgao_expedidor: c.orgao_expedidor ?? "",
 		telefone:
-			c.telefone?.startsWith("+") && !c.telefone.startsWith("+55")
-				? c.telefone
-				: mascaraTelefone(telefone, "55"),
+			c.telefone?.startsWith("+") && !c.telefone.startsWith("+55") ?
+				c.telefone
+			:	mascaraTelefone(telefone, "55"),
 		email: c.email ?? "",
 		nacionalidade: ajustarNacionalidade(c.nacionalidade ?? "", tratamento),
 		estado_civil: estadoCivilValor(c.estado_civil ?? ""),
@@ -322,17 +327,17 @@ export function validarLocacao(d: FormularioLocacao): Record<string, string> {
 				...(p.conjuge ? ([[p.conjuge, `${grupo}.${String(i)}.conjuge`]] as const) : []),
 			] as const) {
 				const obrigatorios =
-					q.tipo_pessoa === "juridica"
-						? ["nome", "tratamento", "endereco", "cnpj", "representante"]
-						: [
-								"nome",
-								"tratamento",
-								...(grupo === "locatarios" ? [] : ["endereco"]),
-								"cpf",
-								"nacionalidade",
-								"estado_civil",
-								"profissao",
-							];
+					q.tipo_pessoa === "juridica" ?
+						["nome", "tratamento", "endereco", "cnpj", "representante"]
+					:	[
+							"nome",
+							"tratamento",
+							...(grupo === "locatarios" ? [] : ["endereco"]),
+							"cpf",
+							"nacionalidade",
+							"estado_civil",
+							"profissao",
+						];
 				for (const k of obrigatorios)
 					if (!(q as unknown as Partial<Record<string, string>>)[k]?.trim())
 						e[`${prefixo}.${k}`] =

@@ -1,5 +1,6 @@
-import type { Usuario } from "../tipos";
 import { gestao } from "./acessoImoveis";
+
+import type { Usuario } from "../tipos";
 
 /**
  * Predicado SQL dos contatos que o usuário pode ver. A gestão vê todos; o corretor vê os que
@@ -13,9 +14,9 @@ import { gestao } from "./acessoImoveis";
  * @returns Condição SQL; `TRUE` para a gestão.
  */
 function filtro(usuario: Usuario, alias = "c", parametro = "$1"): string {
-	return gestao(usuario)
-		? "TRUE"
-		: `(${alias}.criado_por=${parametro} OR (NOT (${parametro}=ANY(${alias}.bloqueados)) AND (NOT ${alias}.privado OR ${parametro}=ANY(${alias}.acesso_usuarios))))`;
+	return gestao(usuario) ? "TRUE" : (
+			`(${alias}.criado_por=${parametro} OR (NOT (${parametro}=ANY(${alias}.bloqueados)) AND (NOT ${alias}.privado OR ${parametro}=ANY(${alias}.acesso_usuarios))))`
+		);
 }
 
 /**

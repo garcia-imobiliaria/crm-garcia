@@ -1,14 +1,15 @@
 "use client";
-import { useEffect, useState } from "react";
+
 import Link from "next/link";
-import {
-	acknowledgement,
-	contactDetailResponse,
-	contactListResponse,
-	type ContactRelation,
-} from "@crm/shared";
+import { useEffect, useState } from "react";
+
+import { acknowledgement, contactDetailResponse, contactListResponse } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
+
 import { mensagemDeErro } from "./tipos";
+
+import type { ContactRelation } from "@crm/shared";
 
 /** Names of the link types, read as "this contact is <tipo> of the other". */
 const TIPOS: Record<ContactRelation["tipo"], string> = {
@@ -41,9 +42,9 @@ const ehTipo = (v: string): v is ContactRelation["tipo"] => v in TIPOS;
  */
 export function descreverRelacao(r: ContactRelation, contatoId: string): string {
 	const tipo = TIPOS[r.tipo].toLowerCase();
-	return r.origem === contatoId
-		? `Este contato é ${tipo} de ${r.nome}`
-		: `${r.nome} é ${tipo} deste contato`;
+	return r.origem === contatoId ?
+			`Este contato é ${tipo} de ${r.nome}`
+		:	`${r.nome} é ${tipo} deste contato`;
 }
 
 /**

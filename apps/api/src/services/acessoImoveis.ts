@@ -1,6 +1,8 @@
-import type { Imovel, Usuario } from "../tipos";
 import { CAMPOS } from "../validacoes/imovel";
+
 import * as complementosImovel from "./complementosImovel";
+
+import type { Imovel, Usuario } from "../tipos";
 
 /** Perfis com visão total do acervo. */
 const gestao = (usuario: Pick<Usuario, "perfil">): boolean =>
