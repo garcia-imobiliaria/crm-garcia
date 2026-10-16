@@ -10,7 +10,14 @@ import { documento } from "./qualificacaoContrato";
 import { concordancia } from "./participantesContrato";
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
-/** Captures registry data once, within the transaction that saves a rental version. */
+/**
+ * Captures registry data once, within the transaction that saves a rental version.
+ *
+ * @param db - Executor of the saving transaction.
+ * @param d - Validated agreement data.
+ *
+ * @returns The snapshot, or `null` when the agreement has no administration.
+ */
 export async function capturarAdministracao(
 	db: Executor,
 	d: AgreementData,
@@ -69,7 +76,13 @@ export async function capturarAdministracao(
 	};
 }
 
-/** Maps a registry contact into the immutable administration qualification. */
+/**
+ * Maps a registry contact into the immutable administration qualification.
+ *
+ * @param c - Contact row.
+ *
+ * @returns The party as the administration document qualifies it.
+ */
 function pessoaDoContato(c: ContactRecord): AgreementParty {
 	const endereco = [
 		c.endereco.logradouro,
@@ -108,7 +121,12 @@ function pessoaDoContato(c: ContactRecord): AgreementParty {
 	};
 }
 
-/** Replaces text inside an existing paragraph while retaining its paragraph/run style. */
+/**
+ * Replaces text inside an existing paragraph while retaining its paragraph/run style.
+ *
+ * @param p - Paragraph element (`w:p`).
+ * @param s - New text.
+ */
 function texto(p: Element, s: string) {
 	const doc = p.ownerDocument;
 	const old = p.getElementsByTagNameNS(W, "r")[0];
@@ -130,7 +148,13 @@ function filhos(e: Element, n: string): Element[] {
 	);
 }
 
-/** Generates the administration document from the untouched agency model. */
+/**
+ * Generates the administration document from the untouched agency model.
+ *
+ * @param d - Administration snapshot of the agreement version.
+ *
+ * @returns The filled DOCX.
+ */
 export async function wordAdministracao(d: AdministrationData): Promise<Buffer> {
 	if (!d.locadores.length || !d.endereco_imovel || !d.assinatura || !d.aluguel)
 		throw new ErroContrato(

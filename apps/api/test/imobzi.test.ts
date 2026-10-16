@@ -33,13 +33,26 @@ test("o imóvel importado leva área do terreno e situação às colunas, sem da
 	expect(imovel).not.toHaveProperty("dados_complementares");
 });
 
+test("importação descarta coordenadas ausentes ou fora do globo", () => {
+	for (const [latitude, longitude] of [
+		[95, -34.8],
+		[-7.1, 181],
+		[Number.NaN, -34.8],
+		[undefined, -34.8],
+	] as const) {
+		const dados = mapearImovel({ db_id: 7, latitude, longitude });
+		expect(dados).not.toHaveProperty("latitude");
+		expect(dados).not.toHaveProperty("longitude");
+	}
+});
+
 test("importação preserva coordenadas e as características ativas de cada grupo", async () => {
 	const dados = mapearImovel({ db_id: 7, latitude: -7.1, longitude: -34.8 });
 	expect(dados).toMatchObject({ latitude: -7.1, longitude: -34.8 });
 	const query = vi
 		.fn()
 		.mockResolvedValue({ rows: [{ id: "00000000-0000-4000-8000-000000000001" }] });
-	await gravarImovel({ query } as unknown as import("pg").PoolClient, dados, {
+	await gravarImovel({ query }, dados, {
 		features: {
 			Imóvel: [
 				{ name: "Cozinha", active: true },

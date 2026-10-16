@@ -301,8 +301,16 @@ export default function ContratosTabela({
 	);
 }
 
-/** Accessible actions use text labels; the accompanying icon is decorative. */
-function IconeContrato({ tipo }: { tipo: "olho" | "lapis" | "lixeira" }) {
+/**
+ * Accessible actions use text labels; the accompanying icon is decorative.
+ *
+ * @param props - Component props.
+ * @param props.tipo - Which icon to draw.
+ *
+ * @returns The decorative SVG.
+ */
+function IconeContrato(props: { tipo: "olho" | "lapis" | "lixeira" }) {
+	const { tipo } = props;
 	const desenho = {
 		olho: "M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
 		lapis: "m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5",

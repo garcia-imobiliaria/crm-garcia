@@ -215,6 +215,21 @@ function traduzirSituacao(original?: string): PropertyStage | null {
 	return traduzida ?? null;
 }
 
+/**
+ * Coordenadas do Imobzi, só quando as duas existem e cabem no globo.
+ *
+ * @param p - Detalhe do imóvel no Imobzi.
+ *
+ * @returns `latitude` e `longitude`, ou nada para manter o imóvel sem ponto no mapa.
+ */
+function coordenadas(p: Pick<ImovelImobzi, "latitude" | "longitude">) {
+	const { latitude, longitude } = p;
+	if (latitude === undefined || longitude === undefined) return {};
+	if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return {};
+	if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return {};
+	return { latitude, longitude };
+}
+
 // 2) Converte um imóvel do formato Imobzi para o formato da nossa tabela
 
 /**
@@ -227,12 +242,7 @@ function traduzirSituacao(original?: string): PropertyStage | null {
 function mapearImovel(p: ImovelImobzi) {
 	return {
 		imobzi_id: String(p.db_id),
-		...(Number.isFinite(p.latitude) &&
-		Number.isFinite(p.longitude) &&
-		Math.abs(p.latitude!) <= 90 &&
-		Math.abs(p.longitude!) <= 180
-			? { latitude: p.latitude, longitude: p.longitude }
-			: {}),
+		...coordenadas(p),
 		codigo_referencia: p.code || `IMV-${p.db_id}`,
 		codigo_alternativo: p.alternative_code || null,
 		titulo: p.building_name || `Imóvel ${p.code || p.db_id}`,
@@ -287,7 +297,7 @@ function mapearImovel(p: ImovelImobzi) {
  * @returns O id da linha gravada.
  */
 async function gravarImovel(
-	client: PoolClient,
+	client: Pick<PoolClient, "query">,
 	imovel: Record<string, unknown>,
 	detalhe: Pick<ImovelImobzi, "photos" | "cover_photo" | "features">,
 ) {

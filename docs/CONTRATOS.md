@@ -24,6 +24,17 @@ Contrato externo existe nas três modalidades. Cada imóvel tem no máximo **um 
 - **Download do contrato base** (administrador e gerente): o modelo Word com campos descritivos em maiúsculas e vermelho, sem dados de cadastros e sem metadados de autoria.
 - **Anexos**: PDF ou DOCX, até 10 MB e 20 por contrato. DOCX com macros, objetos incorporados ou caminhos suspeitos é recusado. Os arquivos ficam no banco, ligados à versão corrente.
 
+## Administração (locação)
+
+Contratos de locação, gerados ou externos, podem sair **com administração** (`com_administracao`, marcado por padrão nos dois formulários de locação). Venda e temporada recusam a opção.
+
+- **Retrato imutável:** ao salvar, o servidor captura em `administracao`, dentro da versão, os proprietários e cônjuges, os dados bancários para repasse, endereço do imóvel, aluguel, uso e data de assinatura. O que vem do navegador nesse campo é ignorado. O download nunca consulta os dados bancários atuais do contato: salvar outra versão gera outro retrato, e as versões antigas não mudam.
+- **Contrato externo:** os proprietários, o cônjuge vinculado e o endereço vêm dos cadastros; a assinatura é a data local do dia; o uso remete ao contrato de locação anexado.
+- **Modelo:** `apps/api/modelos/contratos/administracao.docx`, o modelo da Garcia (`services/administracaoContrato.ts`). Só os campos do corpo são preenchidos; os blocos de assinatura se repetem para cada proprietário e cônjuge a mais. As cláusulas de 50% de intermediação e 10% de administração ficam como no original.
+- **Pendências:** falta de dados bancários ou de identificação bloqueia só o download da administração, com a mensagem do que corrigir; o rascunho e o contrato principal continuam.
+- **Download:** o mesmo endereço do contrato com `?tipo=administracao` (e `&versao=N`), em Word ou PDF. A lista agrupa datas, arquivo principal e o da administração; editar e excluir ficam na última coluna. Arquivo externo só em PDF não oferece Word.
+- **Sigilo:** só a gestão baixa a administração e recebe o retrato; para o corretor a resposta traz `administracao: null`. Cada participante do retrato passa pela verificação de acesso a contatos.
+
 ## Permissões
 
 | Perfil                  | Faz                                                                                                           |
@@ -43,7 +54,7 @@ O PDF é convertido do Word pelo **LibreOffice** (`soffice --headless`), localme
 
 ## Arquivos
 
-- Modelos: `apps/api/modelos/contratos/` (`fiador.docx`, `seguro.docx`, `venda.docx` e o texto de cada parágrafo em `*.json`, usado para localizar o que substituir pela posição).
+- Modelos: `apps/api/modelos/contratos/` (`fiador.docx`, `seguro.docx`, `venda.docx` e o texto de cada parágrafo em `*.json`, usado para localizar o que substituir pela posição; `administracao.docx` é preenchido pelos campos do corpo, sem `.json`).
 - Preenchimento do Word: `apps/api/src/services/preenchimentoDocx.ts`; texto de cada modelo: `minutaLocacao.ts`, `minutaVenda.ts`, `modeloBaseContrato.ts`.
 - Migração `020_contratos.sql`.
 
