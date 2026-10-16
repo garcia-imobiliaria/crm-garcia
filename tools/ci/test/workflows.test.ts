@@ -17,9 +17,10 @@ interface Step {
 
 /** A GitHub Actions job, reduced to what the tests look at. */
 interface Job {
-	needs?: string | string[];
-	if?: string;
-	steps: Step[];
+	"runs-on"?: string;
+	"needs"?: string | string[];
+	"if"?: string;
+	"steps": Step[];
 }
 
 /** A workflow file, reduced to what the tests look at. */
@@ -99,6 +100,32 @@ describe("ci.yml test-first guard", () => {
 	});
 });
 
+describe("runners and actions", () => {
+	const arquivos = [".github/workflows/ci.yml", ".github/workflows/nightly.yml"];
+	const jobs = () => arquivos.flatMap((arquivo) => Object.values(workflow(arquivo).jobs));
+	// First major of each action that runs on Node 24; Node 20 is deprecated on the runners.
+	const minimo: Record<string, number> = {
+		"actions/checkout": 5,
+		"actions/cache": 5,
+		"actions/upload-artifact": 6,
+	};
+
+	test("every job runs on a pinned Ubuntu image, not ubuntu-latest", () => {
+		for (const job of jobs()) expect(job["runs-on"]).toBe("ubuntu-24.04");
+	});
+
+	test("GitHub's own actions are on a Node 24 major", () => {
+		const usadas = jobs().flatMap((job) => job.steps.flatMap((s) => (s.uses ? [s.uses] : [])));
+		for (const uso of usadas) {
+			const [acao = "", versao = ""] = uso.split("@");
+			const menor = minimo[acao];
+			if (menor === undefined) continue;
+			expect(Number(versao.replace(/^v/, "")), uso).toBeGreaterThanOrEqual(menor);
+		}
+		expect(usadas.some((uso) => uso.startsWith("actions/checkout@"))).toBe(true);
+	});
+});
+
 describe("nightly.yml", () => {
 	const nightly = () => workflow(".github/workflows/nightly.yml");
 
@@ -112,7 +139,11 @@ describe("nightly.yml", () => {
 		const run = Object.values(nightly().jobs)
 			.map((job) => commands(job))
 			.join("\n");
-		expect(run).toContain("--repeat-each=3");
+		// Three fresh stacks, not `--repeat-each`: the login limiter is per process and would
+		// answer 429 before the third repetition.
+		expect(run).toMatch(
+			/for \w+ in 1 2 3; do bun run --filter @crm\/e2e test:e2e \|\| exit 1; done/,
+		);
 		expect(run).toContain("bun audit");
 	});
 });

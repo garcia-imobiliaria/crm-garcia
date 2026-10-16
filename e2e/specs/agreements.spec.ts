@@ -222,13 +222,14 @@ test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF pa
 	).dados;
 	const hospede = await pessoa(gerente, { sexo: "feminino" });
 	const dona = await pessoa(gerente, { sexo: "masculino" });
+	const titulo = `Temporada de verão E2E ${faker.string.alphanumeric(6)}`;
 	await entrar(page, "gerente");
 	await page.goto("/contratos?modalidade=temporada");
 	await expect(page.getByRole("link", { name: "+ Novo contrato" })).toBeHidden();
 	await page.getByRole("link", { name: "+ Contrato externo" }).click();
 	await expectAccessible(page);
 
-	await page.getByRole("textbox", { name: "Título" }).fill("Temporada de verão E2E");
+	await page.getByRole("textbox", { name: "Título" }).fill(titulo);
 	await page.getByRole("button", { name: "Imóvel", exact: true }).click();
 	await page
 		.getByRole("combobox", { name: "Pesquisar Imóvel" })
@@ -254,7 +255,7 @@ test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF pa
 	await page.getByRole("button", { name: "Salvar contrato" }).click();
 
 	await expect(page.getByRole("heading", { name: "Contratos · Temporada" })).toBeVisible();
-	const linha = page.getByRole("row").filter({ hasText: "Temporada de verão E2E" });
+	const linha = page.getByRole("row").filter({ hasText: titulo });
 	await expect(linha).toContainText("Externo");
 	await expect(linha).toContainText("R$ 900,00");
 	await expect(linha.getByRole("link", { name: /^Visualizar PDF/ })).toBeVisible();
@@ -287,12 +288,13 @@ test("administração de locação aparece na tabela em desktop e celular", asyn
 		},
 	});
 	const inquilino = await pessoa(gerente, { sexo: "masculino" });
+	const titulo = `Administração visual QA ${faker.string.alphanumeric(6)}`;
 	const dados = {
 		modalidade: "locacao",
 		externo: true,
 		com_administracao: true,
 		imovel_id: imovel.id,
-		titulo: "Administração visual QA",
+		titulo,
 		locadores: [{ contato_id: dono.id, nome: dono.nome, tipo_pessoa: "fisica" }],
 		locatarios: [{ contato_id: inquilino.id, nome: inquilino.nome, tipo_pessoa: "fisica" }],
 		aluguel: "1500.00",
@@ -306,12 +308,12 @@ test("administração de locação aparece na tabela em desktop e celular", asyn
 	).dados;
 	await entrar(page, "gerente");
 	await page.goto("/contratos?modalidade=locacao");
-	const linha = page.getByRole("row").filter({ hasText: "Administração visual QA" });
+	const linha = page.getByRole("row").filter({ hasText: titulo });
 	await expect(
-		linha.getByRole("link", { name: "Visualizar administração de Administração visual QA" }),
+		linha.getByRole("link", { name: `Visualizar administração de ${titulo}` }),
 	).toHaveAttribute("href", `/contratos/${c.id}/visualizar?tipo=administracao`);
 	await expect(
-		linha.getByRole("link", { name: "Baixar Word da administração de Administração visual QA" }),
+		linha.getByRole("link", { name: `Baixar Word da administração de ${titulo}` }),
 	).toBeVisible();
 	for (const width of [1280, 390]) {
 		await page.setViewportSize({ width, height: 900 });
@@ -319,8 +321,6 @@ test("administração de locação aparece na tabela em desktop e celular", asyn
 			path: testInfo.outputPath(`contratos-${String(width)}.png`),
 			fullPage: true,
 		});
-		await expect(
-			linha.getByRole("button", { name: "Excluir Administração visual QA" }),
-		).toBeVisible();
+		await expect(linha.getByRole("button", { name: `Excluir ${titulo}` })).toBeVisible();
 	}
 });
