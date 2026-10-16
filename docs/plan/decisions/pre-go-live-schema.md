@@ -1,6 +1,6 @@
 # Decision: the schema is free to change until go-live
 
-Status: accepted. Applies until the first real deployment, planned in roadmap M1 (2026-10-16); M1-08 runs the checkpoint below.
+Status: accepted. Applies until the first real deployment (roadmap M1, on the managed stack of milestone F); M1-08 runs the checkpoint below.
 
 ## Context
 
