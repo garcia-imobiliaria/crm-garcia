@@ -6,6 +6,7 @@
 	},
 	"workspaces": [
 		"apps/*",
+		"packages/database",
 		"packages/shared",
 		"packages/testing",
 		"tools/ci",
@@ -26,6 +27,8 @@
 		"format:check": "prettier --check .",
 		"knip": "bunx knip@6.41.0",
 		"db:up": "docker compose up -d --wait db mail",
+		"db:migrate": "bun run --filter @crm/database migrate",
+		"db:generate": "bun run --filter @crm/database generate",
 		"db:seed": "bun packages/testing/src/cli/seed-dev.ts",
 		"db:down": "docker compose down"
 	},
