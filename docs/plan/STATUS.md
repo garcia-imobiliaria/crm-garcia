@@ -13,11 +13,15 @@ Update at the end of every slice: status, commits, and anything the next slice n
 | F-05 | Continuous deployment          | todo        |         | Needs F-02 to F-04 and the user actions in F.md. |
 | F-06 | Backups that run themselves    | todo        |         | Needs F-05. |
 | F-07 | Retire the VM path             | todo        |         | Needs F-05 and F-06. |
-| F-08 | API modules                    | todo        |         | `contratos` first. |
+| F-08 | API modules                    | superseded by F-14 |  | |
 | F-09 | Monorepo hygiene               | todo        |         | |
 | F-10 | Docs that match the code       | todo        |         | |
 | F-11 | Security baseline              | todo        |         | |
 | F-12 | Readable code rules | done | f0a0c80, 619b6a9, e7c84e3 | Rules in `eslint.quality.mjs`; about 1,700 renames across all workspaces with a scope-checked TypeScript rename; `administracaoContrato.ts` rewritten (named columns, no index loops, no `!`); Express handler tests now go through real HTTP (`test/support/servidorExpress.ts`); scripts share `scripts/executar.ts`; full-row reads name their columns (`src/db/colunas.ts`, keep it in sync with migrations). Dropped from the rule set after trying: interpolation ban in `.query()` (every hit was a parameterized builder) and `prefer-includes` (breaks literal-typed arrays). knip report-only; cspell dropped. One full e2e run had two order-dependent failures that passed alone and on the next full run: `contacts.spec.ts` "lista mostra a ficha ao lado" clicked a random name that a seeded contact shared (now a unique name); `agreements.spec.ts:41` reported an axe violation on `/contratos?modalidade=locacao`, cause not found, watch the nightly. |
+| F-13 | Database on Drizzle | todo | | Next. Local databases are re-created once. |
+| F-14 | Domain package | todo | | Needs F-13. `contratos` first. |
+| F-15 | API into Next.js route handlers | todo | | Needs F-14 per module. |
+| F-16 | Preview on Vercel | todo | | Needs F-15, F-02, F-04. |
 
 ## M1 — MVP in use
 

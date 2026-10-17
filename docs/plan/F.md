@@ -2,9 +2,19 @@
 
 Opened on 2026-10-16, after the review of the project state ([README](README.md#milestones)). Goal: the CRM deploys itself from GitHub to a managed free tier, keeps no state on a single machine, and has the structure agents and people can extend without the drift seen so far. It runs **before** the deploy resumes and alongside the product review (M1-10, M1-11).
 
-Decisions: [hosting](decisions/hosting.md) (D1 revised) and [branches](decisions/branches.md) (D5). Work on a slice as [M1.md](M1.md#working-on-a-slice) describes.
+Decisions: [hosting](decisions/hosting.md) (D1 revised), [branches](decisions/branches.md) (D5), [architecture](decisions/architecture.md) (D6: one Next.js app with a domain package) and [database access](decisions/database-access.md) (D7: Drizzle). Work on a slice as [M1.md](M1.md#working-on-a-slice) describes.
 
-Order: F-01 first. F-02, F-03 and F-04 touch different code and can run in parallel. F-05 needs F-02 to F-04. F-06 needs F-05. F-07 closes the deploy track. F-08 to F-11 interleave with the rest; F-08 and F-11 also apply to every later slice as the touched code allows.
+**Re-planned on 2026-10-17:** the API moves into the Next.js app and the database layer moves to Drizzle before the first deploy, so the deploy ships one app instead of two. New slices F-13 to F-16; F-08 is superseded by F-14.
+
+Order:
+
+1. Done: F-01, F-12.
+2. **F-13** database on Drizzle, then **F-14** domain package, then **F-15** API into route handlers. These run in sequence; each ends with every suite green.
+3. **F-02** storage and **F-03** stateless runtime, written once in the domain package and the app (after F-14; they can overlap F-15).
+4. **F-04** Gotenberg at any time.
+5. **F-16** Vercel preview for the review (after F-15, F-02 and F-04).
+6. **F-05** deploy, **F-06** backups, **F-07** retire the VM path.
+7. F-09 to F-11 interleave; F-11's headers and `proxy.ts` land with F-15.
 
 ---
 
@@ -23,9 +33,9 @@ Order: F-01 first. F-02, F-03 and F-04 touch different code and can run in paral
 
 - **Problem:** photos are on the API's disk (`services/arquivosLocais.ts`) and contact documents, contact photos, cadastro documents and contract files are `BYTEA` in PostgreSQL. A managed host has no durable disk, and Neon's free plan holds 0.5 GB, which files would fill.
 - **Acceptance:**
-  - One module (`armazenamento`) with `salvar`, `ler`, `remover` and two drivers chosen by configuration: local disk (development and tests) and S3-compatible (Cloudflare R2) through **Bun's built-in `S3Client`** (no new package).
+  - One module in `packages/domain` (`armazenamento`) with `salvar`, `ler`, `remover` and two drivers chosen by configuration: local disk (development and tests) and S3-compatible (Cloudflare R2) through **Bun's built-in `S3Client`** (no new package).
   - Every file kind uses it; the `BYTEA` columns become object keys plus metadata (size, MIME, checksum). The schema changes directly (free before go-live, [decision](decisions/pre-go-live-schema.md)); the seed and builders follow.
-  - Reads stay authorized by the API as today (no public bucket in M1). Size limits, magic-byte checks and the DOCX safety checks are unchanged.
+  - Reads stay authorized by the app as today (no public bucket in M1). Size limits, magic-byte checks and the DOCX safety checks are unchanged.
   - The root `docker-compose.yml` gains MinIO so the S3 driver runs locally; one integration test runs the S3 driver against it, the rest of the suite uses the disk driver.
   - Configuration refuses to boot in production without the S3 driver.
 - **Out of scope:** public photo URLs and image variants (M3), copying Imobzi photos (M2).
@@ -33,21 +43,21 @@ Order: F-01 first. F-02, F-03 and F-04 touch different code and can run in paral
 
 ### F-03 Stateless runtime
 
-- **Problem:** the API assumes one long-lived process: the login limiter is a `Map` (`middlewares/limitarLogin.ts`), document retention is a `setInterval` (`services/retencaoDocumentosContatos.ts`), `/health` does not touch the database, and logs are bare `console.*` without request IDs or stacks. Cloud Run scales to zero, may run more than one instance and throttles CPU between requests.
+- **Problem:** the API assumes one long-lived process (the same code moves into the Next.js app in F-15): the login limiter is a `Map` (`middlewares/limitarLogin.ts`), document retention is a `setInterval` (`services/retencaoDocumentosContatos.ts`), `/health` does not touch the database, and logs are bare `console.*` without request IDs or stacks. Cloud Run scales to zero, may run more than one instance and throttles CPU between requests.
 - **Acceptance:**
   - Rate limits live in PostgreSQL (one table, atomic upsert) and cover login, password reset and the other public `POST`s. The existing limiter tests keep their assertions.
-  - Retention runs through an authenticated internal endpoint called on a schedule (Cloud Scheduler or a GitHub Actions cron), keeping its advisory lock.
+  - Retention runs through an authenticated cron route of the app, called on a schedule (Cloud Scheduler, a GitHub Actions cron, or Vercel Cron on the preview), keeping its advisory lock.
   - `/health` (process) and `/health/pronto` (database reachable, migrations current).
   - One JSON line per request and per error on stdout, with request ID (`X-Request-Id` accepted or generated), route, status, duration and, on errors, the stack. No new dependency unless the platform API falls short.
-  - The API finishes in-flight requests on `SIGTERM`.
+  - The app finishes in-flight requests on `SIGTERM` (Next's standalone server; checked once on Cloud Run).
 - **Out of scope:** tracing, metrics dashboards.
 
 ### F-04 PDF conversion as a service
 
 - **Problem:** LibreOffice inside the API image makes it 801 MB (273 MB without), ties PDF conversion to the API's memory, and CI installs LibreOffice with apt on every integration run.
 - **Acceptance:**
-  - A Gotenberg container (LibreOffice behind HTTP) implements the existing `Conversor` seam in `services/conversaoPdf.ts`; the local `soffice` converter stays for development without containers.
-  - The API image drops LibreOffice. CI runs the real-conversion integration test against a Gotenberg service container.
+  - A Gotenberg container (LibreOffice behind HTTP) implements the existing `Conversor` seam (`services/conversaoPdf.ts`, in `packages/domain` after F-14); the local `soffice` converter stays for development without containers.
+  - No app image carries LibreOffice. CI runs the real-conversion integration test against a Gotenberg service container.
   - The fonts embedded in the models still render (the existing `contratosPdfLibreOffice` checks pass against Gotenberg).
 - **Out of scope:** changing the models; caching PDFs across instances.
 - **Risks / questions:** cold start of the PDF service adds seconds to the first conversion after idle time.
@@ -57,9 +67,9 @@ Order: F-01 first. F-02, F-03 and F-04 touch different code and can run in paral
 - **Problem:** the only deploy path is SSH into a VM and build there (`deploy/RUNBOOK.md`). Nothing ships on merge, and a rollback means rebuilding an old commit.
 - **Acceptance:**
   - `deploy.yml`: on push to `dev` deploy **staging**, on push to `main` deploy **production** (GitHub Environment with the user as required reviewer).
-  - Steps: build the images once per commit SHA, push to Artifact Registry (cleanup policy keeps the last few), run migrations as a Cloud Run Job, deploy `pdf`, `api` and `web`, smoke-test the new revision, then shift traffic. Rollback is moving traffic to the previous revision (written in the runbook).
+  - Steps: build the app image once per commit SHA, push to Artifact Registry (cleanup policy keeps the last few), run `drizzle-kit migrate` as a Cloud Run Job, deploy `pdf` and `web`, smoke-test the new revision, then shift traffic. Rollback is moving traffic to the previous revision (written in the runbook).
   - GitHub authenticates to Google with Workload Identity Federation (no stored keys). Secrets live in GitHub Environments.
-  - Only `web` is public; `api` and `pdf` require Google ID tokens (fetched from the metadata server, no client library).
+  - Only `web` is public; `pdf` requires a shared secret (or a Google ID token when both run on Cloud Run).
   - `crm.garciaimoveis.com.br` serves production over HTTPS.
   - The workflow shape is asserted by `tools/ci` tests like the other workflows.
 - **Out of scope:** PR preview environments (Parked), multi-region.
@@ -80,7 +90,9 @@ Order: F-01 first. F-02, F-03 and F-04 touch different code and can run in paral
 - **Problem:** two deploy stories confuse people and agents.
 - **Acceptance:** `deploy/compose.yml`, `Caddyfile`, the systemd units and the VM backup scripts are removed; the Dockerfiles stay; `deploy/RUNBOOK.md` is rewritten in pt-BR for the managed stack (first setup, deploy, rollback, logs, first admin, restore). M1-04 and M1-05 are marked superseded in STATUS. `docs/GITHUB.md` describes the deploy.
 
-### F-08 API modules
+### F-08 API modules (superseded by F-14)
+
+Kept for history. The modules now live in `packages/domain` (F-14), and the routes in Next.js route handlers (F-15).
 
 - **Problem:** 15 of 18 controllers run SQL (154 `.query(` calls); services hold only about 28; one router (`routes/imovelRoutes.ts`) wires every domain. `AGENTS.md` says controllers parse, services hold rules and SQL stays parameterized, but nothing enforces where SQL lives, so each slice adds to the drift.
 - **Acceptance:**
@@ -92,9 +104,8 @@ Order: F-01 first. F-02, F-03 and F-04 touch different code and can run in paral
 
 ### F-09 Monorepo hygiene
 
-- **Problem:** `packages/database` is only SQL and `apps/api/scripts/migrar.ts` reaches it with `../../../`; six workspaces have independent `tsconfig`s with different module settings; six ESLint configs repeat each other; versions drift (`@types/nodemailer` 8 against `nodemailer` 10, two ESLint ranges, `eslint-config-next` behind `next`); `engines` says Bun `>=1.3` while `.bun-version` pins 1.4.3.
+- **Problem:** six workspaces have independent `tsconfig`s with different module settings; six ESLint configs repeat each other; versions drift (`@types/nodemailer` 8 against `nodemailer` 10, two ESLint ranges, `eslint-config-next` behind `next`); `engines` says Bun `>=1.3` while `.bun-version` pins 1.4.3.
 - **Acceptance:**
-  - `@crm/database` workspace owns the migrations and the runner (`bun run --filter @crm/database migrate`); the API image and tests call it.
   - `tsconfig.base.json` with the shared strict options; each workspace extends it and keeps only what differs.
   - One shared ESLint base next to `eslint.jsdoc.mjs`; workspace configs keep only their differences.
   - Shared versions declared once (Bun workspace catalogs, if the pinned Bun supports them) and the drift above fixed; `engines.bun` matches `.bun-version`.
@@ -122,4 +133,46 @@ Order: F-01 first. F-02, F-03 and F-04 touch different code and can run in paral
   - The repository complies with zero lint errors; renames through the TypeScript language service; all suites green.
   - `bun run knip` (via `bunx`, no dependency) reports unused files, exports and dependencies; report-only until F-09 clears its findings.
 - **Out of scope:** naming conventions for files; spell checking (dropped after a spike).
+
+### F-13 Database on Drizzle
+
+- **Problem:** 112 queries in `apps/api` return untyped rows; the schema lives in 19 hand-written SQL migrations and nothing checks that code and schema agree. The user wants migrations generated from the schema ([D7](decisions/database-access.md)).
+- **Acceptance:**
+  - `packages/database` becomes the `@crm/database` workspace: the Drizzle schema in TypeScript, one file per area; the client factory (`pg` pool; connection string from configuration); `drizzle.config.ts`.
+  - **Baseline:** the schema is introspected (`drizzle-kit pull`) from a database migrated with today's files and cleaned into the module files, with every CHECK constraint, partial index and default kept; `drizzle-kit generate` writes migration `0000`; the 19 SQL files and `apps/api/scripts/migrar.ts` are removed. **Local databases are re-created once** (say so in the delivery note).
+  - A test proves the baseline matches the old schema: a database migrated with the old files and one migrated with `0000` have the same tables, columns, constraints and indexes (catalog comparison), run once before the old files are deleted.
+  - Commands: `bun run db:generate` (new migration from schema changes), `bun run db:migrate` (apply), used by the test stack, the seed, CI and the deploy job. CI fails when `drizzle-kit generate` would produce a migration that is not committed.
+  - Existing queries keep working on `pg` while F-14 moves them to Drizzle; the stack, integration and e2e suites stay green.
+- **Out of scope:** rewriting queries (F-14); changing the schema's shape.
+- **Risks / questions:** CHECK constraints and partial indexes that `drizzle-kit pull` does not express go into a custom migration, reviewed line by line; advisory locks stay as `sql` calls.
+
+### F-14 Domain package
+
+- **Problem:** business rules and SQL are spread over 18 controllers and 34 services in `apps/api`, tied to Express `Request`/`Response`.
+- **Acceptance:**
+  - `packages/domain` (`@crm/domain`) with one folder per module: imóveis, fotos e documentos do imóvel, contatos, contratos, arquivo, solicitações, vitrine, portais (Grupo OLX), usuários e sessão, configuração. Each exposes plain functions (`(db, usuario, entrada) => resultado`) and keeps its queries in a repository file on Drizzle.
+  - No `express`, `next` or `react` imports in the package (lint), and only repositories import the Drizzle client (lint). Domain errors carry a status and a pt-BR message; the HTTP layer maps them.
+  - Express controllers become thin adapters over the domain while F-15 runs, so every step stays deployable and tested.
+  - `contratos` moves first (largest and most active); each module moves with its unit tests (`git mv`).
+  - Scripts (Imobzi import, first admin, geocoding) call the domain instead of SQL of their own.
+- **Out of scope:** new behavior; the HTTP layer (F-15).
+
+### F-15 API into Next.js route handlers
+
+- **Problem:** two processes, a catch-all proxy with an allowlist, a cookie-to-bearer swap, and server components calling the API over HTTP ([D6](decisions/architecture.md)).
+- **Acceptance:**
+  - Module by module, `apps/web/app/api/**/route.ts` handlers call the domain, keeping today's URLs, methods, status codes and bodies; the catch-all proxy forwards only what has not moved. The stack suite (already driving `/api/*` through the panel) passes unchanged at each step; the route coverage check keeps every route tested.
+  - Public routes move too: `/publico/*` and the photo route of the site, the Grupo OLX feed (`/integracoes/grupo-olx.xml`), health and cron routes.
+  - Server components call the domain directly (`lib/api-server.ts` stops fetching over HTTP); the session is read from the cookie in the app; `proxy.ts` redirects anonymous visitors on panel routes (from F-11).
+  - Uploads read `request.arrayBuffer()` with today's size limits and magic-byte checks; downloads stream with the same headers (`Content-Disposition`, the download CSP `sandbox`).
+  - When the proxy forwards nothing: `apps/api`, the proxy, `lib/rotas-api.ts`, the API Dockerfile and the second dev server are removed; the test stack boots only Next; `AGENTS.md` files describe the new layout.
+- **Out of scope:** Server Actions for mutations (route handlers keep the JSON API reusable); new endpoints.
+- **Risks / questions:** the login rate limit and the client IP move to the platform's forwarded header (F-03); the `deletion-requests` e2e race noted in M1-06 may surface differently.
+
+### F-16 Preview on Vercel for the review
+
+- **Problem:** the product review (M1-10) needs the app reachable outside a laptop before the real deploy.
+- **Acceptance:** the Next.js app deploys to Vercel's Hobby plan from `dev` (Bun runtime, `bunVersion` in `vercel.json`); a Neon branch with **seeded data only**; R2 staging bucket; PDF from the staging Gotenberg service or Word only; Vercel deployment protection on. The preview never holds real client data and the team does not work in it: Hobby is non-commercial ([hosting](decisions/hosting.md)).
+- **Out of scope:** production, custom domain, backups (F-05, F-06).
+- **User actions:** Vercel and Neon accounts.
 

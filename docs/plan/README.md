@@ -1,6 +1,6 @@
 # Roadmap
 
-Revised on 2026-10-13; Foundation milestone and managed hosting added on 2026-10-16. The previous plan (28 tasks: merge Express into Next, Kysely, English rename, i18n, lint and JSDoc sweeps) was a technical program with no user-visible milestone. The safety net it built first (contracts, builders, stack and e2e tests, seed, accessibility, regression stages) is done and stays. The rest is re-sorted by one question: **does the agency's team use the CRM sooner, or with less risk, because of it?**
+Revised on 2026-10-13; Foundation milestone and managed hosting added on 2026-10-16; one Next.js app (D6) and Drizzle (D7) chosen on 2026-10-17, reversing two items of the old plan for a reason it lacked: one deployable before the first deploy. The previous plan (28 tasks: merge Express into Next, Kysely, English rename, i18n, lint and JSDoc sweeps) was a technical program with no user-visible milestone. The safety net it built first (contracts, builders, stack and e2e tests, seed, accessibility, regression stages) is done and stays. The rest is re-sorted by one question: **does the agency's team use the CRM sooner, or with less risk, because of it?**
 
 Product scope lives in `docs/ESCOPO.md` (pt-BR). This file is the single roadmap; [STATUS.md](STATUS.md) tracks execution.
 
@@ -56,6 +56,8 @@ Cheap, continuous rules instead of big clean-up sweeps later.
 
 ### F — Foundation
 
+Re-planned on 2026-10-17: the API moves into the Next.js app (D6) and the database layer to Drizzle (D7) before the first deploy; order in [F.md](F.md).
+
 Opened on 2026-10-16 from the project review: the VM deploy had no CD and left the team running a server; files on disk and in the database block any managed host; the API's layering had drifted; the first nightly run was red. Full slice specs and order: **[F.md](F.md)**.
 
 | ID   | Slice                              | Outcome                                                                                              |
@@ -67,11 +69,15 @@ Opened on 2026-10-16 from the project review: the VM deploy had no CD and left t
 | F-05 | Continuous deployment              | Merge to `dev` deploys staging, merge to `main` deploys production (Cloud Run, Neon, R2).             |
 | F-06 | Backups that run themselves        | Nightly dump and file sync; monthly automated restore drill into a Neon branch.                       |
 | F-07 | Retire the VM path                 | One deploy story; pt-BR runbook for the managed stack.                                                 |
-| F-08 | API modules                        | `src/modulos/<dominio>/`, SQL only in repositories, lint ratchet; `contratos` first.                   |
+| F-08 | API modules (superseded by F-14)   | `src/modulos/<dominio>/`, SQL only in repositories, lint ratchet; `contratos` first.                   |
 | F-09 | Monorepo hygiene                   | `@crm/database` workspace, shared tsconfig and ESLint base, aligned versions.                          |
 | F-10 | Docs that match the code           | Stale delivery notes and plans removed; feature docs grouped; short README.                            |
 | F-11 | Security baseline                  | CSP and security headers, optimistic `proxy.ts` redirect, trigram index for the contact search.        |
 | F-12 | Readable code rules                | `eslint.quality.mjs` in every workspace: descriptive names, modern syntax, guardrail 3 enforced; whole repository renamed to comply. |
+| F-13 | Database on Drizzle                | `@crm/database`: Drizzle schema, generated migrations from one baseline, CI check for missing migrations. |
+| F-14 | Domain package                     | `@crm/domain`: business rules and Drizzle repositories per module, free of HTTP and React. |
+| F-15 | API into Next.js route handlers    | Same `/api/*` URLs served by Next; server components call the domain; `apps/api` and the proxy removed. |
+| F-16 | Preview on Vercel                  | Hobby plan, seeded data only, for the review with Hermano; Bun runtime. |
 
 ### M1 — MVP in use
 
@@ -117,7 +123,6 @@ Not scheduled. Each item comes back as a slice when its trigger fires.
 
 | Item                                    | Cost of leaving it                                                       | Trigger                                                                                                   |
 | --------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Typed SQL with Kysely ([decision](decisions/database-access.md)) | ~127 query results are unchecked type assertions.                       | A bug reaches users that typed queries would have caught, or a schema change touches more than ~10 queries. |
 | Exact types for the other JSON columns  | Edit requests, archive snapshots and history use open records.           | The next change to one of those features (do it in that slice).                                          |
 | Strict compiler options sweep           | A few pre-existing exceptions remain.                                    | Covered by guardrails 2 and 3 as files are touched; revisit if the count stops falling.                   |
 | Cache Components and `instant` validation | Next 16 can warn in development when a navigation would block, but only with `cacheComponents: true`, which needs every `cookies()`/fetch path behind `<Suspense>` or `use cache`. Its validation is dev-only today, so it would not gate CI. | A panel page still feels slow to open after the shell fix, or Next ships a build-time validation level. |
@@ -146,22 +151,23 @@ From the review of 2026-10-16. Not commitments; each becomes a slice only when t
 
 Removed from the plan, with the reason, so they are not re-proposed by default:
 
-- **Merge Express into Next.js.** `docs/ESCOPO.md` keeps business rules in the API so a future internal app can reuse them; two processes on one host are cheap. Revisit only if hosting forces a single process.
 - **English database, code and URLs; i18n; English docs.** One agency, one language. The rename would touch every file for no user value.
 - **Spell checking (cspell).** Spiked on 2026-10-16: identifiers are pt-BR without accents (`versao`, `usuario`), so the pt-BR dictionary flags 389 of them; keeping it quiet needs a project dictionary of hundreds of words for little gain.
 - **JSDoc sweep, coverage thresholds, more CI stages.** Replaced by guardrails 1–2: zero lint, clean touched files.
 
 ## Decisions
 
-Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 2026-10-16.
+Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 2026-10-16, D6, D7 and D1 (revised again) on 2026-10-17.
 
 | ID  | Decision                                                                                                                                                                                                                                  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | **Hosting (revised 2026-10-16, budget is zero):** managed free tier with continuous deployment: Cloud Run (`web` public, `api` and `pdf` private), Neon PostgreSQL, Cloudflare R2 for files, GitHub Actions deploying `dev` to staging and `main` to production. Replaces the Oracle VM of 2026-10-14. Details and limits to verify: [decisions/hosting.md](decisions/hosting.md). |
+| D1  | **Hosting (revised 2026-10-16 and 2026-10-17, budget is zero):** one Next.js app on Cloud Run (free tier) plus a Gotenberg service for PDFs, Neon PostgreSQL, Cloudflare R2, GitHub Actions deploying `dev` to staging and `main` to production. Vercel Hobby only as a review preview with seeded data (Hobby is non-commercial). Details: [decisions/hosting.md](decisions/hosting.md). |
 | D2  | **Source of truth:** the CRM, from go-live. Properties that must be published are also entered in Imobzi until M3. The Imobzi import runs once into the empty production database and never again (it has no conflict policy). |
 | D3  | **Address:** `crm.garciaimoveis.com.br`. The public site keeps its current address until M3.                                                                                                                                      |
 | D4  | **Deploy waits for the product review.** `main` is converged into `dev` and reviewed locally first (M1-09, M1-10); Hermano knows the product best and his work on `main` keeps arriving.                                          |
 | D5  | **Branches:** `dev` integrates and `main` is protected; everyone branches from `dev` and merges through PRs with CI green; `main` only takes PRs from `dev`. Details: [decisions/branches.md](decisions/branches.md). |
+| D6  | **One Next.js app:** the API's routes become Next.js route handlers and its rules move to `packages/domain`; one deployable, no proxy. Reverses the dropped "merge Express into Next.js". Details: [decisions/architecture.md](decisions/architecture.md). |
+| D7  | **Drizzle** for database access, with migrations generated from the TypeScript schema (one baseline replaces the 19 SQL files before go-live). Replaces the parked Kysely choice. Details: [decisions/database-access.md](decisions/database-access.md). |
 
 ## Environment
 

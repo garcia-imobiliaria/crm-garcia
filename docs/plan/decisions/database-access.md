@@ -1,35 +1,35 @@
-# Decision: database access layer
+# Decision: database access with Drizzle (D7)
 
-Status: parked on 2026-10-13 (roadmap _Parked_). The choice of Kysely stands for when typed SQL is scheduled; T16–T17 and T29 named below were removed from the plan.
+Status: accepted by the user on 2026-10-17. Replaces the parked Kysely decision of 2026-10-13.
 
-## Context
+## Why Drizzle
 
-Measured on `apps/api` before the refactor:
+The user prefers migrations generated from the schema over hand-written SQL migrations. Drizzle keeps the schema in TypeScript (`packages/database`), `drizzle-kit generate` writes the SQL migration from the difference, and the queries are typed by the same schema, so there is one source of truth for tables, columns and types.
 
-- 127 `pool.query` / `client.query` call sites; row types are unchecked assertions.
-- The SQL leans on PostgreSQL features that ORMs model poorly: `FOR UPDATE` (16), `jsonb_agg` / `jsonb_build_object` / `jsonb_each` / `jsonb_populate_record`, `FILTER (WHERE …)`, `LATERAL`, `= ANY($1)`, `ON CONFLICT`, `string_to_array`, `translate()` for accent-insensitive search.
-- Business rules depend on exact transaction and locking behavior (concurrent closing, single review decision, unique contacts under concurrency). The stack tests (T03) assert those races.
-- Schema changes are hand-written, checksum-verified SQL migrations (`packages/database/migrations`), and T20 renames objects in place.
-- Single agency, single database, small team, no production data yet.
+## Trade-offs, written down so they are handled on purpose
 
-## Options considered
+The 2026-10-13 analysis (127 query sites, measured on `apps/api`) preferred Kysely because the SQL leans on PostgreSQL features. With Drizzle they are handled like this:
 
-| Option                         | Fit            | Why                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Kysely + codegen**           | Best           | Typed SQL builder, not an ORM: keeps SQL visible, `sql` template escapes for the jsonb/LATERAL cases, explicit transactions and `forUpdate()`, types generated from the real schema. Pairs with the existing migrations; no second schema source. Runs on the existing `pg` pool, so test schemas (`search_path`) keep working. |
-| Drizzle ORM                    | Good, not best | Typed builder too, but its schema is TypeScript: either it replaces the SQL migrations (rewrite + loses checksum history) or it is kept in sync by hand. Weaker locking and jsonb ergonomics today. Larger rewrite for the same typing win.                                                                                     |
-| Prisma                         | Poor           | Owns the schema and migrations (`schema.prisma`), generated client is heavy, raw SQL is needed for most of this code (locks, jsonb aggregation, LATERAL), Bun support adds friction. Would invert the current migration flow.                                                                                                   |
-| TypeORM / MikroORM / Sequelize | Poor           | Active-record or unit-of-work models hide the transactions and locks the tests rely on, decorators-based entities, weaker typing of raw queries.                                                                                                                                                                                |
-| Keep raw `pg`                  | Rejected       | Leaves 127 unchecked row assertions; the compiler could not guide the English rename (T20).                                                                                                                                                                                                                                     |
+| Need | With Drizzle |
+| --- | --- |
+| Row locks (`FOR UPDATE`, 16 uses) | `.for("update")` on selects; transactions with `db.transaction`. |
+| jsonb aggregation, `LATERAL`, `FILTER (WHERE …)`, `translate()` search | The `sql` template, with parameters; identifiers only from code. A query that needs it stays readable in one place of its module. |
+| CHECK constraints, partial unique indexes, advisory locks | `check()` and `uniqueIndex().where()` in the schema; anything Drizzle cannot express goes in a custom migration (`drizzle-kit generate --custom`), reviewed like code. |
+| Concurrency rules the stack tests assert (one closing, one review decision, unique contacts) | Unchanged: the same transactions and constraints, now typed. The stack tests are the proof. |
+| Test schemas per run (`search_path`) | The client takes the connection; tests keep creating a throwaway schema. |
 
-## Decision
+## Migration path
 
-Adopt **Kysely** with types generated by `kysely-codegen` from the migrated database (T16–T17). SQL migrations stay the single source of schema truth. Raw SQL is allowed only through Kysely's `sql` tagged template with parameters; identifiers only through `sql.ref()` from code allowlists.
+- **Baseline:** before go-live the schema is free to change ([pre-go-live-schema.md](pre-go-live-schema.md)). The 19 SQL migrations are replaced by one baseline: the schema is introspected (`drizzle-kit pull`) from a database migrated with today's files, cleaned into modules, and `drizzle-kit generate` produces migration `0000`. Local databases are re-created once (`db:init` on an empty database, then `db:seed`).
+- **From then on:** change the schema in TypeScript, run `drizzle-kit generate`, review the SQL in the PR, apply with `drizzle-kit migrate` (CI and the deploy job run it). CI fails when the schema and the committed migrations disagree.
+- **Driver:** `pg` (node-postgres) on Cloud Run and locally; Neon's serverless driver if a function host needs it. Both work with Drizzle.
 
-Guardrails (T29) make the decision stick: lint bans `pool.query` outside the migration runner, generated types are checked for freshness in CI, and database-level tests cover constraints, locks and migration upgrades.
+## Guardrails
+
+- Only `packages/database` and the repositories in `packages/domain` import the client; lint forbids it elsewhere.
+- No `SELECT *` equivalents that return whole rows to the HTTP layer without a contract; responses keep their zod contracts.
+- After go-live, migrations are append-only and convert data (roadmap guardrail 7).
 
 ## Revisit when
 
-- the team grows or a second service needs a shared, relation-heavy domain model (then evaluate Drizzle relations on top of the same migrations);
-- more than ~25 % of queries need `sql` escapes because the builder cannot express them (a sign the builder is not paying for itself);
-- the schema becomes multi-tenant, which would need row-level conventions an ORM could enforce.
+- More than about a quarter of the queries need the `sql` template; then the builder is not paying for itself.

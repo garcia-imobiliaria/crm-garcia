@@ -13,7 +13,7 @@ Read this before adding or changing an endpoint.
 
 ## Rules for new code
 
-- **No new SQL in controllers.** Many controllers still query directly; that is the debt F-08 in `docs/plan/F.md` removes. New queries go in a service function that receives an `Executor`, so a transaction can wrap it. A controller you change should end with less SQL, not more.
+- **No new SQL in controllers.** Many controllers still query directly; the domain package (F-14 in `docs/plan/F.md`) removes it, and F-15 moves the routes into Next.js. New queries go in a service function that receives an `Executor`, so a transaction can wrap it. A controller you change should end with less SQL, not more.
 - Requests and responses have a zod contract in `packages/shared/src/contracts/`; the panel and the tests parse with it. Fields that depend on the role are optional in the contract, and a test reads the raw body to prove a profile does not get them.
 - Errors answer `{ sucesso: false, mensagem }` in pt-BR, with the field errors when the form needs them. Throw a domain error with its status and let the controller's handler answer; do not catch to log and rethrow.
 - Files: size limits and magic-byte checks stay at the edge (`express.raw` limits on the route, checks in the service).
