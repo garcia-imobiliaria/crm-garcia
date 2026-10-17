@@ -11,7 +11,7 @@ apps/api            # Express 5 + pg, TypeScript ESM (Bun); see apps/api/AGENTS.
 apps/web            # Next.js 16 (App Router); see apps/web/AGENTS.md
 packages/shared     # zod contracts shared by the API, the panel and the tests
 packages/testing    # builders, seed and stack client for tests
-packages/database   # SQL migrations (schema.sql, NNN_*.sql)
+packages/database   # Drizzle schema, generated migrations, db:migrate
 e2e                 # Playwright specs
 tools/ci            # CI guards and workflow tests
 deploy              # Dockerfiles and runbook
@@ -34,7 +34,8 @@ Bun (version in `.bun-version`) is the runtime and package manager, with workspa
 | `bun run test:smoke` | Built panel + API over HTTP (builds first, needs `db:up`) |
 | `bun run test:e2e` | Playwright browser flows (builds first, needs `db:up`) |
 | `bun run test:ambiente` | Built panel with seeded data on http://localhost:3201 for looking at the app ([docs/qa/README.md](docs/qa/README.md)) |
-| `bun run --filter @crm/api db:migrate` | Apply pending migrations |
+| `bun run db:migrate` | Apply pending migrations (an empty database gets the whole schema) |
+| `bun run db:generate` | Generate the SQL migration for a schema change in `packages/database/src/schema` |
 
 Before finishing a change, run lint, the format check, and the tests that cover it.
 
@@ -52,7 +53,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 
 - Commits: English Conventional Commits (`feat(api): ...`), one logical change each. Do not commit unless asked.
 - Branches: work on a branch from `dev` and merge through a PR into `dev`; `main` only takes PRs from `dev` (`docs/plan/decisions/branches.md`). Never push to `main`.
-- Migrations: add `NNN_name.sql`; applied ones are checksum-verified. Before go-live they may be rewritten or squashed, but say so first, since local databases then need re-initializing.
+- Migrations: change the Drizzle schema in `packages/database/src/schema`, run `bun run db:generate`, review and commit the generated SQL (CI fails without it). Never edit an applied migration. Functions, triggers and data go in a custom migration (`drizzle-kit generate --custom`). Before go-live migrations may be squashed into a new baseline, but say so first, since local databases then need re-creating.
 - API layering: routes wire HTTP, controllers parse requests and shape responses, services hold business rules, SQL stays parameterized.
 - API errors use `{ sucesso: false, mensagem }`. Handle errors at the boundary; do not catch just to log and rethrow.
 - Readable code, enforced by `eslint.quality.mjs` in every workspace: names of at least three characters that say what the value is (`evento`, not `e`; `contato`, not `c`; `ctx`, `req`, `res`, `id`, `db` are fine), no index loops when an array method or `for...of` reads better, `async`/`await` with `try`/`catch` instead of `.then()`/`.catch()` chains, `catch (erro)` (or `falha` where `erro` is already a React state), named columns instead of `SELECT *`. `eslint-disable` comments are ignored and reported.
@@ -64,4 +65,4 @@ Write the test before the code, every time: **red** (write a test for the behavi
 ## Never
 
 - Commit `.env*` (except `.env.example`), uploads, database dumps, spreadsheets with client data, or generated output (code graphs such as `graphify-out/`, screenshots, build output).
-- Run `db:init` on a non-empty database, or the Imobzi scripts in `apps/api/scripts/imobzi/`, unless asked. They change real data.
+- Run the Imobzi scripts in `apps/api/scripts/imobzi/` unless asked. They change real data.

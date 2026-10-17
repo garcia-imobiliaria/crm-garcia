@@ -8,7 +8,7 @@ Read this before adding or changing an endpoint.
 - `src/routes/`: `usuarioRoutes.ts` (login, password reset, users) and `imovelRoutes.ts` (every other domain), with the role middleware (`autorizar`) on each route.
 - `src/controllers/`: parse the request, call services, shape the response. `src/services/`: business rules, document generation, e-mail, integrations. `src/validacoes/`: request validation.
 - `src/db/`: `pool.ts`, `transacao.ts` (one transaction, an `Executor` passed down), `unico.ts`.
-- Migrations live in `packages/database/migrations/`; `scripts/migrar.ts` applies them.
+- The schema and migrations live in `@crm/database` (`packages/database`, Drizzle); the API connects through `opcoesPool` (`src/db/pool.ts`). Queries are still raw `pg` until the domain package (F-14) moves them to Drizzle.
 - Contract templates (`.docx`) live in `modelos/contratos/`; the image ships them.
 
 ## Rules for new code
