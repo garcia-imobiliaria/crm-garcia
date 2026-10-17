@@ -33,21 +33,27 @@ export default async function Contatos({
 	searchParams: Promise<ParametrosBusca>;
 }) {
 	await exigirPerfil(["administrador", "gerente", "corretor"]);
-	const s = await searchParams;
-	const busca = typeof s.busca === "string" ? s.busca.slice(0, 150) : "",
-		tipo = typeof s.tipo === "string" && tipos[s.tipo] ? s.tipo : "",
-		page = typeof s.page === "string" && /^\d+$/.test(s.page) ? Number(s.page) : 1;
-	const q = new URLSearchParams({ busca, tipo, page: String(page) });
-	const r = await buscarApiObrigatoria(`/contatos?${q.toString()}`, contactListResponse);
-	const pagina = (n: number) =>
-		`/contatos?${new URLSearchParams({ busca, tipo, page: String(n) }).toString()}`;
+	const parametros = await searchParams;
+	const busca = typeof parametros.busca === "string" ? parametros.busca.slice(0, 150) : "",
+		tipo = typeof parametros.tipo === "string" && tipos[parametros.tipo] ? parametros.tipo : "",
+		page =
+			typeof parametros.page === "string" && /^\d+$/.test(parametros.page) ?
+				Number(parametros.page)
+			:	1;
+	const consulta = new URLSearchParams({ busca, tipo, page: String(page) });
+	const resposta = await buscarApiObrigatoria(
+		`/contatos?${consulta.toString()}`,
+		contactListResponse,
+	);
+	const pagina = (numero: number) =>
+		`/contatos?${new URLSearchParams({ busca, tipo, page: String(numero) }).toString()}`;
 	return (
 		<main>
 			<div className="crm-page-heading">
 				<div>
 					<p className="crm-eyebrow">RELACIONAMENTOS</p>
 					<h1>Contatos</h1>
-					<p>{r.total} contato(s) no seu acesso.</p>
+					<p>{resposta.total} contato(s) no seu acesso.</p>
 				</div>
 				<Link className="crm-primary" href="/contatos/novo">
 					+ Novo contato
@@ -64,23 +70,23 @@ export default async function Contatos({
 				/>
 				<select aria-label="Filtrar contatos" name="tipo" defaultValue={tipo}>
 					<option value="">Todos os contatos</option>
-					{Object.entries(tipos).map(([k, n]) => (
-						<option value={k} key={k}>
-							{n}
+					{Object.entries(tipos).map(([chave, rotulo]) => (
+						<option value={chave} key={chave}>
+							{rotulo}
 						</option>
 					))}
 				</select>
 				<button className="crm-secondary">Filtrar</button>
 				{(busca || tipo) && <Link href="/contatos">Limpar filtros</Link>}
 			</form>
-			<ContatosPainel key={q.toString()} contatos={r.dados} />
-			{!r.total && (
+			<ContatosPainel key={consulta.toString()} contatos={resposta.dados} />
+			{!resposta.total && (
 				<div className="crm-empty">
 					<h2>Nenhum contato encontrado</h2>
 					<p>Altere os filtros ou cadastre um novo contato.</p>
 				</div>
 			)}
-			{r.total_paginas > 1 && (
+			{resposta.total_paginas > 1 && (
 				<nav className="crm-contact-pagination" aria-label="Páginas de contatos">
 					{page > 1 && (
 						<Link className="crm-secondary" href={pagina(page - 1)}>
@@ -88,9 +94,9 @@ export default async function Contatos({
 						</Link>
 					)}
 					<span>
-						Página {page} de {r.total_paginas}
+						Página {page} de {resposta.total_paginas}
 					</span>
-					{page < r.total_paginas && (
+					{page < resposta.total_paginas && (
 						<Link className="crm-secondary" href={pagina(page + 1)}>
 							Próxima
 						</Link>

@@ -1,3 +1,4 @@
+import { COLUNAS_IMOVEL } from "../db/colunas";
 import transacao from "../db/transacao";
 import * as arquivoSnapshot from "../services/arquivoSnapshot";
 import { CAMPOS } from "../validacoes/imovel";
@@ -66,78 +67,79 @@ async function fechar(req: Request, res: Response, next: NextFunction) {
 			});
 		}
 		const resultado = await transacao(async (client): Promise<Resultado> => {
-			const { rows } = await client.query<Imovel>("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
-				parametro(req, "id"),
-			]);
-			const i = rows[0];
-			if (!i) return { status: 404, mensagem: "Imóvel não encontrado." };
-			if (!["disponivel", "reservado"].includes(i.status) || i.ativo === false)
+			const { rows } = await client.query<Imovel>(
+				`SELECT ${COLUNAS_IMOVEL} FROM imoveis WHERE id=$1 FOR UPDATE`,
+				[parametro(req, "id")],
+			);
+			const imovel = rows[0];
+			if (!imovel) return { status: 404, mensagem: "Imóvel não encontrado." };
+			if (!["disponivel", "reservado"].includes(imovel.status) || imovel.ativo === false)
 				return {
 					status: 409,
 					mensagem:
 						"O imóvel precisa estar disponível ou em negociação para registrar um novo fechamento.",
 				};
-			if (new Date(i.atualizado_em as Date).getTime() !== Date.parse(atualizado_em))
+			if (new Date(imovel.atualizado_em as Date).getTime() !== Date.parse(atualizado_em))
 				return {
 					status: 409,
 					mensagem: "O cadastro mudou. Atualize a página e confira os dados antes de fechar.",
 				};
-			if (!i.finalidade.split("_").includes(modalidade))
+			if (!imovel.finalidade.split("_").includes(modalidade))
 				return { status: 400, mensagem: "Esta modalidade não está habilitada no imóvel." };
 			const status = modalidade === "venda" ? "vendido" : "alugado";
 			// Snapshot independente: preço efetivo não sobrescreve o preço anunciado.
 			// Não copiar dados operacionais privados, vínculos pessoais ou publicação.
 			const dados: Record<string, unknown> = Object.fromEntries(
 				CAMPOS.filter(
-					(c) =>
-						c in i &&
+					(campo) =>
+						campo in imovel &&
 						![
 							"dados_complementares",
 							"publicado_site",
 							"publicar_portais",
 							"destaque",
 							"visivel_corretores",
-						].includes(c),
-				).map((c) => [c, i[c]]),
+						].includes(campo),
+				).map((campo) => [campo, imovel[campo]]),
 			);
 			dados.dados_complementares = Object.fromEntries(
 				["area_construida", "uso"]
-					.filter((c) => i.dados_complementares?.[c] != null)
-					.map((c) => [c, i.dados_complementares?.[c]]),
+					.filter((campo) => imovel.dados_complementares?.[campo] != null)
+					.map((campo) => [campo, imovel.dados_complementares?.[campo]]),
 			);
 			const codigos = (
 				await client.query<{ caracteristica_codigo: string }>(
 					"SELECT caracteristica_codigo FROM imovel_caracteristicas WHERE imovel_id=$1",
-					[i.id],
+					[imovel.id],
 				)
-			).rows.map((c) => c.caracteristica_codigo);
+			).rows.map((linha) => linha.caracteristica_codigo);
 			dados.caracteristicas = codigos;
 			dados.caracteristicas_detalhes = await arquivoSnapshot.caracteristicas(client, codigos);
 			dados.fotos = (
 				await client.query(
 					"SELECT url,titulo FROM imovel_fotos WHERE imovel_id=$1 ORDER BY is_capa DESC,ordem,id",
-					[i.id],
+					[imovel.id],
 				)
 			).rows;
 			dados.status = status;
 			dados.finalidade = modalidade;
-			for (const m of ["venda", "aluguel", "temporada"])
-				dados[`valor_${m}`] = m === modalidade ? valor : null;
+			for (const finalidade of ["venda", "aluguel", "temporada"])
+				dados[`valor_${finalidade}`] = finalidade === modalidade ? valor : null;
 			const evento = (
 				await client.query(
 					"INSERT INTO arquivo_eventos(imovel_id,dados,data_evento,origem,criado_por,comissao) VALUES($1,$2,$3,'imobiliaria',$4,$5) RETURNING id",
-					[i.id, dados, data_evento, usuario.id, comissao ?? null],
+					[imovel.id, dados, data_evento, usuario.id, comissao ?? null],
 				)
 			).rows[0];
 			await client.query(
 				"UPDATE imoveis SET status=$2, publicado_site=FALSE, publicar_portais=FALSE, atualizado_em=clock_timestamp() WHERE id=$1",
-				[i.id, status],
+				[imovel.id, status],
 			);
 			return { evento_id: evento.id, status_imovel: status };
 		});
 		return res.status(resultado.status || 201).json({ sucesso: !resultado.status, ...resultado });
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 export { fechar };

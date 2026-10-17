@@ -56,41 +56,41 @@ function recusar(campos: Record<string, string>) {
 /**
  * Objeto simples recebido no corpo.
  *
- * @param v - Valor recebido.
+ * @param valor - Valor recebido.
  *
  * @returns Verdadeiro para objetos que não são listas.
  */
-function objeto(v: unknown): v is Record<string, unknown> {
-	return typeof v === "object" && v !== null && !Array.isArray(v);
+function objeto(valor: unknown): valor is Record<string, unknown> {
+	return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
 
 /**
  * Texto opcional aparado.
  *
- * @param v - Valor recebido.
+ * @param valor - Valor recebido.
  * @param max - Tamanho máximo.
  *
  * @returns O texto, ou vazio quando ausente.
  */
-function texto(v: unknown, max = 200): string {
-	if (v == null) return "";
-	if (typeof v !== "string" || v.length > max)
+function texto(valor: unknown, max = 200): string {
+	if (valor == null) return "";
+	if (typeof valor !== "string" || valor.length > max)
 		throw new ErroContrato("Texto inválido ou muito longo.");
-	return v.trim();
+	return valor.trim();
 }
 
 /**
  * Data `AAAA-MM-DD` que existe no calendário.
  *
- * @param v - Texto recebido.
+ * @param iso - Texto recebido.
  *
  * @returns Verdadeiro para datas válidas.
  */
-export function dataValida(v: string): boolean {
+export function dataValida(iso: string): boolean {
 	return (
-		/^\d{4}-\d{2}-\d{2}$/.test(v) &&
-		Number.isFinite(Date.parse(v)) &&
-		new Date(v).toISOString().slice(0, 10) === v
+		/^\d{4}-\d{2}-\d{2}$/.test(iso) &&
+		Number.isFinite(Date.parse(iso)) &&
+		new Date(iso).toISOString().slice(0, 10) === iso
 	);
 }
 
@@ -104,12 +104,14 @@ export function dataValida(v: string): boolean {
  */
 function estadoCivil(valor: string, tratamento: string): string {
 	if (!valor) return "";
-	const v = valor
+	const normalizado = valor
 		.toLowerCase()
 		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "");
-	if (v.includes("uniao")) return "união estável";
-	const raiz = ["solteir", "casad", "divorciad", "separad", "viuv"].find((k) => v.startsWith(k));
+		.replaceAll(/[\u0300-\u036f]/g, "");
+	if (normalizado.includes("uniao")) return "união estável";
+	const raiz = ["solteir", "casad", "divorciad", "separad", "viuv"].find((prefixo) =>
+		normalizado.startsWith(prefixo),
+	);
 	if (!raiz) return valor;
 	return (raiz === "viuv" ? "viúv" : raiz) + (tratamento === "feminino" ? "a" : "o");
 }
@@ -117,80 +119,82 @@ function estadoCivil(valor: string, tratamento: string): string {
 /**
  * Dados de uma pessoa de um contrato gerado. A nacionalidade padrão segue o tratamento.
  *
- * @param p - Participante recebido.
+ * @param recebido - Participante recebido.
  * @param campo - Prefixo do campo no formulário, para a mensagem.
  *
  * @returns O participante normalizado.
  */
-function dadosPessoa(p: unknown, campo: string): AgreementSpouse {
-	if (!objeto(p))
+function dadosPessoa(recebido: unknown, campo: string): AgreementSpouse {
+	if (!objeto(recebido))
 		throw new ErroContrato("Participante inválido.", 400, { [campo]: "Participante inválido." });
 	const tratamento =
-		p.tratamento === "masculino" || p.tratamento === "feminino" ? p.tratamento : "";
+		recebido.tratamento === "masculino" || recebido.tratamento === "feminino" ?
+			recebido.tratamento
+		:	"";
 	const nacionalidade =
-		texto(p.nacionalidade) ||
+		texto(recebido.nacionalidade) ||
 		(tratamento ?
 			tratamento === "feminino" ?
 				"Brasileira"
 			:	"Brasileiro"
 		:	"");
-	const contato = p.contato_id ?? null;
+	const contato = recebido.contato_id ?? null;
 	if (contato !== null && (typeof contato !== "string" || !UUID.test(contato)))
 		throw new ErroContrato("Contato inválido.", 400, { [`${campo}.nome`]: "Contato inválido." });
 	return {
 		contato_id: contato,
-		nome: texto(p.nome),
-		tipo_pessoa: p.tipo_pessoa === "juridica" ? ("juridica" as const) : ("fisica" as const),
+		nome: texto(recebido.nome),
+		tipo_pessoa: recebido.tipo_pessoa === "juridica" ? ("juridica" as const) : ("fisica" as const),
 		tratamento,
-		cpf: texto(p.cpf),
-		rg: texto(p.rg),
-		orgao_expedidor: texto(p.orgao_expedidor),
-		cnpj: texto(p.cnpj),
-		representante: texto(p.representante),
+		cpf: texto(recebido.cpf),
+		rg: texto(recebido.rg),
+		orgao_expedidor: texto(recebido.orgao_expedidor),
+		cnpj: texto(recebido.cnpj),
+		representante: texto(recebido.representante),
 		nacionalidade,
-		estado_civil: estadoCivil(texto(p.estado_civil), tratamento),
-		profissao: texto(p.profissao),
-		telefone: texto(p.telefone, 30),
-		email: texto(p.email, 150),
-		endereco: texto(p.endereco, 700),
+		estado_civil: estadoCivil(texto(recebido.estado_civil), tratamento),
+		profissao: texto(recebido.profissao),
+		telefone: texto(recebido.telefone, 30),
+		email: texto(recebido.email, 150),
+		endereco: texto(recebido.endereco, 700),
 	};
 }
 
 /**
  * Participante com o cônjuge, se houver. Pessoa jurídica não tem cônjuge.
  *
- * @param p - Participante recebido.
+ * @param recebido - Participante recebido.
  * @param campo - Prefixo do campo no formulário, para a mensagem.
  *
  * @returns O participante normalizado.
  */
-export function pessoa(p: unknown, campo: string): AgreementParty {
-	const base = dadosPessoa(p, campo);
-	if (!objeto(p) || p.conjuge == null) return { ...base, conjuge: null };
+export function pessoa(recebido: unknown, campo: string): AgreementParty {
+	const base = dadosPessoa(recebido, campo);
+	if (!objeto(recebido) || recebido.conjuge == null) return { ...base, conjuge: null };
 	if (base.tipo_pessoa === "juridica")
 		throw new ErroContrato(
 			"Informe o representante da empresa; não inclua cônjuge da pessoa jurídica.",
 			400,
 			{ [`${campo}.conjuge`]: "Pessoa jurídica não tem cônjuge." },
 		);
-	return { ...base, conjuge: dadosPessoa(p.conjuge, `${campo}.conjuge`) };
+	return { ...base, conjuge: dadosPessoa(recebido.conjuge, `${campo}.conjuge`) };
 }
 
 /**
  * Lista de participantes de um papel.
  *
- * @param v - Lista recebida.
+ * @param recebidos - Lista recebida.
  * @param grupo - Nome do papel no formulário.
  *
  * @returns Os participantes normalizados.
  */
-function participantes(v: unknown, grupo: string): AgreementParty[] {
-	if (!Array.isArray(v) || v.length > AGREEMENT_PARTIES_MAX)
+function participantes(recebidos: unknown, grupo: string): AgreementParty[] {
+	if (!Array.isArray(recebidos) || recebidos.length > AGREEMENT_PARTIES_MAX)
 		throw new ErroContrato("Informe até dez participantes por papel.", 400, {
 			[grupo]: "Informe até dez participantes.",
 		});
-	const lista: unknown[] = v;
-	return lista.map((p, i) => pessoa(p, `${grupo}.${String(i)}`));
+	const lista: unknown[] = recebidos;
+	return lista.map((participante, posicao) => pessoa(participante, `${grupo}.${String(posicao)}`));
 }
 
 /**
@@ -201,18 +205,20 @@ function participantes(v: unknown, grupo: string): AgreementParty[] {
 function semRepetidos(grupos: [string, AgreementParty[]][]) {
 	const vistos = new Set<string>();
 	for (const [grupo, lista] of grupos)
-		for (const [i, p] of lista.entries())
-			for (const q of p.conjuge ? [p, p.conjuge] : [p]) {
+		for (const [posicao, participante] of lista.entries())
+			for (const pessoa of participante.conjuge ?
+				[participante, participante.conjuge]
+			:	[participante]) {
 				const chaves = [
-					q.contato_id ? `id:${q.contato_id}` : "",
-					q.cpf ? `doc:${q.cpf.replace(/\D/g, "")}` : "",
-					q.cnpj ? `doc:${q.cnpj.replace(/[^a-z0-9]/gi, "").toUpperCase()}` : "",
+					pessoa.contato_id ? `id:${pessoa.contato_id}` : "",
+					pessoa.cpf ? `doc:${pessoa.cpf.replaceAll(/\D/g, "")}` : "",
+					pessoa.cnpj ? `doc:${pessoa.cnpj.replaceAll(/[^a-z0-9]/gi, "").toUpperCase()}` : "",
 				].filter(Boolean);
-				if (chaves.some((k) => vistos.has(k)))
+				if (chaves.some((chave) => vistos.has(chave)))
 					throw new ErroContrato("Uma pessoa só pode participar uma vez no contrato.", 400, {
-						[`${grupo}.${String(i)}.nome`]: "Pessoa já selecionada em outro campo.",
+						[`${grupo}.${String(posicao)}.nome`]: "Pessoa já selecionada em outro campo.",
 					});
-				chaves.forEach((k) => vistos.add(k));
+				chaves.forEach((chave) => vistos.add(chave));
 			}
 }
 
@@ -220,12 +226,12 @@ function semRepetidos(grupos: [string, AgreementParty[]][]) {
  * Valor de uma lista fechada.
  *
  * @param lista - Valores aceitos.
- * @param v - Valor recebido.
+ * @param valor - Valor recebido.
  *
  * @returns O valor, quando aceito.
  */
-function opcao<T extends string>(lista: readonly T[], v: unknown): T | undefined {
-	return lista.find((x) => x === v);
+function opcao<T extends string>(lista: readonly T[], valor: unknown): T | undefined {
+	return lista.find((item) => item === valor);
 }
 
 /**
@@ -233,29 +239,30 @@ function opcao<T extends string>(lista: readonly T[], v: unknown): T | undefined
  * participantes (as pendências bloqueiam a geração), mas garantia, pagamento, índice e as
  * inclusões são obrigatórios.
  *
- * @param b - Dados recebidos.
+ * @param corpo - Dados recebidos.
  *
  * @returns Os dados da versão.
  */
-function validarLocacao(b: Record<string, unknown>): LeaseData {
+function validarLocacao(corpo: Record<string, unknown>): LeaseData {
 	const campos: Record<string, string> = {};
-	const imovel = typeof b.imovel_id === "string" && UUID.test(b.imovel_id) ? b.imovel_id : "";
+	const imovel =
+		typeof corpo.imovel_id === "string" && UUID.test(corpo.imovel_id) ? corpo.imovel_id : "";
 	if (!imovel) campos.imovel_id = "Selecione o imóvel.";
-	const garantia = opcao(LEASE_GUARANTEES, b.garantia);
+	const garantia = opcao(LEASE_GUARANTEES, corpo.garantia);
 	if (!garantia) campos.garantia = "Selecione a garantia.";
-	const pagamento = opcao(LEASE_PAYMENTS, b.pagamento);
+	const pagamento = opcao(LEASE_PAYMENTS, corpo.pagamento);
 	if (!pagamento) campos.pagamento = "Selecione a forma de pagamento.";
-	const indice = opcao(LEASE_INDEXES, b.indice_reajuste);
+	const indice = opcao(LEASE_INDEXES, corpo.indice_reajuste);
 	if (!indice) campos.indice_reajuste = "Selecione o índice.";
 	const inclusoes = { condominio_incluso: false, agua_inclusa: false, gas_incluso: false };
-	for (const k of Object.keys(inclusoes) as (keyof typeof inclusoes)[]) {
-		if (typeof b[k] !== "boolean") campos[k] = "Informe se está incluso.";
-		inclusoes[k] = b[k] === true;
+	for (const campo of Object.keys(inclusoes) as (keyof typeof inclusoes)[]) {
+		if (typeof corpo[campo] !== "boolean") campos[campo] = "Informe se está incluso.";
+		inclusoes[campo] = corpo[campo] === true;
 	}
 	const datas = { inicio: "", fim: "", assinatura: "", vencimento: "" };
-	for (const k of Object.keys(datas) as (keyof typeof datas)[]) {
-		datas[k] = texto(b[k], 10);
-		if (datas[k] && !dataValida(datas[k])) campos[k] = "Informe uma data válida.";
+	for (const campo of Object.keys(datas) as (keyof typeof datas)[]) {
+		datas[campo] = texto(corpo[campo], 10);
+		if (datas[campo] && !dataValida(datas[campo])) campos[campo] = "Informe uma data válida.";
 	}
 	if (datas.inicio && datas.fim && datas.fim <= datas.inicio)
 		campos.fim = "O término deve ser posterior ao início.";
@@ -264,52 +271,57 @@ function validarLocacao(b: Record<string, unknown>): LeaseData {
 	if (datas.vencimento && datas.fim && datas.vencimento > datas.fim)
 		campos.vencimento = "Vencimento deve ocorrer durante a locação.";
 	const valores = { aluguel: "", condominio: "", garantia_valor: "" };
-	for (const k of Object.keys(valores) as (keyof typeof valores)[]) {
-		valores[k] = texto(b[k], 18);
-		if (valores[k] && !VALOR.test(valores[k])) campos[k] = "Valor monetário inválido.";
+	for (const campo of Object.keys(valores) as (keyof typeof valores)[]) {
+		valores[campo] = texto(corpo[campo], 18);
+		if (valores[campo] && !VALOR.test(valores[campo])) campos[campo] = "Valor monetário inválido.";
 	}
 	if (inclusoes.condominio_incluso) valores.condominio = "";
-	const padroesRecebidos = objeto(b.padroes) ? b.padroes : {};
+	const padroesRecebidos = objeto(corpo.padroes) ? corpo.padroes : {};
 	const padroes = { multa_atraso: "", juros_mensal: "", multa_rescisao: "" };
-	for (const k of Object.keys(padroes) as (keyof typeof padroes)[]) {
-		padroes[k] = texto(padroesRecebidos[k], 10);
-		if (padroes[k] && !PERCENTUAL.test(padroes[k])) campos[k] = "Valor padrão inválido.";
+	for (const campo of Object.keys(padroes) as (keyof typeof padroes)[]) {
+		padroes[campo] = texto(padroesRecebidos[campo], 10);
+		if (padroes[campo] && !PERCENTUAL.test(padroes[campo]))
+			campos[campo] = "Valor padrão inválido.";
 	}
 	const grupos = {
-		locadores: participantes(b.locadores, "locadores"),
-		locatarios: participantes(b.locatarios, "locatarios"),
-		fiadores: participantes(b.fiadores, "fiadores"),
+		locadores: participantes(corpo.locadores, "locadores"),
+		locatarios: participantes(corpo.locatarios, "locatarios"),
+		fiadores: participantes(corpo.fiadores, "fiadores"),
 	};
 	if (garantia !== "fiador" && grupos.fiadores.length)
 		campos.fiadores = "Fiadores são permitidos somente com garantia de fiança.";
-	if (!Array.isArray(b.testemunhas) || b.testemunhas.length > 2)
+	if (!Array.isArray(corpo.testemunhas) || corpo.testemunhas.length > 2)
 		campos.testemunhas = "Informe até duas testemunhas.";
-	const testemunhas = (Array.isArray(b.testemunhas) ? (b.testemunhas as unknown[]) : []).map(
-		(t) => ({ nome: texto(objeto(t) ? t.nome : ""), cpf: texto(objeto(t) ? t.cpf : "", 20) }),
-	);
+	const testemunhas = (
+		Array.isArray(corpo.testemunhas) ?
+			(corpo.testemunhas as unknown[])
+		:	[]).map((testemunha) => ({
+		nome: texto(objeto(testemunha) ? testemunha.nome : ""),
+		cpf: texto(objeto(testemunha) ? testemunha.cpf : "", 20),
+	}));
 	recusar(campos);
 	semRepetidos(Object.entries(grupos));
 	if (!imovel || !garantia || !pagamento || !indice) throw new ErroContrato("Dados incompletos.");
-	const versaoConfig = b.configuracao_versao;
+	const versaoConfig = corpo.configuracao_versao;
 	return {
 		modalidade: "locacao",
 		externo: false,
 		imovel_id: imovel,
-		titulo: texto(b.titulo) || "Contrato de locação",
+		titulo: texto(corpo.titulo) || "Contrato de locação",
 		garantia,
 		...grupos,
 		testemunhas,
-		endereco_imovel: texto(b.endereco_imovel, 2000),
-		descricao_imovel: texto(b.descricao_imovel, 2000),
-		uso: texto(b.uso),
-		encargos: texto(b.encargos, 2000),
+		endereco_imovel: texto(corpo.endereco_imovel, 2000),
+		descricao_imovel: texto(corpo.descricao_imovel, 2000),
+		uso: texto(corpo.uso),
+		encargos: texto(corpo.encargos, 2000),
 		pagamento,
 		indice_reajuste: indice,
-		garantia_descricao: texto(b.garantia_descricao, 2000),
+		garantia_descricao: texto(corpo.garantia_descricao, 2000),
 		garantia_valor: valores.garantia_valor,
-		clausula_garantia: texto(b.clausula_garantia, 10000),
-		clausulas: texto(b.clausulas, 20000),
-		cidade_assinatura: texto(b.cidade_assinatura),
+		clausula_garantia: texto(corpo.clausula_garantia, 10000),
+		clausulas: texto(corpo.clausulas, 20000),
+		cidade_assinatura: texto(corpo.cidade_assinatura),
 		...datas,
 		aluguel: valores.aluguel,
 		condominio: valores.condominio,
@@ -322,57 +334,71 @@ function validarLocacao(b: Record<string, unknown>): LeaseData {
 /**
  * Contrato feito fora do CRM: título, imóvel, participantes (contatos), valor e datas.
  *
- * @param b - Dados recebidos.
+ * @param corpo - Dados recebidos.
  * @param modalidade - Modalidade, quando já definida (venda gerada).
  *
  * @returns Os metadados do contrato externo.
  */
 function validarExterno(
-	b: Record<string, unknown>,
+	corpo: Record<string, unknown>,
 	modalidade?: ExternalData["modalidade"],
 ): ExternalData {
 	const campos: Record<string, string> = {};
-	const mod = modalidade ?? opcao(AGREEMENT_KINDS, b.modalidade);
-	if (!mod) campos.modalidade = "Selecione a modalidade.";
-	const titulo = typeof b.titulo === "string" ? b.titulo.trim() : "";
+	const modalidadeEfetiva = modalidade ?? opcao(AGREEMENT_KINDS, corpo.modalidade);
+	if (!modalidadeEfetiva) campos.modalidade = "Selecione a modalidade.";
+	const titulo = typeof corpo.titulo === "string" ? corpo.titulo.trim() : "";
 	if (!titulo || titulo.length > 200) campos.titulo = "Informe o título (até 200 caracteres).";
-	const imovel = typeof b.imovel_id === "string" && UUID.test(b.imovel_id) ? b.imovel_id : "";
+	const imovel =
+		typeof corpo.imovel_id === "string" && UUID.test(corpo.imovel_id) ? corpo.imovel_id : "";
 	if (!imovel) campos.imovel_id = "Selecione o imóvel.";
-	const grupo = (k: "locadores" | "locatarios") => {
-		const lista: unknown[] = Array.isArray(b[k]) ? (b[k] as unknown[]) : [];
-		const r = lista.map((p) => ({
-			contato_id: objeto(p) && typeof p.contato_id === "string" ? p.contato_id : "",
-			nome: objeto(p) && typeof p.nome === "string" ? p.nome.trim() : "",
+	const grupo = (papel: "locadores" | "locatarios") => {
+		const lista: unknown[] = Array.isArray(corpo[papel]) ? (corpo[papel] as unknown[]) : [];
+		const normalizados = lista.map((participante) => ({
+			contato_id:
+				objeto(participante) && typeof participante.contato_id === "string" ?
+					participante.contato_id
+				:	"",
+			nome:
+				objeto(participante) && typeof participante.nome === "string" ?
+					participante.nome.trim()
+				:	"",
 			tipo_pessoa:
-				objeto(p) && p.tipo_pessoa === "juridica" ? ("juridica" as const) : ("fisica" as const),
+				objeto(participante) && participante.tipo_pessoa === "juridica" ?
+					("juridica" as const)
+				:	("fisica" as const),
 		}));
 		if (
-			!r.length ||
-			r.length > AGREEMENT_PARTIES_MAX ||
-			r.some((p) => !UUID.test(p.contato_id) || !p.nome || p.nome.length > 200)
+			!normalizados.length ||
+			normalizados.length > AGREEMENT_PARTIES_MAX ||
+			normalizados.some(
+				(participante) =>
+					!UUID.test(participante.contato_id) ||
+					!participante.nome ||
+					participante.nome.length > 200,
+			)
 		)
-			campos[k] = "Selecione os participantes.";
-		return r;
+			campos[papel] = "Selecione os participantes.";
+		return normalizados;
 	};
 	const locadores = grupo("locadores"),
 		locatarios = grupo("locatarios");
-	const ids = [...locadores, ...locatarios].map((p) => p.contato_id);
+	const ids = [...locadores, ...locatarios].map((participante) => participante.contato_id);
 	if (new Set(ids).size !== ids.length)
 		campos.locatarios = "Uma pessoa não pode participar em dois papéis.";
-	const aluguel = typeof b.aluguel === "string" ? b.aluguel : "";
+	const aluguel = typeof corpo.aluguel === "string" ? corpo.aluguel : "";
 	if (!VALOR.test(aluguel) || !(Number(aluguel) > 0)) campos.aluguel = "Informe o valor.";
-	const inicio = typeof b.inicio === "string" ? b.inicio : "";
+	const inicio = typeof corpo.inicio === "string" ? corpo.inicio : "";
 	if (!dataValida(inicio)) campos.inicio = "Informe uma data válida.";
 	let fim = "";
-	if (mod !== "venda") {
-		fim = typeof b.fim === "string" ? b.fim : "";
+	if (modalidadeEfetiva !== "venda") {
+		fim = typeof corpo.fim === "string" ? corpo.fim : "";
 		if (!dataValida(fim)) campos.fim = "Informe uma data válida.";
 		else if (fim <= inicio) campos.fim = "O término deve ser posterior ao início.";
 	}
 	recusar(campos);
-	if (!mod) throw new ErroContrato("Selecione a modalidade.");
+	if (!modalidadeEfetiva) throw new ErroContrato("Selecione a modalidade.");
 	return {
-		modalidade: mod,
+		modalidade: modalidadeEfetiva,
 		externo: true,
 		imovel_id: imovel,
 		titulo,
@@ -388,15 +414,15 @@ function validarExterno(
  * Compra e venda de herdeiros gerada pelo modelo: metadados, qualificação completa das partes e
  * os campos do modelo, com sinal + saldo igual ao preço.
  *
- * @param b - Dados recebidos.
+ * @param corpo - Dados recebidos.
  *
  * @returns Os dados da versão.
  */
-function validarVenda(b: Record<string, unknown>): SaleData {
-	const base = validarExterno(b, "venda");
+function validarVenda(corpo: Record<string, unknown>): SaleData {
+	const base = validarExterno(corpo, "venda");
 	const campos: Record<string, string> = {};
-	const recebido = objeto(b.venda) ? b.venda : {};
-	const venda = Object.fromEntries(SALE_FIELDS.map((k) => [k, ""])) as SaleData["venda"];
+	const recebido = objeto(corpo.venda) ? corpo.venda : {};
+	const venda = Object.fromEntries(SALE_FIELDS.map((campo) => [campo, ""])) as SaleData["venda"];
 	const nomes: Record<(typeof SALE_FIELDS)[number], string> = {
 		falecidos: "Pessoas falecidas e CPF (espólio)",
 		descricao_imovel: "Endereço e dados da certidão de inteiro teor",
@@ -409,18 +435,23 @@ function validarVenda(b: Record<string, unknown>): SaleData {
 		distribuicao_saldo: "Divisão do saldo: nome, percentual e valor",
 		prazo_posse: "Prazo de entrega da posse (dias)",
 	};
-	for (const k of SALE_FIELDS) {
-		const v = typeof recebido[k] === "string" ? recebido[k].trim() : "";
-		if (!v || v.length > 4000) campos[k] = `Preencha ${nomes[k]}.`;
-		else if (["sinal", "comissao", "comissao_vendedores", "saldo"].includes(k) && !VALOR.test(v))
-			campos[k] = `Informe um valor válido em ${nomes[k]}.`;
-		venda[k] = v;
+	for (const campo of SALE_FIELDS) {
+		const valor = typeof recebido[campo] === "string" ? recebido[campo].trim() : "";
+		if (!valor || valor.length > 4000) campos[campo] = `Preencha ${nomes[campo]}.`;
+		else if (
+			["sinal", "comissao", "comissao_vendedores", "saldo"].includes(campo) &&
+			!VALOR.test(valor)
+		)
+			campos[campo] = `Informe um valor válido em ${nomes[campo]}.`;
+		venda[campo] = valor;
 	}
 	if (venda.prazo_posse && !/^\d{1,4}$/.test(venda.prazo_posse))
 		campos.prazo_posse = "Informe o prazo em dias.";
 	const valores = ["sinal", "saldo", "comissao", "comissao_vendedores"] as const;
-	if (valores.every((k) => VALOR.test(venda[k]))) {
-		const [sinal, saldo, comissao, comissaoVendedores] = valores.map((k) => centavos(venda[k]));
+	if (valores.every((campo) => VALOR.test(venda[campo]))) {
+		const [sinal, saldo, comissao, comissaoVendedores] = valores.map((campo) =>
+			centavos(venda[campo]),
+		);
 		if (sinal !== undefined && saldo !== undefined && sinal + saldo !== centavos(base.aluguel))
 			campos.saldo = "Sinal + saldo devem corresponder ao preço total.";
 		if (
@@ -431,24 +462,28 @@ function validarVenda(b: Record<string, unknown>): SaleData {
 		)
 			campos.comissao = "Revise a comissão e sua divisão no sinal.";
 	}
-	const locadores = participantes(b.locadores, "locadores"),
-		locatarios = participantes(b.locatarios, "locatarios");
+	const locadores = participantes(corpo.locadores, "locadores"),
+		locatarios = participantes(corpo.locatarios, "locatarios");
 	const documentos = new Set<string>();
-	for (const p of [...locadores, ...locatarios].flatMap((p) =>
-		p.conjuge ? [p, p.conjuge] : [p],
+	for (const pessoa of [...locadores, ...locatarios].flatMap((participante) =>
+		participante.conjuge ? [participante, participante.conjuge] : [participante],
 	)) {
 		const completo =
-			p.nome &&
-			p.endereco &&
-			p.tratamento &&
-			(p.tipo_pessoa === "juridica" ?
-				p.cnpj && p.representante
-			:	p.cpf && p.nacionalidade && p.estado_civil && p.profissao);
+			pessoa.nome &&
+			pessoa.endereco &&
+			pessoa.tratamento &&
+			(pessoa.tipo_pessoa === "juridica" ?
+				pessoa.cnpj && pessoa.representante
+			:	pessoa.cpf && pessoa.nacionalidade && pessoa.estado_civil && pessoa.profissao);
 		if (!completo)
 			campos.participantes = "Complete a qualificação dos participantes no cadastro de contatos.";
-		const doc = (p.tipo_pessoa === "juridica" ? p.cnpj : p.cpf).replace(/\D/g, "");
-		if (doc && documentos.has(doc)) campos.participantes = "Participante repetido pelo CPF/CNPJ.";
-		documentos.add(doc);
+		const numeroDocumento = (
+			pessoa.tipo_pessoa === "juridica" ?
+				pessoa.cnpj
+			:	pessoa.cpf).replaceAll(/\D/g, "");
+		if (numeroDocumento && documentos.has(numeroDocumento))
+			campos.participantes = "Participante repetido pelo CPF/CNPJ.";
+		documentos.add(numeroDocumento);
 	}
 	recusar(campos);
 	semRepetidos([
@@ -465,7 +500,7 @@ function validarVenda(b: Record<string, unknown>): SaleData {
 		aluguel: base.aluguel,
 		inicio: base.inicio,
 		assinatura: base.inicio,
-		cidade_assinatura: texto(b.cidade_assinatura) || "João Pessoa",
+		cidade_assinatura: texto(corpo.cidade_assinatura) || "João Pessoa",
 		venda,
 	};
 }
@@ -473,30 +508,30 @@ function validarVenda(b: Record<string, unknown>): SaleData {
 /**
  * Valida os dados de uma versão, pela modalidade e por ser externa ou gerada.
  *
- * @param b - Dados recebidos (`dados` do corpo).
+ * @param corpo - Dados recebidos (`dados` do corpo).
  *
  * @returns Os dados normalizados da versão.
  */
-export function validarContrato(b: unknown): AgreementData {
-	if (!objeto(b)) throw new ErroContrato("Dados do contrato inválidos.");
-	if (b.com_administracao !== undefined && typeof b.com_administracao !== "boolean")
+export function validarContrato(corpo: unknown): AgreementData {
+	if (!objeto(corpo)) throw new ErroContrato("Dados do contrato inválidos.");
+	if (corpo.com_administracao !== undefined && typeof corpo.com_administracao !== "boolean")
 		throw new ErroContrato("Revise a administração.", 400, {
 			com_administracao: "Selecione com ou sem administração.",
 		});
-	if (b.com_administracao === true && b.modalidade !== "locacao")
+	if (corpo.com_administracao === true && corpo.modalidade !== "locacao")
 		throw new ErroContrato("Administração automática disponível apenas em locação.", 400, {
 			com_administracao: "Disponível apenas em locação.",
 		});
 	let dados: AgreementData;
-	if (b.externo === true) dados = validarExterno(b);
-	else if (b.modalidade === "venda") dados = validarVenda(b);
-	else if (b.modalidade === "locacao") dados = validarLocacao(b);
+	if (corpo.externo === true) dados = validarExterno(corpo);
+	else if (corpo.modalidade === "venda") dados = validarVenda(corpo);
+	else if (corpo.modalidade === "locacao") dados = validarLocacao(corpo);
 	else
 		throw new ErroContrato("Temporada usa somente contratos externos.", 400, {
 			modalidade: "Selecione a modalidade.",
 		});
 	// Never accept a client-supplied snapshot: the server captures it after access checks.
-	if (b.com_administracao !== undefined) dados.com_administracao = b.com_administracao;
+	if (corpo.com_administracao !== undefined) dados.com_administracao = corpo.com_administracao;
 	return dados;
 }
 
@@ -504,14 +539,14 @@ export function validarContrato(b: unknown): AgreementData {
  * O que ainda impede gerar o Word e o PDF de uma locação. Venda e externos são validados por
  * completo ao salvar.
  *
- * @param d - Dados da versão.
+ * @param dados - Dados da versão.
  *
  * @returns As pendências, vazio quando pronto.
  */
-export function pendencias(d: AgreementData): string[] {
-	if (d.externo || d.modalidade !== "locacao") return [];
-	const e: string[] = [];
-	for (const [k, n] of [
+export function pendencias(dados: AgreementData): string[] {
+	if (dados.externo || dados.modalidade !== "locacao") return [];
+	const faltas: string[] = [];
+	for (const [campo, rotulo] of [
 		["endereco_imovel", "o endereço do imóvel"],
 		["inicio", "o início"],
 		["fim", "o término"],
@@ -519,33 +554,38 @@ export function pendencias(d: AgreementData): string[] {
 		["cidade_assinatura", "a cidade da assinatura"],
 		["vencimento", "a data de vencimento"],
 	] as const)
-		if (!d[k]) e.push(`Informe ${n}.`);
-	if (!d.clausula_garantia) e.push("Configure a cláusula da garantia.");
-	if (d.garantia === "caucao" && !(Number(d.garantia_valor) > 0))
-		e.push("Informe o valor da caução.");
-	if (!d.condominio_incluso && d.condominio === "")
-		e.push("Informe o condomínio (zero quando não houver).");
-	if (!(Number(d.aluguel) > 0)) e.push("Informe o aluguel.");
-	for (const [k, n] of [
+		if (!dados[campo]) faltas.push(`Informe ${rotulo}.`);
+	if (!dados.clausula_garantia) faltas.push("Configure a cláusula da garantia.");
+	if (dados.garantia === "caucao" && !(Number(dados.garantia_valor) > 0))
+		faltas.push("Informe o valor da caução.");
+	if (!dados.condominio_incluso && dados.condominio === "")
+		faltas.push("Informe o condomínio (zero quando não houver).");
+	if (!(Number(dados.aluguel) > 0)) faltas.push("Informe o aluguel.");
+	for (const [campo, rotulo] of [
 		["locadores", "proprietário"],
 		["locatarios", "inquilino"],
-		...(d.garantia === "fiador" ? ([["fiadores", "fiador"]] as const) : []),
+		...(dados.garantia === "fiador" ? ([["fiadores", "fiador"]] as const) : []),
 	] as const)
-		if (!d[k].length) e.push(`Adicione ${n}.`);
+		if (!dados[campo].length) faltas.push(`Adicione ${rotulo}.`);
 	for (const grupo of ["locadores", "locatarios", "fiadores"] as const)
-		for (const p of d[grupo].flatMap((p) => (p.conjuge ? [p, p.conjuge] : [p]))) {
-			const nome = p.nome || "participante";
-			if (p.tipo_pessoa !== "juridica" && (!p.nacionalidade || !p.estado_civil || !p.profissao))
-				e.push(`Complete nacionalidade, estado civil e profissão: ${nome}.`);
+		for (const pessoa of dados[grupo].flatMap((participante) =>
+			participante.conjuge ? [participante, participante.conjuge] : [participante],
+		)) {
+			const nome = pessoa.nome || "participante";
 			if (
-				!p.nome ||
-				!p.tratamento ||
-				(grupo !== "locatarios" && !p.endereco) ||
-				!(p.tipo_pessoa === "juridica" ? p.cnpj && p.representante : p.cpf)
+				pessoa.tipo_pessoa !== "juridica" &&
+				(!pessoa.nacionalidade || !pessoa.estado_civil || !pessoa.profissao)
 			)
-				e.push(
+				faltas.push(`Complete nacionalidade, estado civil e profissão: ${nome}.`);
+			if (
+				!pessoa.nome ||
+				!pessoa.tratamento ||
+				(grupo !== "locatarios" && !pessoa.endereco) ||
+				!(pessoa.tipo_pessoa === "juridica" ? pessoa.cnpj && pessoa.representante : pessoa.cpf)
+			)
+				faltas.push(
 					`Complete nome, tratamento, documento, endereço e representante quando PJ: ${nome}.`,
 				);
 		}
-	return e;
+	return faltas;
 }

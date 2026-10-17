@@ -25,30 +25,32 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 		setOcupado(true);
 		setErro("");
 		try {
-			const r = await fetch("/api/integracoes/grupo-olx" + (exportar ? "?exportar=1" : ""), {
+			const resposta = await fetch(`/api/integracoes/grupo-olx${exportar ? "?exportar=1" : ""}`, {
 				cache: "no-store",
 			});
-			const j = olxFeedAnswer.parse(await r.json());
-			if ("dados" in j) setDados(j.dados);
-			if (!r.ok || !j.sucesso)
-				throw Error(("mensagem" in j && j.mensagem) || "Não foi possível conferir os anúncios.");
+			const corpo = olxFeedAnswer.parse(await resposta.json());
+			if ("dados" in corpo) setDados(corpo.dados);
+			if (!resposta.ok || !corpo.sucesso)
+				throw new Error(
+					("mensagem" in corpo && corpo.mensagem) || "Não foi possível conferir os anúncios.",
+				);
 			if (exportar) {
 				const url = URL.createObjectURL(
-					new Blob([j.dados.xml ?? ""], { type: "application/xml;charset=utf-8" }),
+					new Blob([corpo.dados.xml ?? ""], { type: "application/xml;charset=utf-8" }),
 				);
-				const a = document.createElement("a");
-				a.href = url;
-				a.download = "grupo-olx-vrsync.xml";
-				a.click();
+				const link = document.createElement("a");
+				link.href = url;
+				link.download = "grupo-olx-vrsync.xml";
+				link.click();
 				setTimeout(() => URL.revokeObjectURL(url), 1000);
 			}
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setOcupado(false);
 		}
 	}
-	const pendentes = dados.imoveis.filter((i) => i.erros.length).length;
+	const pendentes = dados.imoveis.filter((imovel) => imovel.erros.length).length;
 	return (
 		<div className="crm-olx">
 			<div className="crm-page-heading">
@@ -105,8 +107,8 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 				<section className="crm-sheet">
 					<h2>Antes de exportar</h2>
 					<ul className="crm-olx-errors">
-						{dados.erros.map((e) => (
-							<li key={e}>{e}</li>
+						{dados.erros.map((mensagem) => (
+							<li key={mensagem}>{mensagem}</li>
 						))}
 					</ul>
 					<p>
@@ -124,45 +126,45 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 				</div>
 			)}
 			<div className="crm-olx-list">
-				{dados.imoveis.map((i) => (
-					<article key={i.id} className="crm-sheet">
+				{dados.imoveis.map((imovel) => (
+					<article key={imovel.id} className="crm-sheet">
 						<header>
 							<div>
 								<small>
-									{i.codigo} ·{" "}
-									{i.transacao === "Sale/Rent" ?
+									{imovel.codigo} ·{" "}
+									{imovel.transacao === "Sale/Rent" ?
 										"Venda e aluguel"
-									: i.transacao === "For Sale" ?
+									: imovel.transacao === "For Sale" ?
 										"Venda"
 									:	"Aluguel"}
 								</small>
-								<h2>{i.titulo || "Sem título para anúncio"}</h2>
+								<h2>{imovel.titulo || "Sem título para anúncio"}</h2>
 							</div>
-							<Link className="crm-secondary" href={`/imovel/${i.id}/editar`}>
+							<Link className="crm-secondary" href={`/imovel/${imovel.id}/editar`}>
 								Revisar imóvel
 							</Link>
 						</header>
-						<span className={`crm-olx-badge ${i.erros.length ? "pending" : ""}`}>
-							{i.erros.length ?
-								`${i.erros.length} ajuste(s)`
+						<span className={`crm-olx-badge ${imovel.erros.length ? "pending" : ""}`}>
+							{imovel.erros.length ?
+								`${imovel.erros.length} ajuste(s)`
 							:	"Sem bloqueios locais · ativação pendente"}
 						</span>
-						{!!i.erros.length && (
+						{!!imovel.erros.length && (
 							<ul className="crm-olx-errors">
-								{i.erros.map((e, n) => (
-									<li key={n}>{e}</li>
+								{imovel.erros.map((mensagem, posicao) => (
+									<li key={posicao}>{mensagem}</li>
 								))}
 							</ul>
 						)}
-						{!!i.avisos.length && (
+						{!!imovel.avisos.length && (
 							<ul className="crm-olx-warnings">
-								{i.avisos.map((e, n) => (
-									<li key={n}>{e}</li>
+								{imovel.avisos.map((aviso, posicao) => (
+									<li key={posicao}>{aviso}</li>
 								))}
 							</ul>
 						)}
 						<details>
-							<summary>Conferir características ({i.mapeamento.length})</summary>
+							<summary>Conferir características ({imovel.mapeamento.length})</summary>
 							<p>
 								As características também aparecem na descrição, separadas entre imóvel, condomínio
 								e infraestrutura.
@@ -176,19 +178,21 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 										</tr>
 									</thead>
 									<tbody>
-										{i.mapeamento.map((c) => (
-											<tr key={c.codigo}>
+										{imovel.mapeamento.map((caracteristica) => (
+											<tr key={caracteristica.codigo}>
 												<td>
-													{c.nome}
+													{caracteristica.nome}
 													<small>
-														{c.categoria === "condominio" ?
+														{caracteristica.categoria === "condominio" ?
 															"Condomínio"
-														: c.categoria === "imovel" ?
+														: caracteristica.categoria === "imovel" ?
 															"Imóvel"
 														:	"Infraestrutura"}
 													</small>
 												</td>
-												<td>{c.destino || "Somente descrição (sem filtro equivalente)"}</td>
+												<td>
+													{caracteristica.destino || "Somente descrição (sem filtro equivalente)"}
+												</td>
 											</tr>
 										))}
 									</tbody>

@@ -44,7 +44,7 @@ describe("recuperação de senha", () => {
 		const tentativas = await Promise.all(
 			[1, 2].map(() => anonimo.post("/api/redefinir-senha", { token, senha: novaSenha })),
 		);
-		expect(tentativas.map((r) => r.status).sort()).toEqual([200, 400]);
+		expect(tentativas.map((resposta) => resposta.status).sort()).toEqual([200, 400]);
 
 		expect((await conta.sessao.get("/api/me")).status).toBe(401);
 		expect(

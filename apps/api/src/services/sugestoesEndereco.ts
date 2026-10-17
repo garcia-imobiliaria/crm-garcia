@@ -25,13 +25,14 @@ export type ResultadoSugestao =
 export function componentesEndereco(lista: unknown): AddressComponents {
 	const itens: unknown[] = Array.isArray(lista) ? lista : [];
 	const parte = (tipo: string, curto = false): string => {
-		for (const c of itens) {
-			if (typeof c !== "object" || c === null || !("types" in c)) continue;
-			const tipos: unknown = c.types;
+		for (const componente of itens) {
+			if (typeof componente !== "object" || componente === null || !("types" in componente))
+				continue;
+			const tipos: unknown = componente.types;
 			if (!Array.isArray(tipos) || !tipos.includes(tipo)) continue;
 			const texto: unknown =
-				curto && "shortText" in c ? c.shortText
-				: "longText" in c ? c.longText
+				curto && "shortText" in componente ? componente.shortText
+				: "longText" in componente ? componente.longText
 				: "";
 			return typeof texto === "string" ? texto : "";
 		}
@@ -60,14 +61,24 @@ function previsoes(corpo: unknown): { id: string; texto: string }[] {
 	if (!Array.isArray(lista)) return [];
 	const sugestoes: unknown[] = lista;
 	const dados: { id: string; texto: string }[] = [];
-	for (const s of sugestoes) {
-		if (typeof s !== "object" || s === null || !("placePrediction" in s)) continue;
-		const p: unknown = s.placePrediction;
-		if (typeof p !== "object" || p === null || !("placeId" in p) || !("text" in p)) continue;
-		const t: unknown = p.text;
-		const texto: unknown = typeof t === "object" && t !== null && "text" in t ? t.text : undefined;
-		if (typeof p.placeId === "string" && typeof texto === "string")
-			dados.push({ id: p.placeId, texto });
+	for (const sugestao of sugestoes) {
+		if (typeof sugestao !== "object" || sugestao === null || !("placePrediction" in sugestao))
+			continue;
+		const previsao: unknown = sugestao.placePrediction;
+		if (
+			typeof previsao !== "object" ||
+			previsao === null ||
+			!("placeId" in previsao) ||
+			!("text" in previsao)
+		)
+			continue;
+		const textoFormatado: unknown = previsao.text;
+		const texto: unknown =
+			typeof textoFormatado === "object" && textoFormatado !== null && "text" in textoFormatado ?
+				textoFormatado.text
+			:	undefined;
+		if (typeof previsao.placeId === "string" && typeof texto === "string")
+			dados.push({ id: previsao.placeId, texto });
 	}
 	return dados;
 }

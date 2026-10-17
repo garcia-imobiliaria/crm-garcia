@@ -5,17 +5,19 @@ type DadosImovel = Partial<Imovel>;
 /**
  * Short address of a property; buildings show the condominium and the apartment.
  *
- * @param i - Property fields.
+ * @param imovel - Property fields.
  *
  * @returns The address, or a placeholder when none is known.
  */
-export function endereco(i: DadosImovel) {
-	const edificio = /apart|flat|studio|sala|loft|kitnet/i.test(i.tipo_imovel || "");
+export function endereco(imovel: DadosImovel) {
+	const edificio = /apart|flat|studio|sala|loft|kitnet/i.test(imovel.tipo_imovel || "");
 	return (
 		[
-			edificio ? i.nome_condominio || i.logradouro : i.logradouro,
-			i.numero,
-			edificio && i.numero_apartamento ? `apt ${i.numero_apartamento}` : i.complemento,
+			edificio ? imovel.nome_condominio || imovel.logradouro : imovel.logradouro,
+			imovel.numero,
+			edificio && imovel.numero_apartamento ?
+				`apt ${imovel.numero_apartamento}`
+			:	imovel.complemento,
 		]
 			.filter(Boolean)
 			.join(", ") || "Endereço não informado"
@@ -25,51 +27,51 @@ export function endereco(i: DadosImovel) {
 /**
  * Area used for prices per m²: the lot for land, the built area otherwise.
  *
- * @param i - Property fields.
+ * @param imovel - Property fields.
  *
  * @returns The first positive area, or null.
  */
-export function areaReferencia(i: DadosImovel) {
-	const d = i.dados_complementares ?? {};
+export function areaReferencia(imovel: DadosImovel) {
+	const complementos = imovel.dados_complementares ?? {};
 	const areas =
-		/terreno|lote/i.test(i.tipo_imovel || "") ?
-			[i.area_terreno, i.area_total, i.area_util]
-		:	[i.area_util, d.area_construida, i.area_total];
-	return areas.map(Number).find((n) => Number.isFinite(n) && n > 0) || null;
+		/terreno|lote/i.test(imovel.tipo_imovel || "") ?
+			[imovel.area_terreno, imovel.area_total, imovel.area_util]
+		:	[imovel.area_util, complementos.area_construida, imovel.area_total];
+	return areas.map(Number).find((area) => Number.isFinite(area) && area > 0) || null;
 }
 
 /**
  * Title of a property, or its type and code when it has none.
  *
- * @param i - Property fields.
+ * @param imovel - Property fields.
  *
  * @returns The display title.
  */
-export function tituloImovel(i: DadosImovel) {
-	const titulo = i.titulo?.trim();
+export function tituloImovel(imovel: DadosImovel) {
+	const titulo = imovel.titulo?.trim();
 	if (titulo) return titulo;
-	const tipo = (i.tipo_imovel || "Imóvel").replaceAll("_", " ");
-	const codigo = i.codigo_referencia || i.id;
-	return tipo.charAt(0).toUpperCase() + tipo.slice(1) + (codigo ? " cód. " + codigo : "");
+	const tipo = (imovel.tipo_imovel || "Imóvel").replaceAll("_", " ");
+	const codigo = imovel.codigo_referencia || imovel.id;
+	return tipo.charAt(0).toUpperCase() + tipo.slice(1) + (codigo ? ` cód. ${codigo}` : "");
 }
 
 /**
  * Address for a catalog card, without the condominium when the title already names it.
  *
- * @param i - Property fields.
+ * @param imovel - Property fields.
  *
  * @returns The card address.
  */
-export function enderecoCard(i: DadosImovel) {
-	const normal = (s?: string | null) =>
-		(s || "")
+export function enderecoCard(imovel: DadosImovel) {
+	const normal = (texto?: string | null) =>
+		(texto || "")
 			.normalize("NFD")
-			.replace(/[\u0300-\u036f]/g, "")
+			.replaceAll(/[\u0300-\u036f]/g, "")
 			.toLowerCase()
 			.trim();
 	return endereco(
-		normal(i.titulo) === normal(i.nome_condominio) && i.nome_condominio ?
-			{ ...i, nome_condominio: null }
-		:	i,
+		normal(imovel.titulo) === normal(imovel.nome_condominio) && imovel.nome_condominio ?
+			{ ...imovel, nome_condominio: null }
+		:	imovel,
 	);
 }

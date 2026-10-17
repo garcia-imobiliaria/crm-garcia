@@ -1,6 +1,7 @@
 // src/controllers/usuarioController.js
 import jwt from "jsonwebtoken";
 
+import { segredoJwt } from "../configuracao";
 import pool from "../db/pool";
 import { OPCOES_SENHA } from "../services/senhas";
 import { validarCredenciais } from "../validacoes/usuario";
@@ -81,7 +82,7 @@ async function login(req: Request, res: Response) {
 
 		const token = jwt.sign(
 			{ id: usuario.id, perfil: usuario.perfil, versao_sessao: usuario.versao_sessao },
-			process.env.JWT_SECRET!,
+			segredoJwt(),
 			{ expiresIn: "8h" }, // token expira depois de um turno de trabalho
 		);
 

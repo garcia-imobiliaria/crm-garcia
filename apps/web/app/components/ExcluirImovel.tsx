@@ -63,7 +63,7 @@ export default function ExcluirImovel({ id, perfil }: { id: string; perfil: Perf
 					<textarea
 						value={motivo}
 						maxLength={2000}
-						onChange={(e) => setMotivo(e.target.value)}
+						onChange={(evento) => setMotivo(evento.target.value)}
 						className="w-full border rounded p-2 mt-1"
 					/>
 				</label>

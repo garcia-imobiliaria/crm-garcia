@@ -26,9 +26,9 @@ export default function GaleriaVisual({ fotos, titulo }: { fotos: FotoGaleria[];
 		arrastou = useRef(false),
 		scrollAnterior = useRef("");
 	useEffect(() => {
-		const el = dialog.current;
+		const dialogo = dialog.current;
 		return () => {
-			if (el?.open) document.body.style.overflow = scrollAnterior.current;
+			if (dialogo?.open) document.body.style.overflow = scrollAnterior.current;
 		};
 	}, []);
 	useEffect(() => {
@@ -37,7 +37,8 @@ export default function GaleriaVisual({ fotos, titulo }: { fotos: FotoGaleria[];
 				.querySelector("[aria-current]")
 				?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}, [indice]);
-	const mudar = (n: number) => setIndice((v) => (v + n + fotos.length) % fotos.length);
+	const mudar = (passo: number) =>
+		setIndice((atual) => (atual + passo + fotos.length) % fotos.length);
 	function fechar() {
 		dialog.current?.close();
 		document.body.style.overflow = scrollAnterior.current;
@@ -48,23 +49,23 @@ export default function GaleriaVisual({ fotos, titulo }: { fotos: FotoGaleria[];
 		dialog.current?.showModal();
 		document.body.style.overflow = "hidden";
 	}
-	function inicio(e: TouchEvent) {
-		toque.current = e.touches[0].clientX;
+	function inicio(evento: TouchEvent) {
+		toque.current = evento.touches[0].clientX;
 		arrastou.current = false;
 	}
-	function fim(e: TouchEvent) {
-		if (toque.current != null && Math.abs(e.changedTouches[0].clientX - toque.current) > 45) {
+	function fim(evento: TouchEvent) {
+		if (toque.current != null && Math.abs(evento.changedTouches[0].clientX - toque.current) > 45) {
 			arrastou.current = true;
-			mudar(e.changedTouches[0].clientX < toque.current ? 1 : -1);
+			mudar(evento.changedTouches[0].clientX < toque.current ? 1 : -1);
 		}
 		toque.current = null;
 	}
-	function clicar(fn: () => void) {
+	function clicar(acao: () => void) {
 		if (arrastou.current) {
 			arrastou.current = false;
 			return;
 		}
-		fn();
+		acao();
 	}
 	const alt = `${titulo} — foto ${indice + 1}`;
 	if (!fotos.length)
@@ -123,17 +124,17 @@ export default function GaleriaVisual({ fotos, titulo }: { fotos: FotoGaleria[];
 				ref={dialog}
 				className="crm-lightbox"
 				aria-label="Galeria ampliada"
-				onCancel={(e) => {
-					e.preventDefault();
+				onCancel={(evento) => {
+					evento.preventDefault();
 					fechar();
 				}}
-				onKeyDown={(e) => {
-					if (e.key === "ArrowLeft") {
-						e.preventDefault();
+				onKeyDown={(evento) => {
+					if (evento.key === "ArrowLeft") {
+						evento.preventDefault();
 						mudar(-1);
 					}
-					if (e.key === "ArrowRight") {
-						e.preventDefault();
+					if (evento.key === "ArrowRight") {
+						evento.preventDefault();
 						mudar(1);
 					}
 				}}
@@ -175,22 +176,22 @@ export default function GaleriaVisual({ fotos, titulo }: { fotos: FotoGaleria[];
 					</button>
 				</div>
 				<nav className="crm-photo-thumbnails" aria-label="Miniaturas das fotos">
-					{fotos.map((foto, n) => (
+					{fotos.map((foto, posicao) => (
 						<button
-							key={foto.id || n}
-							aria-label={`Ir para foto ${n + 1}`}
-							aria-current={indice === n ? "true" : undefined}
-							onClick={() => setIndice(n)}
+							key={foto.id || posicao}
+							aria-label={`Ir para foto ${posicao + 1}`}
+							aria-current={indice === posicao ? "true" : undefined}
+							onClick={() => setIndice(posicao)}
 						>
 							<Image
 								src={foto.url}
-								alt={`Miniatura ${n + 1}`}
+								alt={`Miniatura ${posicao + 1}`}
 								width={100}
 								height={70}
 								unoptimized
 								loading="lazy"
 							/>
-							<span>{n + 1}</span>
+							<span>{posicao + 1}</span>
 						</button>
 					))}
 				</nav>

@@ -38,21 +38,21 @@ test("valores em reais: o campo guarda texto decimal e mostra a moeda", () => {
 });
 
 test("estado civil e nacionalidade seguem o tratamento sem sobrescrever o que foi digitado", () => {
-	for (const [v, esperado] of [
+	for (const [valor, esperado] of [
 		["Viúva", "viuvo"],
 		["Solteira", "solteiro"],
 		["CASADO", "casado"],
 		["União estável", "uniao_estavel"],
 		["outro", ""],
 	] as const)
-		expect(estadoCivilValor(v), v).toBe(esperado);
+		expect(estadoCivilValor(valor), valor).toBe(esperado);
 	expect(ajustarNacionalidade("", "masculino")).toBe("Brasileiro");
 	expect(ajustarNacionalidade("Brasileiro", "feminino")).toBe("Brasileira");
 	expect(ajustarNacionalidade("Portuguesa", "feminino")).toBe("Portuguesa");
 });
 
 test("participante preenchido a partir do contato", () => {
-	const p = pessoaDoContato({
+	const pessoa = pessoaDoContato({
 		id: "7d0f3f5e-8c1a-4c2b-9a39-3f4f6f1d2b10",
 		nome: "Ana",
 		tipo_pessoa: "fisica",
@@ -63,7 +63,7 @@ test("participante preenchido a partir do contato", () => {
 		estado_civil: "Casada",
 		endereco: { logradouro: "Rua A", numero: "10", cidade: "João Pessoa" },
 	});
-	expect(p).toMatchObject({
+	expect(pessoa).toMatchObject({
 		contato_id: "7d0f3f5e-8c1a-4c2b-9a39-3f4f6f1d2b10",
 		tratamento: "feminino",
 		nacionalidade: "Brasileira",
@@ -82,7 +82,7 @@ test("participante preenchido a partir do contato", () => {
  * @returns Os dados do formulário.
  */
 function completo() {
-	const p = (nome: string, cpf: string, id: string) => ({
+	const criarPessoa = (nome: string, cpf: string, id: string) => ({
 		...pessoaVazia(),
 		contato_id: id,
 		nome,
@@ -109,30 +109,30 @@ function completo() {
 		condominio_incluso: true,
 		garantia_valor: "3000.00",
 		clausula_garantia: "Cláusula",
-		locadores: [p("Ana", "11111111111", "00000000-0000-4000-8000-000000000001")],
-		locatarios: [p("Bia", "22222222222", "00000000-0000-4000-8000-000000000002")],
+		locadores: [criarPessoa("Ana", "11111111111", "00000000-0000-4000-8000-000000000001")],
+		locatarios: [criarPessoa("Bia", "22222222222", "00000000-0000-4000-8000-000000000002")],
 		fiadores: [],
 	};
 }
 
 test("validação da locação aponta cada campo, antes de enviar", () => {
 	expect(validarLocacao(completo())).toEqual({});
-	const d = completo();
+	const dados = completo();
 	// Sem garantia a mensagem é a de escolher; a da cláusula só vale depois de escolher.
-	expect(validarLocacao({ ...d, garantia: "", clausula_garantia: "" }).garantia).toMatch(
+	expect(validarLocacao({ ...dados, garantia: "", clausula_garantia: "" }).garantia).toMatch(
 		/^Garantia/,
 	);
-	expect(validarLocacao({ ...d, clausula_garantia: "" }).garantia).toMatch(/cláusula/);
-	expect(validarLocacao({ ...d, fim: "2026-10-09" })).toHaveProperty("fim");
-	expect(validarLocacao({ ...d, vencimento: "2028-01-01" })).toHaveProperty("vencimento");
-	expect(validarLocacao({ ...d, aluguel: "" })).toHaveProperty("aluguel");
-	expect(validarLocacao({ ...d, condominio_incluso: false })).toHaveProperty("condominio");
-	expect(validarLocacao({ ...d, garantia_valor: "" })).toHaveProperty("garantia_valor");
-	expect(validarLocacao({ ...d, locatarios: [] })).toHaveProperty("locatarios");
-	expect(validarLocacao({ ...d, garantia: "fiador" })).toHaveProperty("fiadores");
-	const repetida = validarLocacao({ ...d, locatarios: d.locadores });
+	expect(validarLocacao({ ...dados, clausula_garantia: "" }).garantia).toMatch(/cláusula/);
+	expect(validarLocacao({ ...dados, fim: "2026-10-09" })).toHaveProperty("fim");
+	expect(validarLocacao({ ...dados, vencimento: "2028-01-01" })).toHaveProperty("vencimento");
+	expect(validarLocacao({ ...dados, aluguel: "" })).toHaveProperty("aluguel");
+	expect(validarLocacao({ ...dados, condominio_incluso: false })).toHaveProperty("condominio");
+	expect(validarLocacao({ ...dados, garantia_valor: "" })).toHaveProperty("garantia_valor");
+	expect(validarLocacao({ ...dados, locatarios: [] })).toHaveProperty("locatarios");
+	expect(validarLocacao({ ...dados, garantia: "fiador" })).toHaveProperty("fiadores");
+	const repetida = validarLocacao({ ...dados, locatarios: dados.locadores });
 	expect(repetida).toHaveProperty(["locatarios.0.nome"]);
 	const semProfissao = completo();
-	semProfissao.locadores = semProfissao.locadores.map((p) => ({ ...p, profissao: "" }));
+	semProfissao.locadores = semProfissao.locadores.map((pessoa) => ({ ...pessoa, profissao: "" }));
 	expect(validarLocacao(semProfissao)).toHaveProperty(["locadores.0.profissao"]);
 });

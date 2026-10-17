@@ -28,36 +28,39 @@ const RAIZES: Record<"locador" | "locatario" | "fiador", string> = {
 /**
  * Valor por extenso; vazio conta como zero.
  *
- * @param v - Valor como `1234.56`.
+ * @param valor - Valor como `1234.56`.
  *
  * @returns O valor com número e extenso.
  */
-const moeda = (v: string) => extenso.dinheiro(v || "0");
+const moeda = (valor: string) => extenso.dinheiro(valor || "0");
 
 /**
  * Gera as substituições do modelo de locação.
  *
- * @param d - Dados da versão, sem pendências.
+ * @param dados - Dados da versão, sem pendências.
  *
  * @returns O conteúdo a preencher no Word.
  */
-export function gerarLocacao(d: LeaseData): ConteudoDocumento {
-	const base = modeloLocacao(d.garantia);
+export function gerarLocacao(dados: LeaseData): ConteudoDocumento {
+	const base = modeloLocacao(dados.garantia);
 	const grupos: Record<"locador" | "locatario" | "fiador", AgreementParty[]> = {
-		locador: d.locadores,
-		locatario: d.locatarios,
-		fiador: d.fiadores,
+		locador: dados.locadores,
+		locatario: dados.locatarios,
+		fiador: dados.fiadores,
 	};
 	// O locador não informa endereço nem contatos; o locatário não informa endereço.
 	const pessoas = (grupo: keyof typeof grupos) =>
 		grupos[grupo]
-			.map((p) => {
-				const limpar = <T extends Omit<AgreementParty, "conjuge">>(q: T): T => ({
-					...q,
+			.map((pessoa) => {
+				const limpar = <T extends Omit<AgreementParty, "conjuge">>(participante: T): T => ({
+					...participante,
 					...(grupo !== "fiador" ? { endereco: "" } : {}),
 					...(grupo === "locador" ? { telefone: "", email: "" } : {}),
 				});
-				return qualificar({ ...limpar(p), conjuge: p.conjuge ? limpar(p.conjuge) : null });
+				return qualificar({
+					...limpar(pessoa),
+					conjuge: pessoa.conjuge ? limpar(pessoa.conjuge) : null,
+				});
 			})
 			.join("; ");
 	const termo = (papel: Papel, lista: AgreementParty[]) =>
@@ -73,14 +76,14 @@ export function gerarLocacao(d: LeaseData): ConteudoDocumento {
 	 */
 	function tratamento(texto: string): string {
 		if (/^(?:I|III|IV)\s*[–-]/.test(texto)) return texto;
-		let t = texto;
+		let resultado = texto;
 		for (const papel of ["locador", "locatario", "fiador"] as const) {
 			const lista = grupos[papel];
 			if (!lista.length) continue;
-			const c = concordancia(papel, lista),
+			const forma = concordancia(papel, lista),
 				raiz = RAIZES[papel],
-				nome = c.termo.toUpperCase();
-			t = t.replace(
+				nome = forma.termo.toUpperCase();
+			resultado = resultado.replaceAll(
 				new RegExp(
 					`(^|\\s)(pelos|pelas|pelo|pela|dos|das|do|da|aos|às|ao|à|os|as|o|a) (${raiz})\\b`,
 					"gi",
@@ -88,122 +91,128 @@ export function gerarLocacao(d: LeaseData): ConteudoDocumento {
 				(_todo: string, espaco: string, artigo: string) => {
 					const low = artigo.toLowerCase();
 					const novo =
-						low.startsWith("pel") ? `pel${c.artigo}`
-						: low.startsWith("d") ? c.de
-						: /^(aos|às|ao|à)$/.test(low) ? c.a
-						: c.artigo;
+						low.startsWith("pel") ? `pel${forma.artigo}`
+						: low.startsWith("d") ? forma.de
+						: /^(aos|às|ao|à)$/.test(low) ? forma.a
+						: forma.artigo;
 					const inicial = artigo.slice(0, 1);
 					const maiuscula = inicial === inicial.toUpperCase();
 					return `${espaco}${maiuscula ? novo.charAt(0).toUpperCase() + novo.slice(1) : novo} ${nome}`;
 				},
 			);
-			t = t.replace(new RegExp(`\\b${raiz}\\b`, "gi"), nome);
+			resultado = resultado.replaceAll(new RegExp(`\\b${raiz}\\b`, "gi"), nome);
 		}
-		const [fiador] = d.fiadores;
-		if (d.fiadores.length === 1 && fiador) {
-			const a = fiador.tratamento === "feminino" ? "a" : "";
-			t = t
+		const [fiador] = dados.fiadores;
+		if (dados.fiadores.length === 1 && fiador) {
+			const sufixo = fiador.tratamento === "feminino" ? "a" : "";
+			resultado = resultado
 				.replace("Concordam com os termos", "Concorda com os termos")
-				.replace("já qualificados acima", `já qualificad${a || "o"} acima`)
+				.replace("já qualificados acima", `já qualificad${sufixo || "o"} acima`)
 				.replace(
 					"que se configuram também como principais pagadores",
-					`que se configura também como principal pagador${a}`,
+					`que se configura também como principal pagador${sufixo}`,
 				);
 		}
-		return t
-			.replace(/(?:O|A|Os|As) FIADOR(?:A|ES|AS)? renuncia(?:m)?/g, "Os FIADORES renunciam")
-			.replace(
+		return resultado
+			.replaceAll(/(?:O|A|Os|As) FIADOR(?:A|ES|AS)? renuncia(?:m)?/g, "Os FIADORES renunciam")
+			.replaceAll(
 				/(?:O|A|Os|As) FIADOR(?:A|ES|AS)? não se eximir(?:á|ão)/g,
 				"Os FIADORES não se eximirão",
 			);
 	}
 
 	const substituicoes: Record<number, string> = {};
-	const clausula = d.clausula_garantia
-		.replaceAll("{garantia_valor}", moeda(d.garantia_valor))
-		.replaceAll("{garantia_descricao}", d.garantia_descricao)
+	const clausula = dados.clausula_garantia
+		.replaceAll("{garantia_valor}", moeda(dados.garantia_valor))
+		.replaceAll("{garantia_descricao}", dados.garantia_descricao)
 		.replaceAll("{fiadores}", pessoas("fiador"));
 	// A cláusula configurada ocupa os parágrafos da garantia do modelo; o último recebe o restante.
-	const [inicioGarantia, fimGarantia] = d.garantia === "seguro" ? [98, 130] : [102, 108];
+	const [inicioGarantia, fimGarantia] = dados.garantia === "seguro" ? [98, 130] : [102, 108];
 	const paragrafosGarantia = base.filter(
-		(p) => p.indice > inicioGarantia && p.indice < fimGarantia,
+		(paragrafo) => paragrafo.indice > inicioGarantia && paragrafo.indice < fimGarantia,
 	);
 	const textosGarantia = clausula.split(/\n\s*\n/);
-	paragrafosGarantia.forEach((p, i) => {
-		const t =
-			i === paragrafosGarantia.length - 1 ?
-				textosGarantia.slice(i).join("\n")
-			:	(textosGarantia[i] ?? "");
-		substituicoes[p.indice] = tratamento(t);
+	paragrafosGarantia.forEach((paragrafo, posicao) => {
+		const conteudo =
+			posicao === paragrafosGarantia.length - 1 ?
+				textosGarantia.slice(posicao).join("\n")
+			:	(textosGarantia[posicao] ?? "");
+		substituicoes[paragrafo.indice] = tratamento(conteudo);
 	});
 	let pulaGarantia = false;
 	for (const { indice, texto: original } of base) {
-		let t = original;
-		if (t.startsWith("CONTRATO DE")) continue;
+		let conteudo = original;
+		if (conteudo.startsWith("CONTRATO DE")) continue;
 		if (
 			/declara receber uma Tag do portão|Parágrafo Único: Fica autorizado pelo LOCADOR o remanejamento/i.test(
-				t,
+				conteudo,
 			)
 		) {
 			substituicoes[indice] = "";
 			continue;
 		}
-		if (/^I\s*[–-]\s*LOCADOR/.test(t))
-			t = `I – ${termo("locador", d.locadores)}: ${pessoas("locador")}.`;
-		if (/^III\s*[–-]\s*LOCAT/.test(t))
-			t = `III – ${termo("locatario", d.locatarios)}: ${pessoas("locatario")}.`;
-		if (/^IV\s*[–-]\s*FIADOR/.test(t)) {
-			if (d.garantia !== "fiador") {
+		if (/^I\s*[–-]\s*LOCADOR/.test(conteudo))
+			conteudo = `I – ${termo("locador", dados.locadores)}: ${pessoas("locador")}.`;
+		if (/^III\s*[–-]\s*LOCAT/.test(conteudo))
+			conteudo = `III – ${termo("locatario", dados.locatarios)}: ${pessoas("locatario")}.`;
+		if (/^IV\s*[–-]\s*FIADOR/.test(conteudo)) {
+			if (dados.garantia !== "fiador") {
 				substituicoes[indice] = "";
 				continue;
 			}
-			t = `IV – ${termo("fiador", d.fiadores)}: ${pessoas("fiador")}.`;
+			conteudo = `IV – ${termo("fiador", dados.fiadores)}: ${pessoas("fiador")}.`;
 		}
-		if (t.startsWith("Endereço do Imóvel:"))
-			t = `Endereço do Imóvel: ${d.endereco_imovel}${d.descricao_imovel ? ". " + d.descricao_imovel : ""}`;
-		if (t.startsWith("Como aluguel mensal")) {
+		if (conteudo.startsWith("Endereço do Imóvel:"))
+			conteudo = `Endereço do Imóvel: ${dados.endereco_imovel}${dados.descricao_imovel ? `. ${dados.descricao_imovel}` : ""}`;
+		if (conteudo.startsWith("Como aluguel mensal")) {
 			const condominio =
-				d.condominio_incluso ? "já incluso o condomínio" : (
-					`não incluso o condomínio, no valor de ${moeda(d.condominio)}`
+				dados.condominio_incluso ? "já incluso o condomínio" : (
+					`não incluso o condomínio, no valor de ${moeda(dados.condominio)}`
 				);
 			const consumo =
-				d.condominio_incluso && d.agua_inclusa && d.gas_incluso ?
+				dados.condominio_incluso && dados.agua_inclusa && dados.gas_incluso ?
 					" (estando a água e o gás inclusos no valor do condomínio)"
-				:	`. Água ${d.agua_inclusa ? "inclusa" : "não inclusa"} e gás ${d.gas_incluso ? "incluso" : "não incluso"}`;
-			t = `Como aluguel mensal, a LOCATÁRIA se obrigará a pagar, no dia ${String(Number(d.vencimento.slice(-2)))} de todo mês mediante ${PAGAMENTOS[d.pagamento]}, o valor de ${moeda(d.aluguel)}, ${condominio}${consumo}. Caso o condomínio sofra algum reajuste, o valor será repassado a LOCATÁRIA.`;
+				:	`. Água ${dados.agua_inclusa ? "inclusa" : "não inclusa"} e gás ${dados.gas_incluso ? "incluso" : "não incluso"}`;
+			conteudo = `Como aluguel mensal, a LOCATÁRIA se obrigará a pagar, no dia ${String(Number(dados.vencimento.slice(-2)))} de todo mês mediante ${PAGAMENTOS[dados.pagamento]}, o valor de ${moeda(dados.aluguel)}, ${condominio}${consumo}. Caso o condomínio sofra algum reajuste, o valor será repassado a LOCATÁRIA.`;
 		}
 		// O índice escolhido substitui a lista de exemplos do modelo. "Sem reajuste" mantém o texto
 		// original até a imobiliária definir a redação.
-		if (d.indice_reajuste !== "Sem reajuste")
-			t = t.replace("(IGPM ou IGP ou IPC, etc.)", d.indice_reajuste);
-		if (d.padroes.multa_atraso) t = t.replace("2% (dois)", `${d.padroes.multa_atraso}%`);
-		if (d.padroes.juros_mensal) t = t.replace("1% (um por cento)", `${d.padroes.juros_mensal}%`);
-		if (d.padroes.multa_rescisao)
-			t = t.replace("03 (três) aluguéis", `${d.padroes.multa_rescisao.padStart(2, "0")} aluguéis`);
-		t = t.replace("03 (três) aluguéis", "03 aluguéis");
-		if (t.startsWith("A presente locação terá o lapso temporal"))
-			t = `A presente locação terá o lapso temporal de validade de ${extenso.prazo(d.inicio, d.fim).texto}, com início em ${extenso.data(d.inicio)} e término em ${extenso.data(d.fim)}, data a qual o imóvel deverá ser devolvido nas condições previstas no contrato, efetivando-se com a entrega das chaves, independentemente de aviso ou qualquer outra medida judicial ou extrajudicial.`;
-		if (t.includes("CLÁUSULA DÉCIMA SETIMA")) {
-			substituicoes[indice] = d.garantia === "caucao" ? "CLÁUSULA DÉCIMA SÉTIMA: DA CAUÇÃO" : t;
+		if (dados.indice_reajuste !== "Sem reajuste")
+			conteudo = conteudo.replace("(IGPM ou IGP ou IPC, etc.)", dados.indice_reajuste);
+		if (dados.padroes.multa_atraso)
+			conteudo = conteudo.replace("2% (dois)", `${dados.padroes.multa_atraso}%`);
+		if (dados.padroes.juros_mensal)
+			conteudo = conteudo.replace("1% (um por cento)", `${dados.padroes.juros_mensal}%`);
+		if (dados.padroes.multa_rescisao)
+			conteudo = conteudo.replace(
+				"03 (três) aluguéis",
+				`${dados.padroes.multa_rescisao.padStart(2, "0")} aluguéis`,
+			);
+		conteudo = conteudo.replace("03 (três) aluguéis", "03 aluguéis");
+		if (conteudo.startsWith("A presente locação terá o lapso temporal"))
+			conteudo = `A presente locação terá o lapso temporal de validade de ${extenso.prazo(dados.inicio, dados.fim).texto}, com início em ${extenso.data(dados.inicio)} e término em ${extenso.data(dados.fim)}, data a qual o imóvel deverá ser devolvido nas condições previstas no contrato, efetivando-se com a entrega das chaves, independentemente de aviso ou qualquer outra medida judicial ou extrajudicial.`;
+		if (conteudo.includes("CLÁUSULA DÉCIMA SETIMA")) {
+			substituicoes[indice] =
+				dados.garantia === "caucao" ? "CLÁUSULA DÉCIMA SÉTIMA: DA CAUÇÃO" : conteudo;
 			pulaGarantia = true;
 			continue;
 		}
 		if (pulaGarantia) {
-			if (t.includes("CLÁUSULA DÉCIMA OITAVA")) pulaGarantia = false;
+			if (conteudo.includes("CLÁUSULA DÉCIMA OITAVA")) pulaGarantia = false;
 			else continue;
 		}
-		substituicoes[indice] = tratamento(t);
+		substituicoes[indice] = tratamento(conteudo);
 	}
-	const testemunhas: Assinante[] = d.testemunhas
-		.filter((p) => p.nome)
-		.map((p) => ({
-			nome: p.nome,
+	const testemunhas: Assinante[] = dados.testemunhas
+		.filter((pessoa) => pessoa.nome)
+		.map((pessoa) => ({
+			nome: pessoa.nome,
 			papel: "Testemunha",
-			documento: p.cpf ? `CPF: ${cpf(p.cpf)}` : "CPF:",
+			documento: pessoa.cpf ? `CPF: ${cpf(pessoa.cpf)}` : "CPF:",
 		}));
 	const pares = [
-		...assinaturas("locatario", d.locatarios),
-		...(d.fiadores.length ? assinaturas("fiador", d.fiadores) : []),
+		...assinaturas("locatario", dados.locatarios),
+		...(dados.fiadores.length ? assinaturas("fiador", dados.fiadores) : []),
 		testemunhas.length ? testemunhas : (
 			[
 				{ nome: "", papel: "Testemunha", documento: "CPF:" },
@@ -214,18 +223,18 @@ export function gerarLocacao(d: LeaseData): ConteudoDocumento {
 	return {
 		substituicoes,
 		titulo:
-			d.garantia === "caucao" ?
+			dados.garantia === "caucao" ?
 				"CONTRATO DE LOCAÇÃO RESIDENCIAL, COM CAUÇÃO"
 			:	(base[0]?.texto ?? "CONTRATO DE LOCAÇÃO"),
-		local: `${d.cidade_assinatura}, ${extenso.data(d.assinatura)}`,
+		local: `${dados.cidade_assinatura}, ${extenso.data(dados.assinatura)}`,
 		pares,
-		nomes: [...d.locadores, ...d.locatarios, ...d.fiadores].flatMap((p) =>
-			[p.nome, p.conjuge?.nome ?? ""].filter(Boolean),
+		nomes: [...dados.locadores, ...dados.locatarios, ...dados.fiadores].flatMap((pessoa) =>
+			[pessoa.nome, pessoa.conjuge?.nome ?? ""].filter(Boolean),
 		),
-		enderecoImovel: d.endereco_imovel,
-		dataIndice: d.garantia === "seguro" ? 142 : 118,
+		enderecoImovel: dados.endereco_imovel,
+		dataIndice: dados.garantia === "seguro" ? 142 : 118,
 		semAdministradora: false,
-		adicionais: [d.encargos, d.clausulas].filter(Boolean).join("\n\n"),
+		adicionais: [dados.encargos, dados.clausulas].filter(Boolean).join("\n\n"),
 		modeloBase: false,
 	};
 }

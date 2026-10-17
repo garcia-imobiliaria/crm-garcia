@@ -22,24 +22,30 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const { id } = await params;
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-	const [config, opcoes, r] = await Promise.all([
+	const [config, opcoes, resposta] = await Promise.all([
 		buscarApiObrigatoria("/contratos/configuracao", agreementSettingsResponse),
 		buscarApiObrigatoria("/opcoes-cadastro", formOptionsResponse),
 		buscarApi(`/contratos/${id}`, agreementDetailResponse),
 	]);
-	if (!r) notFound();
-	const d = r.dados.dados;
+	if (!resposta) notFound();
+	const dados = resposta.dados.dados;
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
 	return (
 		<main>
-			{d.externo || d.modalidade === "venda" ?
+			{dados.externo || dados.modalidade === "venda" ?
 				<ContratoExternoEditor
-					modalidade={d.modalidade}
-					externo={d.externo}
+					modalidade={dados.modalidade}
+					externo={dados.externo}
 					opcoes={opcoes}
-					inicial={r.dados}
+					inicial={resposta.dados}
 				/>
-			:	<ContratoEditor config={config.dados} opcoes={opcoes} gestor={gestor} inicial={r.dados} />}
+			:	<ContratoEditor
+					config={config.dados}
+					opcoes={opcoes}
+					gestor={gestor}
+					inicial={resposta.dados}
+				/>
+			}
 		</main>
 	);
 }

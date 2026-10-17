@@ -111,8 +111,8 @@ const CHAVE_CLAUSULA = {
  * @returns O estado do formulário.
  */
 function iniciar(config: AgreementSettingsData, versao: number, inicial?: AgreementDetail): Estado {
-	const d = inicial?.dados;
-	const salvo = d && !d.externo && d.modalidade === "locacao" ? d : undefined;
+	const dados = inicial?.dados;
+	const salvo = dados && !dados.externo && dados.modalidade === "locacao" ? dados : undefined;
 	if (salvo)
 		return {
 			...salvo,
@@ -183,7 +183,9 @@ export default function ContratoEditor({
 	inicial?: AgreementDetail;
 }) {
 	const router = useRouter();
-	const [d, setD] = useState<Estado>(() => iniciar(config.dados, config.versao, inicial)),
+	const [formulario, setFormulario] = useState<Estado>(() =>
+			iniciar(config.dados, config.versao, inicial),
+		),
 		[registro, setRegistro] = useState(inicial),
 		[erro, setErro] = useState(""),
 		[mensagem, setMensagem] = useState(""),
@@ -194,21 +196,23 @@ export default function ContratoEditor({
 	const fimManual = useRef(!!inicial),
 		seqImovel = useRef(0);
 	const usados = new Set(
-		[...d.locadores, ...d.locatarios, ...d.fiadores].flatMap((p) =>
-			[p.contato_id, p.conjuge?.contato_id].filter((x): x is string => !!x),
+		[...formulario.locadores, ...formulario.locatarios, ...formulario.fiadores].flatMap((pessoa) =>
+			[pessoa.contato_id, pessoa.conjuge?.contato_id].filter(
+				(contatoId): contatoId is string => !!contatoId,
+			),
 		),
 	);
-	const mudar = <K extends keyof Estado>(k: K, v: Estado[K]) => {
-		setD((a) => ({ ...a, [k]: v }));
-		setInvalidos((a) => {
-			const { [k]: _removido, ...resto } = a;
+	const mudar = <K extends keyof Estado>(campo: K, valor: Estado[K]) => {
+		setFormulario((atual) => ({ ...atual, [campo]: valor }));
+		setInvalidos((atual) => {
+			const { [campo]: _removido, ...resto } = atual;
 			return resto;
 		});
 		setMensagem("");
 	};
-	const aviso = (k: string) =>
-		invalidos[k] ?
-			<b className="crm-field-error-icon" title={invalidos[k]} aria-hidden="true">
+	const aviso = (campo: string) =>
+		invalidos[campo] ?
+			<b className="crm-field-error-icon" title={invalidos[campo]} aria-hidden="true">
 				!
 			</b>
 		:	null;
@@ -218,72 +222,77 @@ export default function ContratoEditor({
 		setBusy(true);
 		setErro("");
 		try {
-			const r = await enviarApi(`/imoveis/${id}`, propertyDetailResponse, { method: "GET" });
-			if (!r || seq !== seqImovel.current) return;
-			const i = r.dados;
-			setD((a) => ({
-				...a,
+			const resposta = await enviarApi(`/imoveis/${id}`, propertyDetailResponse, { method: "GET" });
+			if (!resposta || seq !== seqImovel.current) return;
+			const imovel = resposta.dados;
+			setFormulario((atual) => ({
+				...atual,
 				endereco_imovel: [
-					i.logradouro,
-					i.numero,
-					i.numero_apartamento ? `Apt ${i.numero_apartamento}` : "",
-					i.complemento,
-					i.bairro,
-					i.cidade,
-					i.estado,
-					i.cep,
+					imovel.logradouro,
+					imovel.numero,
+					imovel.numero_apartamento ? `Apt ${imovel.numero_apartamento}` : "",
+					imovel.complemento,
+					imovel.bairro,
+					imovel.cidade,
+					imovel.estado,
+					imovel.cep,
 				]
 					.filter(Boolean)
 					.join(", "),
-				aluguel: i.valor_aluguel ? String(i.valor_aluguel) : a.aluguel,
-				condominio: i.valor_condominio ? String(i.valor_condominio) : a.condominio,
+				aluguel: imovel.valor_aluguel ? String(imovel.valor_aluguel) : atual.aluguel,
+				condominio: imovel.valor_condominio ? String(imovel.valor_condominio) : atual.condominio,
 			}));
 			setMensagem("Endereço e valores preenchidos. Confira os dados e selecione os participantes.");
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			if (seq === seqImovel.current) setBusy(false);
 		}
 	}
-	function mudarData(k: CampoData, texto: string) {
-		const v = mascaraData(texto),
-			iso = dataISO(v);
-		setDatas((a) => ({ ...a, [k]: v }));
-		if (k === "fim") fimManual.current = true;
-		setD((a) => ({
-			...a,
-			[k]: iso,
-			...(k === "inicio" && iso && !fimManual.current ?
+	function mudarData(campo: CampoData, texto: string) {
+		const valor = mascaraData(texto),
+			iso = dataISO(valor);
+		setDatas((atual) => ({ ...atual, [campo]: valor }));
+		if (campo === "fim") fimManual.current = true;
+		setFormulario((atual) => ({
+			...atual,
+			[campo]: iso,
+			...(campo === "inicio" && iso && !fimManual.current ?
 				{ fim: somarMeses(iso, config.dados.prazo_meses) }
 			:	{}),
 		}));
-		if (k === "inicio" && iso && !fimManual.current)
-			setDatas((a) => ({ ...a, fim: dataBR(somarMeses(iso, config.dados.prazo_meses)) }));
+		if (campo === "inicio" && iso && !fimManual.current)
+			setDatas((atual) => ({ ...atual, fim: dataBR(somarMeses(iso, config.dados.prazo_meses)) }));
 		setMensagem("");
 	}
-	function trocarGarantia(v: string) {
-		const g = (["fiador", "seguro", "caucao"] as const).find((x) => x === v);
+	function trocarGarantia(valor: string) {
+		const garantia = (["fiador", "seguro", "caucao"] as const).find((opcao) => opcao === valor);
 		if (
-			d.fiadores.length &&
-			g !== "fiador" &&
+			formulario.fiadores.length &&
+			garantia !== "fiador" &&
 			!window.confirm("Ao trocar a garantia, os fiadores serão retirados desta versão. Continuar?")
 		)
 			return;
-		setD((a) => ({
-			...a,
-			garantia: g ?? "",
-			fiadores: g === "fiador" ? a.fiadores : [],
-			clausula_garantia: g ? config.dados[CHAVE_CLAUSULA[g]] : "",
+		setFormulario((atual) => ({
+			...atual,
+			garantia: garantia ?? "",
+			fiadores: garantia === "fiador" ? atual.fiadores : [],
+			clausula_garantia: garantia ? config.dados[CHAVE_CLAUSULA[garantia]] : "",
 		}));
 		setMensagem("");
 	}
-	function mudarPessoa(grupo: Grupo, i: number, p: PessoaForm) {
+	function mudarPessoa(grupo: Grupo, posicao: number, pessoa: PessoaForm) {
 		setInvalidos({});
-		setD((a) => ({ ...a, [grupo]: a[grupo].map((x, j) => (j === i ? p : x)) }));
+		setFormulario((atual) => ({
+			...atual,
+			[grupo]: atual[grupo].map((existente, posicaoExistente) =>
+				posicaoExistente === posicao ? pessoa : existente,
+			),
+		}));
 		setMensagem("");
 	}
 	async function salvar() {
-		const campos = validarLocacao({ ...d, condominio: d.condominio });
+		const campos = validarLocacao({ ...formulario, condominio: formulario.condominio });
 		setInvalidos(campos);
 		if (Object.keys(campos).length) {
 			setErro(Object.values(campos).join(" "));
@@ -293,22 +302,22 @@ export default function ContratoEditor({
 		setBusy(true);
 		setErro("");
 		try {
-			const r = await enviarApi(
+			const resposta = await enviarApi(
 				registro ? `/contratos/${registro.id}` : "/contratos",
 				agreementWriteResponse,
 				{
 					method: registro ? "PUT" : "POST",
 					body: {
-						dados: { ...d, modalidade: "locacao", externo: false },
+						dados: { ...formulario, modalidade: "locacao", externo: false },
 						versao: registro?.versao,
 					},
 				},
 			);
-			if (!r) return;
+			if (!resposta) return;
 			router.push("/contratos?modalidade=locacao");
 			router.refresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 			window.scrollTo({ top: 0, behavior: "smooth" });
 		} finally {
 			setBusy(false);
@@ -326,51 +335,51 @@ export default function ContratoEditor({
 			if (novo) setRegistro(novo.dados);
 			setArquivo(null);
 			setMensagem("Arquivo externo anexado.");
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
 	}
-	const campoData = (k: CampoData, n: string) => (
-		<label className="crm-field" key={k}>
+	const campoData = (campo: CampoData, rotulo: string) => (
+		<label className="crm-field" key={campo}>
 			<span>
-				{n} {aviso(k)}
+				{rotulo} {aviso(campo)}
 			</span>
 			<input
-				aria-invalid={!!invalidos[k]}
+				aria-invalid={!!invalidos[campo]}
 				inputMode="numeric"
 				placeholder="DD/MM/AAAA"
 				maxLength={10}
-				value={datas[k] ?? dataBR(d[k])}
-				onChange={(e) => mudarData(k, e.target.value)}
+				value={datas[campo] ?? dataBR(formulario[campo])}
+				onChange={(evento) => mudarData(campo, evento.target.value)}
 			/>
 		</label>
 	);
-	const campoValor = (k: CampoValor, n: string) => (
-		<label className="crm-field" key={k}>
+	const campoValor = (campo: CampoValor, rotulo: string) => (
+		<label className="crm-field" key={campo}>
 			<span>
-				{n} {aviso(k)}
+				{rotulo} {aviso(campo)}
 			</span>
 			<input
-				aria-invalid={!!invalidos[k]}
+				aria-invalid={!!invalidos[campo]}
 				inputMode="numeric"
 				placeholder="R$ 0,00"
-				value={moeda(d[k])}
-				onChange={(e) => mudar(k, valorMoeda(e.target.value))}
+				value={moeda(formulario[campo])}
+				onChange={(evento) => mudar(campo, valorMoeda(evento.target.value))}
 			/>
 		</label>
 	);
-	const texto = (k: CampoTexto, n: string, linhas = 3) => (
-		<label className="crm-field" key={k}>
+	const texto = (campo: CampoTexto, rotulo: string, linhas = 3) => (
+		<label className="crm-field" key={campo}>
 			<span>
-				{n} {aviso(k)}
+				{rotulo} {aviso(campo)}
 			</span>
 			<textarea
 				rows={linhas}
-				maxLength={k === "clausulas" ? 20000 : 2000}
-				value={d[k]}
-				onChange={(e) => mudar(k, e.target.value)}
+				maxLength={campo === "clausulas" ? 20000 : 2000}
+				value={formulario[campo]}
+				onChange={(evento) => mudar(campo, evento.target.value)}
 			/>
 		</label>
 	);
@@ -409,8 +418,13 @@ export default function ContratoEditor({
 								<label className="crm-check">
 									<input
 										type="checkbox"
-										checked={d.com_administracao}
-										onChange={(e) => setD((a) => ({ ...a, com_administracao: e.target.checked }))}
+										checked={formulario.com_administracao}
+										onChange={(evento) =>
+											setFormulario((atual) => ({
+												...atual,
+												com_administracao: evento.target.checked,
+											}))
+										}
 									/>
 									Com administração
 								</label>
@@ -419,8 +433,8 @@ export default function ContratoEditor({
 								<span>Garantia {aviso("garantia")}</span>
 								<select
 									aria-invalid={!!invalidos.garantia}
-									value={d.garantia}
-									onChange={(e) => trocarGarantia(e.target.value)}
+									value={formulario.garantia}
+									onChange={(evento) => trocarGarantia(evento.target.value)}
 								>
 									<option value="">Selecione</option>
 									<option value="fiador">Fiador</option>
@@ -438,8 +452,8 @@ export default function ContratoEditor({
 								Nome do contrato
 								<input
 									maxLength={200}
-									value={d.titulo}
-									onChange={(e) => mudar("titulo", e.target.value)}
+									value={formulario.titulo}
+									onChange={(evento) => mudar("titulo", evento.target.value)}
 								/>
 							</label>
 							<div className="crm-form-grid">
@@ -447,12 +461,14 @@ export default function ContratoEditor({
 									{aviso("imovel_id")}
 									<SeletorBusca
 										label="Imóvel"
-										valor={d.imovel_id}
+										valor={formulario.imovel_id}
 										opcoes={opcoes.imoveis
-											.filter((i) => !i.possui_contrato || i.id === d.imovel_id)
-											.map((i) => ({
-												value: i.id,
-												label: `${i.titulo ?? i.tipo_imovel} · ${i.codigo_referencia}`,
+											.filter(
+												(imovel) => !imovel.possui_contrato || imovel.id === formulario.imovel_id,
+											)
+											.map((imovel) => ({
+												value: imovel.id,
+												label: `${imovel.titulo ?? imovel.tipo_imovel} · ${imovel.codigo_referencia}`,
 											}))}
 										onChange={(id) => void selecionarImovel(id)}
 									/>
@@ -460,9 +476,9 @@ export default function ContratoEditor({
 								<label className="crm-field">
 									Destinação
 									<input
-										value={d.uso}
+										value={formulario.uso}
 										maxLength={200}
-										onChange={(e) => mudar("uso", e.target.value)}
+										onChange={(evento) => mudar("uso", evento.target.value)}
 									/>
 								</label>
 							</div>
@@ -478,68 +494,72 @@ export default function ContratoEditor({
 								Campos que estiverem vazios no contato serão completados ao salvar. Dados já
 								cadastrados serão preservados.
 							</p>
-							{GRUPOS.filter(([g]) => g !== "fiadores" || d.garantia === "fiador").map(
-								([grupo, titulo, rotulo]) => (
-									<div className="crm-contract-group" key={grupo}>
-										<div className="crm-phone-heading">
-											<h3>
-												{titulo} {aviso(grupo)}
-											</h3>
+							{GRUPOS.filter(
+								([chave]) => chave !== "fiadores" || formulario.garantia === "fiador",
+							).map(([grupo, titulo, rotulo]) => (
+								<div className="crm-contract-group" key={grupo}>
+									<div className="crm-phone-heading">
+										<h3>
+											{titulo} {aviso(grupo)}
+										</h3>
+										<button
+											type="button"
+											className="crm-secondary"
+											disabled={formulario[grupo].length >= 10}
+											onClick={() => mudar(grupo, [...formulario[grupo], pessoaVazia()])}
+										>
+											+ Adicionar {rotulo.toLowerCase()}
+										</button>
+									</div>
+									{formulario[grupo].map((pessoa, posicao) => (
+										<details key={posicao} className="crm-contract-person" open>
+											<summary>{pessoa.nome || `${rotulo} ${String(posicao + 1)}`}</summary>
+											<PessoaContrato
+												pessoa={pessoa}
+												rotulo={rotulo}
+												prefixo={`${grupo}.${String(posicao)}`}
+												invalidos={invalidos}
+												contatos={opcoes.contatos}
+												usados={usados}
+												semEndereco={grupo === "locatarios"}
+												onChange={(novo) => mudarPessoa(grupo, posicao, novo)}
+											/>
+											{pessoa.conjuge && (
+												<>
+													<h4>Cônjuge de {pessoa.nome || rotulo}</h4>
+													<PessoaContrato
+														pessoa={pessoa.conjuge}
+														rotulo="Cônjuge"
+														prefixo={`${grupo}.${String(posicao)}.conjuge`}
+														invalidos={invalidos}
+														contatos={opcoes.contatos}
+														usados={usados}
+														conjuge
+														semEndereco
+														onChange={(novo) =>
+															mudarPessoa(grupo, posicao, { ...pessoa, conjuge: novo })
+														}
+													/>
+												</>
+											)}
 											<button
 												type="button"
-												className="crm-secondary"
-												disabled={d[grupo].length >= 10}
-												onClick={() => mudar(grupo, [...d[grupo], pessoaVazia()])}
+												className="crm-text-button crm-contract-remove"
+												onClick={() =>
+													mudar(
+														grupo,
+														formulario[grupo].filter(
+															(_, posicaoPessoa) => posicaoPessoa !== posicao,
+														),
+													)
+												}
 											>
-												+ Adicionar {rotulo.toLowerCase()}
+												Remover {rotulo.toLowerCase()}
 											</button>
-										</div>
-										{d[grupo].map((p, i) => (
-											<details key={i} className="crm-contract-person" open>
-												<summary>{p.nome || `${rotulo} ${String(i + 1)}`}</summary>
-												<PessoaContrato
-													pessoa={p}
-													rotulo={rotulo}
-													prefixo={`${grupo}.${String(i)}`}
-													invalidos={invalidos}
-													contatos={opcoes.contatos}
-													usados={usados}
-													semEndereco={grupo === "locatarios"}
-													onChange={(novo) => mudarPessoa(grupo, i, novo)}
-												/>
-												{p.conjuge && (
-													<>
-														<h4>Cônjuge de {p.nome || rotulo}</h4>
-														<PessoaContrato
-															pessoa={p.conjuge}
-															rotulo="Cônjuge"
-															prefixo={`${grupo}.${String(i)}.conjuge`}
-															invalidos={invalidos}
-															contatos={opcoes.contatos}
-															usados={usados}
-															conjuge
-															semEndereco
-															onChange={(novo) => mudarPessoa(grupo, i, { ...p, conjuge: novo })}
-														/>
-													</>
-												)}
-												<button
-													type="button"
-													className="crm-text-button crm-contract-remove"
-													onClick={() =>
-														mudar(
-															grupo,
-															d[grupo].filter((_, j) => j !== i),
-														)
-													}
-												>
-													Remover {rotulo.toLowerCase()}
-												</button>
-											</details>
-										))}
-									</div>
-								),
-							)}
+										</details>
+									))}
+								</div>
+							))}
 						</section>
 						<section className="crm-form-card">
 							<header>
@@ -553,14 +573,14 @@ export default function ContratoEditor({
 										["agua_inclusa", "Água inclusa"],
 										["gas_incluso", "Gás incluso"],
 									] as const
-								).map(([k, n]) => (
-									<label key={k} className="crm-private-switch">
+								).map(([campo, rotulo]) => (
+									<label key={campo} className="crm-private-switch">
 										<input
 											type="checkbox"
-											checked={d[k]}
-											onChange={(e) => mudar(k, e.target.checked)}
+											checked={formulario[campo]}
+											onChange={(evento) => mudar(campo, evento.target.checked)}
 										/>
-										{n}
+										{rotulo}
 									</label>
 								))}
 							</div>
@@ -568,17 +588,17 @@ export default function ContratoEditor({
 								{campoData("inicio", "Início")}
 								{campoData("fim", "Término")}
 								{campoValor("aluguel", "Aluguel mensal")}
-								{!d.condominio_incluso && campoValor("condominio", "Condomínio")}
+								{!formulario.condominio_incluso && campoValor("condominio", "Condomínio")}
 								{campoData("vencimento", "Primeiro vencimento")}
 								<label className="crm-field">
 									<span>Índice de reajuste {aviso("indice_reajuste")}</span>
 									<select
 										aria-invalid={!!invalidos.indice_reajuste}
-										value={d.indice_reajuste}
-										onChange={(e) => mudar("indice_reajuste", e.target.value)}
+										value={formulario.indice_reajuste}
+										onChange={(evento) => mudar("indice_reajuste", evento.target.value)}
 									>
-										{INDICES.map((v) => (
-											<option key={v}>{v}</option>
+										{INDICES.map((indice) => (
+											<option key={indice}>{indice}</option>
 										))}
 									</select>
 								</label>
@@ -586,20 +606,20 @@ export default function ContratoEditor({
 									<span>Forma de pagamento {aviso("pagamento")}</span>
 									<select
 										aria-invalid={!!invalidos.pagamento}
-										value={d.pagamento}
-										onChange={(e) => mudar("pagamento", e.target.value)}
+										value={formulario.pagamento}
+										onChange={(evento) => mudar("pagamento", evento.target.value)}
 									>
 										<option value="">Selecione</option>
-										{LEASE_PAYMENTS.map((v) => (
-											<option key={v} value={v}>
-												{PAGAMENTOS[v]}
+										{LEASE_PAYMENTS.map((pagamento) => (
+											<option key={pagamento} value={pagamento}>
+												{PAGAMENTOS[pagamento]}
 											</option>
 										))}
 									</select>
 								</label>
 							</div>
 							{texto("encargos", "Encargos e responsabilidades")}
-							{d.garantia === "caucao" && campoValor("garantia_valor", "Valor da caução")}
+							{formulario.garantia === "caucao" && campoValor("garantia_valor", "Valor da caução")}
 							{texto("garantia_descricao", "Identificação e condições da garantia")}
 						</section>
 						<section className="crm-form-card">
@@ -613,31 +633,33 @@ export default function ContratoEditor({
 									<span>Cidade da assinatura {aviso("cidade_assinatura")}</span>
 									<input
 										aria-invalid={!!invalidos.cidade_assinatura}
-										value={d.cidade_assinatura}
+										value={formulario.cidade_assinatura}
 										maxLength={200}
-										onChange={(e) => mudar("cidade_assinatura", e.target.value)}
+										onChange={(evento) => mudar("cidade_assinatura", evento.target.value)}
 									/>
 								</label>
 								{campoData("assinatura", "Data da assinatura")}
 							</div>
 							<h3>Testemunhas</h3>
-							{d.testemunhas.map((p, i) => (
-								<div className="crm-form-grid" key={i}>
+							{formulario.testemunhas.map((testemunha, posicao) => (
+								<div className="crm-form-grid" key={posicao}>
 									{(
 										[
 											["nome", "Nome"],
 											["cpf", "CPF"],
 										] as const
-									).map(([k, n]) => (
-										<label className="crm-field" key={k}>
-											{n} da testemunha {i + 1}
+									).map(([campo, rotulo]) => (
+										<label className="crm-field" key={campo}>
+											{rotulo} da testemunha {posicao + 1}
 											<input
-												value={p[k]}
-												onChange={(e) =>
+												value={testemunha[campo]}
+												onChange={(evento) =>
 													mudar(
 														"testemunhas",
-														d.testemunhas.map((x, j) =>
-															j === i ? { ...x, [k]: e.target.value } : x,
+														formulario.testemunhas.map((existente, posicaoExistente) =>
+															posicaoExistente === posicao ?
+																{ ...existente, [campo]: evento.target.value }
+															:	existente,
 														),
 													)
 												}
@@ -650,19 +672,23 @@ export default function ContratoEditor({
 										onClick={() =>
 											mudar(
 												"testemunhas",
-												d.testemunhas.filter((_, j) => j !== i),
+												formulario.testemunhas.filter(
+													(_, posicaoTestemunha) => posicaoTestemunha !== posicao,
+												),
 											)
 										}
 									>
-										Remover testemunha {i + 1}
+										Remover testemunha {posicao + 1}
 									</button>
 								</div>
 							))}
-							{d.testemunhas.length < 2 && (
+							{formulario.testemunhas.length < 2 && (
 								<button
 									type="button"
 									className="crm-secondary"
-									onClick={() => mudar("testemunhas", [...d.testemunhas, { nome: "", cpf: "" }])}
+									onClick={() =>
+										mudar("testemunhas", [...formulario.testemunhas, { nome: "", cpf: "" }])
+									}
 								>
 									+ Testemunha
 								</button>
@@ -689,8 +715,8 @@ export default function ContratoEditor({
 								<details open>
 									<summary>Pendências para gerar</summary>
 									<ul>
-										{pendencias.map((p, i) => (
-											<li key={i}>{p}</li>
+										{pendencias.map((pendencia, posicao) => (
+											<li key={posicao}>{pendencia}</li>
 										))}
 									</ul>
 								</details>
@@ -730,13 +756,16 @@ export default function ContratoEditor({
 								type="file"
 								accept=".pdf,.docx"
 								disabled={!registro || busy}
-								onChange={(e) => {
-									const f = e.target.files?.[0];
-									if (f && (f.size > 10485760 || !/\.(pdf|docx)$/i.test(f.name))) {
+								onChange={(evento) => {
+									const arquivo = evento.target.files?.[0];
+									if (
+										arquivo &&
+										(arquivo.size > 10485760 || !/\.(pdf|docx)$/i.test(arquivo.name))
+									) {
 										setErro("Envie PDF ou DOCX de até 10 MB.");
 										return;
 									}
-									setArquivo(f ?? null);
+									setArquivo(arquivo ?? null);
 								}}
 							/>
 						</label>
@@ -751,14 +780,14 @@ export default function ContratoEditor({
 							Anexar
 						</button>
 						<ul className="crm-contract-files">
-							{registro?.arquivos.map((a) => (
-								<li key={a.id}>
+							{registro?.arquivos.map((arquivo) => (
+								<li key={arquivo.id}>
 									<span>
-										{a.nome}
-										<small> Versão {a.versao}</small>
+										{arquivo.nome}
+										<small> Versão {arquivo.versao}</small>
 									</span>
 									{gestor && (
-										<a href={`/api/contratos/${registro.id}/documentos/${a.id}`} download>
+										<a href={`/api/contratos/${registro.id}/documentos/${arquivo.id}`} download>
 											Baixar
 										</a>
 									)}
@@ -769,25 +798,26 @@ export default function ContratoEditor({
 					{registro && (
 						<section className="crm-sheet">
 							<h2>Histórico de versões</h2>
-							{registro.versoes.map((v) => (
-								<div className="crm-contract-version" key={v.versao}>
+							{registro.versoes.map((versao) => (
+								<div className="crm-contract-version" key={versao.versao}>
 									<p>
-										Versão {v.versao} · {new Date(v.criado_em).toLocaleDateString("pt-BR")}
+										Versão {versao.versao} ·{" "}
+										{new Date(versao.criado_em).toLocaleDateString("pt-BR")}
 									</p>
-									{gestor && !v.externo && (
+									{gestor && !versao.externo && (
 										<>
 											<a
-												href={`/api/contratos/${registro.id}/baixar/docx?versao=${String(v.versao)}`}
+												href={`/api/contratos/${registro.id}/baixar/docx?versao=${String(versao.versao)}`}
 												download
-												aria-label={`Word da versão ${String(v.versao)}`}
+												aria-label={`Word da versão ${String(versao.versao)}`}
 											>
 												Word
 											</a>
 											<Link
-												href={`/contratos/${registro.id}/visualizar?versao=${String(v.versao)}`}
+												href={`/contratos/${registro.id}/visualizar?versao=${String(versao.versao)}`}
 												target="_blank"
 												rel="noopener noreferrer"
-												aria-label={`PDF da versão ${String(v.versao)}`}
+												aria-label={`PDF da versão ${String(versao.versao)}`}
 											>
 												PDF
 											</Link>

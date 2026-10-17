@@ -66,8 +66,8 @@ export function isTestFile(path: string): boolean {
  */
 export function evaluateTestChange({ files, labels, testCalls }: GuardInput): Verdict {
 	const reasons: string[] = [];
-	const touchesGuarded = files.some((f) => f.status !== "D" && isGuardedSource(f.path));
-	const touchesTests = files.some((f) => f.status !== "D" && isTestFile(f.path));
+	const touchesGuarded = files.some((file) => file.status !== "D" && isGuardedSource(file.path));
+	const touchesTests = files.some((file) => file.status !== "D" && isTestFile(file.path));
 	if (touchesGuarded && !touchesTests && !labels.includes("no-tests-needed"))
 		reasons.push(
 			"Guarded code changed without a test change. Write the test first (see AGENTS.md, Test-first) or, for a change with no behavior, ask a human to add the label no-tests-needed.",

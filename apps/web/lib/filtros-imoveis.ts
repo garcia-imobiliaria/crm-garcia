@@ -28,11 +28,11 @@ export const ROTULOS: Record<string, string> = {
 	finalidade: "Finalidade",
 	localizacao: "Localização",
 	...Object.fromEntries(BOOLEANOS),
-	...Object.fromEntries(MINIMOS.map(([c, n]) => [`${c}_min`, `${n} mín.`])),
+	...Object.fromEntries(MINIMOS.map(([campo, rotulo]) => [`${campo}_min`, `${rotulo} mín.`])),
 	...Object.fromEntries(
-		FAIXAS.flatMap(([c, n]) => [
-			[`${c}_min`, `${n} mín.`],
-			[`${c}_max`, `${n} máx.`],
+		FAIXAS.flatMap(([campo, rotulo]) => [
+			[`${campo}_min`, `${rotulo} mín.`],
+			[`${campo}_max`, `${rotulo} máx.`],
 		]),
 	),
 };

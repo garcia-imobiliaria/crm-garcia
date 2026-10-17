@@ -33,18 +33,18 @@ const COMPLETAVEIS = [
 /**
  * Pessoas de um contrato, com os cônjuges.
  *
- * @param d - Dados da versão.
+ * @param dados - Dados da versão.
  *
  * @returns Os participantes e cônjuges.
  */
-function pessoas(d: AgreementData): { contato_id: string | null }[] {
+function pessoas(dados: AgreementData): { contato_id: string | null }[] {
 	const grupos: { contato_id: string | null; conjuge?: { contato_id: string | null } | null }[] = [
-		...d.locadores,
-		...d.locatarios,
-		...(d.administracao?.locadores.map((p) => p.pessoa) ?? []),
-		...("fiadores" in d ? d.fiadores : []),
+		...dados.locadores,
+		...dados.locatarios,
+		...(dados.administracao?.locadores.map((locador) => locador.pessoa) ?? []),
+		...("fiadores" in dados ? dados.fiadores : []),
 	];
-	return grupos.flatMap((p) => (p.conjuge ? [p, p.conjuge] : [p]));
+	return grupos.flatMap((pessoa) => (pessoa.conjuge ? [pessoa, pessoa.conjuge] : [pessoa]));
 }
 
 /**
@@ -52,23 +52,25 @@ function pessoas(d: AgreementData): { contato_id: string | null }[] {
  *
  * @param db - Conexão ou transação.
  * @param usuario - Usuário autenticado.
- * @param d - Dados da versão.
+ * @param dados - Dados da versão.
  */
-export async function conferirAcesso(db: Executor, usuario: Usuario, d: AgreementData) {
+export async function conferirAcesso(db: Executor, usuario: Usuario, dados: AgreementData) {
 	const imovel = (
 		await db.query<{ criado_por: string | null; visivel_corretores: boolean }>(
 			"SELECT criado_por,visivel_corretores FROM imoveis WHERE id=$1",
-			[d.imovel_id],
+			[dados.imovel_id],
 		)
 	).rows[0];
 	if (!imovel || !podeVer(usuario, imovel)) throw new ErroContrato("Imóvel sem acesso.", 404);
-	const ids = [...new Set(pessoas(d).flatMap((p) => (p.contato_id ? [p.contato_id] : [])))];
+	const ids = [
+		...new Set(pessoas(dados).flatMap((pessoa) => (pessoa.contato_id ? [pessoa.contato_id] : []))),
+	];
 	if (!ids.length) return;
-	const r = await db.query(
+	const resultado = await db.query(
 		`SELECT c.id FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${filtro(usuario, "c", "$2")}`,
 		[ids, ...parametrosFiltro(usuario)],
 	);
-	if (r.rowCount !== ids.length) throw new ErroContrato("Participante sem acesso.", 404);
+	if (resultado.rowCount !== ids.length) throw new ErroContrato("Participante sem acesso.", 404);
 }
 
 /**
@@ -78,99 +80,103 @@ export async function conferirAcesso(db: Executor, usuario: Usuario, d: Agreemen
  *
  * @param db - Transação em curso.
  * @param usuario - Usuário autenticado.
- * @param d - Dados da versão.
+ * @param dados - Dados da versão.
  */
-export async function sincronizarContatos(db: Executor, usuario: Usuario, d: AgreementData) {
-	if (d.externo) return;
+export async function sincronizarContatos(db: Executor, usuario: Usuario, dados: AgreementData) {
+	if (dados.externo) return;
 	const titulares = [
-		...d.locadores,
-		...d.locatarios,
-		...(d.modalidade === "locacao" ? d.fiadores : []),
+		...dados.locadores,
+		...dados.locatarios,
+		...(dados.modalidade === "locacao" ? dados.fiadores : []),
 	];
-	const todas = titulares.flatMap((p): Omit<AgreementParty, "conjuge">[] =>
-		p.conjuge ? [p, p.conjuge] : [p],
+	const todas = titulares.flatMap((titular): Omit<AgreementParty, "conjuge">[] =>
+		titular.conjuge ? [titular, titular.conjuge] : [titular],
 	);
-	const ids = [...new Set(todas.flatMap((p) => (p.contato_id ? [p.contato_id] : [])))].sort();
+	const ids = [
+		...new Set(todas.flatMap((pessoa) => (pessoa.contato_id ? [pessoa.contato_id] : []))),
+	].sort();
 	if (ids.length)
 		await db.query("SELECT id FROM contatos WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE", [
 			ids,
 		]);
-	for (const p of todas) {
-		if (!p.nome.trim()) continue;
-		let c: ContatoCadastro | undefined;
-		if (p.contato_id) {
-			c = (
+	for (const pessoa of todas) {
+		if (!pessoa.nome.trim()) continue;
+		let contato: ContatoCadastro | undefined;
+		if (pessoa.contato_id) {
+			contato = (
 				await db.query<ContatoCadastro>(
 					`SELECT c.* FROM contatos c WHERE c.id=$1 AND ${filtro(usuario, "c", "$2")}`,
-					[p.contato_id, ...parametrosFiltro(usuario)],
+					[pessoa.contato_id, ...parametrosFiltro(usuario)],
 				)
 			).rows[0];
-			if (!c) throw new ErroContrato("Contato sem acesso para atualizar.", 404);
+			if (!contato) throw new ErroContrato("Contato sem acesso para atualizar.", 404);
 		} else {
-			c = (
+			contato = (
 				await db.query<ContatoCadastro>(
 					"INSERT INTO contatos(nome,tipo_pessoa,criado_por,privado) VALUES($1,$2,$3,true) RETURNING *",
-					[p.nome, p.tipo_pessoa, usuario.id],
+					[pessoa.nome, pessoa.tipo_pessoa, usuario.id],
 				)
 			).rows[0];
-			if (!c) throw new Error("Contato não criado.");
-			p.contato_id = c.id;
+			if (!contato) throw new Error("Contato não criado.");
+			pessoa.contato_id = contato.id;
 		}
 		const campos: Record<string, unknown> = {};
-		for (const k of COMPLETAVEIS) {
-			const atual = c[k];
-			if ((typeof atual !== "string" || !atual.trim()) && p[k].trim()) campos[k] = p[k].trim();
+		for (const campo of COMPLETAVEIS) {
+			const atual = contato[campo];
+			if ((typeof atual !== "string" || !atual.trim()) && pessoa[campo].trim())
+				campos[campo] = pessoa[campo].trim();
 		}
-		if (!c.telefone && p.telefone) {
-			const telefones = validarExtras({ telefones: [{ numero: p.telefone }] });
+		if (!contato.telefone && pessoa.telefone) {
+			const telefones = validarExtras({ telefones: [{ numero: pessoa.telefone }] });
 			if (!telefones.ok)
-				throw new ErroContrato(`Revise o telefone de ${p.nome} antes de completar o contato.`);
+				throw new ErroContrato(`Revise o telefone de ${pessoa.nome} antes de completar o contato.`);
 			Object.assign(campos, telefones.dados);
 		}
-		if ((!c.sexo || c.sexo === "nao_informado") && p.tratamento) campos.sexo = p.tratamento;
+		if ((!contato.sexo || contato.sexo === "nao_informado") && pessoa.tratamento)
+			campos.sexo = pessoa.tratamento;
 		if (
 			(typeof campos.email === "string" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(campos.email)) ||
-			(typeof campos.cpf === "string" && !/^\d{11}$/.test(campos.cpf.replace(/\D/g, ""))) ||
+			(typeof campos.cpf === "string" && !/^\d{11}$/.test(campos.cpf.replaceAll(/\D/g, ""))) ||
 			(typeof campos.cnpj === "string" &&
-				!/^[A-Z0-9]{14}$/i.test(campos.cnpj.replace(/[^a-z0-9]/gi, ""))) ||
+				!/^[A-Z0-9]{14}$/i.test(campos.cnpj.replaceAll(/[^a-z0-9]/gi, ""))) ||
 			(typeof campos.rg === "string" && campos.rg.length > 30)
 		)
 			throw new ErroContrato(
-				`Revise e-mail, CPF, CNPJ ou RG de ${p.nome} antes de completar o contato.`,
+				`Revise e-mail, CPF, CNPJ ou RG de ${pessoa.nome} antes de completar o contato.`,
 			);
-		p.telefone ||= c.telefone ?? "";
-		p.email ||= c.email ?? "";
+		pessoa.telefone ||= contato.telefone ?? "";
+		pessoa.email ||= contato.email ?? "";
 		const chaves = Object.keys(campos);
 		if (!chaves.length) continue;
 		await db.query(
-			`UPDATE contatos SET ${chaves.map((k, i) => `${k}=$${String(i + 1)}`).join(",")} WHERE id=$${String(chaves.length + 1)}`,
-			[...Object.values(campos), c.id],
+			`UPDATE contatos SET ${chaves.map((chave, posicao) => `${chave}=$${String(posicao + 1)}`).join(",")} WHERE id=$${String(chaves.length + 1)}`,
+			[...Object.values(campos), contato.id],
 		);
 		await db.query("INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)", [
-			c.id,
-			`Dados ausentes completados no contrato: ${chaves.filter((k) => k !== "telefones").join(", ")}`,
+			contato.id,
+			`Dados ausentes completados no contrato: ${chaves.filter((chave) => chave !== "telefones").join(", ")}`,
 			usuario.id,
 		]);
 	}
-	for (const p of titulares) {
-		const conjuge = p.conjuge?.contato_id;
-		if (!conjuge || !p.contato_id) continue;
-		if (p.contato_id === conjuge)
+	for (const titular of titulares) {
+		const conjuge = titular.conjuge?.contato_id;
+		if (!conjuge || !titular.contato_id) continue;
+		if (titular.contato_id === conjuge)
 			throw new ErroContrato("Uma pessoa não pode ser seu próprio cônjuge.", 409);
-		const ja = (
+		const vinculoAtual = (
 			await db.query<{ parceiro_id: string }>(
 				"SELECT parceiro_id FROM contato_conjuges WHERE contato_id=$1",
-				[p.contato_id],
+				[titular.contato_id],
 			)
 		).rows[0];
-		if (ja && ja.parceiro_id !== conjuge)
+		if (vinculoAtual && vinculoAtual.parceiro_id !== conjuge)
 			throw new ErroContrato("O contato já possui outro cônjuge.", 409);
-		if (ja) continue;
+		if (vinculoAtual) continue;
 		await db.query(
 			"INSERT INTO contato_relacoes(origem,destino,tipo) VALUES($1,$2,'conjuge') ON CONFLICT DO NOTHING",
-			[p.contato_id, conjuge],
+			[titular.contato_id, conjuge],
 		);
-		for (const id of [p.contato_id, conjuge])
+		for (const id of [titular.contato_id, conjuge])
 			await db.query(
 				"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
 				[id, "Vínculo de cônjuge adicionado pelo contrato", usuario.id],

@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 
+import { segredoJwt } from "../configuracao";
 import pool from "../db/pool";
 
 import type { NextFunction, Request, Response } from "express";
@@ -14,7 +15,7 @@ async function autenticar(req: Request, res: Response, next: NextFunction) {
 	}
 	let dados: { id: string; versao_sessao?: number };
 	try {
-		const decodificado = jwt.verify(cabecalho.split(" ")[1] ?? "", process.env.JWT_SECRET!, {
+		const decodificado = jwt.verify(cabecalho.split(" ")[1] ?? "", segredoJwt(), {
 			algorithms: ["HS256"],
 		});
 		if (

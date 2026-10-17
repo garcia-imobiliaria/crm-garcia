@@ -51,39 +51,41 @@ export default function FichaImovel({
 	imovel: ImovelCompleto;
 	usuario: Usuario;
 }) {
-	const [i, setImovel] = useState<ImovelCompleto>(imovel),
+	const [imovelAtual, setImovel] = useState<ImovelCompleto>(imovel),
 		[descricao, setDescricao] = useState(false),
 		[features, setFeatures] = useState(false),
 		[salvando, setSalvando] = useState(false),
 		[mensagem, setMensagem] = useState(""),
 		[falha, setFalha] = useState(false);
-	const fotos = i.fotos,
+	const fotos = imovelAtual.fotos,
 		gestao = ["administrador", "gerente"].includes(usuario.perfil),
-		proprio = usuario.perfil === "corretor" && i.criado_por === usuario.id,
+		proprio = usuario.perfil === "corretor" && imovelAtual.criado_por === usuario.id,
 		podeEditar = gestao || proprio,
 		podeMidia = podeEditar || usuario.perfil === "marketing";
-	const requisitos = i.qualidade?.pendencias ?? [],
-		qualidade = i.qualidade?.percentual ?? 0;
+	const requisitos = imovelAtual.qualidade?.pendencias ?? [],
+		qualidade = imovelAtual.qualidade?.percentual ?? 0;
 	async function atualizar() {
-		const r = await enviarApi(`/imoveis/${i.id}`, propertyDetailResponse, { method: "GET" });
-		if (r?.dados) setImovel(r.dados);
+		const resposta = await enviarApi(`/imoveis/${imovelAtual.id}`, propertyDetailResponse, {
+			method: "GET",
+		});
+		if (resposta?.dados) setImovel(resposta.dados);
 	}
 	async function alterar(campo: string, valor: unknown) {
 		setSalvando(true);
 		setMensagem("");
 		setFalha(false);
 		try {
-			await enviarApi(`/imoveis/${i.id}`, propertyWriteResponse, {
+			await enviarApi(`/imoveis/${imovelAtual.id}`, propertyWriteResponse, {
 				method: "PUT",
 				body: { [campo]: valor },
 			});
-			const atualizado = await enviarApi(`/imoveis/${i.id}`, propertyDetailResponse, {
+			const atualizado = await enviarApi(`/imoveis/${imovelAtual.id}`, propertyDetailResponse, {
 				method: "GET",
 			});
 			if (atualizado?.dados) setImovel(atualizado.dados);
 			setMensagem("Alteração salva.");
-		} catch (e) {
-			setMensagem(mensagemDeErro(e));
+		} catch (erro) {
+			setMensagem(mensagemDeErro(erro));
 			setFalha(true);
 		} finally {
 			setSalvando(false);
@@ -101,8 +103,8 @@ export default function FichaImovel({
 					role="switch"
 					type="checkbox"
 					disabled={!podeEditar || salvando}
-					checked={!!i[campo]}
-					onChange={(e) => alterar(campo, e.target.checked)}
+					checked={!!imovelAtual[campo]}
+					onChange={(evento) => alterar(campo, evento.target.checked)}
 				/>
 			</div>
 		);
@@ -116,27 +118,27 @@ export default function FichaImovel({
 					type="checkbox"
 					role="switch"
 					disabled={!podeEditar || salvando}
-					checked={!!i.dados_complementares?.[campo]}
-					onChange={(e) => alterar("dados_complementares", { [campo]: e.target.checked })}
+					checked={!!imovelAtual.dados_complementares?.[campo]}
+					onChange={(evento) => alterar("dados_complementares", { [campo]: evento.target.checked })}
 				/>
 			</div>
 		);
 	}
-	const statusAtual = i.ativo === false ? "inativo" : i.status;
+	const statusAtual = imovelAtual.ativo === false ? "inativo" : imovelAtual.status;
 	return (
 		<div className="crm-detail">
 			<nav className="crm-detail-nav">
 				<VoltarImoveis />
 				{["administrador", "gerente", "corretor"].includes(usuario.perfil) && (
-					<Link className="crm-primary" href={`/imovel/${i.id}/editar`}>
+					<Link className="crm-primary" href={`/imovel/${imovelAtual.id}/editar`}>
 						Editar cadastro
 					</Link>
 				)}
 			</nav>
-			<GaleriaVisual fotos={fotos} titulo={tituloImovel(i)} />
+			<GaleriaVisual fotos={fotos} titulo={tituloImovel(imovelAtual)} />
 			<div className="crm-gallery-footer">
 				{podeMidia && (
-					<Link className="crm-secondary" href={`/imovel/${i.id}/midia`}>
+					<Link className="crm-secondary" href={`/imovel/${imovelAtual.id}/midia`}>
 						Editar mídia ↗
 					</Link>
 				)}
@@ -144,64 +146,73 @@ export default function FichaImovel({
 			<div className="crm-detail-heading">
 				<div>
 					<p className="crm-eyebrow">
-						{i.tipo_imovel?.replaceAll("_", " ")} · CÓD. {i.codigo_referencia}
+						{imovelAtual.tipo_imovel?.replaceAll("_", " ")} · CÓD. {imovelAtual.codigo_referencia}
 					</p>
 					<div className="crm-title-tags">
-						<h1>{tituloImovel(i)}</h1>
+						<h1>{tituloImovel(imovelAtual)}</h1>
 						<span className="crm-status-tag">{statusAtual ? status[statusAtual] : null}</span>
-						{i.finalidade?.split("_").map((f) => (
-							<span className={`crm-business-tag is-${f}`} key={f}>
-								{f === "venda" ?
+						{imovelAtual.finalidade?.split("_").map((finalidade) => (
+							<span className={`crm-business-tag is-${finalidade}`} key={finalidade}>
+								{finalidade === "venda" ?
 									"Venda"
-								: f === "aluguel" ?
+								: finalidade === "aluguel" ?
 									"Aluguel"
 								:	"Temporada"}
 							</span>
 						))}
 					</div>
 					<p className="crm-permuta">
-						{i.dados_complementares?.aceita_permuta === undefined ?
+						{imovelAtual.dados_complementares?.aceita_permuta === undefined ?
 							"Permuta: não informada"
-						: i.dados_complementares.aceita_permuta ?
+						: imovelAtual.dados_complementares.aceita_permuta ?
 							"⇄ Aceita permuta"
 						:	"Permuta: não aceita"}
 					</p>
-					<p>{endereco(i)}</p>
-					<p>{[i.bairro, i.cidade, i.estado].filter(Boolean).join(" · ")}</p>
+					<p>{endereco(imovelAtual)}</p>
+					<p>
+						{[imovelAtual.bairro, imovelAtual.cidade, imovelAtual.estado]
+							.filter(Boolean)
+							.join(" · ")}
+					</p>
 				</div>
 			</div>
 			<div className="crm-detail-facts">
-				{(/terreno|lote/i.test(i.tipo_imovel || "") ?
+				{(/terreno|lote/i.test(imovelAtual.tipo_imovel || "") ?
 					[
-						["Área do terreno", i.area_terreno ?? i.area_total ?? i.area_util, "m²"],
-						["Área total", i.area_total, "m²"],
+						[
+							"Área do terreno",
+							imovelAtual.area_terreno ?? imovelAtual.area_total ?? imovelAtual.area_util,
+							"m²",
+						],
+						["Área total", imovelAtual.area_total, "m²"],
 					]
 				:	[
-						["Área útil", i.area_util, "m²"],
-						["Área construída", i.dados_complementares?.area_construida, "m²"],
-						["Quartos", i.quartos],
-						["Suítes", i.suites],
-						["Banheiros", i.banheiros],
-						["Vagas", i.vagas_garagem],
+						["Área útil", imovelAtual.area_util, "m²"],
+						["Área construída", imovelAtual.dados_complementares?.area_construida, "m²"],
+						["Quartos", imovelAtual.quartos],
+						["Suítes", imovelAtual.suites],
+						["Banheiros", imovelAtual.banheiros],
+						["Vagas", imovelAtual.vagas_garagem],
 					]
-				).map(([n, v, u]) => (
-					<div key={n}>
+				).map(([rotulo, valor, unidade]) => (
+					<div key={rotulo}>
 						<strong>
-							{v == null ? "—" : Number(v).toLocaleString("pt-BR")} {v != null ? u : ""}
+							{valor == null ? "—" : Number(valor).toLocaleString("pt-BR")}{" "}
+							{valor != null ? unidade : ""}
 						</strong>
-						<span>{n}</span>
+						<span>{rotulo}</span>
 					</div>
 				))}
 			</div>
 			<div className="crm-detail-columns">
 				<div className="crm-detail-primary">
-					<PrecosDetalhe imovel={i} />
+					<PrecosDetalhe imovel={imovelAtual} />
 					<section className="crm-sheet">
 						<h2>Descrição</h2>
 						<p className={`crm-description ${descricao ? "" : "is-collapsed"}`}>
-							{i.descricao || "Descrição ainda não cadastrada."}
+							{imovelAtual.descricao || "Descrição ainda não cadastrada."}
 						</p>
-						{!!i.descricao && (
+						{!!imovelAtual.descricao && (
 							<button
 								className="crm-text-button"
 								aria-expanded={descricao}
@@ -214,9 +225,9 @@ export default function FichaImovel({
 					<section className="crm-sheet">
 						<h2>Características</h2>
 						<div className={features ? "" : "crm-features-collapsed"}>
-							<CaracteristicasDetalhe imovel={i} />
+							<CaracteristicasDetalhe imovel={imovelAtual} />
 						</div>
-						{!!i.caracteristicas.length && (
+						{!!imovelAtual.caracteristicas.length && (
 							<button
 								className="crm-text-button"
 								aria-expanded={features}
@@ -228,19 +239,19 @@ export default function FichaImovel({
 					</section>
 					<section className="crm-sheet">
 						<h2>Localização</h2>
-						<LocalizacaoImovel imovel={i} />
+						<LocalizacaoImovel imovel={imovelAtual} />
 					</section>
-					<DocumentosImovel imovel={i} onRefresh={atualizar} />
+					<DocumentosImovel imovel={imovelAtual} onRefresh={atualizar} />
 					<section className="crm-sheet">
 						<h2>Divulgação e desempenho</h2>
 						<p className="crm-muted">Métricas indisponíveis até a conexão dos canais.</p>
-						{["Site da imobiliária", "Grupo OLX · ZAP · VivaReal"].map((n, k) => (
-							<article className="crm-channel" key={n}>
+						{["Site da imobiliária", "Grupo OLX · ZAP · VivaReal"].map((canal, posicao) => (
+							<article className="crm-channel" key={canal}>
 								<h3>
-									<CanalIcone olx={!!k} />
-									{n}
+									<CanalIcone olx={!!posicao} />
+									{canal}
 								</h3>
-								{k === 0 ?
+								{posicao === 0 ?
 									<>
 										{toggle("publicado_site", "Publicar no site")}
 										<div className="crm-channel-price-flags">
@@ -257,7 +268,7 @@ export default function FichaImovel({
 												type="checkbox"
 												role="switch"
 												disabled
-												checked={!!i.destaque && !!i.publicar_portais}
+												checked={!!imovelAtual.destaque && !!imovelAtual.publicar_portais}
 												readOnly
 											/>
 										</div>
@@ -265,9 +276,9 @@ export default function FichaImovel({
 									</>
 								}
 								<div className="crm-channel-metrics">
-									{["Geral", "Mensal"].map((p) => (
-										<div key={p}>
-											<h4>{p}</h4>
+									{["Geral", "Mensal"].map((periodo) => (
+										<div key={periodo}>
+											<h4>{periodo}</h4>
 											<p>
 												<strong>—</strong> Visualizações
 											</p>
@@ -289,20 +300,22 @@ export default function FichaImovel({
 								<h3>Imóvel e dados</h3>
 								<p>
 									Cadastrado:{" "}
-									{i.criado_em ?
-										new Date(i.criado_em).toLocaleDateString("pt-BR")
+									{imovelAtual.criado_em ?
+										new Date(imovelAtual.criado_em).toLocaleDateString("pt-BR")
 									:	"Não informado"}
 								</p>
-								{i.historico?.length ?
+								{imovelAtual.historico?.length ?
 									<ol>
-										{i.historico.map((h, n) => (
-											<li key={n}>
+										{imovelAtual.historico.map((alteracao, posicao) => (
+											<li key={posicao}>
 												<time>
-													{new Date(h.criado_em).toLocaleString("pt-BR", {
+													{new Date(alteracao.criado_em).toLocaleString("pt-BR", {
 														timeZone: "America/Sao_Paulo",
 													})}
 												</time>
-												<p>{h.campos.map((c) => c.replaceAll("_", " ")).join(", ")}</p>
+												<p>
+													{alteracao.campos.map((campo) => campo.replaceAll("_", " ")).join(", ")}
+												</p>
 											</li>
 										))}
 									</ol>
@@ -310,21 +323,27 @@ export default function FichaImovel({
 							</section>
 							<section>
 								<h3>Negócios no Arquivo</h3>
-								{i.fechamentos?.length ?
+								{imovelAtual.fechamentos?.length ?
 									<ol>
-										{i.fechamentos.map((e) => (
-											<li key={e.id}>
+										{imovelAtual.fechamentos.map((fechamento) => (
+											<li key={fechamento.id}>
 												<time>
-													{new Date(e.data_evento).toLocaleDateString("pt-BR", { timeZone: "UTC" })}
+													{new Date(fechamento.data_evento).toLocaleDateString("pt-BR", {
+														timeZone: "UTC",
+													})}
 												</time>
 												<p>
-													{e.modalidade === "venda" ? "Venda" : "Locação"} ·{" "}
+													{fechamento.modalidade === "venda" ? "Venda" : "Locação"} ·{" "}
 													{formatarValor(
-														e.modalidade === "venda" ? e.valor_venda : e.valor_aluguel,
+														fechamento.modalidade === "venda" ?
+															fechamento.valor_venda
+														:	fechamento.valor_aluguel,
 													)}
 												</p>
-												{e.comissao != null && <p>Comissão: {formatarValor(e.comissao)}</p>}
-												{gestao && <Link href={`/arquivo/${e.id}`}>Ver registro ↗</Link>}
+												{fechamento.comissao != null && (
+													<p>Comissão: {formatarValor(fechamento.comissao)}</p>
+												)}
+												{gestao && <Link href={`/arquivo/${fechamento.id}`}>Ver registro ↗</Link>}
 											</li>
 										))}
 									</ol>
@@ -332,10 +351,10 @@ export default function FichaImovel({
 							</section>
 							<section>
 								<h3>Documentos</h3>
-								{i.documentos?.length ?
-									i.documentos.map((doc) => (
-										<p key={doc.id}>
-											{new Date(doc.criado_em).toLocaleDateString("pt-BR")} · {doc.nome}
+								{imovelAtual.documentos?.length ?
+									imovelAtual.documentos.map((documento) => (
+										<p key={documento.id}>
+											{new Date(documento.criado_em).toLocaleDateString("pt-BR")} · {documento.nome}
 										</p>
 									))
 								:	<p className="crm-muted">Nenhum documento visível neste perfil.</p>}
@@ -357,8 +376,8 @@ export default function FichaImovel({
 						<details>
 							<summary>Ver pendências de preenchimento</summary>
 							<ul className="crm-quality-checks">
-								{requisitos.map((r) => (
-									<li key={r.codigo}>○ {r.nome}</li>
+								{requisitos.map((requisito) => (
+									<li key={requisito.codigo}>○ {requisito.nome}</li>
 								))}
 								{!requisitos.length && <li>Todos os critérios concluídos.</li>}
 							</ul>
@@ -374,20 +393,27 @@ export default function FichaImovel({
 							<select
 								aria-label="Situação do imóvel"
 								disabled={!podeEditar || salvando}
-								value={i.ativo === false ? "inativo" : i.status}
-								onChange={(e) => alterar("status", e.target.value)}
+								value={imovelAtual.ativo === false ? "inativo" : imovelAtual.status}
+								onChange={(evento) => alterar("status", evento.target.value)}
 							>
 								{Object.entries(status)
-									.filter(([v]) => !["vendido", "alugado"].includes(v) || v === i.status)
-									.map(([v, n]) => (
-										<option key={v} value={v}>
-											{n}
+									.filter(
+										([valor]) =>
+											!["vendido", "alugado"].includes(valor) || valor === imovelAtual.status,
+									)
+									.map(([valor, rotulo]) => (
+										<option key={valor} value={valor}>
+											{rotulo}
 										</option>
 									))}
 							</select>
 						</label>
 						{gestao && (
-							<RegistrarFechamento key={`${i.id}-${i.status}`} imovel={i} onRefresh={atualizar} />
+							<RegistrarFechamento
+								key={`${imovelAtual.id}-${imovelAtual.status}`}
+								imovel={imovelAtual}
+								onRefresh={atualizar}
+							/>
 						)}
 						{toggle("tem_placa", "Possui placa")}
 						{toggleExtra("contrato_exclusividade", "Exclusividade")}
@@ -399,38 +425,40 @@ export default function FichaImovel({
 						)}
 						<p className="crm-muted">
 							Última atualização:{" "}
-							{i.atualizado_em ?
-								new Date(i.atualizado_em).toLocaleString("pt-BR", {
+							{imovelAtual.atualizado_em ?
+								new Date(imovelAtual.atualizado_em).toLocaleString("pt-BR", {
 									timeZone: "America/Sao_Paulo",
 								})
 							:	"Não informada"}
 						</p>
 					</section>
-					<LinkPublicoImovel imovel={i} />
+					<LinkPublicoImovel imovel={imovelAtual} />
 					<section className="crm-sheet">
 						<h2>Corretor responsável / Captador</h2>
 						<dl className="crm-unit-info">
 							<div>
 								<dt>Corretor responsável</dt>
-								<dd>{i.responsaveis?.corretor || "Não informado"}</dd>
+								<dd>{imovelAtual.responsaveis?.corretor || "Não informado"}</dd>
 							</div>
 							<div>
 								<dt>Captador</dt>
-								<dd>{i.responsaveis?.captador || "Não informado"}</dd>
+								<dd>{imovelAtual.responsaveis?.captador || "Não informado"}</dd>
 							</div>
 						</dl>
 					</section>
 					{(gestao || proprio) && (
 						<section className="crm-sheet">
 							<h2>Proprietários</h2>
-							{i.proprietarios?.length ?
-								i.proprietarios.map((p, n) => (
-									<div className="crm-owner" key={n}>
-										<span>{p.nome.slice(0, 1)}</span>
+							{imovelAtual.proprietarios?.length ?
+								imovelAtual.proprietarios.map((proprietario, posicao) => (
+									<div className="crm-owner" key={posicao}>
+										<span>{proprietario.nome.slice(0, 1)}</span>
 										<div>
-											<strong>{p.nome}</strong>
+											<strong>{proprietario.nome}</strong>
 											<p>
-												{p.percentual == null ? "Participação não informada" : `${p.percentual}%`}
+												{proprietario.percentual == null ?
+													"Participação não informada"
+												:	`${proprietario.percentual}%`}
 											</p>
 										</div>
 									</div>
@@ -440,7 +468,7 @@ export default function FichaImovel({
 					)}
 					{["administrador", "gerente", "corretor"].includes(usuario.perfil) && (
 						<section className="crm-sheet">
-							<ExcluirImovel id={i.id} perfil={usuario.perfil} />
+							<ExcluirImovel id={imovelAtual.id} perfil={usuario.perfil} />
 						</section>
 					)}
 				</aside>

@@ -1,3 +1,4 @@
+import { COLUNAS_IMOVEL, COLUNAS_SOLICITACAO_EDICAO } from "../db/colunas";
 import pool from "../db/pool";
 import transacao from "../db/transacao";
 import { unico } from "../db/unico";
@@ -59,7 +60,8 @@ async function solicitar(
 		};
 	if (
 		"proprietarios" in body ||
-		(dados_complementares && complementosImovel.PRIVADOS.some((k) => k in dados_complementares))
+		(dados_complementares &&
+			complementosImovel.PRIVADOS.some((campo) => campo in dados_complementares))
 	)
 		return {
 			status: 403,
@@ -74,17 +76,17 @@ async function solicitar(
 	if (existente.rows.length)
 		return { status: 409, mensagem: "Você já tem uma alteração pendente para este imóvel." };
 	const base = Object.fromEntries(
-		Object.keys(body).map((c) => [
-			c,
-			c === "caracteristicas" ? anteriores
-			: c === "dados_complementares" ?
+		Object.keys(body).map((coluna) => [
+			coluna,
+			coluna === "caracteristicas" ? anteriores
+			: coluna === "dados_complementares" ?
 				Object.fromEntries(
-					Object.keys(dados_complementares ?? {}).map((k) => [
-						k,
-						atual.dados_complementares?.[k] ?? null,
+					Object.keys(dados_complementares ?? {}).map((campo) => [
+						campo,
+						atual.dados_complementares?.[campo] ?? null,
 					]),
 				)
-			:	atual[c],
+			:	atual[coluna],
 		]),
 	);
 	const { rows } = await client.query(
@@ -136,7 +138,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 			valores.push(status);
 			condicoes.push(`s.status=$${valores.length}`);
 		}
-		const where = condicoes.length ? "WHERE " + condicoes.join(" AND ") : "";
+		const where = condicoes.length ? `WHERE ${condicoes.join(" AND ")}` : "";
 		const total = unico(
 			await pool.query<{ n: number }>(
 				`SELECT count(*)::int AS n FROM solicitacoes_edicao s ${where}`,
@@ -148,8 +150,8 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 			[...valores, (page - 1) * 20],
 		);
 		res.json({ sucesso: true, dados: rows, total, page, total_paginas: Math.ceil(total / 20) });
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 
@@ -178,14 +180,15 @@ async function revisar(req: Request, res: Response, next: NextFunction) {
 			const atual =
 				inicial.imovel_id ?
 					(
-						await client.query<Imovel>("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
-							inicial.imovel_id,
-						])
+						await client.query<Imovel>(
+							`SELECT ${COLUNAS_IMOVEL} FROM imoveis WHERE id=$1 FOR UPDATE`,
+							[inicial.imovel_id],
+						)
 					).rows[0]
 				:	null;
 			const pedido = unico(
 				await client.query<SolicitacaoEdicao>(
-					"SELECT * FROM solicitacoes_edicao WHERE id=$1 FOR UPDATE",
+					`SELECT ${COLUNAS_SOLICITACAO_EDICAO} FROM solicitacoes_edicao WHERE id=$1 FOR UPDATE`,
 					[parametro(req, "id")],
 				),
 			);
@@ -194,11 +197,11 @@ async function revisar(req: Request, res: Response, next: NextFunction) {
 			if (req.body.decisao === "aprovar") {
 				if (!atual) return { status: 409, mensagem: "O imóvel foi excluído. Recuse este pedido." };
 				const caracteristicas = (await buscarCaracteristicas(client, atual.id)).map(
-					(c) => c.codigo,
+					(caracteristica) => caracteristica.codigo,
 				);
-				const igual = (a: unknown, b: unknown) =>
-					JSON.stringify(Array.isArray(a) ? [...a].sort() : a) ===
-					JSON.stringify(Array.isArray(b) ? [...b].sort() : b);
+				const igual = (primeiro: unknown, segundo: unknown) =>
+					JSON.stringify(Array.isArray(primeiro) ? [...primeiro].sort() : primeiro) ===
+					JSON.stringify(Array.isArray(segundo) ? [...segundo].sort() : segundo);
 				if (
 					Object.entries(pedido.base).some(
 						([campo, valor]) =>
@@ -207,9 +210,9 @@ async function revisar(req: Request, res: Response, next: NextFunction) {
 								campo === "caracteristicas" ? caracteristicas
 								: campo === "dados_complementares" ?
 									Object.fromEntries(
-										Object.keys(valor as object).map((k) => [
-											k,
-											atual.dados_complementares?.[k] ?? null,
+										Object.keys(valor as object).map((chave) => [
+											chave,
+											atual.dados_complementares?.[chave] ?? null,
 										]),
 									)
 								:	atual[campo],
@@ -234,8 +237,8 @@ async function revisar(req: Request, res: Response, next: NextFunction) {
 			return { dados: { status } };
 		});
 		res.status(resultado.status || 200).json({ sucesso: !resultado.status, ...resultado });
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 export { solicitar, listar, revisar };

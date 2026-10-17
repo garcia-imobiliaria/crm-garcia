@@ -62,35 +62,37 @@ export default async function Solicitacoes({
 			</form>
 			{!resultado.dados.length && <p>Nenhuma solicitação encontrada.</p>}
 			<div className="grid gap-4 lg:grid-cols-2">
-				{resultado.dados.map((s) => (
-					<article key={s.id} className="bg-white border rounded p-4">
+				{resultado.dados.map((solicitacao) => (
+					<article key={solicitacao.id} className="bg-white border rounded p-4">
 						<h2 className="font-semibold">
-							{s.imovel_id ?
-								<Link href={`/imovel/${s.imovel_id}`} className="text-blue-700 underline">
-									{s.titulo_imovel}
+							{solicitacao.imovel_id ?
+								<Link href={`/imovel/${solicitacao.imovel_id}`} className="text-blue-700 underline">
+									{solicitacao.titulo_imovel}
 								</Link>
-							:	s.titulo_imovel}
+							:	solicitacao.titulo_imovel}
 						</h2>
 						<p className="text-sm text-gray-600">
-							{s.codigo_referencia} · {s.status}
+							{solicitacao.codigo_referencia} · {solicitacao.status}
 						</p>
 						<p className="text-sm mt-2">
-							Solicitado por {s.solicitante} em{" "}
-							{new Date(s.criado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+							Solicitado por {solicitacao.solicitante} em{" "}
+							{new Date(solicitacao.criado_em).toLocaleString("pt-BR", {
+								timeZone: "America/Sao_Paulo",
+							})}
 						</p>
 						<p className="mt-2 whitespace-pre-wrap break-words">
-							{s.motivo || "Sem motivo informado."}
+							{solicitacao.motivo || "Sem motivo informado."}
 						</p>
-						{s.revisor && s.revisado_em && (
+						{solicitacao.revisor && solicitacao.revisado_em && (
 							<p className="text-sm mt-2">
-								Revisado por {s.revisor} em{" "}
-								{new Date(s.revisado_em).toLocaleString("pt-BR", {
+								Revisado por {solicitacao.revisor} em{" "}
+								{new Date(solicitacao.revisado_em).toLocaleString("pt-BR", {
 									timeZone: "America/Sao_Paulo",
 								})}
 							</p>
 						)}
-						{s.status === "pendente" && usuario.perfil !== "corretor" && (
-							<RevisarExclusao id={s.id} />
+						{solicitacao.status === "pendente" && usuario.perfil !== "corretor" && (
+							<RevisarExclusao id={solicitacao.id} />
 						)}
 					</article>
 				))}

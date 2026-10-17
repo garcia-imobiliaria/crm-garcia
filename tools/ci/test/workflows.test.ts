@@ -42,25 +42,28 @@ function workflow(relative: string): Workflow {
 }
 
 const needs = (job: Job | undefined) => [job?.needs ?? []].flat();
-const commands = (job: Job | undefined) => (job?.steps ?? []).map((s) => s.run ?? "").join("\n");
+const commands = (job: Job | undefined) =>
+	(job?.steps ?? []).map((step) => step.run ?? "").join("\n");
 
 describe("ci.yml stages", () => {
-	const ci = workflow(".github/workflows/ci.yml");
+	const ciWorkflow = workflow(".github/workflows/ci.yml");
 
 	test("has verify, integration and e2e stages chained with needs", () => {
-		expect(Object.keys(ci.jobs)).toEqual(expect.arrayContaining(["verify", "integration", "e2e"]));
-		expect(needs(ci.jobs.integration)).toContain("verify");
-		expect(needs(ci.jobs.e2e)).toContain("integration");
+		expect(Object.keys(ciWorkflow.jobs)).toEqual(
+			expect.arrayContaining(["verify", "integration", "e2e"]),
+		);
+		expect(needs(ciWorkflow.jobs.integration)).toContain("verify");
+		expect(needs(ciWorkflow.jobs.e2e)).toContain("integration");
 	});
 
 	test("verify runs format, lint, types, unit tests and build", () => {
-		const run = commands(ci.jobs.verify);
+		const run = commands(ciWorkflow.jobs.verify);
 		for (const step of ["format:check", "lint", "check", "test", "build"])
 			expect(run).toContain(`bun run ${step}`);
 	});
 
 	test("integration builds once, then runs stack, in-process and smoke tests", () => {
-		const run = commands(ci.jobs.integration);
+		const run = commands(ciWorkflow.jobs.integration);
 		expect(run.indexOf("bun run build")).toBeGreaterThanOrEqual(0);
 		expect(run.indexOf("test:stack")).toBeGreaterThan(run.indexOf("bun run build"));
 		expect(run).toContain("test:integration");
@@ -69,9 +72,9 @@ describe("ci.yml stages", () => {
 	});
 
 	test("e2e runs the browser suite and uploads traces on failure", () => {
-		const job = ci.jobs.e2e;
+		const job = ciWorkflow.jobs.e2e;
 		expect(commands(job)).toContain("test:e2e");
-		const upload = job?.steps.find((s) => s.uses?.startsWith("actions/upload-artifact"));
+		const upload = job?.steps.find((step) => step.uses?.startsWith("actions/upload-artifact"));
 		expect(upload?.if).toBe("failure()");
 	});
 
@@ -93,11 +96,11 @@ describe("ci.yml test-first guard", () => {
 
 	test("runs only on pull requests, with full history and the labels", () => {
 		expect(guard?.if).toContain("pull_request");
-		const checkout = guard?.steps.find((s) => s.uses?.startsWith("actions/checkout"));
+		const checkout = guard?.steps.find((step) => step.uses?.startsWith("actions/checkout"));
 		expect(checkout?.with?.["fetch-depth"]).toBe(0);
-		const step = guard?.steps.find((s) => (s.run ?? "").includes("test-change-guard"));
-		expect(step?.env?.GUARD_BASE).toContain("base");
-		expect(step?.env?.GUARD_LABELS).toContain("labels");
+		const guardStep = guard?.steps.find((step) => (step.run ?? "").includes("test-change-guard"));
+		expect(guardStep?.env?.GUARD_BASE).toContain("base");
+		expect(guardStep?.env?.GUARD_LABELS).toContain("labels");
 	});
 });
 
@@ -116,7 +119,9 @@ describe("runners and actions", () => {
 	});
 
 	test("GitHub's own actions are on a Node 24 major", () => {
-		const usadas = jobs().flatMap((job) => job.steps.flatMap((s) => (s.uses ? [s.uses] : [])));
+		const usadas = jobs().flatMap((job) =>
+			job.steps.flatMap((step) => (step.uses ? [step.uses] : [])),
+		);
 		for (const uso of usadas) {
 			const [acao = "", versao = ""] = uso.split("@");
 			const menor = minimo[acao];

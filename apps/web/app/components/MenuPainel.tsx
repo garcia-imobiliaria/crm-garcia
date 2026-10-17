@@ -47,16 +47,16 @@ export default function MenuPainel({
 			} catch {}
 		}
 	}, [pathname]);
-	function navegar(e: MouseEvent<HTMLAnchorElement>, href: string) {
+	function navegar(evento: MouseEvent<HTMLAnchorElement>, href: string) {
 		if (href !== "/") {
 			try {
 				sessionStorage.removeItem("crm-catalogo-retorno");
 			} catch {}
 			return;
 		}
-		if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+		if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
 		if (pathname.startsWith("/imovel/")) {
-			e.preventDefault();
+			evento.preventDefault();
 			router.push(retornoCatalogo());
 		}
 	}
@@ -100,7 +100,7 @@ export default function MenuPainel({
 		<aside className="crm-sidebar">
 			<Link
 				href="/"
-				onClick={(e) => navegar(e, "/")}
+				onClick={(evento) => navegar(evento, "/")}
 				className="crm-brand"
 				aria-label="Garcia — início"
 			>
@@ -120,7 +120,7 @@ export default function MenuPainel({
 			</div>
 			<p className="crm-menu-label">ESPAÇO DE TRABALHO</p>
 			<nav aria-label="Navegação principal">
-				{itens.map(([href, label, d]) => {
+				{itens.map(([href, label, caminhoIcone]) => {
 					const ativo =
 						href === "/" ?
 							pathname === "/" || pathname.startsWith("/imovel/")
@@ -133,7 +133,7 @@ export default function MenuPainel({
 						<Link
 							key={href}
 							href={href}
-							onClick={(e) => navegar(e, href)}
+							onClick={(evento) => navegar(evento, href)}
 							aria-current={ativo ? "page" : undefined}
 							className={ativo ? "ativo" : ""}
 						>
@@ -146,7 +146,7 @@ export default function MenuPainel({
 								strokeLinejoin="round"
 								aria-hidden="true"
 							>
-								<path d={d} />
+								<path d={caminhoIcone} />
 							</svg>
 							{label}
 							{quantidade > 0 && <span className="crm-count">{quantidade}</span>}

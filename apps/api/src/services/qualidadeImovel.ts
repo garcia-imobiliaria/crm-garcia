@@ -10,98 +10,118 @@ type ImovelQualificavel = Partial<Imovel> & {
 /**
  * Pontua o cadastro (0-100) e lista as pendências por regra.
  *
- * @param i - Imóvel com fotos, características e proprietários.
+ * @param imovel - Imóvel com fotos, características e proprietários.
  *
  * @returns Percentual, fotos mínimas, pendências e pesos por regra.
  */
-function qualidade(i: ImovelQualificavel) {
-	const d = i.dados_complementares ?? {},
-		c = i.caracteristicas ?? [],
-		terreno = /terreno|lote/i.test(i.tipo_imovel || ""),
-		rural = /rural|chacara|sítio|fazenda/i.test(i.tipo_imovel || "");
+function qualidade(imovel: ImovelQualificavel) {
+	const complementos = imovel.dados_complementares ?? {},
+		caracteristicas = imovel.caracteristicas ?? [],
+		terreno = /terreno|lote/i.test(imovel.tipo_imovel || ""),
+		rural = /rural|chacara|sítio|fazenda/i.test(imovel.tipo_imovel || "");
 	// Suítes já fazem parte de quartos/banheiros; não são somadas novamente.
 	const fotosMin =
 		terreno ? 2 : (
 			Math.max(
 				2,
-				Number(i.quartos || 0) +
-					Number(i.banheiros || 0) +
+				Number(imovel.quartos || 0) +
+					Number(imovel.banheiros || 0) +
 					Math.max(
-						Number(d.salas || 0),
-						c.includes("sala_estar") || c.includes("sala_tv") || c.includes("sala_tv_integrada") ?
+						Number(complementos.salas || 0),
+						(
+							caracteristicas.includes("sala_estar") ||
+								caracteristicas.includes("sala_tv") ||
+								caracteristicas.includes("sala_tv_integrada")
+						) ?
 							1
 						:	0,
 					) +
 					Math.max(
-						Number(d.cozinhas || 0),
-						c.includes("cozinha") || c.includes("cozinha_integrada") ? 1 : 0,
+						Number(complementos.cozinhas || 0),
+						caracteristicas.includes("cozinha") || caracteristicas.includes("cozinha_integrada") ?
+							1
+						:	0,
 					) +
 					Math.max(
-						Number(d.varandas || 0),
-						c.includes("varanda") || c.includes("varanda_gourmet") ? 1 : 0,
+						Number(complementos.varandas || 0),
+						caracteristicas.includes("varanda") || caracteristicas.includes("varanda_gourmet") ?
+							1
+						:	0,
 					) +
 					Math.max(
-						Number(d.areas_servico || 0),
-						c.includes("area_servico") || c.includes("area_servico_isolada") ? 1 : 0,
+						Number(complementos.areas_servico || 0),
+						(
+							caracteristicas.includes("area_servico") ||
+								caracteristicas.includes("area_servico_isolada")
+						) ?
+							1
+						:	0,
 					) +
-					Math.max(Number(d.dependencias || 0), c.includes("dependencia") ? 1 : 0) +
-					(Number(i.vagas_garagem) > 0 ? 1 : 0) +
+					Math.max(
+						Number(complementos.dependencias || 0),
+						caracteristicas.includes("dependencia") ? 1 : 0,
+					) +
+					(Number(imovel.vagas_garagem) > 0 ? 1 : 0) +
 					1,
 			)
 		);
 	const regras: [string, string, number, boolean][] = [
-		["titulo", "Título com 10 caracteres", 5, (i.titulo || "").trim().length >= 10],
-		["descricao", "Descrição com 200 caracteres", 8, (i.descricao || "").trim().length >= 200],
+		["titulo", "Título com 10 caracteres", 5, (imovel.titulo || "").trim().length >= 10],
+		["descricao", "Descrição com 200 caracteres", 8, (imovel.descricao || "").trim().length >= 200],
 		[
 			"fotos",
 			`Pelo menos ${fotosMin} fotos (ambientes, garagem e fachada)`,
 			20,
-			(i.fotos ?? []).length >= fotosMin,
+			(imovel.fotos ?? []).length >= fotosMin,
 		],
 		[
 			"endereco",
 			"Endereço completo: logradouro, bairro, cidade, UF e CEP",
 			15,
-			["logradouro", "bairro", "cidade", "estado", "cep"].every((k) => !!i[k]),
+			["logradouro", "bairro", "cidade", "estado", "cep"].every((campo) => !!imovel[campo]),
 		],
 		[
 			"comodos",
 			terreno ? "Área do terreno" : "Quantidades de cômodos preenchidas",
 			12,
 			terreno ?
-				Number(i.area_terreno || i.area_total) > 0
-			:	i.quartos != null && i.banheiros != null && i.vagas_garagem != null,
+				Number(imovel.area_terreno || imovel.area_total) > 0
+			:	imovel.quartos != null && imovel.banheiros != null && imovel.vagas_garagem != null,
 		],
 		[
 			"area",
 			terreno ? "Área do terreno" : "Área útil",
 			8,
-			Number(terreno ? i.area_terreno || i.area_total : i.area_util) > 0,
+			Number(terreno ? imovel.area_terreno || imovel.area_total : imovel.area_util) > 0,
 		],
 		[
 			"valores",
 			"Valores das modalidades selecionadas",
 			15,
-			(i.finalidade || "").split("_").every((f) => Number(i["valor_" + f]) > 0),
+			(imovel.finalidade || "")
+				.split("_")
+				.every((finalidade) => Number(imovel[`valor_${finalidade}`]) > 0),
 		],
-		["iptu", "IPTU anual informado (zero se isento)", 4, i.valor_iptu != null],
-		["condominio", "Condomínio informado (zero se isento)", 3, i.valor_condominio != null],
-		["proprietario", "Proprietário vinculado", 5, !!i.proprietarios?.length],
-		["caracteristicas", "Características preenchidas", 5, c.length > 0],
+		["iptu", "IPTU anual informado (zero se isento)", 4, imovel.valor_iptu != null],
+		["condominio", "Condomínio informado (zero se isento)", 3, imovel.valor_condominio != null],
+		["proprietario", "Proprietário vinculado", 5, !!imovel.proprietarios?.length],
+		["caracteristicas", "Características preenchidas", 5, caracteristicas.length > 0],
 	];
 	const aplicaveis = regras.filter(
-		([k]) => !(k === "condominio" && i.em_condominio === false) && !(k === "iptu" && rural),
+		([chave]) =>
+			!(chave === "condominio" && imovel.em_condominio === false) && !(chave === "iptu" && rural),
 	);
-	const total = aplicaveis.reduce((n, r) => n + r[2], 0);
+	const total = aplicaveis.reduce((soma, regra) => soma + regra[2], 0);
 	return {
 		percentual: Math.round(
-			(aplicaveis.filter((r) => r[3]).reduce((n, r) => n + r[2], 0) / total) * 100,
+			(aplicaveis.filter((regra) => regra[3]).reduce((soma, regra) => soma + regra[2], 0) / total) *
+				100,
 		),
 		fotos_minimas: fotosMin,
 		pendencias: aplicaveis
-			.filter((r) => !r[3])
+			.filter((regra) => !regra[3])
 			.map(([codigo, nome, peso]) => ({ codigo, nome, peso })),
-		pesos: Object.fromEntries(aplicaveis.map((r) => [r[0], r[2]])),
+		pesos: Object.fromEntries(aplicaveis.map((regra) => [regra[0], regra[2]])),
 	};
 }
 const TIPOS_DOC: Record<string, string> = {
@@ -117,19 +137,21 @@ const TIPOS_DOC: Record<string, string> = {
 /**
  * Tipos de documento exigidos para a finalidade, o tipo e o status do imóvel.
  *
- * @param i - Finalidade, tipo e status do imóvel.
+ * @param imovel - Finalidade, tipo e status do imóvel.
  *
  * @returns Os códigos dos tipos de documento exigidos.
  */
-function documentosAplicaveis(i: Pick<Imovel, "finalidade" | "tipo_imovel" | "status">): string[] {
-	const modalidades = (i.finalidade || "").split("_");
+function documentosAplicaveis(
+	imovel: Pick<Imovel, "finalidade" | "tipo_imovel" | "status">,
+): string[] {
+	const modalidades = (imovel.finalidade || "").split("_");
 	return [
 		"ficha_cadastral",
 		"inteiro_teor",
 		...(modalidades.includes("venda") ? ["termo_venda"] : []),
 		...(modalidades.includes("aluguel") ? ["termo_locacao"] : []),
-		...(/terreno|lote/i.test(i.tipo_imovel || "") ? ["overlay"] : []),
-		...(["vendido", "alugado"].includes(i.status) ? ["contrato"] : []),
+		...(/terreno|lote/i.test(imovel.tipo_imovel || "") ? ["overlay"] : []),
+		...(["vendido", "alugado"].includes(imovel.status) ? ["contrato"] : []),
 	];
 }
 export { qualidade, TIPOS_DOC, documentosAplicaveis };

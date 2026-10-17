@@ -13,10 +13,10 @@ import type { ContactInput } from "@crm/shared";
 export function asciiSlug(text: string): string {
 	return text
 		.normalize("NFD")
-		.replace(/[̀-ͯ]/g, "")
+		.replaceAll(/[̀-ͯ]/g, "")
 		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, ".")
-		.replace(/^\.+|\.+$/g, "");
+		.replaceAll(/[^a-z0-9]+/g, ".")
+		.replaceAll(/^\.+|\.+$/g, "");
 }
 
 /**

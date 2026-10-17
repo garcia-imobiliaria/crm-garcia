@@ -72,7 +72,7 @@ export default function GeocodificacaoEndereco({
 						limite = setTimeout(
 							() =>
 								reject(
-									Error(
+									new Error(
 										"A consulta demorou demais. Tente novamente ou marque o ponto manualmente.",
 									),
 								),
@@ -88,16 +88,16 @@ export default function GeocodificacaoEndereco({
 					:	"Coordenadas preenchidas pelo endereço. Confira o pino e salve o imóvel.",
 				);
 			} catch (erro) {
-				const e = erro as Error & { code?: string };
+				const falha = erro as Error & { code?: string };
 				if (!cancelado)
 					setMensagem(
-						e.code === "REQUEST_DENIED" ?
+						falha.code === "REQUEST_DENIED" ?
 							"Consulta recusada pelo Google. Habilite a Geocoding API e confira as restrições da chave."
-						: e.code === "ZERO_RESULTS" ?
+						: falha.code === "ZERO_RESULTS" ?
 							"Endereço não encontrado. Confira os campos ou marque o ponto manualmente."
-						: e.code === "OVER_QUERY_LIMIT" ?
+						: falha.code === "OVER_QUERY_LIMIT" ?
 							"Limite de consultas do Google atingido. Tente mais tarde ou marque o ponto manualmente."
-						:	e.message ||
+						:	falha.message ||
 							"Não foi possível localizar. Confira a Geocoding API ou marque o ponto manualmente.",
 					);
 			} finally {
@@ -128,7 +128,7 @@ export default function GeocodificacaoEndereco({
 					className="crm-text-button"
 					onClick={() => {
 						anterior.current.endereco = "";
-						setTentativa((v) => v + 1);
+						setTentativa((atual) => atual + 1);
 					}}
 				>
 					Buscar ponto pelo endereço novamente

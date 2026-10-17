@@ -2,8 +2,8 @@ import { filtro, parametrosFiltro } from "./acessoContatos";
 
 import type { DadosComplementares, Executor, ProprietarioVinculado, Usuario } from "../tipos";
 
-const uuid = (v: unknown): v is string =>
-	typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
+const uuid = (valor: unknown): valor is string =>
+	typeof valor === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(valor);
 
 /** Chaves de `dados_complementares` que apontam para contatos (captador e corretores). */
 const campos: string[] = ["corretores", "captador_contato_id"];
@@ -11,13 +11,13 @@ const campos: string[] = ["corretores", "captador_contato_id"];
 /**
  * Valida o formato de um campo de contatos vinculados em `dados_complementares`.
  *
- * @param k - Chave (`corretores` ou `captador_contato_id`).
+ * @param campo - Chave (`corretores` ou `captador_contato_id`).
  * @param valor - Valor enviado.
  *
  * @returns Verdadeiro quando o formato é válido.
  */
-function validarCampo(k: string, valor: unknown): boolean {
-	if (k === "captador_contato_id") return valor === null || uuid(valor);
+function validarCampo(campo: string, valor: unknown): boolean {
+	if (campo === "captador_contato_id") return valor === null || uuid(valor);
 	return (
 		Array.isArray(valor) &&
 		valor.length <= 30 &&
@@ -38,22 +38,24 @@ function validarProprietarios(valor: unknown): valor is ProprietarioVinculado[] 
 	if (!Array.isArray(valor) || valor.length > 30) return false;
 	const lista: unknown[] = valor;
 	const validos = lista.filter(
-		(x): x is ProprietarioVinculado =>
-			typeof x === "object" &&
-			x !== null &&
-			"id" in x &&
-			"percentual" in x &&
-			uuid(x.id) &&
-			typeof x.percentual === "number" &&
-			Number.isFinite(x.percentual) &&
-			x.percentual > 0 &&
-			x.percentual <= 100 &&
-			Math.abs(x.percentual * 100 - Math.round(x.percentual * 100)) < 0.001,
+		(item): item is ProprietarioVinculado =>
+			typeof item === "object" &&
+			item !== null &&
+			"id" in item &&
+			"percentual" in item &&
+			uuid(item.id) &&
+			typeof item.percentual === "number" &&
+			Number.isFinite(item.percentual) &&
+			item.percentual > 0 &&
+			item.percentual <= 100 &&
+			Math.abs(item.percentual * 100 - Math.round(item.percentual * 100)) < 0.001,
 	);
 	return (
 		validos.length === lista.length &&
-		new Set(validos.map((x) => x.id)).size === validos.length &&
-		(!validos.length || Math.abs(validos.reduce((n, x) => n + x.percentual, 0) - 100) < 0.001)
+		new Set(validos.map((proprietario) => proprietario.id)).size === validos.length &&
+		(!validos.length ||
+			Math.abs(validos.reduce((soma, proprietario) => soma + proprietario.percentual, 0) - 100) <
+				0.001)
 	);
 }
 
@@ -76,18 +78,18 @@ async function validar(
 	},
 	usuario?: Usuario,
 ): Promise<string[]> {
-	const d = dados.dados_complementares;
+	const complementos = dados.dados_complementares;
 	const ids = [
-		...(dados.proprietarios ?? []).map((x) => x.id),
-		...(d?.corretores ?? []),
-		d?.captador_contato_id,
+		...(dados.proprietarios ?? []).map((proprietario) => proprietario.id),
+		...(complementos?.corretores ?? []),
+		complementos?.captador_contato_id,
 	].filter(Boolean);
 	if (!ids.length) return [];
-	const r = await client.query<{ id: string }>(
+	const resultado = await client.query<{ id: string }>(
 		`SELECT c.id FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${usuario ? filtro(usuario, "c", "$2") : "TRUE"}`,
 		[ids, ...(usuario ? parametrosFiltro(usuario) : [])],
 	);
-	return ids.some((id) => !r.rows.some((c) => c.id === id)) ?
+	return ids.some((id) => !resultado.rows.some((contato) => contato.id === id)) ?
 			["Contato vinculado não encontrado ou sem acesso."]
 		:	[];
 }
@@ -106,10 +108,10 @@ async function salvarProprietarios(
 ): Promise<void> {
 	if (!proprietarios) return;
 	await client.query("DELETE FROM imovel_proprietarios WHERE imovel_id=$1", [id]);
-	for (const p of proprietarios)
+	for (const proprietario of proprietarios)
 		await client.query(
 			"INSERT INTO imovel_proprietarios(imovel_id,contato_id,percentual) VALUES($1,$2,$3)",
-			[id, p.id, p.percentual],
+			[id, proprietario.id, proprietario.percentual],
 		);
 }
 export { campos, validarCampo, validarProprietarios, validar, salvarProprietarios };

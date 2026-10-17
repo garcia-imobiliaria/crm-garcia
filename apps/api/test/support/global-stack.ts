@@ -97,8 +97,10 @@ export async function teardown(): Promise<void> {
 	const faltando = uncoveredRoutes(ROTAS_API, hits);
 	if (faltando.length > 0)
 		throw new Error(
-			`Rotas do painel sem teste de pilha (${String(faltando.length)}):\n` +
-				faltando.map(([metodo, padrao]) => `  ${metodo} ${padrao.source}`).join("\n") +
-				"\nEscreva o teste antes de acrescentar ou alterar a rota (AGENTS.md, Test-first).",
+			`Rotas do painel sem teste de pilha (${String(faltando.length)}):\n${faltando
+				.map(([metodo, padrao]) => `  ${metodo} ${padrao.source}`)
+				.join(
+					"\n",
+				)}\nEscreva o teste antes de acrescentar ou alterar a rota (AGENTS.md, Test-first).`,
 		);
 }

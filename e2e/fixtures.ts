@@ -155,18 +155,20 @@ export async function expectAccessible(page: Page): Promise<void> {
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
 		.analyze();
 	const graves = resultado.violations.filter(
-		(v) => v.impact === "serious" || v.impact === "critical",
+		(violacao) => violacao.impact === "serious" || violacao.impact === "critical",
 	);
 	// `soft`: uma execução lista as violações de todas as páginas, não só a primeira.
 	expect
 		.soft(
 			graves.map(
-				(v) =>
-					`${v.id} (${String(v.nodes.length)}): ${v.help}\n` +
-					v.nodes
+				(violacao) =>
+					`${violacao.id} (${String(violacao.nodes.length)}): ${violacao.help}\n${violacao.nodes
 						.slice(0, 5)
-						.map((n) => `    ${n.target.join(" ")} — ${n.failureSummary?.split("\n")[1] ?? ""}`)
-						.join("\n"),
+						.map(
+							(alvo) =>
+								`    ${alvo.target.join(" ")} — ${alvo.failureSummary?.split("\n")[1] ?? ""}`,
+						)
+						.join("\n")}`,
 			),
 			`Violações em ${page.url()}`,
 		)

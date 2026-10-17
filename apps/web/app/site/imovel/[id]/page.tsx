@@ -17,12 +17,12 @@ import MapaRegioes from "../../MapaRegioes";
  * @returns The page metadata.
  */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-	const r = await buscarVitrine(showcaseDetailResponse, "/" + (await params).id);
+	const resposta = await buscarVitrine(showcaseDetailResponse, `/${(await params).id}`);
 	return {
-		title: r?.dados.titulo || "Imóvel",
+		title: resposta?.dados.titulo || "Imóvel",
 		description:
-			r ?
-				`${r.dados.tipo_imovel} em ${r.dados.bairro || ""}, ${r.dados.cidade || "Paraíba"}. Conheça os detalhes e fale com a Garcia.`
+			resposta ?
+				`${resposta.dados.tipo_imovel} em ${resposta.dados.bairro || ""}, ${resposta.dados.cidade || "Paraíba"}. Conheça os detalhes e fale com a Garcia.`
 			:	"Imóvel indisponível",
 	};
 }
@@ -36,10 +36,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * @returns The page.
  */
 export default async function Imovel({ params }: { params: Promise<{ id: string }> }) {
-	const r = await buscarVitrine(showcaseDetailResponse, "/" + (await params).id);
-	if (!r) notFound();
-	const i = r.dados;
-	const titulo = i.titulo || `${i.tipo_imovel} · ${i.codigo_referencia}`;
+	const resposta = await buscarVitrine(showcaseDetailResponse, `/${(await params).id}`);
+	if (!resposta) notFound();
+	const imovel = resposta.dados;
+	const titulo = imovel.titulo || `${imovel.tipo_imovel} · ${imovel.codigo_referencia}`;
 	return (
 		<main id="conteudo" className="g-detail">
 			<Link href="/site#imoveis" className="g-back">
@@ -48,15 +48,15 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 			<div className="g-detail-title">
 				<div>
 					<span className="g-eyebrow">
-						{i.tipo_imovel.replaceAll("_", " ")} · CÓD. {i.codigo_referencia}
+						{imovel.tipo_imovel.replaceAll("_", " ")} · CÓD. {imovel.codigo_referencia}
 					</span>
 					<h1>{titulo}</h1>
-					<p>{[i.bairro, i.cidade, i.estado].filter(Boolean).join(" · ")}</p>
+					<p>{[imovel.bairro, imovel.cidade, imovel.estado].filter(Boolean).join(" · ")}</p>
 				</div>
 				<a
 					className="g-button"
 					href={contato(
-						`Olá! Tenho interesse no imóvel ${i.codigo_referencia}: ${titulo}. Gostaria de mais informações e de agendar uma visita.`,
+						`Olá! Tenho interesse no imóvel ${imovel.codigo_referencia}: ${titulo}. Gostaria de mais informações e de agendar uma visita.`,
 					)}
 					target="_blank"
 					rel="noopener noreferrer"
@@ -64,71 +64,75 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 					Tenho interesse ↗
 				</a>
 			</div>
-			<Galeria fotos={i.fotos} titulo={titulo} />
+			<Galeria fotos={imovel.fotos} titulo={titulo} />
 			<div className="g-detail-columns">
 				<article>
 					<div className="g-detail-facts">
 						{[
-							[Number(i.area_util || i.area_total) || "—", "m²"],
-							[i.quartos ?? "—", "quartos"],
-							[i.suites ?? "—", "suítes"],
-							[i.banheiros ?? "—", "banheiros"],
-							[i.vagas_garagem ?? "—", "vagas"],
-						].map(([n, t]) => (
-							<div key={t}>
-								<strong>{n}</strong>
-								<span>{t}</span>
+							[Number(imovel.area_util || imovel.area_total) || "—", "m²"],
+							[imovel.quartos ?? "—", "quartos"],
+							[imovel.suites ?? "—", "suítes"],
+							[imovel.banheiros ?? "—", "banheiros"],
+							[imovel.vagas_garagem ?? "—", "vagas"],
+						].map(([rotulo, texto]) => (
+							<div key={texto}>
+								<strong>{rotulo}</strong>
+								<span>{texto}</span>
 							</div>
 						))}
 					</div>
 					<section>
 						<h2>Um pouco mais sobre este imóvel</h2>
 						<p className="g-description">
-							{i.descricao ||
+							{imovel.descricao ||
 								"Converse com nossa equipe para conhecer todos os detalhes deste imóvel."}
 						</p>
 					</section>
-					{i.caracteristicas.length > 0 && (
+					{imovel.caracteristicas.length > 0 && (
 						<section>
 							<h2>Feito para o seu dia a dia</h2>
 							<ul className="g-features">
-								{i.caracteristicas.map((c, n) => (
-									<li key={n}>✓ {c}</li>
+								{imovel.caracteristicas.map((caracteristica, posicao) => (
+									<li key={posicao}>✓ {caracteristica}</li>
 								))}
 							</ul>
 						</section>
 					)}
 					<section>
 						<h2>Seu próximo bairro</h2>
-						<p>{[i.bairro, i.cidade, i.estado].filter(Boolean).join(" · ")}</p>
+						<p>{[imovel.bairro, imovel.cidade, imovel.estado].filter(Boolean).join(" · ")}</p>
 						<p>Solicite o endereço e combine uma visita com nossa equipe.</p>
-						<MapaRegioes detalhe regioes={i.regiao ? [i.regiao] : []} />
+						<MapaRegioes detalhe regioes={imovel.regiao ? [imovel.regiao] : []} />
 					</section>
 				</article>
 				<aside className="g-interest">
 					<span className="g-eyebrow">SEU PRÓXIMO ENDEREÇO</span>
 					{(["venda", "aluguel"] as const)
-						.filter((c) => i.finalidade.includes(c))
-						.map((c) => (
-							<div className="g-detail-price" key={c}>
-								<span>{c === "venda" ? "Valor de venda" : "Aluguel mensal"}</span>
-								<strong>{i[`valor_${c}`] ? moeda(i[`valor_${c}`]) : "Sob consulta"}</strong>
+						.filter((finalidade) => imovel.finalidade.includes(finalidade))
+						.map((finalidade) => (
+							<div className="g-detail-price" key={finalidade}>
+								<span>{finalidade === "venda" ? "Valor de venda" : "Aluguel mensal"}</span>
+								<strong>
+									{imovel[`valor_${finalidade}`] ?
+										moeda(imovel[`valor_${finalidade}`])
+									:	"Sob consulta"}
+								</strong>
 							</div>
 						))}
-					{Number(i.valor_condominio) > 0 && (
+					{Number(imovel.valor_condominio) > 0 && (
 						<p>
-							Condomínio <b>{moeda(i.valor_condominio)}</b>
+							Condomínio <b>{moeda(imovel.valor_condominio)}</b>
 						</p>
 					)}
-					{Number(i.valor_iptu) > 0 && (
+					{Number(imovel.valor_iptu) > 0 && (
 						<p>
-							IPTU <b>{moeda(i.valor_iptu)}</b>
+							IPTU <b>{moeda(imovel.valor_iptu)}</b>
 						</p>
 					)}
 					<a
 						className="g-button"
 						href={contato(
-							`Olá! Gostaria de agendar uma visita ao imóvel ${i.codigo_referencia}: ${titulo}.`,
+							`Olá! Gostaria de agendar uma visita ao imóvel ${imovel.codigo_referencia}: ${titulo}.`,
 						)}
 						target="_blank"
 						rel="noopener noreferrer"

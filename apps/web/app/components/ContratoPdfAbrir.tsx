@@ -16,41 +16,41 @@ export default function ContratoPdfAbrir({ src }: { src: string }) {
 	const [erro, setErro] = useState(""),
 		[tentativa, setTentativa] = useState(0);
 	useEffect(() => {
-		const ac = new AbortController();
+		const controlador = new AbortController();
 		const estado = { vivo: true };
 		const timer = setTimeout(() => {
-			ac.abort();
+			controlador.abort();
 		}, 150000);
 		void (async () => {
 			try {
-				const r = await fetch(src, { signal: ac.signal });
-				if (!r.ok) {
-					const j: unknown = await r.json();
+				const resposta = await fetch(src, { signal: controlador.signal });
+				if (!resposta.ok) {
+					const corpo: unknown = await resposta.json();
 					const mensagem =
 						(
-							typeof j === "object" &&
-							j !== null &&
-							"mensagem" in j &&
-							typeof j.mensagem === "string"
+							typeof corpo === "object" &&
+							corpo !== null &&
+							"mensagem" in corpo &&
+							typeof corpo.mensagem === "string"
 						) ?
-							j.mensagem
+							corpo.mensagem
 						:	"";
 					throw new Error(mensagem || "Não foi possível gerar o PDF.");
 				}
-				if (!r.headers.get("content-type")?.includes("application/pdf"))
+				if (!resposta.headers.get("content-type")?.includes("application/pdf"))
 					throw new Error("A resposta recebida não é um PDF.");
-				const url = URL.createObjectURL(await r.blob());
+				const url = URL.createObjectURL(await resposta.blob());
 				if (!estado.vivo) {
 					URL.revokeObjectURL(url);
 					return;
 				}
 				window.location.replace(url);
-			} catch (e) {
+			} catch (falha) {
 				if (estado.vivo)
 					setErro(
-						e instanceof DOMException && e.name === "AbortError" ?
+						falha instanceof DOMException && falha.name === "AbortError" ?
 							"A geração demorou mais que o esperado. O contrato está salvo; tente abrir o PDF novamente."
-						: e instanceof Error ? e.message
+						: falha instanceof Error ? falha.message
 						: "Não foi possível gerar o PDF.",
 					);
 			} finally {
@@ -60,7 +60,7 @@ export default function ContratoPdfAbrir({ src }: { src: string }) {
 		return () => {
 			estado.vivo = false;
 			clearTimeout(timer);
-			ac.abort();
+			controlador.abort();
 		};
 	}, [src, tentativa]);
 	return (
@@ -73,7 +73,7 @@ export default function ContratoPdfAbrir({ src }: { src: string }) {
 						className="crm-primary"
 						onClick={() => {
 							setErro("");
-							setTentativa((v) => v + 1);
+							setTentativa((atual) => atual + 1);
 						}}
 					>
 						Tentar novamente

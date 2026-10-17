@@ -53,10 +53,10 @@ export default function QuemSomos() {
 							"Cuidado com o patrimônio",
 							"Atenção aos detalhes na compra, na locação e no relacionamento com proprietários.",
 						],
-					].map(([t, p]) => (
-						<article key={t}>
-							<h3>{t}</h3>
-							<p>{p}</p>
+					].map(([titulo, paragrafo]) => (
+						<article key={titulo}>
+							<h3>{titulo}</h3>
+							<p>{paragrafo}</p>
 						</article>
 					))}
 				</div>

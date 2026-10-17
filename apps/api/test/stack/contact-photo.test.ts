@@ -37,22 +37,22 @@ function enviarFoto(
 
 test("foto de contato: enviar, ler, aparecer na lista e na ficha, e remover", async () => {
 	const gerente = como("gerente");
-	const c = checked(
+	const contato = checked(
 		await gerente.post("/api/contatos", { nome: "Foto contato QA", privado: true }),
 		201,
 		contactWriteResponse,
 	).dados;
-	const url = `/api/contatos/${c.id}/foto`;
+	const url = `/api/contatos/${contato.id}/foto`;
 	expect((await gerente.get(url)).status).toBe(404);
 	const imagem = png();
-	checked(await enviarFoto(gerente, c.id, imagem), 200, acknowledgement);
+	checked(await enviarFoto(gerente, contato.id, imagem), 200, acknowledgement);
 	const lida = await gerente.get(url);
 	expect(lida.status).toBe(200);
 	expect(lida.headers.get("cache-control")).toBe("no-store");
 	expect(lida.headers.get("content-type")).toBe("image/png");
 	expect(lida.bytes).toEqual(imagem);
 
-	const ficha = await gerente.get(`/api/contatos/${c.id}`);
+	const ficha = await gerente.get(`/api/contatos/${contato.id}`);
 	expect(checked(ficha, 200, contactDetailResponse).dados.tem_foto).toBe(true);
 	expect(ficha.text).not.toContain("conteudo");
 	const lista = checked(
@@ -60,52 +60,53 @@ test("foto de contato: enviar, ler, aparecer na lista e na ficha, e remover", as
 		200,
 		contactListResponse,
 	).dados;
-	expect(lista.find((x) => x.id === c.id)?.tem_foto).toBe(true);
+	expect(lista.find((item) => item.id === contato.id)?.tem_foto).toBe(true);
 
 	// Trocar a foto substitui a anterior.
 	const outra = png({ width: 3, height: 2 });
-	checked(await enviarFoto(gerente, c.id, outra), 200, acknowledgement);
+	checked(await enviarFoto(gerente, contato.id, outra), 200, acknowledgement);
 	expect((await gerente.get(url)).bytes).toEqual(outra);
 
 	checked(await gerente.delete(url), 200, acknowledgement);
 	expect((await gerente.get(url)).status).toBe(404);
 	expect(
-		checked(await gerente.get(`/api/contatos/${c.id}`), 200, contactDetailResponse).dados.tem_foto,
+		checked(await gerente.get(`/api/contatos/${contato.id}`), 200, contactDetailResponse).dados
+			.tem_foto,
 	).toBe(false);
 	const historico = checked(
-		await gerente.get(`/api/contatos/${c.id}`),
+		await gerente.get(`/api/contatos/${contato.id}`),
 		200,
 		contactDetailResponse,
-	).dados.historico.map((h) => h.texto ?? "");
+	).dados.historico.map((evento) => evento.texto ?? "");
 	expect(historico).toContain("Foto do contato atualizada");
 	expect(historico).toContain("Foto do contato removida");
 });
 
 test("foto de contato rejeita formato inválido e respeita o acesso por perfil", async () => {
 	const gerente = como("gerente");
-	const c = checked(
+	const contato = checked(
 		await gerente.post("/api/contatos", { nome: "Foto privada QA", privado: true }),
 		201,
 		contactWriteResponse,
 	).dados;
-	const url = `/api/contatos/${c.id}/foto`;
+	const url = `/api/contatos/${contato.id}/foto`;
 	const falso = new TextEncoder().encode("<script>falso</script>");
-	const invalida = await enviarFoto(gerente, c.id, falso);
+	const invalida = await enviarFoto(gerente, contato.id, falso);
 	expect(invalida.status).toBe(400);
 	parsed(invalida, failureEnvelope);
-	expect((await enviarFoto(gerente, c.id, falso, "text/html")).status).toBe(415);
+	expect((await enviarFoto(gerente, contato.id, falso, "text/html")).status).toBe(415);
 
-	checked(await enviarFoto(gerente, c.id), 200, acknowledgement);
-	expect((await enviarFoto(stack.anonymous(), c.id)).status).toBe(401);
+	checked(await enviarFoto(gerente, contato.id), 200, acknowledgement);
+	expect((await enviarFoto(stack.anonymous(), contato.id)).status).toBe(401);
 	expect((await stack.anonymous().get(url)).status).toBe(401);
 	for (const perfil of ["marketing", "financeiro"] as const) {
-		expect((await enviarFoto(como(perfil), c.id)).status, perfil).toBe(403);
+		expect((await enviarFoto(como(perfil), contato.id)).status, perfil).toBe(403);
 		expect((await como(perfil).get(url)).status, perfil).toBe(403);
 		expect((await como(perfil).delete(url)).status, perfil).toBe(403);
 	}
 	// Corretor sem acesso ao contato privado.
 	const corretor = como("corretor");
-	expect((await enviarFoto(corretor, c.id)).status).toBe(404);
+	expect((await enviarFoto(corretor, contato.id)).status).toBe(404);
 	expect((await corretor.get(url)).status).toBe(404);
 	expect((await corretor.delete(url)).status).toBe(404);
 	expect((await como("administrador").get(url)).status).toBe(200);
@@ -115,15 +116,18 @@ test("foto de contato rejeita formato inválido e respeita o acesso por perfil",
 
 test("envios simultâneos de foto deixam uma única foto válida", async () => {
 	const gerente = como("gerente");
-	const c = checked(
+	const contato = checked(
 		await gerente.post("/api/contatos", { nome: "Foto concorrente QA" }),
 		201,
 		contactWriteResponse,
 	).dados;
-	const a = png({ width: 2, height: 2 }),
-		b = png({ width: 4, height: 4 });
-	const respostas = await Promise.all([enviarFoto(gerente, c.id, a), enviarFoto(gerente, c.id, b)]);
-	expect(respostas.map((r) => r.status)).toEqual([200, 200]);
-	const final = (await gerente.get(`/api/contatos/${c.id}/foto`)).bytes;
-	expect([a, b]).toContainEqual(final);
+	const pequena = png({ width: 2, height: 2 }),
+		grande = png({ width: 4, height: 4 });
+	const respostas = await Promise.all([
+		enviarFoto(gerente, contato.id, pequena),
+		enviarFoto(gerente, contato.id, grande),
+	]);
+	expect(respostas.map((resposta) => resposta.status)).toEqual([200, 200]);
+	const final = (await gerente.get(`/api/contatos/${contato.id}/foto`)).bytes;
+	expect([pequena, grande]).toContainEqual(final);
 });

@@ -17,7 +17,8 @@ import { mensagemDeErro } from "./tipos";
 
 import type { ContactDocumentRecord } from "@crm/shared";
 
-const ehCategoria = (v: string): v is ContactDocumentRecord["tipo"] => v in CATEGORIAS_DOCUMENTO;
+const ehCategoria = (valor: string): valor is ContactDocumentRecord["tipo"] =>
+	valor in CATEGORIAS_DOCUMENTO;
 
 /**
  * Documents of a contact in a collapsible card: loaded when opened, with view, download and
@@ -39,7 +40,7 @@ export default function DocumentosContato({
 	onRefresh?: () => void;
 	editar?: boolean;
 }) {
-	const [docs, setDocs] = useState<ContactDocumentRecord[]>([]),
+	const [documentos, setDocumentos] = useState<ContactDocumentRecord[]>([]),
 		[carregado, setCarregado] = useState(false),
 		[busy, setBusy] = useState(false),
 		[erro, setErro] = useState(""),
@@ -48,11 +49,11 @@ export default function DocumentosContato({
 	const url = `/contatos/${contatoId}/documentos`;
 	async function carregar() {
 		try {
-			const r = await enviarApi(url, contactDocumentListResponse, { method: "GET" });
-			setDocs(r?.dados ?? []);
+			const resposta = await enviarApi(url, contactDocumentListResponse, { method: "GET" });
+			setDocumentos(resposta?.dados ?? []);
 			setCarregado(true);
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		}
 	}
 	async function enviar() {
@@ -60,7 +61,8 @@ export default function DocumentosContato({
 		setBusy(true);
 		setErro("");
 		try {
-			if (arquivo.size > CONTACT_DOCUMENT_MAX_BYTES) throw Error("O limite é 10 MB por arquivo.");
+			if (arquivo.size > CONTACT_DOCUMENT_MAX_BYTES)
+				throw new Error("O limite é 10 MB por arquivo.");
 			await enviarArquivo(
 				`${url}?${new URLSearchParams({ tipo }).toString()}`,
 				contactDocumentCreatedResponse,
@@ -69,13 +71,13 @@ export default function DocumentosContato({
 			setArquivo(null);
 			await carregar();
 			onRefresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e, "Falha ao anexar."));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha, "Falha ao anexar."));
 		} finally {
 			setBusy(false);
 		}
 	}
-	async function remover(d: ContactDocumentRecord) {
+	async function remover(documento: ContactDocumentRecord) {
 		if (
 			!window.confirm(
 				"Excluir este documento do cadastro? A exclusão não remove cópias já baixadas ou backups anteriores.",
@@ -85,11 +87,11 @@ export default function DocumentosContato({
 		setBusy(true);
 		setErro("");
 		try {
-			await enviarApi(`${url}/${d.id}`, acknowledgement, { method: "DELETE" });
+			await enviarApi(`${url}/${documento.id}`, acknowledgement, { method: "DELETE" });
 			await carregar();
 			onRefresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
@@ -97,32 +99,36 @@ export default function DocumentosContato({
 	return (
 		<details
 			className="crm-sheet crm-documents-collapsible"
-			onToggle={(e) => {
-				if (e.currentTarget.open && !carregado) void carregar();
+			onToggle={(evento) => {
+				if (evento.currentTarget.open && !carregado) void carregar();
 			}}
 		>
 			<summary>
 				<span>Documentos</span>{" "}
-				<small>{carregado ? `${String(docs.length)} anexos` : "Consultar"} · ⌄</small>
+				<small>{carregado ? `${String(documentos.length)} anexos` : "Consultar"} · ⌄</small>
 			</summary>
-			{carregado && !docs.length && <p className="crm-muted">Nenhum documento anexado.</p>}
+			{carregado && !documentos.length && <p className="crm-muted">Nenhum documento anexado.</p>}
 			<div className="crm-contact-document-cards">
-				{docs.map((d) => (
-					<article key={d.id}>
-						<strong>{CATEGORIAS_DOCUMENTO[d.tipo]}</strong>
-						<small title={d.nome}>{d.nome}</small>
+				{documentos.map((documento) => (
+					<article key={documento.id}>
+						<strong>{CATEGORIAS_DOCUMENTO[documento.tipo]}</strong>
+						<small title={documento.nome}>{documento.nome}</small>
 						<div className="crm-document-actions">
-							<a href={`/api${url}/${d.id}?visualizar=1`} target="_blank" rel="noopener noreferrer">
+							<a
+								href={`/api${url}/${documento.id}?visualizar=1`}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
 								Visualizar ↗
 							</a>
-							<a href={`/api${url}/${d.id}`} download>
+							<a href={`/api${url}/${documento.id}`} download>
 								Baixar
 							</a>
 							<button
 								type="button"
 								className="crm-text-button"
 								disabled={busy}
-								onClick={() => void remover(d)}
+								onClick={() => void remover(documento)}
 							>
 								Excluir
 							</button>
@@ -137,13 +143,13 @@ export default function DocumentosContato({
 						Categoria
 						<select
 							value={tipo}
-							onChange={(e) => {
-								if (ehCategoria(e.target.value)) setTipo(e.target.value);
+							onChange={(evento) => {
+								if (ehCategoria(evento.target.value)) setTipo(evento.target.value);
 							}}
 						>
-							{Object.entries(CATEGORIAS_DOCUMENTO).map(([v, n]) => (
-								<option key={v} value={v}>
-									{n}
+							{Object.entries(CATEGORIAS_DOCUMENTO).map(([valor, rotulo]) => (
+								<option key={valor} value={valor}>
+									{rotulo}
 								</option>
 							))}
 						</select>
@@ -155,7 +161,7 @@ export default function DocumentosContato({
 							aria-label="Adicionar Documento"
 							type="file"
 							accept={CONTACT_DOCUMENT_TYPES.join(",")}
-							onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+							onChange={(evento) => setArquivo(evento.target.files?.[0] ?? null)}
 							disabled={busy}
 						/>
 					</label>

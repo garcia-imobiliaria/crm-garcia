@@ -57,10 +57,12 @@ export function prepararModeloBase(modalidade: unknown, garantia: unknown): Mode
 	const seguro = garantia === "seguro",
 		caucao = garantia === "caucao";
 	const base = venda ? modeloVenda() : modeloLocacao(seguro ? "seguro" : "fiador");
-	const s: Record<number, string> = Object.fromEntries(base.map((p) => [p.indice, p.texto]));
-	const de = (i: number) => s[i] ?? "";
-	const c: ConteudoDocumento = {
-		substituicoes: s,
+	const substituicoes: Record<number, string> = Object.fromEntries(
+		base.map((paragrafo) => [paragrafo.indice, paragrafo.texto]),
+	);
+	const de = (numero: number) => substituicoes[numero] ?? "";
+	const conteudo: ConteudoDocumento = {
+		substituicoes,
 		titulo: base[0]?.texto ?? "",
 		local: `${campo("CIDADE DE ASSINATURA")}, ${campo("DATA DE ASSINATURA")} (${campo("DATA DE ASSINATURA POR EXTENSO")})`,
 		pares: [],
@@ -75,7 +77,7 @@ export function prepararModeloBase(modalidade: unknown, garantia: unknown): Mode
 		adicionais: "",
 	};
 	if (venda) {
-		Object.assign(s, {
+		Object.assign(substituicoes, {
 			4: `${pessoa("DO VENDEDOR")}${contato("DO VENDEDOR")}. ${campo("ADICIONAR DEMAIS VENDEDORES E RESPECTIVOS CÔNJUGES, SE HOUVER")}`,
 			5: "",
 			7: pessoa("DO COMPRADOR") + contato("DO COMPRADOR"),
@@ -91,74 +93,84 @@ export function prepararModeloBase(modalidade: unknown, garantia: unknown): Mode
 			38: "",
 			39: "",
 		});
-		s[12] = de(12).replace(
+		substituicoes[12] = de(12).replace(
 			"do Sr. nome completo portador do CPF sob nº xxx e sua esposa, Sra. nome completo, portadora do CPF sob nº xxx",
 			`de ${campo("NOMES COMPLETOS E CPF DOS FALECIDOS — ESPÓLIO")}`,
 		);
-		for (const i of [15, 41])
-			s[i] = de(i).replace(/R\$\s*xxx \(xxx (?:por )?extenso\)/g, dinheiro("VALOR TOTAL DA VENDA"));
-		s[17] = de(17).replace("R$ xxx (xxx por extenso)", dinheiro("VALOR DO SINAL"));
-		for (const n of [
+		for (const numero of [15, 41])
+			substituicoes[numero] = de(numero).replaceAll(
+				/R\$\s*xxx \(xxx (?:por )?extenso\)/g,
+				dinheiro("VALOR TOTAL DA VENDA"),
+			);
+		substituicoes[17] = de(17).replace("R$ xxx (xxx por extenso)", dinheiro("VALOR DO SINAL"));
+		for (const numero of [
 			"VALOR LÍQUIDO DO SINAL AOS VENDEDORES",
 			"VALOR TOTAL DA COMISSÃO",
 			"COMISSÃO DOS VENDEDORES",
 		])
-			s[18] = de(18).replace("R$ xxx (xxx por extenso)", dinheiro(n));
-		s[23] = de(23).replace("xxx (xxx por extenso)", dinheiro("VALOR TOTAL DA COMISSÃO"));
-		s[31] = de(31)
+			substituicoes[18] = de(18).replace("R$ xxx (xxx por extenso)", dinheiro(numero));
+		substituicoes[23] = de(23).replace(
+			"xxx (xxx por extenso)",
+			dinheiro("VALOR TOTAL DA COMISSÃO"),
+		);
+		substituicoes[31] = de(31)
 			.replace("R$xxx (xxx por extenso)", dinheiro("VALOR DO SALDO"))
 			.replace(
 				"do Sr. nome completo e de sua esposa, a Sra. nome completo",
 				`de ${campo("NOMES COMPLETOS DOS FALECIDOS — ESPÓLIO")}`,
 			);
-		s[43] = de(43).replace("R$ xxx (xxx por extenso)", dinheiro("VALOR TOTAL DA COMISSÃO"));
+		substituicoes[43] = de(43).replace(
+			"R$ xxx (xxx por extenso)",
+			dinheiro("VALOR TOTAL DA COMISSÃO"),
+		);
 		const posse = `${campo("PRAZO DA POSSE EM DIAS")} (${campo("PRAZO DA POSSE POR EXTENSO")})`;
-		s[47] = de(47).replace("xxx (xxx por extenso)", posse);
-		s[58] = de(58).replace("xx dias", `${posse} dias`);
-		c.pares = [assinatura("DO VENDEDOR"), assinatura("DO COMPRADOR")];
+		substituicoes[47] = de(47).replace("xxx (xxx por extenso)", posse);
+		substituicoes[58] = de(58).replace("xx dias", `${posse} dias`);
+		conteudo.pares = [assinatura("DO VENDEDOR"), assinatura("DO COMPRADOR")];
 	} else {
-		for (const p of base) {
-			let t = p.texto;
-			if (/^I\s*[–-]\s*LOCADOR/.test(t)) t = `I – LOCADOR: ${pessoa("DO LOCADOR")}.`;
-			if (/^III\s*[–-]\s*LOCAT/.test(t))
-				t = `III – LOCATÁRIO: ${pessoa("DO LOCATÁRIO")}, telefone ${campo("TELEFONE DO LOCATÁRIO")}, e-mail ${campo("E-MAIL DO LOCATÁRIO")}.`;
-			if (/^IV\s*[–-]\s*FIADOR/.test(t))
-				t =
+		for (const paragrafo of base) {
+			let texto = paragrafo.texto;
+			if (/^I\s*[–-]\s*LOCADOR/.test(texto)) texto = `I – LOCADOR: ${pessoa("DO LOCADOR")}.`;
+			if (/^III\s*[–-]\s*LOCAT/.test(texto))
+				texto = `III – LOCATÁRIO: ${pessoa("DO LOCATÁRIO")}, telefone ${campo("TELEFONE DO LOCATÁRIO")}, e-mail ${campo("E-MAIL DO LOCATÁRIO")}.`;
+			if (/^IV\s*[–-]\s*FIADOR/.test(texto))
+				texto =
 					garantia === "fiador" ?
 						`IV – FIADOR: ${pessoa("DO FIADOR")}${contato("DO FIADOR")}.`
 					:	"";
 			if (
 				/declara receber uma Tag do portão|Parágrafo Único: Fica autorizado pelo LOCADOR o remanejamento/i.test(
-					t,
+					texto,
 				)
 			)
-				t = "";
-			if (t.startsWith("Endereço do Imóvel:"))
-				t = `Endereço do Imóvel: ${campo("ENDEREÇO COMPLETO DO IMÓVEL")}. ${campo("DESCRIÇÃO COMPLEMENTAR DO IMÓVEL — SE HOUVER")}`;
-			if (t.startsWith("Como aluguel mensal"))
-				t = `Como aluguel mensal, o LOCATÁRIO se obrigará a pagar, no dia ${campo("DIA DO VENCIMENTO")} de todo mês mediante ${campo("FORMA DE PAGAMENTO")}, o valor de ${dinheiro("VALOR DO ALUGUEL")}. Condomínio: ${campo("INCLUSO OU NÃO INCLUSO")}, valor ${dinheiro("VALOR DO CONDOMÍNIO — SE APLICÁVEL")}. Água: ${campo("INCLUSA OU NÃO INCLUSA")}. Gás: ${campo("INCLUSO OU NÃO INCLUSO")}. Caso o condomínio sofra algum reajuste, o valor será repassado ao LOCATÁRIO.`;
-			if (t.startsWith("A presente locação terá"))
-				t = `A presente locação terá o lapso temporal de validade de ${campo("PRAZO EM MESES E DIAS")} (${campo("PRAZO POR EXTENSO")}), com início em ${campo("DATA DE INÍCIO")} (${campo("DATA DE INÍCIO POR EXTENSO")}) e término em ${campo("DATA DE TÉRMINO")} (${campo("DATA DE TÉRMINO POR EXTENSO")}), data a qual o imóvel deverá ser devolvido nas condições previstas no contrato, efetivando-se com a entrega das chaves, independentemente de aviso ou qualquer outra medida judicial ou extrajudicial.`;
-			t = t
+				texto = "";
+			if (texto.startsWith("Endereço do Imóvel:"))
+				texto = `Endereço do Imóvel: ${campo("ENDEREÇO COMPLETO DO IMÓVEL")}. ${campo("DESCRIÇÃO COMPLEMENTAR DO IMÓVEL — SE HOUVER")}`;
+			if (texto.startsWith("Como aluguel mensal"))
+				texto = `Como aluguel mensal, o LOCATÁRIO se obrigará a pagar, no dia ${campo("DIA DO VENCIMENTO")} de todo mês mediante ${campo("FORMA DE PAGAMENTO")}, o valor de ${dinheiro("VALOR DO ALUGUEL")}. Condomínio: ${campo("INCLUSO OU NÃO INCLUSO")}, valor ${dinheiro("VALOR DO CONDOMÍNIO — SE APLICÁVEL")}. Água: ${campo("INCLUSA OU NÃO INCLUSA")}. Gás: ${campo("INCLUSO OU NÃO INCLUSO")}. Caso o condomínio sofra algum reajuste, o valor será repassado ao LOCATÁRIO.`;
+			if (texto.startsWith("A presente locação terá"))
+				texto = `A presente locação terá o lapso temporal de validade de ${campo("PRAZO EM MESES E DIAS")} (${campo("PRAZO POR EXTENSO")}), com início em ${campo("DATA DE INÍCIO")} (${campo("DATA DE INÍCIO POR EXTENSO")}) e término em ${campo("DATA DE TÉRMINO")} (${campo("DATA DE TÉRMINO POR EXTENSO")}), data a qual o imóvel deverá ser devolvido nas condições previstas no contrato, efetivando-se com a entrega das chaves, independentemente de aviso ou qualquer outra medida judicial ou extrajudicial.`;
+			texto = texto
 				.replace("(IGPM ou IGP ou IPC, etc.)", campo("ÍNDICE DE REAJUSTE"))
 				.replace("2% (dois)", campo("PERCENTUAL DA MULTA POR ATRASO"))
 				.replace("1% (um por cento)", campo("PERCENTUAL DOS JUROS MENSAIS"))
 				.replace("03 (três) aluguéis", campo("MULTA RESCISÓRIA EM ALUGUÉIS"));
-			s[p.indice] = t;
+			substituicoes[paragrafo.indice] = texto;
 		}
 		if (caucao) {
-			c.titulo = "CONTRATO DE LOCAÇÃO RESIDENCIAL, COM CAUÇÃO";
-			s[102] = "CLÁUSULA DÉCIMA SÉTIMA: DA CAUÇÃO";
-			for (const p of base.filter((p) => p.indice > 102 && p.indice < 108)) s[p.indice] = "";
-			s[104] = `${campo("TEXTO DA CLÁUSULA DE CAUÇÃO")} Valor: ${dinheiro("VALOR DA CAUÇÃO")}. ${campo("CONDIÇÕES DA CAUÇÃO")}`;
+			conteudo.titulo = "CONTRATO DE LOCAÇÃO RESIDENCIAL, COM CAUÇÃO";
+			substituicoes[102] = "CLÁUSULA DÉCIMA SÉTIMA: DA CAUÇÃO";
+			for (const paragrafo of base.filter((item) => item.indice > 102 && item.indice < 108))
+				substituicoes[paragrafo.indice] = "";
+			substituicoes[104] = `${campo("TEXTO DA CLÁUSULA DE CAUÇÃO")} Valor: ${dinheiro("VALOR DA CAUÇÃO")}. ${campo("CONDIÇÕES DA CAUÇÃO")}`;
 		}
-		c.enderecoImovel = campo("ENDEREÇO COMPLETO DO IMÓVEL");
-		c.pares = [
+		conteudo.enderecoImovel = campo("ENDEREÇO COMPLETO DO IMÓVEL");
+		conteudo.pares = [
 			assinatura("DO LOCATÁRIO"),
 			...(garantia === "fiador" ? [assinatura("DO FIADOR")] : []),
 		];
 	}
-	c.pares.push([
+	conteudo.pares.push([
 		{
 			nome: campo("NOME COMPLETO DA TESTEMUNHA 1"),
 			papel: "Testemunha",
@@ -170,9 +182,9 @@ export function prepararModeloBase(modalidade: unknown, garantia: unknown): Mode
 			documento: `CPF: ${campo("CPF DA TESTEMUNHA 2")}`,
 		},
 	]);
-	c.nomes = c.pares.flat().map((p) => p.nome);
+	conteudo.nomes = conteudo.pares.flat().map((pessoa) => pessoa.nome);
 	// Nenhum "xxx" ou exemplo do arquivo original pode sobreviver no modelo para download.
-	if (Object.values(s).some((t) => /\bxxx?\b|nome completo pessoa/i.test(t)))
+	if (Object.values(substituicoes).some((texto) => /\bxxx?\b|nome completo pessoa/i.test(texto)))
 		throw new Error("Modelo base contém variável não mapeada.");
 	const nome =
 		venda ? "Venda herdeiros"
@@ -180,7 +192,7 @@ export function prepararModeloBase(modalidade: unknown, garantia: unknown): Mode
 		: caucao ? "Locação caução"
 		: "Locação fiador";
 	return {
-		conteudo: c,
+		conteudo,
 		modelo:
 			venda ? "venda"
 			: seguro ? "seguro"

@@ -102,14 +102,14 @@ export default async function SolicitacoesEdicao({
 				</div>
 			)}
 			<div className="crm-requests">
-				{resultado.dados.map((s) => (
-					<article key={s.id} className="crm-request">
+				{resultado.dados.map((solicitacao) => (
+					<article key={solicitacao.id} className="crm-request">
 						<div className="crm-request-heading">
 							<div>
-								<span className="crm-eyebrow">{s.solicitante}</span>
-								<h2>{s.titulo_imovel}</h2>
+								<span className="crm-eyebrow">{solicitacao.solicitante}</span>
+								<h2>{solicitacao.titulo_imovel}</h2>
 								<p>
-									{new Date(s.criado_em).toLocaleString("pt-BR", {
+									{new Date(solicitacao.criado_em).toLocaleString("pt-BR", {
 										timeZone: "America/Sao_Paulo",
 									})}
 								</p>
@@ -117,18 +117,18 @@ export default async function SolicitacoesEdicao({
 							<span className="crm-pill">
 								{
 									{ pendente: "Aguardando análise", aprovada: "Aprovado", negada: "Recusado" }[
-										s.status
+										solicitacao.status
 									]
 								}
 							</span>
 						</div>
 						<div className="crm-change-list">
-							{Object.entries(s.alteracoes).map(([campo, valor]) => (
+							{Object.entries(solicitacao.alteracoes).map(([campo, valor]) => (
 								<div key={campo} className="crm-change">
 									<strong>{nomes[campo] || campo.replaceAll("_", " ")}</strong>
 									<div>
 										<small>NO MOMENTO DO PEDIDO</small>
-										<p>{formatar(s.base[campo], campo)}</p>
+										<p>{formatar(solicitacao.base[campo], campo)}</p>
 									</div>
 									<div>
 										<small>ALTERAÇÃO PROPOSTA</small>
@@ -137,16 +137,16 @@ export default async function SolicitacoesEdicao({
 								</div>
 							))}
 						</div>
-						{s.revisor && s.revisado_em && (
+						{solicitacao.revisor && solicitacao.revisado_em && (
 							<p className="crm-review-by">
-								Decisão de {s.revisor} ·{" "}
-								{new Date(s.revisado_em).toLocaleString("pt-BR", {
+								Decisão de {solicitacao.revisor} ·{" "}
+								{new Date(solicitacao.revisado_em).toLocaleString("pt-BR", {
 									timeZone: "America/Sao_Paulo",
 								})}
 							</p>
 						)}
-						{s.status === "pendente" && usuario.perfil !== "corretor" && (
-							<RevisarEdicao id={s.id} />
+						{solicitacao.status === "pendente" && usuario.perfil !== "corretor" && (
+							<RevisarEdicao id={solicitacao.id} />
 						)}
 					</article>
 				))}

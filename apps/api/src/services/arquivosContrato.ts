@@ -17,8 +17,8 @@ export function nomeArquivo(titulo: string, extensao: "pdf" | "docx"): string {
 	const nome =
 		titulo
 			.normalize("NFC")
-			.replace(/[<>:"/\\|?*\p{Cc}]/gu, " ")
-			.replace(/\s+/g, " ")
+			.replaceAll(/[<>:"/\\|?*\p{Cc}]/gu, " ")
+			.replaceAll(/\s+/g, " ")
 			.trim()
 			.replace(/\.(pdf|docx)$/i, "")
 			.replace(/[. ]+$/, "")
@@ -51,7 +51,7 @@ export async function arquivoValido(conteudo: Buffer, mime: string): Promise<boo
 	if (
 		nomes.length > 1000 ||
 		!nomes.includes("word/document.xml") ||
-		nomes.some((n) => n.includes("..") || /vbaProject|embeddings\//i.test(n))
+		nomes.some((nome) => nome.includes("..") || /vbaProject|embeddings\//i.test(nome))
 	)
 		return false;
 	const tipos = zip.file("[Content_Types].xml");

@@ -39,7 +39,8 @@ export interface Ambiente {
 	encerrar: () => Promise<void>;
 }
 
-const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const esperar = (milissegundos: number) =>
+	new Promise((resolve) => setTimeout(resolve, milissegundos));
 
 /**
  * Porta em que um servidor TCP está escutando.
@@ -91,12 +92,12 @@ export async function subirPainel(
 ): Promise<Painel> {
 	const portaWeb = porta ?? (await portaLivre());
 	const base = `http://localhost:${String(portaWeb)}`;
-	const webDir = path.resolve(import.meta.dirname, "../../../web");
+	const pastaWeb = path.resolve(import.meta.dirname, "../../../web");
 	const processo = spawn(
 		process.execPath,
-		[path.join(webDir, "node_modules/next/dist/bin/next"), "start", "-p", String(portaWeb)],
+		[path.join(pastaWeb, "node_modules/next/dist/bin/next"), "start", "-p", String(portaWeb)],
 		{
-			cwd: webDir,
+			cwd: pastaWeb,
 			windowsHide: true,
 			stdio: ["ignore", "pipe", "pipe"],
 			env: Object.fromEntries(
@@ -115,7 +116,7 @@ export async function subirPainel(
 		processo.kill();
 		await encerrado;
 	};
-	for (let i = 0; i < 60; i++) {
+	for (let tentativa = 0; tentativa < 60; tentativa++) {
 		if (processo.exitCode !== null) throw new Error(`Next encerrou ao iniciar:\n${logs}`);
 		try {
 			if ((await fetch(`${base}/login`)).status === 200)

@@ -30,21 +30,21 @@ const TIPOS: Record<ContactRelation["tipo"], string> = {
 	outro: "Outro",
 };
 
-const ehTipo = (v: string): v is ContactRelation["tipo"] => v in TIPOS;
+const ehTipo = (valor: string): valor is ContactRelation["tipo"] => valor in TIPOS;
 
 /**
  * Text of a link from the point of view of the open contact, making the direction explicit.
  *
- * @param r - Link as the API returns it.
+ * @param relacao - Link as the API returns it.
  * @param contatoId - Contact whose file is open.
  *
  * @returns E.g. "Este contato é pai de Ana" or "Ana é mãe deste contato".
  */
-export function descreverRelacao(r: ContactRelation, contatoId: string): string {
-	const tipo = TIPOS[r.tipo].toLowerCase();
-	return r.origem === contatoId ?
-			`Este contato é ${tipo} de ${r.nome}`
-		:	`${r.nome} é ${tipo} deste contato`;
+export function descreverRelacao(relacao: ContactRelation, contatoId: string): string {
+	const tipo = TIPOS[relacao.tipo].toLowerCase();
+	return relacao.origem === contatoId ?
+			`Este contato é ${tipo} de ${relacao.nome}`
+		:	`${relacao.nome} é ${tipo} deste contato`;
 }
 
 /**
@@ -77,26 +77,31 @@ export default function RelacoesContato({
 	useEffect(() => {
 		if (!editar || !tipo || busca.trim().length < 2) return;
 		let ativo = true;
-		const t = setTimeout(() => {
-			enviarApi(`/contatos?busca=${encodeURIComponent(busca)}`, contactListResponse, {
-				method: "GET",
-			})
-				.then((r) => {
+		const temporizador = setTimeout(() => {
+			const buscarContatos = async () => {
+				try {
+					const resposta = await enviarApi(
+						`/contatos?busca=${encodeURIComponent(busca)}`,
+						contactListResponse,
+						{ method: "GET" },
+					);
 					// Cada pessoa tem um único cônjuge: quem já tem não é oferecido.
 					if (ativo)
 						setOpcoes(
-							(r?.dados ?? []).filter(
-								(c) => c.id !== contatoId && (tipo !== "conjuge" || !c.possui_conjuge),
+							(resposta?.dados ?? []).filter(
+								(contato) =>
+									contato.id !== contatoId && (tipo !== "conjuge" || !contato.possui_conjuge),
 							),
 						);
-				})
-				.catch((e: unknown) => {
-					if (ativo) setErro(mensagemDeErro(e));
-				});
+				} catch (erro) {
+					if (ativo) setErro(mensagemDeErro(erro));
+				}
+			};
+			void buscarContatos();
 		}, 250);
 		return () => {
 			ativo = false;
-			clearTimeout(t);
+			clearTimeout(temporizador);
 		};
 	}, [busca, tipo, contatoId, editar]);
 	async function salvar(outro: string, tipoVinculo: ContactRelation["tipo"], remover = false) {
@@ -107,13 +112,15 @@ export default function RelacoesContato({
 			await enviarApi(`/contatos/${contatoId}/relacoes`, acknowledgement, {
 				body: { contato_id: outro, tipo: tipoVinculo, remover },
 			});
-			const r = await enviarApi(`/contatos/${contatoId}`, contactDetailResponse, { method: "GET" });
-			setRelacoes(r?.dados.relacoes ?? []);
+			const resposta = await enviarApi(`/contatos/${contatoId}`, contactDetailResponse, {
+				method: "GET",
+			});
+			setRelacoes(resposta?.dados.relacoes ?? []);
 			setSelecionado("");
 			setBusca("");
 			setOpcoes([]);
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
@@ -123,17 +130,17 @@ export default function RelacoesContato({
 			<h3>Vínculos pessoais e empresas</h3>
 			{!relacoes.length && <p className="crm-muted">Nenhum vínculo cadastrado.</p>}
 			<ul className="crm-person-links">
-				{relacoes.map((r) => (
-					<li key={r.id}>
-						<Link href={`/contatos/${r.contato_id}`}>{r.nome}</Link>
-						<span>{descreverRelacao(r, contatoId)}</span>
+				{relacoes.map((relacao) => (
+					<li key={relacao.id}>
+						<Link href={`/contatos/${relacao.contato_id}`}>{relacao.nome}</Link>
+						<span>{descreverRelacao(relacao, contatoId)}</span>
 						{editar && (
 							<button
 								type="button"
 								className="crm-text-button"
 								disabled={busy}
-								aria-label={`Remover vínculo com ${r.nome}`}
-								onClick={() => void salvar(r.contato_id, r.tipo, true)}
+								aria-label={`Remover vínculo com ${relacao.nome}`}
+								onClick={() => void salvar(relacao.contato_id, relacao.tipo, true)}
 							>
 								Remover
 							</button>
@@ -148,15 +155,15 @@ export default function RelacoesContato({
 							Este contato é
 							<select
 								value={tipo}
-								onChange={(e) => {
-									setTipo(ehTipo(e.target.value) ? e.target.value : "");
+								onChange={(evento) => {
+									setTipo(ehTipo(evento.target.value) ? evento.target.value : "");
 									setSelecionado("");
 								}}
 							>
 								<option value="">Selecione o vínculo</option>
-								{Object.entries(TIPOS).map(([k, n]) => (
-									<option key={k} value={k}>
-										{n}
+								{Object.entries(TIPOS).map(([chave, rotulo]) => (
+									<option key={chave} value={chave}>
+										{rotulo}
 									</option>
 								))}
 							</select>
@@ -168,19 +175,22 @@ export default function RelacoesContato({
 									<input
 										value={busca}
 										placeholder="Digite pelo menos 2 letras"
-										onChange={(e) => {
-											setBusca(e.target.value);
+										onChange={(evento) => {
+											setBusca(evento.target.value);
 											setSelecionado("");
 										}}
 									/>
 								</label>
 								<label className="crm-field">
 									Vincular com
-									<select value={selecionado} onChange={(e) => setSelecionado(e.target.value)}>
+									<select
+										value={selecionado}
+										onChange={(evento) => setSelecionado(evento.target.value)}
+									>
 										<option value="">Selecione um contato</option>
-										{opcoes.map((c) => (
-											<option value={c.id} key={c.id}>
-												{c.nome}
+										{opcoes.map((contato) => (
+											<option value={contato.id} key={contato.id}>
+												{contato.nome}
 											</option>
 										))}
 									</select>

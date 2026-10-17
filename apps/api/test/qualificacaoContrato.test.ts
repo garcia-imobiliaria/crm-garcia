@@ -37,7 +37,7 @@ test("assinaturas: titular e cônjuge lado a lado, com documento formatado", () 
 });
 
 test("qualificação usa documento formatado e dados únicos com preferência pelo titular", () => {
-	const p = {
+	const titular = {
 		...pessoa("Pessoa Principal", "12345678901"),
 		tratamento: "masculino" as const,
 		rg: "123456",
@@ -55,7 +55,7 @@ test("qualificação usa documento formatado e dados únicos com preferência pe
 			email: "conjuge@example.com",
 		},
 	};
-	const texto = qualificar(p);
+	const texto = qualificar(titular);
 	expect(texto).toMatch(/brasileiro, casado, engenheiro/);
 	expect(texto).toMatch(/RG nº 123456 SSP\/PB e CPF nº 123\.456\.789-01/);
 	expect(texto).toContain("e sua cônjuge Pessoa Cônjuge");
@@ -68,7 +68,7 @@ test("qualificação usa documento formatado e dados únicos com preferência pe
 		"conjuge@example.com",
 	])
 		expect(texto).not.toContain(removido);
-	const fallback = qualificar({ ...p, endereco: "", telefone: "", email: "" });
+	const fallback = qualificar({ ...titular, endereco: "", telefone: "", email: "" });
 	for (const esperado of ["Rua Cônjuge", "99999-0003", "conjuge@example.com"])
 		expect(fallback).toContain(esperado);
 	// RG e órgão opcionais: sem RG, o órgão não aparece.

@@ -30,14 +30,18 @@ export default async function Contratos({
 	searchParams: Promise<ParametrosBusca>;
 }) {
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
-	const q = await searchParams;
-	const mod = (Object.keys(MODALIDADES) as AgreementKind[]).find((k) => k === q.modalidade);
+	const parametros = await searchParams;
+	const modalidade = (Object.keys(MODALIDADES) as AgreementKind[]).find(
+		(chave) => chave === parametros.modalidade,
+	);
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
 	const lista =
-		mod ? await buscarApiObrigatoria(`/contratos?modalidade=${mod}`, agreementListResponse) : null;
+		modalidade ?
+			await buscarApiObrigatoria(`/contratos?modalidade=${modalidade}`, agreementListResponse)
+		:	null;
 	return (
 		<main>
-			{mod && (
+			{modalidade && (
 				<Link href="/contratos" className="crm-secondary crm-back-button">
 					← Voltar às modalidades
 				</Link>
@@ -45,27 +49,30 @@ export default async function Contratos({
 			<div className="crm-page-heading">
 				<div>
 					<p className="crm-eyebrow">DOCUMENTOS</p>
-					<h1>Contratos{mod ? ` · ${MODALIDADES[mod]}` : ""}</h1>
+					<h1>Contratos{modalidade ? ` · ${MODALIDADES[modalidade]}` : ""}</h1>
 				</div>
 				<div className="crm-contract-actions-bar">
 					{gestor && (
 						<Link
-							href={`/contratos/configuracao${mod ? `?modalidade=${mod}` : ""}`}
+							href={`/contratos/configuracao${modalidade ? `?modalidade=${modalidade}` : ""}`}
 							className="crm-secondary"
 						>
 							Configuração padrão
 						</Link>
 					)}
-					{gestor && mod !== "temporada" && (
-						<DownloadContratoBase key={mod ?? "todos"} modalidade={mod} />
+					{gestor && modalidade !== "temporada" && (
+						<DownloadContratoBase key={modalidade ?? "todos"} modalidade={modalidade} />
 					)}
-					{mod && (
+					{modalidade && (
 						<>
-							<Link href={`/contratos/novo?modalidade=${mod}&externo=1`} className="crm-secondary">
+							<Link
+								href={`/contratos/novo?modalidade=${modalidade}&externo=1`}
+								className="crm-secondary"
+							>
 								+ Contrato externo
 							</Link>
-							{mod !== "temporada" && (
-								<Link href={`/contratos/novo?modalidade=${mod}`} className="crm-primary">
+							{modalidade !== "temporada" && (
+								<Link href={`/contratos/novo?modalidade=${modalidade}`} className="crm-primary">
 									+ Novo contrato
 								</Link>
 							)}
@@ -73,16 +80,16 @@ export default async function Contratos({
 					)}
 				</div>
 			</div>
-			{lista && mod ?
-				<ContratosTabela dados={lista.dados} modalidade={mod} gestor={gestor} />
+			{lista && modalidade ?
+				<ContratosTabela dados={lista.dados} modalidade={modalidade} gestor={gestor} />
 			:	<div className="crm-management-grid">
-					{Object.entries(MODALIDADES).map(([v, n]) => (
+					{Object.entries(MODALIDADES).map(([valor, rotulo]) => (
 						<Link
 							className="crm-sheet crm-management-card"
-							key={v}
-							href={`/contratos?modalidade=${v}`}
+							key={valor}
+							href={`/contratos?modalidade=${valor}`}
 						>
-							<h2>{n}</h2>
+							<h2>{rotulo}</h2>
 							<span>Acessar →</span>
 						</Link>
 					))}

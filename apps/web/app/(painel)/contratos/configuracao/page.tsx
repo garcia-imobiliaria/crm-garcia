@@ -15,13 +15,13 @@ import type { ParametrosBusca } from "@/lib/tipos";
  */
 export default async function Pagina({ searchParams }: { searchParams: Promise<ParametrosBusca> }) {
 	await exigirPerfil(["administrador", "gerente"]);
-	const q = await searchParams;
-	const r = await buscarApiObrigatoria("/contratos/configuracao", agreementSettingsResponse);
+	const parametros = await searchParams;
+	const resposta = await buscarApiObrigatoria("/contratos/configuracao", agreementSettingsResponse);
 	return (
 		<main>
 			<ConfiguracaoContrato
-				inicial={r.dados}
-				modalidade={typeof q.modalidade === "string" ? q.modalidade : undefined}
+				inicial={resposta.dados}
+				modalidade={typeof parametros.modalidade === "string" ? parametros.modalidade : undefined}
 			/>
 		</main>
 	);

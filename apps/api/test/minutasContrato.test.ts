@@ -11,16 +11,16 @@ import { locacao, pessoa, venda } from "./support/contratos";
 /**
  * All replaced paragraphs of a generated document, joined.
  *
- * @param s - Replacements by paragraph index.
+ * @param substituicoes - Replacements by paragraph index.
  *
  * @returns The text of every replaced paragraph.
  */
-const tudo = (s: Record<number, string>) => Object.values(s).join("\n");
+const tudo = (substituicoes: Record<number, string>) => Object.values(substituicoes).join("\n");
 
 test("locação preenche os modelos sem variáveis ou exemplos do arquivo original", () => {
 	for (const garantia of ["fiador", "seguro", "caucao"] as const) {
-		const c = gerarLocacao(locacao(garantia));
-		const texto = tudo(c.substituicoes);
+		const conteudo = gerarLocacao(locacao(garantia));
+		const texto = tudo(conteudo.substituicoes);
 		expect(texto, garantia).not.toMatch(
 			/NOME COMPLETO|CPF xxx|sigla rg|valor por extenso|xx por extenso|IGPM ou IGP/i,
 		);
@@ -28,8 +28,8 @@ test("locação preenche os modelos sem variáveis ou exemplos do arquivo origin
 		expect(texto).toContain(extenso.data("2026-05-22"));
 		expect(texto).toContain(extenso.data("2027-05-22"));
 		expect(texto).toContain("do IGP-M,");
-		expect(c.local).toBe(`João Pessoa, ${extenso.data("2026-05-20")}`);
-		expect(c.semAdministradora).toBe(false);
+		expect(conteudo.local).toBe(`João Pessoa, ${extenso.data("2026-05-20")}`);
+		expect(conteudo.semAdministradora).toBe(false);
 		if (garantia === "seguro") expect(texto).toContain("25.027.928/0001-90");
 		else expect(texto).not.toContain("LOFT");
 	}
@@ -44,16 +44,21 @@ test("locação preenche os modelos sem variáveis ou exemplos do arquivo origin
 });
 
 test("prazo e valores usam as datas e o aluguel da versão", () => {
-	const d = { ...locacao("fiador"), aluguel: "1280.35", inicio: "2024-02-29", fim: "2025-03-01" };
-	const texto = tudo(gerarLocacao(d).substituicoes);
+	const dados = {
+		...locacao("fiador"),
+		aluguel: "1280.35",
+		inicio: "2024-02-29",
+		fim: "2025-03-01",
+	};
+	const texto = tudo(gerarLocacao(dados).substituicoes);
 	expect(texto).toContain(extenso.dinheiro("1280.35"));
 	expect(texto).toContain("12 (doze) meses e 1 (um) dia");
 	expect(texto).toContain(extenso.data("2024-02-29"));
 });
 
 test("contato e cônjuge preservam telefone, e-mail e RG opcional; locatário sem endereço", () => {
-	const d = locacao("fiador");
-	const locataria = d.locatarios[0];
+	const dados = locacao("fiador");
+	const locataria = dados.locatarios[0];
 	if (!locataria) throw new Error("Locação sem locatária.");
 	Object.assign(locataria, { telefone: "(83) 99999-0000", email: "locataria@example.com" });
 	locataria.conjuge = {
@@ -63,7 +68,7 @@ test("contato e cônjuge preservam telefone, e-mail e RG opcional; locatário se
 		rg: "1234",
 		orgao_expedidor: "SSP/PB",
 	};
-	const texto = gerarLocacao(d).substituicoes[9] ?? "";
+	const texto = gerarLocacao(dados).substituicoes[9] ?? "";
 	expect(texto).toContain("(83) 99999-0000");
 	expect(texto).toContain("locataria@example.com");
 	expect(texto).not.toContain("conjuge@example.com");
@@ -72,11 +77,11 @@ test("contato e cônjuge preservam telefone, e-mail e RG opcional; locatário se
 });
 
 test("fiador usa endereço e os dois parágrafos removidos do modelo ficam vazios", () => {
-	const c = gerarLocacao(locacao("fiador"));
-	const texto = tudo(c.substituicoes);
-	expect(c.substituicoes[10]).toContain("Rua de Teste");
-	expect(c.substituicoes[27]).toBe("");
-	expect(c.substituicoes[29]).toBe("");
+	const conteudo = gerarLocacao(locacao("fiador"));
+	const texto = tudo(conteudo.substituicoes);
+	expect(conteudo.substituicoes[10]).toContain("Rua de Teste");
+	expect(conteudo.substituicoes[27]).toBe("");
+	expect(conteudo.substituicoes[29]).toBe("");
 	expect(texto).toMatch(/Os FIADORES renunciam/);
 	expect(texto).toMatch(/Os FIADORES não se eximirão/);
 	expect(texto).not.toContain("Tag do portão");
@@ -87,15 +92,15 @@ test("inclusões de condomínio, água e gás são descritas conforme as opçõe
 	for (const garantia of ["fiador", "seguro"] as const)
 		for (const agua of [false, true])
 			for (const gas of [false, true]) {
-				const d = {
+				const dados = {
 					...locacao(garantia),
 					condominio_incluso: true,
 					agua_inclusa: agua,
 					gas_incluso: gas,
 				};
 				const texto =
-					Object.values(gerarLocacao(d).substituicoes).find((t) =>
-						t.startsWith("Como aluguel mensal"),
+					Object.values(gerarLocacao(dados).substituicoes).find((texto) =>
+						texto.startsWith("Como aluguel mensal"),
 					) ?? "";
 				expect(texto).toContain("já incluso o condomínio");
 				if (agua && gas)
@@ -109,33 +114,33 @@ test("inclusões de condomínio, água e gás são descritas conforme as opçõe
 
 test("locação omite contato e assinatura do locador; pagamento usa o dia do vencimento", () => {
 	for (const garantia of ["fiador", "seguro"] as const) {
-		const d = { ...locacao(garantia), pagamento: "boleto" as const, vencimento: "2026-06-05" };
-		const locadora = d.locadores[0];
+		const dados = { ...locacao(garantia), pagamento: "boleto" as const, vencimento: "2026-06-05" };
+		const locadora = dados.locadores[0];
 		if (!locadora) throw new Error("Locação sem locadora.");
 		Object.assign(locadora, { telefone: "TELEFONE DO LOCADOR", email: "locador@example.com" });
-		const c = gerarLocacao(d);
-		expect(c.substituicoes[4]).not.toContain("TELEFONE");
-		expect(c.substituicoes[4]).not.toContain("@");
-		expect(c.pares.flat().every((p) => !/^locador/i.test(p.papel))).toBe(true);
-		expect(tudo(c.substituicoes)).toMatch(/no dia 5 de todo mês mediante boleto bancário/);
+		const conteudo = gerarLocacao(dados);
+		expect(conteudo.substituicoes[4]).not.toContain("TELEFONE");
+		expect(conteudo.substituicoes[4]).not.toContain("@");
+		expect(conteudo.pares.flat().every((parte) => !/^locador/i.test(parte.papel))).toBe(true);
+		expect(tudo(conteudo.substituicoes)).toMatch(/no dia 5 de todo mês mediante boleto bancário/);
 	}
 });
 
 test("padrões da configuração substituem multa, juros e multa rescisória", () => {
-	const d = {
+	const dados = {
 		...locacao("fiador"),
 		padroes: { multa_atraso: "10", juros_mensal: "2", multa_rescisao: "3" },
 	};
-	const texto = tudo(gerarLocacao(d).substituicoes);
+	const texto = tudo(gerarLocacao(dados).substituicoes);
 	expect(texto).toContain("multa de 10% sobre");
 	expect(texto).toContain("juros de mora de 2% ao mês");
 	expect(texto).toContain("multa no valor de 03 aluguéis");
 });
 
 test("assinaturas: locatários e fiadores com cônjuge e documento; testemunhas em branco quando ausentes", () => {
-	const d = locacao("fiador");
-	const c = gerarLocacao(d);
-	expect(c.pares).toEqual([
+	const dados = locacao("fiador");
+	const conteudo = gerarLocacao(dados);
+	expect(conteudo.pares).toEqual([
 		[{ nome: "Pessoa B", papel: "Locatária", documento: "CPF: 992.222.333-44" }],
 		[{ nome: "Pessoa C", papel: "Fiadora", documento: "CPF: 993.222.333-44" }],
 		[
@@ -144,7 +149,7 @@ test("assinaturas: locatários e fiadores com cônjuge e documento; testemunhas 
 		],
 	]);
 	const comTestemunhas = gerarLocacao({
-		...d,
+		...dados,
 		testemunhas: [
 			{ nome: "Teste Um", cpf: "11122233344" },
 			{ nome: "Teste Dois", cpf: "" },
@@ -154,39 +159,39 @@ test("assinaturas: locatários e fiadores com cônjuge e documento; testemunhas 
 		{ nome: "Teste Um", papel: "Testemunha", documento: "CPF: 111.222.333-44" },
 		{ nome: "Teste Dois", papel: "Testemunha", documento: "CPF:" },
 	]);
-	expect(c.nomes).toEqual(["Pessoa A", "Pessoa B", "Pessoa C"]);
+	expect(conteudo.nomes).toEqual(["Pessoa A", "Pessoa B", "Pessoa C"]);
 });
 
 test("venda substitui as variáveis do modelo de herdeiros com valores por extenso", () => {
-	const d = venda();
-	d.venda.prazo_posse = "1";
-	const c = gerarVenda(d);
-	expect(tudo(c.substituicoes)).not.toMatch(/xxx|nome completo/i);
-	expect(c.substituicoes[15]).toContain(extenso.dinheiro(d.aluguel));
-	expect(c.substituicoes[47]).toMatch(/1 \(um\) dia a contar/);
-	expect(c.substituicoes[19]).toMatch(/setenta e cinco mil reais/);
-	expect(c.local).toContain(extenso.data(d.assinatura));
-	expect(c.semAdministradora).toBe(true);
-	expect(c.pares.map((linha) => linha.map((p) => p.papel))).toEqual([
+	const dados = venda();
+	dados.venda.prazo_posse = "1";
+	const conteudo = gerarVenda(dados);
+	expect(tudo(conteudo.substituicoes)).not.toMatch(/xxx|nome completo/i);
+	expect(conteudo.substituicoes[15]).toContain(extenso.dinheiro(dados.aluguel));
+	expect(conteudo.substituicoes[47]).toMatch(/1 \(um\) dia a contar/);
+	expect(conteudo.substituicoes[19]).toMatch(/setenta e cinco mil reais/);
+	expect(conteudo.local).toContain(extenso.data(dados.assinatura));
+	expect(conteudo.semAdministradora).toBe(true);
+	expect(conteudo.pares.map((linha) => linha.map((parte) => parte.papel))).toEqual([
 		["Vendedora"],
 		["Compradora"],
 	]);
 });
 
 test("modelos base têm campos descritivos e nenhum dado de cadastro ou de exemplo", () => {
-	for (const [m, g] of [
+	for (const [modalidade, garantia] of [
 		["locacao", "fiador"],
 		["locacao", "seguro"],
 		["locacao", "caucao"],
 		["venda", ""],
 	] as const) {
-		const p = prepararModeloBase(m, g);
-		const t = JSON.stringify(p.conteudo);
-		expect(p.conteudo.modeloBase).toBe(true);
-		expect(t).toMatch(/\[NOME COMPLETO/);
-		expect(t).toMatch(/POR EXTENSO/);
-		expect(t).not.toMatch(/\bxxx?\b|Pessoa A|Rua de Teste|99122233344/);
-		for (const campo of tudo(p.conteudo.substituicoes).match(/\[[^\]]+\]/g) ?? [])
+		const preparado = prepararModeloBase(modalidade, garantia);
+		const texto = JSON.stringify(preparado.conteudo);
+		expect(preparado.conteudo.modeloBase).toBe(true);
+		expect(texto).toMatch(/\[NOME COMPLETO/);
+		expect(texto).toMatch(/POR EXTENSO/);
+		expect(texto).not.toMatch(/\bxxx?\b|Pessoa A|Rua de Teste|99122233344/);
+		for (const campo of tudo(preparado.conteudo.substituicoes).match(/\[[^\]]+\]/g) ?? [])
 			expect(campo).toBe(campo.toLocaleUpperCase("pt-BR"));
 	}
 	expect(prepararModeloBase("locacao", "seguro").nome).toBe(
@@ -197,7 +202,9 @@ test("modelos base têm campos descritivos e nenhum dado de cadastro ou de exemp
 });
 
 test("modelo base LOFT preserva os itens romanos da garantia", () => {
-	const s = prepararModeloBase("locacao", "seguro").conteudo.substituicoes;
-	for (const p of modeloLocacao("seguro").filter((p) => p.indice > 98 && p.indice < 130))
-		expect(s[p.indice]).toBe(p.texto);
+	const substituicoes = prepararModeloBase("locacao", "seguro").conteudo.substituicoes;
+	for (const paragrafo of modeloLocacao("seguro").filter(
+		(item) => item.indice > 98 && item.indice < 130,
+	))
+		expect(substituicoes[paragrafo.indice]).toBe(paragrafo.texto);
 });

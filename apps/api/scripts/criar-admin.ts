@@ -1,8 +1,9 @@
-import pool from "../src/db/pool";
 import transacao from "../src/db/transacao";
 import { unico } from "../src/db/unico";
 import { lerAdministradorInicial } from "../src/services/administradorInicial";
 import { OPCOES_SENHA } from "../src/services/senhas";
+
+import { executarScript } from "./executar";
 
 import type { PoolClient } from "pg";
 
@@ -28,9 +29,4 @@ async function criar() {
 	});
 	console.log("Administrador inicial criado.");
 }
-criar()
-	.catch((e: unknown) => {
-		console.error(e instanceof Error ? e.message : e);
-		process.exitCode = 1;
-	})
-	.finally(() => pool.end());
+await executarScript(criar);

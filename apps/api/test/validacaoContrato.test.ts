@@ -14,44 +14,47 @@ import { locacao, pessoa, venda } from "./support/contratos";
 function campos(dados: unknown): Record<string, string> {
 	try {
 		validarContrato(dados);
-	} catch (e) {
-		if (e instanceof ErroContrato) return e.campos ?? { mensagem: e.message };
-		throw e;
+	} catch (erro) {
+		if (erro instanceof ErroContrato) return erro.campos ?? { mensagem: erro.message };
+		throw erro;
 	}
 	throw new Error("Validação aceitou dados inválidos.");
 }
 
 test("locação completa é aceita e normaliza nacionalidade e estado civil pelo tratamento", () => {
-	const d = locacao("fiador");
-	const locadora = d.locadores[0];
+	const dados = locacao("fiador");
+	const locadora = dados.locadores[0];
 	if (!locadora) throw new Error("Locação sem locadora.");
 	Object.assign(locadora, { nacionalidade: "", estado_civil: "Casado" });
-	const v = validarContrato(d);
-	expect(v.modalidade).toBe("locacao");
-	if (v.modalidade !== "locacao" || v.externo) throw new Error("Tipo inesperado.");
-	expect(v.locadores[0]).toMatchObject({ nacionalidade: "Brasileira", estado_civil: "casada" });
-	expect(pendencias(v)).toEqual([]);
+	const validado = validarContrato(dados);
+	expect(validado.modalidade).toBe("locacao");
+	if (validado.modalidade !== "locacao" || validado.externo) throw new Error("Tipo inesperado.");
+	expect(validado.locadores[0]).toMatchObject({
+		nacionalidade: "Brasileira",
+		estado_civil: "casada",
+	});
+	expect(pendencias(validado)).toEqual([]);
 });
 
 test("locação recusa datas, valores, garantia e participantes inválidos", () => {
-	const d = locacao("fiador");
-	expect(campos({ ...d, fim: "2026-05-21" })).toHaveProperty("fim");
-	expect(campos({ ...d, vencimento: "2025-02-30" })).toHaveProperty("vencimento");
-	expect(campos({ ...d, vencimento: "2028-01-01" })).toHaveProperty("vencimento");
-	expect(campos({ ...d, aluguel: "NaN" })).toHaveProperty("aluguel");
-	expect(campos({ ...d, garantia: "sem" })).toHaveProperty("garantia");
-	expect(campos({ ...d, pagamento: "" })).toHaveProperty("pagamento");
-	expect(campos({ ...d, condominio_incluso: undefined })).toHaveProperty("condominio_incluso");
-	expect(campos({ ...d, garantia: "seguro" })).toHaveProperty("fiadores");
-	expect(campos({ ...d, locatarios: d.locadores })).toHaveProperty(["locatarios.0.nome"]);
-	expect(campos({ ...d, padroes: { multa_atraso: "dez" } })).toHaveProperty("multa_atraso");
+	const dados = locacao("fiador");
+	expect(campos({ ...dados, fim: "2026-05-21" })).toHaveProperty("fim");
+	expect(campos({ ...dados, vencimento: "2025-02-30" })).toHaveProperty("vencimento");
+	expect(campos({ ...dados, vencimento: "2028-01-01" })).toHaveProperty("vencimento");
+	expect(campos({ ...dados, aluguel: "NaN" })).toHaveProperty("aluguel");
+	expect(campos({ ...dados, garantia: "sem" })).toHaveProperty("garantia");
+	expect(campos({ ...dados, pagamento: "" })).toHaveProperty("pagamento");
+	expect(campos({ ...dados, condominio_incluso: undefined })).toHaveProperty("condominio_incluso");
+	expect(campos({ ...dados, garantia: "seguro" })).toHaveProperty("fiadores");
+	expect(campos({ ...dados, locatarios: dados.locadores })).toHaveProperty(["locatarios.0.nome"]);
+	expect(campos({ ...dados, padroes: { multa_atraso: "dez" } })).toHaveProperty("multa_atraso");
 	const empresa = { ...pessoa("Empresa", ""), tipo_pessoa: "juridica", conjuge: pessoa("X", "1") };
-	expect(campos({ ...d, locadores: [empresa] })).toHaveProperty(["locadores.0.conjuge"]);
-	expect(campos({ ...d, modalidade: "temporada" })).toHaveProperty("modalidade");
+	expect(campos({ ...dados, locadores: [empresa] })).toHaveProperty(["locadores.0.conjuge"]);
+	expect(campos({ ...dados, modalidade: "temporada" })).toHaveProperty("modalidade");
 });
 
 test("rascunho de locação é aceito e lista o que falta para gerar", () => {
-	const v = validarContrato({
+	const validado = validarContrato({
 		...locacao("caucao"),
 		endereco_imovel: "",
 		inicio: "",
@@ -59,7 +62,7 @@ test("rascunho de locação é aceito e lista o que falta para gerar", () => {
 		locatarios: [],
 		condominio: "",
 	});
-	expect(pendencias(v)).toEqual([
+	expect(pendencias(validado)).toEqual([
 		"Informe o endereço do imóvel.",
 		"Informe o início.",
 		"Informe o valor da caução.",
@@ -70,15 +73,17 @@ test("rascunho de locação é aceito e lista o que falta para gerar", () => {
 
 test("venda exige qualificação completa e sinal mais saldo igual ao preço", () => {
 	expect(validarContrato(venda()).modalidade).toBe("venda");
-	const d = venda();
-	expect(campos({ ...d, venda: { ...d.venda, saldo: "1" } })).toHaveProperty("saldo");
-	expect(campos({ ...d, venda: { ...d.venda, comissao: "200000.00" } })).toHaveProperty("comissao");
-	const comprador = d.locatarios[0];
+	const dados = venda();
+	expect(campos({ ...dados, venda: { ...dados.venda, saldo: "1" } })).toHaveProperty("saldo");
+	expect(campos({ ...dados, venda: { ...dados.venda, comissao: "200000.00" } })).toHaveProperty(
+		"comissao",
+	);
+	const comprador = dados.locatarios[0];
 	if (!comprador) throw new Error("Venda sem comprador.");
 	expect(
-		campos({ ...d, locatarios: [{ ...comprador, cpf: d.locadores[0]?.cpf ?? "" }] }),
+		campos({ ...dados, locatarios: [{ ...comprador, cpf: dados.locadores[0]?.cpf ?? "" }] }),
 	).toHaveProperty("participantes");
-	expect(campos({ ...d, locatarios: [{ ...comprador, profissao: "" }] })).toHaveProperty(
+	expect(campos({ ...dados, locatarios: [{ ...comprador, profissao: "" }] })).toHaveProperty(
 		"participantes",
 	);
 });
@@ -104,15 +109,15 @@ test("contrato externo: metadados obrigatórios por modalidade", () => {
 });
 
 test("administração é opcional apenas para locação", () => {
-	const d = locacao("caucao");
-	expect(validarContrato({ ...d, com_administracao: true })).toHaveProperty(
+	const dados = locacao("caucao");
+	expect(validarContrato({ ...dados, com_administracao: true })).toHaveProperty(
 		"com_administracao",
 		true,
 	);
-	expect(validarContrato({ ...d, com_administracao: false })).toHaveProperty(
+	expect(validarContrato({ ...dados, com_administracao: false })).toHaveProperty(
 		"com_administracao",
 		false,
 	);
 	expect(campos({ ...venda(), com_administracao: true })).toHaveProperty("com_administracao");
-	expect(campos({ ...d, com_administracao: "sim" })).toHaveProperty("com_administracao");
+	expect(campos({ ...dados, com_administracao: "sim" })).toHaveProperty("com_administracao");
 });

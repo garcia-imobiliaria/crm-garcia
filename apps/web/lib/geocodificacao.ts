@@ -19,21 +19,25 @@ export interface EnderecoGeocodificacao {
 /**
  * Builds the geocoding query for an address, or an empty string when it is incomplete.
  *
- * @param i - Address fields; street, city and a two-letter state are required.
+ * @param imovel - Address fields; street, city and a two-letter state are required.
  *
  * @returns The query text, or "" when the address cannot be geocoded.
  */
-export function enderecoGeocodificacao(i: EnderecoGeocodificacao) {
-	const limpar = (v: unknown) => String(v ?? "").trim();
-	if (!limpar(i.logradouro) || !limpar(i.cidade) || !/^[a-z]{2}$/i.test(limpar(i.estado)))
+export function enderecoGeocodificacao(imovel: EnderecoGeocodificacao) {
+	const limpar = (valor: unknown) => String(valor ?? "").trim();
+	if (
+		!limpar(imovel.logradouro) ||
+		!limpar(imovel.cidade) ||
+		!/^[a-z]{2}$/i.test(limpar(imovel.estado))
+	)
 		return "";
 	return [
-		i.logradouro,
-		i.numero,
-		i.bairro,
-		i.cidade,
-		limpar(i.estado).toUpperCase(),
-		i.cep,
+		imovel.logradouro,
+		imovel.numero,
+		imovel.bairro,
+		imovel.cidade,
+		limpar(imovel.estado).toUpperCase(),
+		imovel.cep,
 		"Brasil",
 	]
 		.map(limpar)
@@ -51,25 +55,25 @@ export function enderecoGeocodificacao(i: EnderecoGeocodificacao) {
  * @throws {Error} When the match is missing, partial, ambiguous or out of range.
  */
 export function pontoGeocodificado(results?: ResultadoGeocodificacao[] | null) {
-	const r = results?.[0];
+	const resultado = results?.[0];
 	if (
 		!results ||
-		!r ||
+		!resultado ||
 		results.length !== 1 ||
-		r.partial_match ||
-		!r.types?.some((t) => ["street_address", "premise", "subpremise"].includes(t))
+		resultado.partial_match ||
+		!resultado.types?.some((tipo) => ["street_address", "premise", "subpremise"].includes(tipo))
 	)
-		throw Error(
+		throw new Error(
 			"O endereço não foi localizado com precisão. Confira o número e ajuste o ponto no mapa.",
 		);
-	const p = r.geometry?.location.toJSON();
+	const ponto = resultado.geometry?.location.toJSON();
 	if (
-		!p ||
-		!Number.isFinite(p.lat) ||
-		!Number.isFinite(p.lng) ||
-		Math.abs(p.lat) > 90 ||
-		Math.abs(p.lng) > 180
+		!ponto ||
+		!Number.isFinite(ponto.lat) ||
+		!Number.isFinite(ponto.lng) ||
+		Math.abs(ponto.lat) > 90 ||
+		Math.abs(ponto.lng) > 180
 	)
-		throw Error("O Google não retornou coordenadas válidas. Ajuste o ponto no mapa.");
-	return { ponto: p, aproximado: r.geometry?.location_type !== "ROOFTOP" };
+		throw new Error("O Google não retornou coordenadas válidas. Ajuste o ponto no mapa.");
+	return { ponto, aproximado: resultado.geometry?.location_type !== "ROOFTOP" };
 }

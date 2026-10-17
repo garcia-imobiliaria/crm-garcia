@@ -36,8 +36,8 @@ export default function RevisarExclusao({ id }: { id: string }) {
 				body: { decisao },
 			});
 			router.refresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setEnviando(false);
 		}

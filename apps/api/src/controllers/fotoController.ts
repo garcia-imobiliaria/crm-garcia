@@ -97,7 +97,7 @@ async function enviar(req: Request, res: Response, next: NextFunction) {
 				[
 					parametro(req, "id"),
 					PREFIXO + nome,
-					Math.max(-1, ...fotos.map((f) => f.ordem)) + 1,
+					Math.max(-1, ...fotos.map((foto) => foto.ordem)) + 1,
 					fotos.length === 0,
 				],
 			);
@@ -110,9 +110,11 @@ async function enviar(req: Request, res: Response, next: NextFunction) {
 		return;
 	} finally {
 		if (nome && !concluido)
-			await arquivos
-				.remover(nome)
-				.catch(() => console.error("Arquivo de upload pendente de limpeza."));
+			try {
+				await arquivos.remover(nome);
+			} catch {
+				console.error("Arquivo de upload pendente de limpeza.");
+			}
 	}
 }
 
@@ -134,7 +136,7 @@ async function ordenar(req: Request, res: Response, next: NextFunction) {
 			const negado = await autorizarEdicao(client, usuario, parametro(req, "id"));
 			if (negado) return negado;
 			const atuais = await galeria(client, parametro(req, "id"));
-			if (atuais.length !== ids.length || atuais.some((f) => !ids.includes(f.id)))
+			if (atuais.length !== ids.length || atuais.some((foto) => !ids.includes(foto.id)))
 				return { status: 409, mensagem: "A galeria mudou. Atualize a página e tente novamente." };
 			await client.query("UPDATE imovel_fotos SET is_capa=FALSE WHERE imovel_id=$1", [
 				parametro(req, "id"),
@@ -163,13 +165,13 @@ async function remover(req: Request, res: Response, next: NextFunction) {
 			const negado = await autorizarEdicao(client, usuario, parametro(req, "id"));
 			if (negado) return negado;
 			const fotos = await galeria(client, parametro(req, "id"));
-			const foto = fotos.find((f) => f.id === parametro(req, "fotoId"));
+			const foto = fotos.find((item) => item.id === parametro(req, "fotoId"));
 			if (!foto) return { status: 404, mensagem: "Foto não encontrada." };
 			await client.query("DELETE FROM imovel_fotos WHERE id=$1 AND imovel_id=$2", [
 				foto.id,
 				parametro(req, "id"),
 			]);
-			const restantes = fotos.filter((f) => f.id !== foto.id);
+			const restantes = fotos.filter((item) => item.id !== foto.id);
 			await client.query("UPDATE imovel_fotos SET is_capa=FALSE WHERE imovel_id=$1", [
 				parametro(req, "id"),
 			]);
@@ -182,9 +184,11 @@ async function remover(req: Request, res: Response, next: NextFunction) {
 			return { dados: await galeria(client, parametro(req, "id")), removida: foto.url };
 		});
 		if (resultado.removida?.startsWith(PREFIXO))
-			await arquivos
-				.remover(resultado.removida.slice(PREFIXO.length))
-				.catch(() => console.error("Foto removida da galeria; arquivo pendente de limpeza."));
+			try {
+				await arquivos.remover(resultado.removida.slice(PREFIXO.length));
+			} catch {
+				console.error("Foto removida da galeria; arquivo pendente de limpeza.");
+			}
 		return responder(res, resultado);
 	} catch (erro) {
 		next(erro);
@@ -238,17 +242,17 @@ async function renomear(req: Request, res: Response, next: NextFunction) {
 		const resultado = await transacao(async (client): Promise<Resultado> => {
 			const negado = await autorizarEdicao(client, usuario, parametro(req, "id"));
 			if (negado) return negado;
-			const r = await client.query(
+			const resultado = await client.query(
 				"UPDATE imovel_fotos SET titulo=$1 WHERE id=$2 AND imovel_id=$3 RETURNING id",
 				[req.body.titulo.trim() || null, parametro(req, "fotoId"), parametro(req, "id")],
 			);
-			return r.rows.length ?
+			return resultado.rows.length ?
 					{ dados: await galeria(client, parametro(req, "id")) }
 				:	{ status: 404, mensagem: "Foto não encontrada." };
 		});
 		return responder(res, resultado);
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 
@@ -269,35 +273,37 @@ async function removerLote(req: Request, res: Response, next: NextFunction) {
 			const negado = await autorizarEdicao(client, usuario, parametro(req, "id"));
 			if (negado) return negado;
 			const atuais = await galeria(client, parametro(req, "id"));
-			if (ids.some((id) => !atuais.some((f) => f.id === id)))
+			if (ids.some((id) => !atuais.some((foto) => foto.id === id)))
 				return { status: 409, mensagem: "A galeria mudou. Atualize antes de remover." };
 			await client.query("DELETE FROM imovel_fotos WHERE imovel_id=$1 AND id=ANY($2::uuid[])", [
 				parametro(req, "id"),
 				ids,
 			]);
-			const restantes = atuais.filter((f) => !ids.includes(f.id));
+			const restantes = atuais.filter((foto) => !ids.includes(foto.id));
 			await client.query("UPDATE imovel_fotos SET is_capa=FALSE WHERE imovel_id=$1", [
 				parametro(req, "id"),
 			]);
-			for (const [n, foto] of restantes.entries())
+			for (const [ordem, foto] of restantes.entries())
 				await client.query("UPDATE imovel_fotos SET ordem=$1,is_capa=$2 WHERE id=$3", [
-					n,
-					n === 0,
+					ordem,
+					ordem === 0,
 					foto.id,
 				]);
 			return {
 				dados: await galeria(client, parametro(req, "id")),
-				urls: atuais.filter((f) => ids.includes(f.id)).map((f) => f.url),
+				urls: atuais.filter((foto) => ids.includes(foto.id)).map((foto) => foto.url),
 			};
 		});
 		for (const url of resultado.urls ?? [])
 			if (url.startsWith(PREFIXO))
-				await arquivos
-					.remover(url.slice(PREFIXO.length))
-					.catch(() => console.error("Arquivo removido do cadastro; limpeza local pendente."));
+				try {
+					await arquivos.remover(url.slice(PREFIXO.length));
+				} catch {
+					console.error("Arquivo removido do cadastro; limpeza local pendente.");
+				}
 		return responder(res, resultado);
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 export { enviar, ordenar, remover, ler, renomear, removerLote };

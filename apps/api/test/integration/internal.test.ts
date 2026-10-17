@@ -132,8 +132,8 @@ async function publico(caminho: string): Promise<StackResponse> {
  * @returns O imóvel criado.
  */
 async function criar(perfil: Perfil = "corretor", extra: Record<string, unknown> = {}) {
-	const r = await request("/imoveis", perfil, "POST", { ...imovelBase, ...extra });
-	return checked(r, 201, propertyCreatedResponse).dados;
+	const resposta = await request("/imoveis", perfil, "POST", { ...imovelBase, ...extra });
+	return checked(resposta, 201, propertyCreatedResponse).dados;
 }
 
 /**
@@ -169,13 +169,13 @@ beforeAll(async () => {
 	if (endereco === null || typeof endereco === "string") throw new Error("API sem porta TCP.");
 	base = `http://127.0.0.1:${String(endereco.port)}`;
 	for (const perfil of PERFIS) {
-		const r = await request("/login", null, "POST", {
+		const resposta = await request("/login", null, "POST", {
 			email: ` ${perfil.toUpperCase()}@EXAMPLE.COM `,
 			senha,
 			...aceiteLogin(),
 		});
-		expect(r.status).toBe(200);
-		tokens.set(perfil, tokenDe(r.json));
+		expect(resposta.status).toBe(200);
+		tokens.set(perfil, tokenDe(resposta.json));
 	}
 });
 
@@ -196,7 +196,7 @@ afterAll(async () => {
 });
 
 test("vitrine pública: publicação, filtros, preços ocultos e dados privados", async () => {
-	const i = await criar("gerente", {
+	const imovel = await criar("gerente", {
 		titulo: "Vitrine exclusiva QA",
 		publicado_site: true,
 		mostrar_valor_site: true,
@@ -205,15 +205,15 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 		dados_complementares: { observacoes_internas: "SEGREDO", exibir_valor_venda: false },
 	});
 	const privado = await criar("gerente", { titulo: "Vitrine exclusiva QA", publicado_site: false });
-	const r = await publico("/publico/imoveis?busca=Vitrine%20exclusiva%20QA");
-	const j = checked(r, 200, showcaseListResponse);
-	expect(j.total).toBe(1);
-	const vitrine = item(j.dados);
-	expect(vitrine.id).toBe(i.id);
+	const resposta = await publico("/publico/imoveis?busca=Vitrine%20exclusiva%20QA");
+	const lista = checked(resposta, 200, showcaseListResponse);
+	expect(lista.total).toBe(1);
+	const vitrine = item(lista.dados);
+	expect(vitrine.id).toBe(imovel.id);
 	expect(vitrine.valor_venda).toBeNull();
 	// Corpo bruto: a análise pelo contrato descartaria campos vazados.
-	const bruto = item(rawItems(r));
-	for (const c of [
+	const bruto = item(rawItems(resposta));
+	for (const caso of [
 		"dados_complementares",
 		"logradouro",
 		"numero",
@@ -221,11 +221,11 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 		"longitude",
 		"criado_por",
 	])
-		expect(bruto).not.toHaveProperty(c);
+		expect(bruto).not.toHaveProperty(caso);
 	const regiao = presente(vitrine.regiao ?? undefined, "região");
-	expect(j.regioes.length).toBeGreaterThan(0);
+	expect(lista.regioes.length).toBeGreaterThan(0);
 	// Nem os imóveis nem os grupos de regiões trazem coordenadas exatas.
-	expect(r.text).not.toMatch(/"(latitude|longitude)"/);
+	expect(resposta.text).not.toMatch(/"(latitude|longitude)"/);
 	const regional = checked(
 		await publico(
 			`/publico/imoveis?regiao=${encodeURIComponent(regiao.codigo)}&busca=Vitrine%20exclusiva%20QA`,
@@ -239,7 +239,7 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 		200,
 		showcaseListResponse,
 	);
-	expect(porCidade.dados.map((d) => d.id)).toContain(i.id);
+	expect(porCidade.dados.map((item) => item.id)).toContain(imovel.id);
 	expect((await publico(`/publico/imoveis/${privado.id}`)).status).toBe(404);
 	expect((await publico("/publico/imoveis?page=-1")).status).toBe(400);
 	expect((await publico("/publico/imoveis?finalidade=invalido")).status).toBe(400);
@@ -253,11 +253,11 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 		404,
 	);
 	checked(
-		await request(`/imoveis/${i.id}`, "gerente", "PUT", { publicado_site: false }),
+		await request(`/imoveis/${imovel.id}`, "gerente", "PUT", { publicado_site: false }),
 		200,
 		propertyWriteResponse,
 	);
-	expect((await publico(`/publico/imoveis/${i.id}`)).status).toBe(404);
+	expect((await publico(`/publico/imoveis/${imovel.id}`)).status).toBe(404);
 });
 
 test("retenção: documento de contato sem vínculo por 45 dias é excluído, com histórico", async () => {
@@ -295,9 +295,9 @@ test("retenção: documento de contato sem vínculo por 45 dias é excluído, co
 		await contar("SELECT count(*)::int AS n FROM contato_documentos WHERE id=$1", [id]);
 
 	// Sem vínculo, o prazo começa no envio e só vence depois de 45 dias.
-	const doc = await anexar();
-	expect(await recente(doc)).toBe(true);
-	await envelhecer(doc, 44);
+	const documento = await anexar();
+	expect(await recente(documento)).toBe(true);
+	await envelhecer(documento, 44);
 	expect(await excluirVencidos()).toBe(0);
 
 	// Um vínculo atual suspende a contagem, mesmo com um prazo antigo gravado.
@@ -306,43 +306,43 @@ test("retenção: documento de contato sem vínculo por 45 dias é excluído, co
 		"INSERT INTO contato_imoveis(contato_id,imovel_id,papel) VALUES($1,$2,'inquilino')",
 		[contato.id, imovel.id],
 	);
-	expect(await inicioDoPrazo(doc)).toBeNull();
-	await envelhecer(doc, 46);
+	expect(await inicioDoPrazo(documento)).toBeNull();
+	await envelhecer(documento, 46);
 	expect(await excluirVencidos()).toBe(0);
-	await pool.query("UPDATE contato_documentos SET sem_vinculo_desde=NULL WHERE id=$1", [doc]);
+	await pool.query("UPDATE contato_documentos SET sem_vinculo_desde=NULL WHERE id=$1", [documento]);
 
 	// Remover o último vínculo inicia um novo prazo.
 	await pool.query("DELETE FROM contato_imoveis WHERE contato_id=$1", [contato.id]);
-	expect(await recente(doc)).toBe(true);
+	expect(await recente(documento)).toBe(true);
 
 	// Proprietário e captador também são vínculos.
 	await pool.query(
 		"INSERT INTO imovel_proprietarios(imovel_id,contato_id,percentual) VALUES($1,$2,100)",
 		[imovel.id, contato.id],
 	);
-	expect(await inicioDoPrazo(doc)).toBeNull();
+	expect(await inicioDoPrazo(documento)).toBeNull();
 	await pool.query("DELETE FROM imovel_proprietarios WHERE contato_id=$1", [contato.id]);
-	expect(await recente(doc)).toBe(true);
+	expect(await recente(documento)).toBe(true);
 	await pool.query(
 		"UPDATE imoveis SET dados_complementares=jsonb_build_object('captador_contato_id',$2::text) WHERE id=$1",
 		[imovel.id, contato.id],
 	);
-	expect(await inicioDoPrazo(doc)).toBeNull();
+	expect(await inicioDoPrazo(documento)).toBeNull();
 	await pool.query("UPDATE imoveis SET dados_complementares='{}' WHERE id=$1", [imovel.id]);
 
 	// Vencido: duas execuções simultâneas excluem uma única vez e registram no histórico.
 	const vencido = await anexar();
 	await envelhecer(vencido, 46);
 	const excluidos = await Promise.all([excluirVencidos(), excluirVencidos()]);
-	expect(excluidos.reduce((a, b) => a + b, 0)).toBe(1);
+	expect(excluidos.reduce((soma, parcela) => soma + parcela, 0)).toBe(1);
 	expect(await existe(vencido)).toBe(0);
-	expect(await existe(doc)).toBe(1);
+	expect(await existe(documento)).toBe(1);
 	const historico = (
 		await pool.query<{ texto: string | null }>(
 			"SELECT texto FROM contato_historico WHERE contato_id=$1",
 			[contato.id],
 		)
-	).rows.map((h) => h.texto);
+	).rows.map((linha) => linha.texto);
 	expect(historico).toContain(
 		`Documento excluído automaticamente após 45 dias sem vínculo: ${vencido}`,
 	);
@@ -378,12 +378,12 @@ test("login sem checkbox autentica e não fabrica aceite jurídico (sem termos c
 	const url = process.env.LOGIN_TERMOS_URL;
 	try {
 		delete process.env.LOGIN_TERMOS_URL;
-		const r = await request("/login", null, "POST", {
+		const resposta = await request("/login", null, "POST", {
 			email: "corretor@example.com",
 			senha,
 			...aceiteLogin(),
 		});
-		expect(r.status).toBe(200);
+		expect(resposta.status).toBe(200);
 		expect(
 			await contar("SELECT count(*)::int AS n FROM usuario_aceites WHERE usuario_id = $1", [
 				corretor,
@@ -442,8 +442,8 @@ test("rollback de cadastro com fotos e tratamento de falha de conexão", async (
 	mini.use(express.json());
 	mini.post("/", (req, res) => {
 		req.usuario = usuario;
-		void imovelController.criarImovel(req, res, (e: unknown) => {
-			erro = e;
+		void imovelController.criarImovel(req, res, (recebido: unknown) => {
+			erro = recebido;
 			res.status(500).end();
 		});
 	});
@@ -545,9 +545,9 @@ test("feed externo permanece desativado ou protegido e não libera XML parcial",
 		const token = "a".repeat(48);
 		process.env.OLX_FEED_TOKEN = token;
 		expect((await publico("/integracoes/grupo-olx.xml?token=errado")).status).toBe(404);
-		const r = await publico(`/integracoes/grupo-olx.xml?token=${token}`);
-		expect(r.status).toBe(503);
-		expect(r.text).not.toContain("ListingDataFeed");
+		const resposta = await publico(`/integracoes/grupo-olx.xml?token=${token}`);
+		expect(resposta.status).toBe(503);
+		expect(resposta.text).not.toContain("ListingDataFeed");
 	} finally {
 		if (anterior === undefined) delete process.env.OLX_FEED_TOKEN;
 		else process.env.OLX_FEED_TOKEN = anterior;

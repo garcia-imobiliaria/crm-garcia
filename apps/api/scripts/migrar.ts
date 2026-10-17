@@ -3,9 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { migracoesDesconhecidas } from "../src/db/migracoes";
-import pool from "../src/db/pool";
 import transacao from "../src/db/transacao";
 import { unico } from "../src/db/unico";
+
+import { executarScript } from "./executar";
 
 import type { PoolClient } from "pg";
 
@@ -53,13 +54,13 @@ async function migrar(inicializar = false) {
 		);
 		const arquivos = fs
 			.readdirSync(pasta)
-			.filter((f) => /^\d{3}_.*\.sql$/.test(f) && Number(f.slice(0, 3)) >= 4)
+			.filter((arquivo) => /^\d{3}_.*\.sql$/.test(arquivo) && Number(arquivo.slice(0, 3)) >= 4)
 			.sort();
 		const aplicadas = await client.query<{ arquivo: string }>(
 			"SELECT arquivo FROM schema_migrations",
 		);
 		const desconhecidas = migracoesDesconhecidas(
-			aplicadas.rows.map((r) => r.arquivo),
+			aplicadas.rows.map((linha) => linha.arquivo),
 			arquivos,
 		);
 		if (desconhecidas.length > 0)
@@ -89,11 +90,6 @@ async function migrar(inicializar = false) {
 	});
 }
 if (import.meta.main) {
-	migrar(process.argv.includes("--init"))
-		.catch((erro: unknown) => {
-			console.error(erro instanceof Error ? erro.message : erro);
-			process.exitCode = 1;
-		})
-		.finally(() => pool.end());
+	await executarScript(() => migrar(process.argv.includes("--init")));
 }
 export default migrar;

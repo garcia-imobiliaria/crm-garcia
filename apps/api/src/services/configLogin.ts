@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 
 function linkSeguro(valor: string | undefined, permitirEmail = false): string | null {
+	if (!valor) return null;
 	try {
-		const url = new URL(valor!);
-		if (url.username || url.password || valor!.length > 2048) return null;
+		const url = new URL(valor);
+		if (url.username || url.password || valor.length > 2048) return null;
 		return ["https:", ...(permitirEmail ? ["mailto:"] : [])].includes(url.protocol) ?
 				url.href
 			:	null;

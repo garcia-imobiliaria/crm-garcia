@@ -8,7 +8,7 @@ export async function register(): Promise<void> {
 	const problemas = problemasDoPainel(process.env);
 	if (problemas.length === 0) return;
 	console.error(
-		`O painel não pode iniciar. Corrija a configuração:\n${problemas.map((p) => `- ${p}`).join("\n")}`,
+		`O painel não pode iniciar. Corrija a configuração:\n${problemas.map((problema) => `- ${problema}`).join("\n")}`,
 	);
 	process.exit(1);
 }

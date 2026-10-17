@@ -35,9 +35,9 @@ test("corretor solicita; gerente nega ou aprova; histórico sobrevive à exclus�
 
 	const segunda = checked(await corretor.post(pedidos, {}), 201, createdIdResponse).dados.id;
 	const respostas = await Promise.all(
-		(["gerente", "administrador"] as const).map((p) => revisar(p, segunda, "aprovar")),
+		(["gerente", "administrador"] as const).map((perfil) => revisar(perfil, segunda, "aprovar")),
 	);
-	expect(respostas.map((r) => r.status).sort()).toEqual([200, 409]);
+	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([200, 409]);
 	expect((await como("financeiro").get(`/api/imoveis/${imovel.id}`)).status).toBe(404);
 	const fotos = await db.query<{ n: number }>(
 		"SELECT count(*)::int AS n FROM imovel_fotos WHERE imovel_id = $1",
@@ -48,7 +48,7 @@ test("corretor solicita; gerente nega ou aprova; histórico sobrevive à exclus�
 		await corretor.get("/api/solicitacoes-exclusao?status=aprovada"),
 		200,
 		deletionRequestListResponse,
-	).dados.find((s) => s.id === segunda);
+	).dados.find((solicitacao) => solicitacao.id === segunda);
 	expect(historico).toBeDefined();
 	expect(historico?.imovel_id).toBeNull();
 	expect(historico?.titulo_imovel).toBe(imovel.titulo);

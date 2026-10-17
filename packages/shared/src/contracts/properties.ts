@@ -129,13 +129,13 @@ export type PropertyOwnerShare = z.infer<typeof propertyOwnerShare>;
 export const propertyOwnersInput = z
 	.array(propertyOwnerShare)
 	.max(30)
-	.refine((donos) => new Set(donos.map((d) => d.id)).size === donos.length, {
+	.refine((donos) => new Set(donos.map((dono) => dono.id)).size === donos.length, {
 		message: "Cada proprietário aparece uma só vez.",
 	})
 	.refine(
 		(donos) =>
 			donos.length === 0 ||
-			Math.abs(donos.reduce((soma, d) => soma + d.percentual, 0) - 100) < 0.001,
+			Math.abs(donos.reduce((soma, dono) => soma + dono.percentual, 0) - 100) < 0.001,
 		{ message: "As participações dos proprietários devem somar 100%." },
 	);
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import express from "express";
 import { test } from "vitest";
 
 import criarLimitador from "../src/middlewares/limitarLogin";
@@ -7,7 +8,7 @@ import { grupoTipo } from "../src/services/caracteristicas";
 import { validarDadosImovel, validarValoresFinalidade } from "../src/validacoes/imovel";
 import { validarCredenciais } from "../src/validacoes/usuario";
 
-import type { Request, Response } from "express";
+import { comServidor } from "./support/servidorExpress";
 
 test("normaliza campos opcionais e preserva tipos importados", () => {
 	const { dados, erros } = validarDadosImovel({
@@ -105,34 +106,26 @@ test("valida credenciais sem coerção de senha e sem truncamento bcrypt", () =>
 		assert.ok(validarCredenciais(body, true).length);
 });
 
-test("limite de login expira e informa Retry-After", () => {
+test("limite de login expira e informa Retry-After", async () => {
 	let tempo = 0;
-	const limitar = criarLimitador({ max: 2, janela: 1000, agora: () => tempo });
-	const req = { ip: "127.0.0.1" } as Request;
 	let chamadas = 0;
-	const cabecalhos: Record<string, string> = {};
-	const resposta: { statusCode?: number; dados?: unknown } = {};
-	const res = {
-		set(chave: string, valor: string) {
-			cabecalhos[chave] = valor;
-		},
-		status(status: number) {
-			resposta.statusCode = status;
-			return this;
-		},
-		json(dados: unknown) {
-			resposta.dados = dados;
-		},
-	} as unknown as Response;
-	limitar(req, res, () => chamadas++);
-	limitar(req, res, () => chamadas++);
-	limitar(req, res, () => chamadas++);
-	assert.equal(chamadas, 2);
-	assert.equal(resposta.statusCode, 429);
-	assert.equal(cabecalhos["Retry-After"], "1");
-	tempo = 1001;
-	limitar(req, res, () => chamadas++);
-	assert.equal(chamadas, 3);
+	const app = express();
+	app.post("/login", criarLimitador({ max: 2, janela: 1000, agora: () => tempo }), (_req, res) => {
+		chamadas++;
+		res.json({ sucesso: true });
+	});
+	await comServidor(app, async (base) => {
+		const entrar = () => fetch(`${base}/login`, { method: "POST" });
+		await entrar();
+		await entrar();
+		const bloqueado = await entrar();
+		assert.equal(chamadas, 2);
+		assert.equal(bloqueado.status, 429);
+		assert.equal(bloqueado.headers.get("Retry-After"), "1");
+		tempo = 1001;
+		await entrar();
+		assert.equal(chamadas, 3);
+	});
 });
 
 test("normaliza contexto de tipos sem reclassificar o valor persistido", () => {

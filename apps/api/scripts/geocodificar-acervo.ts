@@ -3,6 +3,8 @@ import path from "node:path";
 
 import pool from "../src/db/pool";
 
+import { executarScript } from "./executar";
+
 interface Imovel {
 	id: number;
 	codigo_referencia: string;
@@ -46,21 +48,21 @@ interface RespostaGoogle {
 	results?: ResultadoGoogle[];
 }
 
-const normal = (v: unknown) =>
-	String(v || "")
+const normal = (valor: unknown) =>
+	String(valor || "")
 		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
+		.replaceAll(/[\u0300-\u036f]/g, "")
 		.toLowerCase()
 		.trim();
 async function executar() {
 	const destino = process.argv[2];
 	if (!destino || !path.isAbsolute(destino))
-		throw Error("Informe diretório absoluto para backup e relatório.");
+		throw new Error("Informe diretório absoluto para backup e relatório.");
 	fs.mkdirSync(destino, { recursive: true });
 	const backup = path.join(destino, "antes.json");
-	if (fs.existsSync(backup)) throw Error("Backup existente; utilize outro diretório.");
+	if (fs.existsSync(backup)) throw new Error("Backup existente; utilize outro diretório.");
 	const chave = process.env.GOOGLE_GEOCODING_API_KEY;
-	if (!chave) throw Error("Chave ausente.");
+	if (!chave) throw new Error("Chave ausente.");
 	const rows = (
 		await pool.query<Imovel>(
 			"SELECT id,codigo_referencia,logradouro,numero,bairro,cidade,estado,cep,latitude,longitude,atualizado_em FROM imoveis ORDER BY id",
@@ -72,15 +74,15 @@ async function executar() {
 	let bloqueado = false;
 	const salvar = () =>
 		fs.writeFileSync(path.join(destino, "resultado.json"), JSON.stringify(relatorio, null, 2));
-	for (const i of rows) {
-		const item: ItemRelatorio = { id: i.id, codigo: i.codigo_referencia };
+	for (const imovel of rows) {
+		const item: ItemRelatorio = { id: imovel.id, codigo: imovel.codigo_referencia };
 		relatorio.push(item);
-		if (i.latitude != null || i.longitude != null) {
+		if (imovel.latitude != null || imovel.longitude != null) {
 			item.status = "preservado";
 			salvar();
 			continue;
 		}
-		if (!i.logradouro || !i.cidade || !i.estado) {
+		if (!imovel.logradouro || !imovel.cidade || !imovel.estado) {
 			item.status = "pendente";
 			item.motivo = "Endereço incompleto";
 			salvar();
@@ -92,49 +94,60 @@ async function executar() {
 			salvar();
 			continue;
 		}
-		const endereco = [i.logradouro, i.numero, i.bairro, i.cidade, i.estado, i.cep, "Brasil"]
+		const endereco = [
+			imovel.logradouro,
+			imovel.numero,
+			imovel.bairro,
+			imovel.cidade,
+			imovel.estado,
+			imovel.cep,
+			"Brasil",
+		]
 			.filter(Boolean)
 			.join(", ");
 		try {
-			let d = cache.get(endereco);
-			if (!d) {
-				const r = await fetch(
+			let geocodificacao = cache.get(endereco);
+			if (!geocodificacao) {
+				const resposta = await fetch(
 					`https://geocode.googleapis.com/v4/geocode/address/${encodeURIComponent(endereco)}?languageCode=pt-BR`,
 					{ headers: { "X-Goog-Api-Key": chave }, signal: AbortSignal.timeout(12000) },
 				);
-				if (!r.ok) {
-					if ([401, 403, 429].includes(r.status)) bloqueado = true;
-					throw Error(`Google HTTP ${r.status}`);
+				if (!resposta.ok) {
+					if ([401, 403, 429].includes(resposta.status)) bloqueado = true;
+					throw new Error(`Google HTTP ${resposta.status}`);
 				}
-				d = (await r.json()) as RespostaGoogle;
-				cache.set(endereco, d);
-				await new Promise((r) => setTimeout(r, 250));
+				geocodificacao = (await resposta.json()) as RespostaGoogle;
+				cache.set(endereco, geocodificacao);
+				await new Promise((resolver) => setTimeout(resolver, 250));
 			}
-			const r = d.results?.[0],
-				p = r?.location;
+			const resultado = geocodificacao.results?.[0],
+				ponto = resultado?.location;
 			if (
-				!r ||
-				d.results?.length !== 1 ||
-				r.partialMatch ||
-				!r.types?.some((t) => ["street_address", "premise", "subpremise"].includes(t)) ||
-				!["ROOFTOP", "RANGE_INTERPOLATED"].includes(r.granularity ?? "")
+				!resultado ||
+				geocodificacao.results?.length !== 1 ||
+				resultado.partialMatch ||
+				!resultado.types?.some((tipo) =>
+					["street_address", "premise", "subpremise"].includes(tipo),
+				) ||
+				!["ROOFTOP", "RANGE_INTERPOLATED"].includes(resultado.granularity ?? "")
 			) {
 				item.status = "pendente";
 				item.motivo = "Resultado genérico, ambíguo ou sem precisão de endereço";
 				salvar();
 				continue;
 			}
-			const estado = r.addressComponents?.find((c) =>
-				c.types?.includes("administrative_area_level_1"),
+			const estado = resultado.addressComponents?.find((componente) =>
+				componente.types?.includes("administrative_area_level_1"),
 			)?.shortText;
 			const cidade =
-				r.postalAddress?.locality ||
-				r.addressComponents?.find((c) => c.types?.includes("administrative_area_level_2"))
-					?.longText;
+				resultado.postalAddress?.locality ||
+				resultado.addressComponents?.find((componente) =>
+					componente.types?.includes("administrative_area_level_2"),
+				)?.longText;
 			if (
-				normal(estado) !== normal(i.estado) ||
-				normal(cidade) !== normal(i.cidade) ||
-				r.postalAddress?.regionCode !== "BR"
+				normal(estado) !== normal(imovel.estado) ||
+				normal(cidade) !== normal(imovel.cidade) ||
+				resultado.postalAddress?.regionCode !== "BR"
 			) {
 				item.status = "pendente";
 				item.motivo = "Município ou UF retornados diferem do cadastro";
@@ -142,42 +155,44 @@ async function executar() {
 				continue;
 			}
 			if (
-				!p ||
-				!Number.isFinite(p.latitude) ||
-				!Number.isFinite(p?.longitude) ||
-				Math.abs(p.latitude) > 90 ||
-				Math.abs(p.longitude) > 180
+				!ponto ||
+				!Number.isFinite(ponto.latitude) ||
+				!Number.isFinite(ponto?.longitude) ||
+				Math.abs(ponto.latitude) > 90 ||
+				Math.abs(ponto.longitude) > 180
 			)
-				throw Error("Coordenadas inválidas");
+				throw new Error("Coordenadas inválidas");
 			const salvo = await pool.query(
 				"UPDATE imoveis SET latitude=$1,longitude=$2,atualizado_em=clock_timestamp() WHERE id=$3 AND latitude IS NULL AND longitude IS NULL AND logradouro IS NOT DISTINCT FROM $4 AND numero IS NOT DISTINCT FROM $5 AND cidade IS NOT DISTINCT FROM $6 AND estado IS NOT DISTINCT FROM $7 AND bairro IS NOT DISTINCT FROM $8 AND cep IS NOT DISTINCT FROM $9 RETURNING id",
 				[
-					p.latitude,
-					p.longitude,
-					i.id,
-					i.logradouro,
-					i.numero,
-					i.cidade,
-					i.estado,
-					i.bairro,
-					i.cep,
+					ponto.latitude,
+					ponto.longitude,
+					imovel.id,
+					imovel.logradouro,
+					imovel.numero,
+					imovel.cidade,
+					imovel.estado,
+					imovel.bairro,
+					imovel.cep,
 				],
 			);
 			item.status = salvo.rowCount ? "atualizado" : "preservado";
-			item.precisao = r.granularity;
-			item.latitude = p.latitude;
-			item.longitude = p.longitude;
-		} catch (e) {
-			const erro = e as Error;
+			item.precisao = resultado.granularity;
+			item.latitude = ponto.latitude;
+			item.longitude = ponto.longitude;
+		} catch (erro) {
 			item.status = "pendente";
-			item.motivo = erro.name === "TimeoutError" ? "Tempo de consulta excedido" : erro.message;
+			item.motivo =
+				!(erro instanceof Error) ? String(erro)
+				: erro.name === "TimeoutError" ? "Tempo de consulta excedido"
+				: erro.message;
 		}
 		salvar();
 	}
-	const resumo = relatorio.reduce<Record<string, number>>((a, i) => {
-		const chave = i.status ?? "";
-		a[chave] = (a[chave] || 0) + 1;
-		return a;
+	const resumo = relatorio.reduce<Record<string, number>>((contagem, item) => {
+		const chave = item.status ?? "";
+		contagem[chave] = (contagem[chave] || 0) + 1;
+		return contagem;
 	}, {});
 	console.log(
 		JSON.stringify({
@@ -187,9 +202,4 @@ async function executar() {
 		}),
 	);
 }
-executar()
-	.catch((e: unknown) => {
-		console.error(e instanceof Error ? e.message : e);
-		process.exitCode = 1;
-	})
-	.finally(() => pool.end());
+await executarScript(executar);

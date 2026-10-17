@@ -69,8 +69,15 @@ test("componentes do endereço vêm do Google, com UF curta e partes ausentes va
 
 test("sugestões enviam a chave só no cabeçalho e devolvem as previsões de lugar", async () => {
 	const { buscar, chamadas } = google();
-	const r = await consultarSugestoes({ texto: " Rua Teste ", sessao }, "chave-secreta", buscar);
-	expect(r).toEqual({ ok: true, dados: [{ id: "abc123", texto: "Rua Teste, João Pessoa" }] });
+	const resultado = await consultarSugestoes(
+		{ texto: " Rua Teste ", sessao },
+		"chave-secreta",
+		buscar,
+	);
+	expect(resultado).toEqual({
+		ok: true,
+		dados: [{ id: "abc123", texto: "Rua Teste, João Pessoa" }],
+	});
 	const chamada = chamadas[0];
 	expect(chamada?.url).toBe("https://places.googleapis.com/v1/places:autocomplete");
 	expect(chamada?.url).not.toContain("chave-secreta");
@@ -84,8 +91,10 @@ test("sugestões enviam a chave só no cabeçalho e devolvem as previsões de lu
 
 test("detalhes de uma sugestão trazem os componentes do endereço", async () => {
 	const { buscar, chamadas } = google();
-	const r = await consultarSugestoes({ placeId: "abc123", sessao }, "chave", buscar);
-	expect(r.ok && "endereco" in r.dados ? r.dados.endereco.numero : null).toBe("130");
+	const resultado = await consultarSugestoes({ placeId: "abc123", sessao }, "chave", buscar);
+	expect(
+		resultado.ok && "endereco" in resultado.dados ? resultado.dados.endereco.numero : null,
+	).toBe("130");
 	expect(chamadas[0]?.url).toBe(
 		`https://places.googleapis.com/v1/places/abc123?languageCode=pt-BR&sessionToken=${sessao}`,
 	);

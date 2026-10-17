@@ -37,7 +37,9 @@ async function explorar() {
 
 	// Mostra só o PRIMEIRO contato que tiver ao menos 1 imóvel vinculado,
 	// pra já vermos o formato do vínculo direto.
-	const comImovel = (dados.contacts ?? []).find((c) => c.properties && c.properties.length > 0);
+	const comImovel = (dados.contacts ?? []).find(
+		(contato) => contato.properties && contato.properties.length > 0,
+	);
 
 	if (comImovel) {
 		console.log("\n--- Exemplo de contato COM imóvel vinculado ---\n");

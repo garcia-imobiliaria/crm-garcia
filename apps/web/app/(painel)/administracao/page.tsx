@@ -10,8 +10,8 @@ import { buscarApi, exigirPerfil } from "@/lib/api-server";
  * @returns The page.
  */
 export default async function Gestao() {
-	const u = await exigirPerfil(["administrador", "gerente"]);
-	const [a, e] = await Promise.all([
+	const usuario = await exigirPerfil(["administrador", "gerente"]);
+	const [alteracoes, exclusoes] = await Promise.all([
 		buscarApi("/solicitacoes-edicao", editRequestListResponse),
 		buscarApi("/solicitacoes-exclusao", deletionRequestListResponse),
 	]);
@@ -21,9 +21,9 @@ export default async function Gestao() {
 				<div>
 					<p className="crm-eyebrow">ESPAÇO DE TRABALHO</p>
 					<h1>
-						{u.perfil === "administrador" ?
+						{usuario.perfil === "administrador" ?
 							"Administrador"
-						: u.perfil === "gerente" ?
+						: usuario.perfil === "gerente" ?
 							"Gerente"
 						:	"Minhas solicitações"}
 					</h1>
@@ -33,21 +33,26 @@ export default async function Gestao() {
 			<div className="crm-management-grid">
 				{(
 					[
-						["/solicitacoes-edicao", "Alterações", "Revisar alterações de imóveis", a?.total || 0],
+						[
+							"/solicitacoes-edicao",
+							"Alterações",
+							"Revisar alterações de imóveis",
+							alteracoes?.total || 0,
+						],
 						[
 							"/solicitacoes-exclusao",
 							"Exclusões",
 							"Acompanhar pedidos de exclusão",
-							e?.total || 0,
+							exclusoes?.total || 0,
 						],
-						...(u.perfil === "administrador" ?
+						...(usuario.perfil === "administrador" ?
 							[["/usuarios/novo", "Novo usuário", "Cadastrar acesso à equipe", null]]
 						:	[]),
 					] as [string, string, string, number | null][]
-				).map(([url, n, desc, total]) => (
+				).map(([url, rotulo, desc, total]) => (
 					<Link className="crm-sheet crm-management-card" href={url} key={url}>
 						<span className="crm-management-symbol">{total ?? "＋"}</span>
-						<h2>{n}</h2>
+						<h2>{rotulo}</h2>
 						<p>{desc}</p>
 						<span>Acessar ↗</span>
 					</Link>

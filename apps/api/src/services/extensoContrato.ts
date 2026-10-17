@@ -71,19 +71,19 @@ const ESCALAS = [
 /**
  * Número de 0 a 999 por extenso.
  *
- * @param n - Número inteiro.
+ * @param numero - Número inteiro.
  *
  * @returns O número por extenso.
  */
-function pequeno(n: number): string {
-	if (n < 20) return UNIDADES[n] ?? "";
-	if (n < 100) {
-		const resto = n % 10;
-		return (DEZENAS[Math.floor(n / 10)] ?? "") + (resto ? ` e ${UNIDADES[resto] ?? ""}` : "");
+function pequeno(numero: number): string {
+	if (numero < 20) return UNIDADES[numero] ?? "";
+	if (numero < 100) {
+		const resto = numero % 10;
+		return (DEZENAS[Math.floor(numero / 10)] ?? "") + (resto ? ` e ${UNIDADES[resto] ?? ""}` : "");
 	}
-	if (n === 100) return "cem";
-	const resto = n % 100;
-	return (CENTENAS[Math.floor(n / 100)] ?? "") + (resto ? ` e ${pequeno(resto)}` : "");
+	if (numero === 100) return "cem";
+	const resto = numero % 100;
+	return (CENTENAS[Math.floor(numero / 100)] ?? "") + (resto ? ` e ${pequeno(resto)}` : "");
 }
 
 /**
@@ -94,31 +94,32 @@ function pequeno(n: number): string {
  * @returns O número por extenso.
  */
 export function inteiro(valor: string | number | bigint): string {
-	const s = String(valor);
-	if (!/^\d{1,12}$/.test(s)) throw new Error("Número inteiro fora do intervalo suportado.");
-	let n = BigInt(s);
-	if (n === 0n) return "zero";
-	const partes: { grupo: number; texto: string }[] = [];
-	for (let i = 0; n > 0n; i++, n /= 1000n) {
-		const grupo = Number(n % 1000n);
-		if (!grupo) continue;
-		const escala = ESCALAS[i] ?? ESCALAS[0];
-		partes.unshift({
-			grupo,
-			texto:
-				i === 1 && grupo === 1 ?
+	const digitos = String(valor);
+	if (!/^\d{1,12}$/.test(digitos)) throw new Error("Número inteiro fora do intervalo suportado.");
+	if (BigInt(digitos) === 0n) return "zero";
+	// Grupos de três dígitos, do menos significativo (unidades, milhares, milhões, bilhões).
+	const grupos: number[] = [];
+	for (let restante = BigInt(digitos); restante > 0n; restante /= 1000n)
+		grupos.push(Number(restante % 1000n));
+	const partes = grupos
+		.flatMap((grupo, ordem) => {
+			if (!grupo) return [];
+			const escala = ESCALAS[ordem] ?? ESCALAS[0];
+			const texto =
+				ordem === 1 && grupo === 1 ?
 					"mil"
-				:	pequeno(grupo) + (i ? ` ${grupo === 1 ? escala[0] : escala[1]}` : ""),
-		});
-	}
+				:	pequeno(grupo) + (ordem ? ` ${grupo === 1 ? escala[0] : escala[1]}` : "");
+			return [{ grupo, texto }];
+		})
+		.reverse();
 	return partes
 		.map(
-			(p, j) =>
-				(j ?
-					p.grupo < 100 || p.grupo % 100 === 0 ?
+			(parte, posicao) =>
+				(posicao > 0 ?
+					parte.grupo < 100 || parte.grupo % 100 === 0 ?
 						" e "
 					:	" "
-				:	"") + p.texto,
+				:	"") + parte.texto,
 		)
 		.join("");
 }
@@ -139,13 +140,13 @@ export function centavos(valor: string): bigint {
 /**
  * Converte centavos no texto decimal aceito por `centavos`.
  *
- * @param c - Centavos, não negativos.
+ * @param valorCentavos - Centavos, não negativos.
  *
  * @returns O valor como `1234.56`.
  */
-export function decimal(c: bigint): string {
-	if (c < 0n) throw new Error("Valor monetário negativo.");
-	return `${String(c / 100n)}.${String(c % 100n).padStart(2, "0")}`;
+export function decimal(valorCentavos: bigint): string {
+	if (valorCentavos < 0n) throw new Error("Valor monetário negativo.");
+	return `${String(valorCentavos / 100n)}.${String(valorCentavos % 100n).padStart(2, "0")}`;
 }
 
 /**
@@ -156,12 +157,17 @@ export function decimal(c: bigint): string {
  * @returns O valor por extenso, como "mil reais e dez centavos".
  */
 export function monetario(valor: string): string {
-	const c = centavos(valor),
-		r = c / 100n,
-		f = c % 100n;
+	const total = centavos(valor),
+		parteReais = total / 100n,
+		parteCentavos = total % 100n;
 	const reais =
-		r ? `${inteiro(r)}${r % 1000000n === 0n ? " de" : ""}${r === 1n ? " real" : " reais"}` : "";
-	const fracao = f ? `${inteiro(f)}${f === 1n ? " centavo" : " centavos"}` : "";
+		parteReais ?
+			`${inteiro(parteReais)}${parteReais % 1000000n === 0n ? " de" : ""}${parteReais === 1n ? " real" : " reais"}`
+		:	"";
+	const fracao =
+		parteCentavos ?
+			`${inteiro(parteCentavos)}${parteCentavos === 1n ? " centavo" : " centavos"}`
+		:	"";
 	return reais + (reais && fracao ? " e " : "") + fracao || "zero reais";
 }
 
@@ -173,9 +179,9 @@ export function monetario(valor: string): string {
  * @returns Por exemplo "R$ 1.234,56 (mil duzentos e trinta e quatro reais e cinquenta e seis centavos)".
  */
 export function dinheiro(valor: string): string {
-	const c = centavos(valor);
-	const reais = String(c / 100n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-	return `R$ ${reais},${String(c % 100n).padStart(2, "0")} (${monetario(valor)})`;
+	const total = centavos(valor);
+	const reais = String(total / 100n).replaceAll(/\B(?=(\d{3})+(?!\d))/g, ".");
+	return `R$ ${reais},${String(total % 100n).padStart(2, "0")} (${monetario(valor)})`;
 }
 
 /**
@@ -186,14 +192,14 @@ export function dinheiro(valor: string): string {
  * @returns A data.
  */
 function dataUTC(iso: string): Date {
-	const d = new Date(`${iso}T00:00:00Z`);
+	const instante = new Date(`${iso}T00:00:00Z`);
 	if (
 		!/^\d{4}-\d{2}-\d{2}$/.test(iso) ||
-		!Number.isFinite(d.getTime()) ||
-		d.toISOString().slice(0, 10) !== iso
+		!Number.isFinite(instante.getTime()) ||
+		instante.toISOString().slice(0, 10) !== iso
 	)
 		throw new Error("Data inválida.");
-	return d;
+	return instante;
 }
 
 /**
@@ -204,22 +210,22 @@ function dataUTC(iso: string): Date {
  * @returns Por exemplo "22/05/2025 (vinte e dois de maio de dois mil e vinte e cinco)".
  */
 export function data(iso: string): string {
-	const d = dataUTC(iso);
-	const dia = d.getUTCDate() === 1 ? "primeiro" : inteiro(d.getUTCDate());
-	return `${iso.split("-").reverse().join("/")} (${dia} de ${MESES[d.getUTCMonth()] ?? ""} de ${inteiro(d.getUTCFullYear())})`;
+	const instante = dataUTC(iso);
+	const dia = instante.getUTCDate() === 1 ? "primeiro" : inteiro(instante.getUTCDate());
+	return `${iso.split("-").reverse().join("/")} (${dia} de ${MESES[instante.getUTCMonth()] ?? ""} de ${inteiro(instante.getUTCFullYear())})`;
 }
 
 /**
  * Quantidade com número, extenso e unidade.
  *
- * @param n - Quantidade inteira.
+ * @param valor - Quantidade inteira.
  * @param singular - Unidade no singular.
  * @param plural - Unidade no plural.
  *
  * @returns Por exemplo "30 (trinta) dias".
  */
-export function quantidade(n: number | string, singular: string, plural: string): string {
-	return `${String(n)} (${inteiro(n)}) ${Number(n) === 1 ? singular : plural}`;
+export function quantidade(valor: number | string, singular: string, plural: string): string {
+	return `${String(valor)} (${inteiro(valor)}) ${Number(valor) === 1 ? singular : plural}`;
 }
 
 /**
@@ -232,18 +238,25 @@ export function quantidade(n: number | string, singular: string, plural: string)
  * @returns Meses, dias e o texto por extenso.
  */
 export function prazo(inicio: string, fim: string): { meses: number; dias: number; texto: string } {
-	const a = dataUTC(inicio),
-		b = dataUTC(fim);
-	if (b <= a) throw new Error("O término deve ser posterior ao início.");
-	const aniversario = (n: number) => {
-		const d = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + n, 1));
-		const ultimo = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-		d.setUTCDate(Math.min(a.getUTCDate(), ultimo));
-		return d;
+	const comeco = dataUTC(inicio),
+		termino = dataUTC(fim);
+	if (termino <= comeco) throw new Error("O término deve ser posterior ao início.");
+	const aniversario = (mesesDecorridos: number) => {
+		const aniversarioMes = new Date(
+			Date.UTC(comeco.getUTCFullYear(), comeco.getUTCMonth() + mesesDecorridos, 1),
+		);
+		const ultimo = new Date(
+			Date.UTC(aniversarioMes.getUTCFullYear(), aniversarioMes.getUTCMonth() + 1, 0),
+		).getUTCDate();
+		aniversarioMes.setUTCDate(Math.min(comeco.getUTCDate(), ultimo));
+		return aniversarioMes;
 	};
-	let meses = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
-	if (aniversario(meses) > b) meses--;
-	const dias = Math.round((b.getTime() - aniversario(meses).getTime()) / 86400000);
+	let meses =
+		(termino.getUTCFullYear() - comeco.getUTCFullYear()) * 12 +
+		termino.getUTCMonth() -
+		comeco.getUTCMonth();
+	if (aniversario(meses) > termino) meses--;
+	const dias = Math.round((termino.getTime() - aniversario(meses).getTime()) / 86400000);
 	const texto = [
 		meses ? quantidade(meses, "mês", "meses") : "",
 		dias ? quantidade(dias, "dia", "dias") : "",
@@ -262,11 +275,11 @@ export function prazo(inicio: string, fim: string): { meses: number; dias: numbe
  * @returns O texto com os valores por extenso.
  */
 export function valoresNoTexto(texto: string): string {
-	return texto.replace(
+	return texto.replaceAll(
 		/R\$\s*((?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{2})?)(?![\d.,])/g,
-		(todo: string, n: string, posicao: number, s: string) =>
-			/^\s*\(/.test(s.slice(posicao + todo.length)) ? todo : (
-				dinheiro(n.replaceAll(".", "").replace(",", "."))
+		(todo: string, numero: string, posicao: number, textoCompleto: string) =>
+			/^\s*\(/.test(textoCompleto.slice(posicao + todo.length)) ? todo : (
+				dinheiro(numero.replaceAll(".", "").replace(",", "."))
 			),
 	);
 }

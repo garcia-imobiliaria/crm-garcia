@@ -94,8 +94,8 @@ type CampoTexto =
 	| "profissao";
 type CampoBanco = "agencia" | "conta" | "pix";
 
-const OPCOES_BANCOS = bancos.map((b) => {
-	const nome = `${String(b.code).padStart(3, "0")} - ${b.fullName}`;
+const OPCOES_BANCOS = bancos.map((banco) => {
+	const nome = `${String(banco.code).padStart(3, "0")} - ${banco.fullName}`;
 	return { value: nome, label: nome };
 });
 
@@ -109,30 +109,30 @@ const ACESSO_FIXO: Record<ContactAccessUser["perfil"], string> = {
 /**
  * Initial form state from the contact being edited.
  *
- * @param c - Contact, or empty for a new one.
+ * @param contato - Contact, or empty for a new one.
  *
  * @returns The form state.
  */
-function iniciar(c: ContatoInicial): ContatoEditavel {
+function iniciar(contato: ContatoInicial): ContatoEditavel {
 	return {
-		...(c.id ? { id: c.id } : {}),
-		nome: c.nome ?? "",
-		email: c.email ?? "",
-		tipo_pessoa: c.tipo_pessoa ?? "fisica",
-		sexo: c.sexo ?? "",
-		cpf: c.cpf ?? "",
-		cnpj: c.cnpj ?? "",
-		rg: c.rg ?? "",
-		orgao_expedidor: c.orgao_expedidor ?? "",
-		nacionalidade: c.nacionalidade ?? "",
-		estado_civil: c.estado_civil ?? "",
-		profissao: c.profissao ?? "",
-		endereco: { ...c.endereco },
-		dados_bancarios: { ...c.dados_bancarios },
-		privado: c.privado ?? false,
-		acesso_usuarios: c.acesso_usuarios ?? [],
-		bloqueados: c.bloqueados ?? [],
-		tem_foto: c.tem_foto ?? false,
+		...(contato.id ? { id: contato.id } : {}),
+		nome: contato.nome ?? "",
+		email: contato.email ?? "",
+		tipo_pessoa: contato.tipo_pessoa ?? "fisica",
+		sexo: contato.sexo ?? "",
+		cpf: contato.cpf ?? "",
+		cnpj: contato.cnpj ?? "",
+		rg: contato.rg ?? "",
+		orgao_expedidor: contato.orgao_expedidor ?? "",
+		nacionalidade: contato.nacionalidade ?? "",
+		estado_civil: contato.estado_civil ?? "",
+		profissao: contato.profissao ?? "",
+		endereco: { ...contato.endereco },
+		dados_bancarios: { ...contato.dados_bancarios },
+		privado: contato.privado ?? false,
+		acesso_usuarios: contato.acesso_usuarios ?? [],
+		bloqueados: contato.bloqueados ?? [],
+		tem_foto: contato.tem_foto ?? false,
 	};
 }
 
@@ -163,10 +163,11 @@ export default function ContatoEditor({
 	onSalvar: (contato: ContactSaved) => void;
 	onCancelar: () => void;
 }) {
-	const [d, setD] = useState(() => iniciar(inicial)),
+	const [formulario, setFormulario] = useState(() => iniciar(inicial)),
 		[telefones, setTelefones] = useState<TelefoneForm[]>(() =>
 			(inicial.telefones?.length ? inicial.telefones : [{ numero: inicial.telefone ?? "" }]).map(
-				(t) => separarTelefone(t.numero, "ddi" in t ? t.ddi : undefined),
+				(telefone) =>
+					separarTelefone(telefone.numero, "ddi" in telefone ? telefone.ddi : undefined),
 			),
 		),
 		[pendentes, setPendentes] = useState<DocumentoPendente[]>([]),
@@ -177,69 +178,80 @@ export default function ContatoEditor({
 		[carregandoAcessos, setCarregandoAcessos] = useState(true),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
-	const gerenciar = !d.id || inicial.gerenciar_acesso !== false;
+	const gerenciar = !formulario.id || inicial.gerenciar_acesso !== false;
 	const enderecoSet = useCallback(
 		(atualizar: (atual: ContatoEditavel["endereco"]) => ContatoEditavel["endereco"]) =>
-			setD((a) => ({ ...a, endereco: atualizar(a.endereco) })),
+			setFormulario((atual) => ({ ...atual, endereco: atualizar(atual.endereco) })),
 		[],
 	);
 	useEffect(() => {
 		if (compacto || !gerenciar) return;
 		let ativo = true;
-		enviarApi("/contatos-acessos", contactAccessUsersResponse, { method: "GET" })
-			.then((r) => {
-				if (ativo) setUsuarios(r?.dados ?? []);
-			})
-			.catch((e: unknown) => {
-				if (ativo) setErro(mensagemDeErro(e));
-			})
-			.finally(() => {
+		const carregarAcessos = async () => {
+			try {
+				const resposta = await enviarApi("/contatos-acessos", contactAccessUsersResponse, {
+					method: "GET",
+				});
+				if (ativo) setUsuarios(resposta?.dados ?? []);
+			} catch (erro) {
+				if (ativo) setErro(mensagemDeErro(erro));
+			} finally {
 				if (ativo) setCarregandoAcessos(false);
-			});
+			}
+		};
+		void carregarAcessos();
 		return () => {
 			ativo = false;
 		};
 	}, [compacto, gerenciar]);
-	const mudar = <K extends keyof ContatoEditavel>(k: K, v: ContatoEditavel[K]) =>
-		setD((a) => ({ ...a, [k]: v }));
-	const mudarBanco = (k: keyof DadosBancarios, v: string) =>
-		setD((a) => ({ ...a, dados_bancarios: { ...a.dados_bancarios, [k]: v } }));
-	const marcador = (k: string) =>
-		invalidos[k] && (
-			<b className="crm-field-error-icon" title={invalidos[k]} aria-hidden="true">
+	const mudar = <K extends keyof ContatoEditavel>(campo: K, valor: ContatoEditavel[K]) =>
+		setFormulario((atual) => ({ ...atual, [campo]: valor }));
+	const mudarBanco = (campo: keyof DadosBancarios, valor: string) =>
+		setFormulario((atual) => ({
+			...atual,
+			dados_bancarios: { ...atual.dados_bancarios, [campo]: valor },
+		}));
+	const marcador = (campo: string) =>
+		invalidos[campo] && (
+			<b className="crm-field-error-icon" title={invalidos[campo]} aria-hidden="true">
 				!
 			</b>
 		);
-	const campo = (k: CampoTexto, n: string, t = "text", max = 160) => (
-		<label className="crm-field" key={k}>
+	const campo = (chave: CampoTexto, rotulo: string, tipo = "text", max = 160) => (
+		<label className="crm-field" key={chave}>
 			<span>
-				{n}
-				{marcador(k)}
+				{rotulo}
+				{marcador(chave)}
 			</span>
 			<input
-				aria-invalid={!!invalidos[k]}
-				type={t}
+				aria-invalid={!!invalidos[chave]}
+				type={tipo}
 				maxLength={max}
-				value={d[k]}
-				onChange={(e) => mudar(k, formatarCampo(e.target.value, k))}
+				value={formulario[chave]}
+				onChange={(evento) => mudar(chave, formatarCampo(evento.target.value, chave))}
 			/>
 		</label>
 	);
-	const campoBanco = (k: CampoBanco, n: string, max: number) => (
-		<label className="crm-field" key={k}>
+	const campoBanco = (chave: CampoBanco, rotulo: string, max: number) => (
+		<label className="crm-field" key={chave}>
 			<span>
-				{n}
-				{marcador(k)}
+				{rotulo}
+				{marcador(chave)}
 			</span>
 			<input
-				aria-invalid={!!invalidos[k]}
+				aria-invalid={!!invalidos[chave]}
 				type="text"
 				maxLength={max}
-				value={d.dados_bancarios[k] ?? ""}
-				onChange={(e) => mudarBanco(k, formatarCampo(e.target.value, k === "pix" ? tipoPix(d) : k))}
-				onBlur={(e) => {
-					if (k === "agencia") mudarBanco(k, ajustarAgencia(e.target.value));
-					if (k === "conta") mudarBanco(k, ajustarConta(e.target.value));
+				value={formulario.dados_bancarios[chave] ?? ""}
+				onChange={(evento) =>
+					mudarBanco(
+						chave,
+						formatarCampo(evento.target.value, chave === "pix" ? tipoPix(formulario) : chave),
+					)
+				}
+				onBlur={(evento) => {
+					if (chave === "agencia") mudarBanco(chave, ajustarAgencia(evento.target.value));
+					if (chave === "conta") mudarBanco(chave, ajustarConta(evento.target.value));
 				}}
 			/>
 		</label>
@@ -250,7 +262,7 @@ export default function ContatoEditor({
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	}
 	async function salvar() {
-		const erros = validarContato(d, telefones);
+		const erros = validarContato(formulario, telefones);
 		if (Object.keys(erros).length) {
 			mostrarErro(Object.values(erros).join(" "), erros);
 			return;
@@ -259,15 +271,19 @@ export default function ContatoEditor({
 		setErro("");
 		setInvalidos({});
 		try {
-			const body = corpoContato(d, telefones, { compacto, gerenciar });
-			const r = await enviarApi(d.id ? `/contatos/${d.id}` : "/contatos", contactWriteResponse, {
-				method: d.id ? "PUT" : "POST",
-				body,
-			});
-			if (!r) throw Error("A API não devolveu o contato salvo.");
-			const id = r.dados.id;
+			const body = corpoContato(formulario, telefones, { compacto, gerenciar });
+			const resposta = await enviarApi(
+				formulario.id ? `/contatos/${formulario.id}` : "/contatos",
+				contactWriteResponse,
+				{
+					method: formulario.id ? "PUT" : "POST",
+					body,
+				},
+			);
+			if (!resposta) throw new Error("A API não devolveu o contato salvo.");
+			const id = resposta.dados.id;
 			// Se um envio seguinte falhar, o contato já existe: salvar de novo o edita em vez de duplicar.
-			setD((a) => ({ ...a, id }));
+			setFormulario((atual) => ({ ...atual, id }));
 			if (removerFoto && !foto) {
 				await enviarApi(`/contatos/${id}/foto`, acknowledgement, { method: "DELETE" });
 				setRemoverFoto(false);
@@ -276,10 +292,10 @@ export default function ContatoEditor({
 				try {
 					await enviarArquivo(`/contatos/${id}/foto`, acknowledgement, foto, "PUT");
 				} catch {
-					throw Error("Contato salvo, mas a foto não foi enviada. Tente salvar novamente.");
+					throw new Error("Contato salvo, mas a foto não foi enviada. Tente salvar novamente.");
 				}
 				setFoto(null);
-				setD((a) => ({ ...a, tem_foto: true }));
+				setFormulario((atual) => ({ ...atual, tem_foto: true }));
 			}
 			for (const item of pendentes) {
 				try {
@@ -288,23 +304,23 @@ export default function ContatoEditor({
 						contactDocumentCreatedResponse,
 						item.arquivo,
 					);
-				} catch (e) {
-					throw Error(
-						`Contato salvo. ${mensagemDeErro(e, "Falha no documento. Tente novamente.")}`,
+				} catch (falha) {
+					throw new Error(
+						`Contato salvo. ${mensagemDeErro(falha, "Falha no documento. Tente novamente.")}`,
 					);
 				}
-				setPendentes((a) => a.filter((x) => x !== item));
+				setPendentes((atual) => atual.filter((pendente) => pendente !== item));
 			}
-			onSalvar(r.dados);
-		} catch (e) {
-			const mensagem = mensagemDeErro(e);
+			onSalvar(resposta.dados);
+		} catch (falha) {
+			const mensagem = mensagemDeErro(falha);
 			const campos: Record<string, string> = {};
 			const minusculas = mensagem.toLowerCase();
-			for (const k of ["nome", "email", "cpf", "cnpj", "rg", "pix"])
-				if (minusculas.includes(k)) campos[k] = mensagem;
+			for (const campo of ["nome", "email", "cpf", "cnpj", "rg", "pix"])
+				if (minusculas.includes(campo)) campos[campo] = mensagem;
 			if (minusculas.includes("telefone"))
-				telefones.forEach((_, i) => {
-					campos[`telefone${String(i)}`] = mensagem;
+				telefones.forEach((_, posicao) => {
+					campos[`telefone${String(posicao)}`] = mensagem;
 				});
 			mostrarErro(mensagem, campos);
 		} finally {
@@ -312,13 +328,13 @@ export default function ContatoEditor({
 		}
 	}
 	const opcoesPaises = [
-		...PAISES_TELEFONE.map((p) => ({
-			value: p.iso,
-			label: `${p.nome} +${p.ddi}`,
+		...PAISES_TELEFONE.map((pais) => ({
+			value: pais.iso,
+			label: `${pais.nome} +${pais.ddi}`,
 			icone: (
 				<Image
 					className="crm-country-flag"
-					src={`/flags/${p.iso}.svg`}
+					src={`/flags/${pais.iso}.svg`}
 					width={24}
 					height={16}
 					alt=""
@@ -328,14 +344,18 @@ export default function ContatoEditor({
 		})),
 		{ value: "outro", label: "Outro código internacional" },
 	];
-	const atualizarTelefone = (i: number, mudanca: Partial<TelefoneForm>) =>
-		setTelefones((a) => a.map((x, j) => (j === i ? { ...x, ...mudanca } : x)));
+	const atualizarTelefone = (posicao: number, mudanca: Partial<TelefoneForm>) =>
+		setTelefones((atual) =>
+			atual.map((telefone, posicaoTelefone) =>
+				posicaoTelefone === posicao ? { ...telefone, ...mudanca } : telefone,
+			),
+		);
 	return (
 		<section
 			className="crm-inline-contact crm-contact-editor"
-			aria-label={d.id ? "Editar contato" : "Novo contato"}
+			aria-label={formulario.id ? "Editar contato" : "Novo contato"}
 		>
-			{!semTitulo && <h2>{d.id ? "Editar contato" : "Novo contato"}</h2>}
+			{!semTitulo && <h2>{formulario.id ? "Editar contato" : "Novo contato"}</h2>}
 			{erro && (
 				<div className="crm-error-banner" role="alert">
 					⚠ {erro}
@@ -344,7 +364,11 @@ export default function ContatoEditor({
 			{!compacto && (
 				<FotoContatoCampo
 					setFoto={setFoto}
-					fotoAtual={d.id && d.tem_foto && !removerFoto ? `/api/contatos/${d.id}/foto` : null}
+					fotoAtual={
+						formulario.id && formulario.tem_foto && !removerFoto ?
+							`/api/contatos/${formulario.id}/foto`
+						:	null
+					}
 					onRemoverFoto={() => setRemoverFoto(true)}
 				/>
 			)}
@@ -352,23 +376,23 @@ export default function ContatoEditor({
 				<label className="crm-field crm-small-select">
 					Pessoa
 					<select
-						value={d.tipo_pessoa}
-						onChange={(e) =>
-							mudar("tipo_pessoa", e.target.value === "juridica" ? "juridica" : "fisica")
+						value={formulario.tipo_pessoa}
+						onChange={(evento) =>
+							mudar("tipo_pessoa", evento.target.value === "juridica" ? "juridica" : "fisica")
 						}
 					>
 						<option value="fisica">Física</option>
 						<option value="juridica">Jurídica</option>
 					</select>
 				</label>
-				{campo("nome", d.tipo_pessoa === "juridica" ? "Razão social" : "Nome completo")}
+				{campo("nome", formulario.tipo_pessoa === "juridica" ? "Razão social" : "Nome completo")}
 				{campo("email", "E-mail", "email", 150)}
-				{!compacto && d.tipo_pessoa === "fisica" && (
+				{!compacto && formulario.tipo_pessoa === "fisica" && (
 					<label className="crm-field crm-small-select">
 						Sexo
 						<select
-							value={d.sexo || "nao_informado"}
-							onChange={(e) => mudar("sexo", e.target.value)}
+							value={formulario.sexo || "nao_informado"}
+							onChange={(evento) => mudar("sexo", evento.target.value)}
 						>
 							<option value="nao_informado">Não informado</option>
 							<option value="masculino">Masculino</option>
@@ -380,17 +404,17 @@ export default function ContatoEditor({
 			</div>
 			{!compacto && (
 				<div className="crm-form-grid">
-					{d.tipo_pessoa === "fisica" ?
+					{formulario.tipo_pessoa === "fisica" ?
 						<>
 							{campo("cpf", "CPF", "text", 20)}
 							{campo("rg", "RG (opcional)", "text", 30)}
-							{d.rg && campo("orgao_expedidor", "Órgão expedidor", "text", 40)}
+							{formulario.rg && campo("orgao_expedidor", "Órgão expedidor", "text", 40)}
 						</>
 					:	campo("cnpj", "CNPJ", "text", 20)}
 				</div>
 			)}
 			{/* Qualificação usada nos contratos. */}
-			{!compacto && d.tipo_pessoa === "fisica" && (
+			{!compacto && formulario.tipo_pessoa === "fisica" && (
 				<div className="crm-form-grid">
 					{campo("nacionalidade", "Nacionalidade", "text", 200)}
 					{campo("estado_civil", "Estado civil", "text", 200)}
@@ -407,7 +431,7 @@ export default function ContatoEditor({
 						aria-label="Adicionar telefone"
 						disabled={telefones.length >= CONTACT_PHONES_MAX}
 						onClick={() =>
-							setTelefones((a) => [...a, { pais: "BR", ddi: "55", codigo: "", numero: "" }])
+							setTelefones((atual) => [...atual, { pais: "BR", ddi: "55", codigo: "", numero: "" }])
 						}
 					>
 						+
@@ -415,23 +439,25 @@ export default function ContatoEditor({
 				)}
 			</div>
 			<div className="crm-phone-grid">
-				{telefones.map((t, i) => {
-					const pais = PAISES_TELEFONE.find((p) => p.iso === t.pais);
-					const chave = `telefone${String(i)}`;
+				{telefones.map((telefone, posicao) => {
+					const pais = PAISES_TELEFONE.find((opcao) => opcao.iso === telefone.pais);
+					const chave = `telefone${String(posicao)}`;
 					return (
-						<div className="crm-phone-row" key={i}>
+						<div className="crm-phone-row" key={posicao}>
 							<SeletorBusca
 								compacto
 								label={
-									telefones.length > 1 ? `País do telefone ${String(i + 1)}` : "País do telefone"
+									telefones.length > 1 ?
+										`País do telefone ${String(posicao + 1)}`
+									:	"País do telefone"
 								}
-								valor={t.pais}
+								valor={telefone.pais}
 								icone={
-									t.pais === "outro" ?
+									telefone.pais === "outro" ?
 										"＋"
 									:	<Image
 											className="crm-country-flag"
-											src={`/flags/${t.pais}.svg`}
+											src={`/flags/${telefone.pais}.svg`}
 											width={24}
 											height={16}
 											alt={pais?.nome ?? "Brasil"}
@@ -439,22 +465,24 @@ export default function ContatoEditor({
 										/>
 								}
 								opcoes={opcoesPaises}
-								onChange={(v) =>
-									atualizarTelefone(i, {
-										pais: v,
-										ddi: PAISES_TELEFONE.find((p) => p.iso === v)?.ddi ?? "outro",
+								onChange={(iso) =>
+									atualizarTelefone(posicao, {
+										pais: iso,
+										ddi: PAISES_TELEFONE.find((opcao) => opcao.iso === iso)?.ddi ?? "outro",
 									})
 								}
 							/>
-							{t.ddi === "outro" && (
+							{telefone.ddi === "outro" && (
 								<label className="crm-field">
 									DDI
 									<input
 										inputMode="numeric"
 										maxLength={3}
-										value={t.codigo}
-										onChange={(e) =>
-											atualizarTelefone(i, { codigo: e.target.value.replace(/\D/g, "") })
+										value={telefone.codigo}
+										onChange={(evento) =>
+											atualizarTelefone(posicao, {
+												codigo: evento.target.value.replaceAll(/\D/g, ""),
+											})
 										}
 									/>
 								</label>
@@ -469,16 +497,20 @@ export default function ContatoEditor({
 									type="tel"
 									autoComplete="tel-national"
 									placeholder="(83) 99999-9999"
-									value={mascaraTelefone(t.numero, t.ddi)}
-									onChange={(e) => atualizarTelefone(i, { numero: e.target.value })}
+									value={mascaraTelefone(telefone.numero, telefone.ddi)}
+									onChange={(evento) => atualizarTelefone(posicao, { numero: evento.target.value })}
 								/>
 							</label>
 							{telefones.length > 1 && (
 								<button
 									type="button"
 									className="crm-text-button"
-									aria-label={`Remover telefone ${String(i + 1)}`}
-									onClick={() => setTelefones((a) => a.filter((_, j) => j !== i))}
+									aria-label={`Remover telefone ${String(posicao + 1)}`}
+									onClick={() =>
+										setTelefones((atual) =>
+											atual.filter((_, posicaoTelefone) => posicaoTelefone !== posicao),
+										)
+									}
 								>
 									×
 								</button>
@@ -491,7 +523,7 @@ export default function ContatoEditor({
 				<>
 					<details className="crm-contact-section">
 						<summary>Endereço</summary>
-						<EnderecoCampos valor={d.endereco} setValor={enderecoSet} />
+						<EnderecoCampos valor={formulario.endereco} setValor={enderecoSet} />
 					</details>
 					{gerenciar && (
 						<>
@@ -500,17 +532,17 @@ export default function ContatoEditor({
 								<div className="crm-form-grid">
 									<SeletorBusca
 										label="Banco"
-										valor={d.dados_bancarios.banco ?? ""}
+										valor={formulario.dados_bancarios.banco ?? ""}
 										opcoes={OPCOES_BANCOS}
-										onChange={(v) => mudarBanco("banco", v)}
+										onChange={(banco) => mudarBanco("banco", banco)}
 									/>
 									{campoBanco("agencia", "Agência", 20)}
 									{campoBanco("conta", "Conta e dígito", 30)}
 									<label className="crm-field">
 										Tipo de conta
 										<select
-											value={d.dados_bancarios.tipo ?? "corrente"}
-											onChange={(e) => mudarBanco("tipo", e.target.value)}
+											value={formulario.dados_bancarios.tipo ?? "corrente"}
+											onChange={(evento) => mudarBanco("tipo", evento.target.value)}
 										>
 											<option value="corrente">Conta corrente</option>
 											<option value="poupanca">Poupança</option>
@@ -524,8 +556,8 @@ export default function ContatoEditor({
 									<label className="crm-field crm-pix-type">
 										Tipo de chave
 										<select
-											value={tipoPix(d)}
-											onChange={(e) => mudarBanco("pix_tipo", e.target.value)}
+											value={tipoPix(formulario)}
+											onChange={(evento) => mudarBanco("pix_tipo", evento.target.value)}
 										>
 											{[
 												["cpf", "CPF"],
@@ -533,9 +565,9 @@ export default function ContatoEditor({
 												["celular", "Celular"],
 												["email", "E-mail"],
 												["aleatoria", "Chave aleatória"],
-											].map(([v, n]) => (
-												<option key={v} value={v}>
-													{n}
+											].map(([valor, rotulo]) => (
+												<option key={valor} value={valor}>
+													{rotulo}
 												</option>
 											))}
 										</select>
@@ -558,8 +590,8 @@ export default function ContatoEditor({
 								<input
 									role="switch"
 									type="checkbox"
-									checked={d.privado}
-									onChange={(e) => mudar("privado", e.target.checked)}
+									checked={formulario.privado}
+									onChange={(evento) => mudar("privado", evento.target.checked)}
 								/>
 								Contato privado
 							</label>
@@ -569,38 +601,43 @@ export default function ContatoEditor({
 									<p role="status">Carregando usuários…</p>
 								:	<>
 										<div className="crm-access-list">
-											{usuarios.map((u) => {
+											{usuarios.map((usuario) => {
 												// Gestão e responsável têm acesso permanente, definido no servidor.
 												const fixo =
-													u.perfil !== "corretor" ||
-													u.id === inicial.criado_por ||
-													(!d.id && u.atual);
+													usuario.perfil !== "corretor" ||
+													usuario.id === inicial.criado_por ||
+													(!formulario.id && usuario.atual);
 												const marcado =
 													fixo ||
-													(d.privado ?
-														d.acesso_usuarios.includes(u.id)
-													:	!d.bloqueados.includes(u.id));
+													(formulario.privado ?
+														formulario.acesso_usuarios.includes(usuario.id)
+													:	!formulario.bloqueados.includes(usuario.id));
 												return (
-													<label key={u.id}>
+													<label key={usuario.id}>
 														<input
 															type="checkbox"
 															disabled={fixo}
 															checked={marcado}
-															onChange={(e) => {
-																const k = d.privado ? "acesso_usuarios" : "bloqueados",
-																	adicionar = d.privado ? e.target.checked : !e.target.checked;
+															onChange={(evento) => {
+																const campo = formulario.privado ? "acesso_usuarios" : "bloqueados",
+																	adicionar =
+																		formulario.privado ?
+																			evento.target.checked
+																		:	!evento.target.checked;
 																mudar(
-																	k,
+																	campo,
 																	adicionar ?
-																		[...new Set([...d[k], u.id])]
-																	:	d[k].filter((id) => id !== u.id),
+																		[...new Set([...formulario[campo], usuario.id])]
+																	:	formulario[campo].filter((id) => id !== usuario.id),
 																);
 															}}
 														/>
 														<span>
-															{u.nome}
+															{usuario.nome}
 															<small>
-																{fixo ? `Acesso permanente · ${ACESSO_FIXO[u.perfil]}` : "Corretor"}
+																{fixo ?
+																	`Acesso permanente · ${ACESSO_FIXO[usuario.perfil]}`
+																:	"Corretor"}
 															</small>
 														</span>
 													</label>

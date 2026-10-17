@@ -8,6 +8,7 @@
 
 import pool from "../../src/db/pool";
 import { unico } from "../../src/db/unico";
+import { executarScript } from "../executar";
 
 import type { PoolClient } from "pg";
 
@@ -39,8 +40,8 @@ interface ContatoImobzi {
 	properties?: { db_id: string | number }[];
 }
 
-function pausa(ms: number) {
-	return new Promise((resolve) => setTimeout(resolve, ms));
+function pausa(milissegundos: number) {
+	return new Promise((resolve) => setTimeout(resolve, milissegundos));
 }
 
 async function chamarImobzi<T>(caminho: string): Promise<T> {
@@ -72,7 +73,9 @@ async function buscarContatosProprietarios() {
 			`Página ${pagina}: ${pagAtual.length} proprietários encontrados (total: ${resp.count})`,
 		);
 
-		pagAtual.forEach((c) => resumo.push({ code: c.code, contact_type: c.contact_type }));
+		pagAtual.forEach((contato) =>
+			resumo.push({ code: contato.code, contact_type: contato.contact_type }),
+		);
 
 		if (
 			pagAtual.length === 0 ||
@@ -180,8 +183,8 @@ async function importar() {
 				console.log(`✔ Contato: ${detalhe.fullname || detalhe.name} (código ${resumo.code})`);
 
 				const imoveisDoContato = detalhe.properties ?? [];
-				for (const p of imoveisDoContato) {
-					const ok = await vincularImovel(client, contatoId, p.db_id);
+				for (const imovel of imoveisDoContato) {
+					const ok = await vincularImovel(client, contatoId, imovel.db_id);
 					if (ok) vinculos++;
 				}
 
@@ -203,10 +206,4 @@ async function importar() {
 	);
 }
 
-if (import.meta.main)
-	importar()
-		.catch((erro: unknown) => {
-			console.error(erro instanceof Error ? erro.message : erro);
-			process.exitCode = 1;
-		})
-		.finally(() => pool.end());
+if (import.meta.main) await executarScript(importar);

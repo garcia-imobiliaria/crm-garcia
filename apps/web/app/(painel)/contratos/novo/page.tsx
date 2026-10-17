@@ -18,9 +18,11 @@ import type { ParametrosBusca } from "@/lib/tipos";
  */
 export default async function Pagina({ searchParams }: { searchParams: Promise<ParametrosBusca> }) {
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
-	const q = await searchParams;
+	const parametros = await searchParams;
 	const modalidade: AgreementKind =
-		q.modalidade === "venda" || q.modalidade === "temporada" ? q.modalidade : "locacao";
+		parametros.modalidade === "venda" || parametros.modalidade === "temporada" ?
+			parametros.modalidade
+		:	"locacao";
 	const [config, opcoes] = await Promise.all([
 		buscarApiObrigatoria("/contratos/configuracao", agreementSettingsResponse),
 		buscarApiObrigatoria("/opcoes-cadastro", formOptionsResponse),
@@ -28,10 +30,10 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
 	return (
 		<main>
-			{q.externo === "1" || modalidade !== "locacao" ?
+			{parametros.externo === "1" || modalidade !== "locacao" ?
 				<ContratoExternoEditor
 					modalidade={modalidade}
-					externo={q.externo === "1" || modalidade === "temporada"}
+					externo={parametros.externo === "1" || modalidade === "temporada"}
 					opcoes={opcoes}
 				/>
 			:	<ContratoEditor config={config.dados} opcoes={opcoes} gestor={gestor} />}

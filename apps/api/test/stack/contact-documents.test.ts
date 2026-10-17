@@ -55,25 +55,27 @@ test("documentos de contatos: anexar, listar, baixar, visualizar e excluir com h
 	const contato = await novoContato("gerente", "Contato documental QA");
 	const url = `/api/contatos/${contato.id}/documentos`;
 	const pdf = buildDocumentPdf();
-	const doc = checked(
+	const anexado = checked(
 		await anexar(gerente, contato.id, pdf),
 		201,
 		contactDocumentCreatedResponse,
 	).dados;
-	expect(doc).toMatchObject({ nome: "Comprovante de renda.pdf", tipo: "renda" });
-	expect(doc.tamanho).toBe(pdf.length);
+	expect(anexado).toMatchObject({ nome: "Comprovante de renda.pdf", tipo: "renda" });
+	expect(anexado.tamanho).toBe(pdf.length);
 
 	const lista = await gerente.get(url);
-	expect(checked(lista, 200, contactDocumentListResponse).dados.map((d) => d.id)).toEqual([doc.id]);
+	expect(
+		checked(lista, 200, contactDocumentListResponse).dados.map((documento) => documento.id),
+	).toEqual([anexado.id]);
 	expect(rawItems(lista)[0]).not.toHaveProperty("conteudo");
 
-	const baixado = await gerente.get(`${url}/${doc.id}`);
+	const baixado = await gerente.get(`${url}/${anexado.id}`);
 	expect(baixado.status).toBe(200);
 	expect(baixado.headers.get("cache-control")).toBe("no-store");
 	expect(baixado.headers.get("content-type")).toBe("application/pdf");
 	expect(baixado.headers.get("content-disposition")).toMatch(/^attachment/);
 	expect(baixado.bytes).toEqual(pdf);
-	const visualizado = await gerente.get(`${url}/${doc.id}?visualizar=1`);
+	const visualizado = await gerente.get(`${url}/${anexado.id}?visualizar=1`);
 	expect(visualizado.status).toBe(200);
 	expect(visualizado.headers.get("content-disposition")).toMatch(/^inline/);
 
@@ -89,17 +91,17 @@ test("documentos de contatos: anexar, listar, baixar, visualizar e excluir com h
 	).dados;
 	expect(foto.mime).toBe("image/png");
 
-	checked(await gerente.delete(`${url}/${doc.id}`), 200, acknowledgement);
-	expect((await gerente.get(`${url}/${doc.id}`)).status).toBe(404);
-	expect((await gerente.delete(`${url}/${doc.id}`)).status).toBe(404);
+	checked(await gerente.delete(`${url}/${anexado.id}`), 200, acknowledgement);
+	expect((await gerente.get(`${url}/${anexado.id}`)).status).toBe(404);
+	expect((await gerente.delete(`${url}/${anexado.id}`)).status).toBe(404);
 	const historico = checked(
 		await gerente.get(`/api/contatos/${contato.id}`),
 		200,
 		contactDetailResponse,
-	).dados.historico.map((h) => h.texto ?? "");
+	).dados.historico.map((evento) => evento.texto ?? "");
 	for (const acao of ["anexado", "consultado", "excluído"])
 		expect(
-			historico.some((t) => t.includes(acao)),
+			historico.some((texto) => texto.includes(acao)),
 			acao,
 		).toBe(true);
 });
@@ -133,7 +135,7 @@ test("documentos de contatos rejeitam formato, categoria e nome inválidos", asy
 test("documentos de contatos seguem o acesso ao contato em cada perfil", async () => {
 	const doGerente = await novoContato("gerente", "Contato privado documental QA");
 	const doCorretor = await novoContato("corretor", "Contato do corretor documental QA");
-	const doc = checked(
+	const documento = checked(
 		await anexar(como("gerente"), doGerente.id),
 		201,
 		contactDocumentCreatedResponse,
@@ -141,19 +143,19 @@ test("documentos de contatos seguem o acesso ao contato em cada perfil", async (
 	const url = `/api/contatos/${doGerente.id}/documentos`;
 
 	expect((await anexar(stack.anonymous(), doGerente.id)).status).toBe(401);
-	expect((await stack.anonymous().get(`${url}/${doc.id}`)).status).toBe(401);
+	expect((await stack.anonymous().get(`${url}/${documento.id}`)).status).toBe(401);
 	for (const perfil of ["marketing", "financeiro"] as const) {
 		expect((await anexar(como(perfil), doGerente.id)).status, perfil).toBe(403);
 		expect((await como(perfil).get(url)).status, perfil).toBe(403);
-		expect((await como(perfil).get(`${url}/${doc.id}`)).status, perfil).toBe(403);
-		expect((await como(perfil).delete(`${url}/${doc.id}`)).status, perfil).toBe(403);
+		expect((await como(perfil).get(`${url}/${documento.id}`)).status, perfil).toBe(403);
+		expect((await como(perfil).delete(`${url}/${documento.id}`)).status, perfil).toBe(403);
 	}
 	// Corretor sem acesso ao contato privado: nem sabe que o documento existe.
 	const corretor = como("corretor");
 	expect((await anexar(corretor, doGerente.id)).status).toBe(404);
 	expect((await corretor.get(url)).status).toBe(404);
-	expect((await corretor.get(`${url}/${doc.id}`)).status).toBe(404);
-	expect((await corretor.delete(`${url}/${doc.id}`)).status).toBe(404);
+	expect((await corretor.get(`${url}/${documento.id}`)).status).toBe(404);
+	expect((await corretor.delete(`${url}/${documento.id}`)).status).toBe(404);
 	// O criador do contato tem acesso; administrador e gerente acessam todos.
 	checked(await anexar(corretor, doCorretor.id), 201, contactDocumentCreatedResponse);
 	for (const perfil of ["administrador", "gerente"] as const)
@@ -167,20 +169,30 @@ test("documentos de contatos seguem o acesso ao contato em cada perfil", async (
 		200,
 		contactWriteResponse,
 	);
-	expect((await corretor.get(`${url}/${doc.id}`)).status).toBe(200);
+	expect((await corretor.get(`${url}/${documento.id}`)).status).toBe(200);
 });
 
 test("documento só é lido pelo contato a que pertence, e contato inexistente responde 404", async () => {
 	const gerente = como("gerente");
-	const a = await novoContato("gerente", "Contato documental A QA");
-	const b = await novoContato("gerente", "Contato documental B QA");
-	const doc = checked(await anexar(gerente, a.id), 201, contactDocumentCreatedResponse).dados;
-	expect((await gerente.get(`/api/contatos/${b.id}/documentos/${doc.id}`)).status).toBe(404);
-	expect((await gerente.delete(`/api/contatos/${b.id}/documentos/${doc.id}`)).status).toBe(404);
+	const principal = await novoContato("gerente", "Contato documental A QA");
+	const outro = await novoContato("gerente", "Contato documental B QA");
+	const documento = checked(
+		await anexar(gerente, principal.id),
+		201,
+		contactDocumentCreatedResponse,
+	).dados;
+	expect((await gerente.get(`/api/contatos/${outro.id}/documentos/${documento.id}`)).status).toBe(
+		404,
+	);
+	expect(
+		(await gerente.delete(`/api/contatos/${outro.id}/documentos/${documento.id}`)).status,
+	).toBe(404);
 	const inexistente = "00000000-0000-4000-8000-000000000000";
 	expect((await gerente.get(`/api/contatos/${inexistente}/documentos`)).status).toBe(404);
 	expect((await anexar(gerente, inexistente)).status).toBe(404);
-	expect((await gerente.get(`/api/contatos/${a.id}/documentos/${inexistente}`)).status).toBe(404);
+	expect(
+		(await gerente.get(`/api/contatos/${principal.id}/documentos/${inexistente}`)).status,
+	).toBe(404);
 });
 
 test("limite de documentos por contato resiste a envios simultâneos", async () => {
@@ -193,7 +205,7 @@ test("limite de documentos por contato resiste a envios simultâneos", async () 
 		[contato.id, Buffer.from(buildDocumentPdf()), autor, CONTACT_DOCUMENTS_MAX - 1],
 	);
 	const respostas = await Promise.all([anexar(gerente, contato.id), anexar(gerente, contato.id)]);
-	expect(respostas.map((r) => r.status).sort()).toEqual([201, 409]);
+	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([201, 409]);
 	const lista = checked(
 		await gerente.get(`/api/contatos/${contato.id}/documentos`),
 		200,

@@ -14,61 +14,69 @@ const EXTENSO = "R$ xxx (xxx por extenso)";
  * Gera as substituições do modelo de herdeiros. Vendedores são `locadores` e compradores,
  * `locatarios`; o preço total é `aluguel`.
  *
- * @param d - Dados da versão.
+ * @param dados - Dados da versão.
  *
  * @returns O conteúdo a preencher no Word.
  */
-export function gerarVenda(d: SaleData): ConteudoDocumento {
+export function gerarVenda(dados: SaleData): ConteudoDocumento {
 	const base = modeloVenda(),
-		v = d.venda;
-	const s: Record<number, string> = Object.fromEntries(base.map((p) => [p.indice, p.texto]));
-	const de = (i: number) => s[i] ?? "";
-	const valor = extenso.dinheiro(d.aluguel);
-	Object.assign(s, {
-		4: d.locadores.map((p) => qualificar(p)).join("; "),
+		venda = dados.venda;
+	const substituicoes: Record<number, string> = Object.fromEntries(
+		base.map((paragrafo) => [paragrafo.indice, paragrafo.texto]),
+	);
+	const de = (numero: number) => substituicoes[numero] ?? "";
+	const valor = extenso.dinheiro(dados.aluguel);
+	Object.assign(substituicoes, {
+		4: dados.locadores.map((pessoa) => qualificar(pessoa)).join("; "),
 		5: "",
-		7: d.locatarios.map((p) => qualificar(p)).join("; "),
+		7: dados.locatarios.map((pessoa) => qualificar(pessoa)).join("; "),
 		8: "",
-		13: `IMÓVEL: ${v.descricao_imovel}`,
-		19: v.distribuicao_sinal,
+		13: `IMÓVEL: ${venda.descricao_imovel}`,
+		19: venda.distribuicao_sinal,
 		20: "",
 		21: "",
-		27: v.contas,
+		27: venda.contas,
 		28: "",
 		29: "",
-		37: v.distribuicao_saldo,
+		37: venda.distribuicao_saldo,
 		38: "",
 		39: "",
 	});
-	for (const i of [15, 41]) s[i] = de(i).replace(/R\$\s*xxx \(xxx (?:por )?extenso\)/g, valor);
-	s[12] = de(12).replace(
+	for (const numero of [15, 41])
+		substituicoes[numero] = de(numero).replaceAll(/R\$\s*xxx \(xxx (?:por )?extenso\)/g, valor);
+	substituicoes[12] = de(12).replace(
 		"do Sr. nome completo portador do CPF sob nº xxx e sua esposa, Sra. nome completo, portadora do CPF sob nº xxx",
-		`de ${v.falecidos}`,
+		`de ${venda.falecidos}`,
 	);
-	s[17] = de(17).replace(EXTENSO, extenso.dinheiro(v.sinal));
-	s[18] = de(18)
+	substituicoes[17] = de(17).replace(EXTENSO, extenso.dinheiro(venda.sinal));
+	substituicoes[18] = de(18)
 		.replace(
 			EXTENSO,
-			extenso.dinheiro(extenso.decimal(extenso.centavos(v.sinal) - extenso.centavos(v.comissao))),
+			extenso.dinheiro(
+				extenso.decimal(extenso.centavos(venda.sinal) - extenso.centavos(venda.comissao)),
+			),
 		)
-		.replace(EXTENSO, extenso.dinheiro(v.comissao))
-		.replace(EXTENSO, extenso.dinheiro(v.comissao_vendedores));
-	s[23] = de(23).replace("xxx (xxx por extenso)", extenso.dinheiro(v.comissao));
-	s[31] = de(31)
-		.replace("R$xxx (xxx por extenso)", extenso.dinheiro(v.saldo))
-		.replace("do Sr. nome completo e de sua esposa, a Sra. nome completo", `de ${v.falecidos}`);
-	s[43] = de(43).replace(EXTENSO, extenso.dinheiro(v.comissao));
-	const posse = extenso.quantidade(v.prazo_posse, "dia", "dias");
-	s[47] = de(47).replace(/xxx \(xxx por extenso\)\s+dias/, posse);
-	s[58] = de(58).replace("xx dias", posse);
-	for (const i of [19, 37]) s[i] = extenso.valoresNoTexto(de(i));
+		.replace(EXTENSO, extenso.dinheiro(venda.comissao))
+		.replace(EXTENSO, extenso.dinheiro(venda.comissao_vendedores));
+	substituicoes[23] = de(23).replace("xxx (xxx por extenso)", extenso.dinheiro(venda.comissao));
+	substituicoes[31] = de(31)
+		.replace("R$xxx (xxx por extenso)", extenso.dinheiro(venda.saldo))
+		.replace("do Sr. nome completo e de sua esposa, a Sra. nome completo", `de ${venda.falecidos}`);
+	substituicoes[43] = de(43).replace(EXTENSO, extenso.dinheiro(venda.comissao));
+	const posse = extenso.quantidade(venda.prazo_posse, "dia", "dias");
+	substituicoes[47] = de(47).replace(/xxx \(xxx por extenso\)\s+dias/, posse);
+	substituicoes[58] = de(58).replace("xx dias", posse);
+	for (const numero of [19, 37]) substituicoes[numero] = extenso.valoresNoTexto(de(numero));
 	return {
-		substituicoes: s,
+		substituicoes,
 		titulo: base[0]?.texto ?? "CONTRATO DE COMPRA E VENDA",
-		local: `${d.cidade_assinatura}, ${extenso.data(d.assinatura)}`,
-		pares: [...assinaturas("vendedor", d.locadores), ...assinaturas("comprador", d.locatarios)],
-		nomes: [...d.locadores, ...d.locatarios].flatMap((p) =>
-			[p.nome, p.conjuge?.nome ?? ""].filter(Boolean),
+		local: `${dados.cidade_assinatura}, ${extenso.data(dados.assinatura)}`,
+		pares: [
+			...assinaturas("vendedor", dados.locadores),
+			...assinaturas("comprador", dados.locatarios),
+		],
+		nomes: [...dados.locadores, ...dados.locatarios].flatMap((pessoa) =>
+			[pessoa.nome, pessoa.conjuge?.nome ?? ""].filter(Boolean),
 		),
 		enderecoImovel: "",
 		dataIndice: 61,

@@ -28,8 +28,8 @@ export default function RevisarEdicao({ id }: { id: string }) {
 		try {
 			await enviarApi(`/solicitacoes-edicao/${id}/revisao`, acknowledgement, { body: { decisao } });
 			startTransition(() => router.refresh());
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setEnviando(false);
 		}

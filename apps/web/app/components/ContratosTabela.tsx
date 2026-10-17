@@ -23,9 +23,9 @@ import type { AgreementDetail, AgreementKind, AgreementListItem } from "@crm/sha
 function nomes(lista: string[]): string {
 	if (lista.length <= 1) return lista[0] ?? "—";
 	return lista
-		.map((n) => {
-			const p = n.trim().split(/\s+/);
-			return p.length > 1 ? `${p[0] ?? ""} ${p.at(-1) ?? ""}` : (p[0] ?? "");
+		.map((nome) => {
+			const partes = nome.trim().split(/\s+/);
+			return partes.length > 1 ? `${partes[0] ?? ""} ${partes.at(-1) ?? ""}` : (partes[0] ?? "");
 		})
 		.join(", ");
 }
@@ -54,36 +54,42 @@ export default function ContratosTabela({
 	const [excluindo, setExcluindo] = useState(""),
 		[erro, setErro] = useState(""),
 		[historicos, setHistoricos] = useState<Record<string, AgreementDetail | null>>({});
-	async function excluir(c: AgreementListItem) {
+	async function excluir(contrato: AgreementListItem) {
 		if (
 			!window.confirm(
-				`Excluir o contrato “${c.titulo}”? O imóvel ficará disponível para outro contrato. As versões e os anexos serão preservados no histórico interno.`,
+				`Excluir o contrato “${contrato.titulo}”? O imóvel ficará disponível para outro contrato. As versões e os anexos serão preservados no histórico interno.`,
 			)
 		)
 			return;
-		setExcluindo(c.id);
+		setExcluindo(contrato.id);
 		setErro("");
 		try {
-			await enviarApi(`/contratos/${c.id}?versao=${String(c.versao)}`, acknowledgement, {
-				method: "DELETE",
-			});
+			await enviarApi(
+				`/contratos/${contrato.id}?versao=${String(contrato.versao)}`,
+				acknowledgement,
+				{
+					method: "DELETE",
+				},
+			);
 			router.refresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setExcluindo("");
 		}
 	}
-	async function historico(c: AgreementListItem) {
-		if (historicos[c.id]) {
-			setHistoricos((a) => ({ ...a, [c.id]: null }));
+	async function historico(contrato: AgreementListItem) {
+		if (historicos[contrato.id]) {
+			setHistoricos((atual) => ({ ...atual, [contrato.id]: null }));
 			return;
 		}
 		try {
-			const r = await enviarApi(`/contratos/${c.id}`, agreementDetailResponse, { method: "GET" });
-			if (r) setHistoricos((a) => ({ ...a, [c.id]: r.dados }));
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+			const resposta = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
+				method: "GET",
+			});
+			if (resposta) setHistoricos((atual) => ({ ...atual, [contrato.id]: resposta.dados }));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		}
 	}
 	const venda = modalidade === "venda";
@@ -109,44 +115,44 @@ export default function ContratosTabela({
 					<table className="crm-contract-table">
 						<thead>
 							<tr>
-								{colunas.map((n) => (
-									<th key={n}>{n}</th>
+								{colunas.map((coluna) => (
+									<th key={coluna}>{coluna}</th>
 								))}
 							</tr>
 						</thead>
 						<tbody>
-							{dados.map((c) => {
-								const pdfAnexo = c.arquivo?.mime === "application/pdf";
-								const h = historicos[c.id];
+							{dados.map((contrato) => {
+								const pdfAnexo = contrato.arquivo?.mime === "application/pdf";
+								const detalhe = historicos[contrato.id];
 								return (
-									<tr key={c.id}>
+									<tr key={contrato.id}>
 										<td>
-											{c.titulo}
-											{c.arquivo && <small className="crm-muted"> · Externo</small>}
+											{contrato.titulo}
+											{contrato.arquivo && <small className="crm-muted"> · Externo</small>}
 										</td>
-										<td>{nomes(c.locadores)}</td>
-										<td>{nomes(c.locatarios)}</td>
-										<td>{moeda(c.valor)}</td>
+										<td>{nomes(contrato.locadores)}</td>
+										<td>{nomes(contrato.locatarios)}</td>
+										<td>{moeda(contrato.valor)}</td>
 										<td>
 											<div className="crm-contract-dates">
 												<span>
-													{venda ? "Fechamento" : "Início"}: {dataBR(c.inicio)}
+													{venda ? "Fechamento" : "Início"}: {dataBR(contrato.inicio)}
 												</span>
-												{!venda && <span>Fim: {dataBR(c.fim)}</span>}
+												{!venda && <span>Fim: {dataBR(contrato.fim)}</span>}
 											</div>
 										</td>
 										{gestor && (
 											<>
 												<td>
 													<div className="crm-contract-files">
-														{c.externo && !c.arquivo ?
+														{contrato.externo && !contrato.arquivo ?
 															<span className="crm-muted">Anexo pendente</span>
 														:	<>
 																<Link
-																	href={`/contratos/${c.id}/visualizar`}
+																	href={`/contratos/${contrato.id}/visualizar`}
 																	target="_blank"
 																	rel="noopener noreferrer"
-																	aria-label={`Visualizar PDF de ${c.titulo}`}
+																	aria-label={`Visualizar PDF de ${contrato.titulo}`}
 																>
 																	<IconeContrato tipo="olho" />
 																	Visualizar
@@ -160,24 +166,24 @@ export default function ContratosTabela({
 																	</span>
 																:	<a
 																		href={
-																			c.arquivo ?
-																				`/api/contratos/${c.id}/documentos/${c.arquivo.id}`
-																			:	`/api/contratos/${c.id}/baixar/docx`
+																			contrato.arquivo ?
+																				`/api/contratos/${contrato.id}/documentos/${contrato.arquivo.id}`
+																			:	`/api/contratos/${contrato.id}/baixar/docx`
 																		}
 																		download
-																		aria-label={`Baixar Word de ${c.titulo}`}
+																		aria-label={`Baixar Word de ${contrato.titulo}`}
 																	>
 																		Download Word
 																	</a>
 																}
 																<a
 																	href={
-																		c.arquivo ?
-																			`/api/contratos/${c.id}/documentos/${c.arquivo.id}${pdfAnexo ? "" : "?formato=pdf"}`
-																		:	`/api/contratos/${c.id}/baixar/pdf`
+																		contrato.arquivo ?
+																			`/api/contratos/${contrato.id}/documentos/${contrato.arquivo.id}${pdfAnexo ? "" : "?formato=pdf"}`
+																		:	`/api/contratos/${contrato.id}/baixar/pdf`
 																	}
 																	download
-																	aria-label={`Baixar PDF de ${c.titulo}`}
+																	aria-label={`Baixar PDF de ${contrato.titulo}`}
 																>
 																	Download PDF
 																</a>
@@ -186,28 +192,28 @@ export default function ContratosTabela({
 													</div>
 												</td>
 												<td>
-													{c.com_administracao ?
+													{contrato.com_administracao ?
 														<div className="crm-contract-files">
 															<Link
-																href={`/contratos/${c.id}/visualizar?tipo=administracao`}
+																href={`/contratos/${contrato.id}/visualizar?tipo=administracao`}
 																target="_blank"
 																rel="noopener noreferrer"
-																aria-label={`Visualizar administração de ${c.titulo}`}
+																aria-label={`Visualizar administração de ${contrato.titulo}`}
 															>
 																<IconeContrato tipo="olho" />
 																Visualizar
 															</Link>
 															<a
-																href={`/api/contratos/${c.id}/baixar/docx?tipo=administracao`}
+																href={`/api/contratos/${contrato.id}/baixar/docx?tipo=administracao`}
 																download
-																aria-label={`Baixar Word da administração de ${c.titulo}`}
+																aria-label={`Baixar Word da administração de ${contrato.titulo}`}
 															>
 																Download Word
 															</a>
 															<a
-																href={`/api/contratos/${c.id}/baixar/pdf?tipo=administracao`}
+																href={`/api/contratos/${contrato.id}/baixar/pdf?tipo=administracao`}
 																download
-																aria-label={`Baixar PDF da administração de ${c.titulo}`}
+																aria-label={`Baixar PDF da administração de ${contrato.titulo}`}
 															>
 																Download PDF
 															</a>
@@ -220,50 +226,51 @@ export default function ContratosTabela({
 											<button
 												type="button"
 												className="crm-text-button"
-												aria-expanded={!!h}
-												aria-label={`Histórico de ${c.titulo}`}
-												onClick={() => void historico(c)}
+												aria-expanded={!!detalhe}
+												aria-label={`Histórico de ${contrato.titulo}`}
+												onClick={() => void historico(contrato)}
 											>
 												Histórico
 											</button>
-											{h && (
+											{detalhe && (
 												<div className="crm-contract-history">
 													{gestor ?
 														<>
-															{h.versoes
-																.filter((v) => !v.externo)
-																.slice(0, h.arquivos.length ? 1 : 2)
-																.map((v) => (
+															{detalhe.versoes
+																.filter((versao) => !versao.externo)
+																.slice(0, detalhe.arquivos.length ? 1 : 2)
+																.map((versao) => (
 																	<Link
-																		key={v.versao}
+																		key={versao.versao}
 																		target="_blank"
-																		href={`/contratos/${c.id}/visualizar?versao=${String(v.versao)}`}
+																		href={`/contratos/${contrato.id}/visualizar?versao=${String(versao.versao)}`}
 																	>
-																		Sistema · versão {v.versao} ·{" "}
-																		{new Date(v.criado_em).toLocaleDateString("pt-BR")}
+																		Sistema · versão {versao.versao} ·{" "}
+																		{new Date(versao.criado_em).toLocaleDateString("pt-BR")}
 																	</Link>
 																))}
-															{h.arquivos.slice(0, 1).map((a) => (
+															{detalhe.arquivos.slice(0, 1).map((arquivo) => (
 																<Link
-																	key={a.id}
+																	key={arquivo.id}
 																	target="_blank"
-																	href={`/contratos/${c.id}/visualizar?arquivo=${a.id}`}
+																	href={`/contratos/${contrato.id}/visualizar?arquivo=${arquivo.id}`}
 																>
-																	Externo · {new Date(a.criado_em).toLocaleDateString("pt-BR")} ·{" "}
-																	{a.nome}
+																	Externo ·{" "}
+																	{new Date(arquivo.criado_em).toLocaleDateString("pt-BR")} ·{" "}
+																	{arquivo.nome}
 																</Link>
 															))}
 														</>
-													:	<span>Versão {c.versao}</span>}
+													:	<span>Versão {contrato.versao}</span>}
 												</div>
 											)}
 										</td>
 										<td>
 											<div className="crm-contract-row-actions">
 												<Link
-													href={`/contratos/${c.id}`}
+													href={`/contratos/${contrato.id}`}
 													className="crm-contract-edit"
-													aria-label={`Editar ${c.titulo}`}
+													aria-label={`Editar ${contrato.titulo}`}
 												>
 													<IconeContrato tipo="lapis" />
 													Editar
@@ -273,11 +280,11 @@ export default function ContratosTabela({
 														type="button"
 														className="crm-contract-delete"
 														disabled={!!excluindo}
-														aria-label={`Excluir ${c.titulo}`}
-														onClick={() => void excluir(c)}
+														aria-label={`Excluir ${contrato.titulo}`}
+														onClick={() => void excluir(contrato)}
 													>
 														<IconeContrato tipo="lixeira" />
-														{excluindo === c.id ? "Excluindo…" : "Excluir"}
+														{excluindo === contrato.id ? "Excluindo…" : "Excluir"}
 													</button>
 												)}
 											</div>

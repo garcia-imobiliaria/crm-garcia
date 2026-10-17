@@ -31,8 +31,8 @@ const base = {
 	bairro: "Centro",
 	estado: "PB",
 	cep: "58010000",
-	fotos: Array.from({ length: 5 }, (_, n) => ({
-		url: `https://fotos.example.com/${n}.jpg`,
+	fotos: Array.from({ length: 5 }, (_, numero) => ({
+		url: `https://fotos.example.com/${numero}.jpg`,
 		titulo: 'Sala "luz"',
 	})),
 	caracteristicas: [
@@ -43,10 +43,10 @@ const base = {
 	proprietarios: [{ nome: "PROPRIETARIO_SECRETO" }],
 };
 test("VRSync mantém venda e aluguel, escapa XML e preserva todas as características", () => {
-	const r = prepararFeed([base], config);
-	assert.equal(r.exportavel, true);
-	assert.ok(r.xml);
-	assert.equal(item(r.imoveis).erros.length, 0);
+	const resultado = prepararFeed([base], config);
+	assert.equal(resultado.exportavel, true);
+	assert.ok(resultado.xml);
+	assert.equal(item(resultado.imoveis).erros.length, 0);
 	for (const trecho of [
 		"<TransactionType>Sale/Rent</TransactionType>",
 		'<ListPrice currency="BRL">520000</ListPrice>',
@@ -58,23 +58,26 @@ test("VRSync mantém venda e aluguel, escapa XML e preserva todas as caracterís
 		'caption="Sala &quot;luz&quot;"',
 		'displayAddress="Neighborhood"',
 	])
-		assert.ok(r.xml.includes(trecho), trecho);
-	assert.ok(!r.xml.includes("SEGREDO"));
-	assert.ok(!r.xml.includes("PROPRIETARIO_SECRETO"));
-	assert.equal((r.xml.match(/primary="true"/g) ?? []).length, 1);
-	assert.equal(item(item(r.imoveis).mapeamento, 1).destino, null);
-	assert.ok(item(r.imoveis).avisos.length);
+		assert.ok(resultado.xml.includes(trecho), trecho);
+	assert.ok(!resultado.xml.includes("SEGREDO"));
+	assert.ok(!resultado.xml.includes("PROPRIETARIO_SECRETO"));
+	assert.equal((resultado.xml.match(/primary="true"/g) ?? []).length, 1);
+	assert.equal(item(item(resultado.imoveis).mapeamento, 1).destino, null);
+	assert.ok(item(resultado.imoveis).avisos.length);
 });
 test("nenhum arquivo parcial é liberado quando um selecionado tem problema", () => {
-	const r = prepararFeed([base, { ...base, id: "2", codigo_referencia: "2", cep: "123" }], config);
-	assert.equal(r.exportavel, false);
-	assert.equal(r.xml, null);
-	assert.ok(item(r.imoveis, 1).erros.some((e) => e.includes("CEP")));
+	const resultado = prepararFeed(
+		[base, { ...base, id: "2", codigo_referencia: "2", cep: "123" }],
+		config,
+	);
+	assert.equal(resultado.exportavel, false);
+	assert.equal(resultado.xml, null);
+	assert.ok(item(resultado.imoveis, 1).erros.some((erro) => erro.includes("CEP")));
 	assert.equal(prepararFeed([base], {}).xml, null);
 	assert.equal(prepararFeed([], config).xml, null);
 });
 test("status e preferência respeitados; mensal e diária não se sobrepõem silenciosamente", () => {
-	const r = prepararFeed(
+	const resultado = prepararFeed(
 		[
 			base,
 			...["vendido", "alugado", "inativo"].map((status) => ({ ...base, status })),
@@ -83,11 +86,11 @@ test("status e preferência respeitados; mensal e diária não se sobrepõem sil
 		],
 		config,
 	);
-	assert.equal(r.imoveis.length, 1);
-	assert.equal(r.ignorados, 5);
+	assert.equal(resultado.imoveis.length, 1);
+	assert.equal(resultado.ignorados, 5);
 	assert.ok(
-		prepararImovel({ ...base, finalidade: "venda_aluguel_temporada" }).erros.some((e) =>
-			e.includes("apenas um período"),
+		prepararImovel({ ...base, finalidade: "venda_aluguel_temporada" }).erros.some((erro) =>
+			erro.includes("apenas um período"),
 		),
 	);
 	const diaria = prepararFeed([{ ...base, finalidade: "temporada", valor_temporada: 300 }], config);
@@ -120,7 +123,7 @@ test("arquivos locais, PNG, fotos duplicadas, tipo desconhecido e texto longo bl
 		assert.ok(prepararImovel({ ...base, ...mudanca }).erros.length, JSON.stringify(mudanca));
 });
 test("metadados privados não vazam, sem truncar descrição ou perder selecionadas antigas", () => {
-	const r = prepararImovel({
+	const resultado = prepararImovel({
 		...base,
 		caracteristicas: [
 			{
@@ -132,18 +135,18 @@ test("metadados privados não vazam, sem truncar descrição ou perder seleciona
 			{ codigo: "nova_sem_mapa", nome: "Característica nova", categoria: "gerais" },
 		],
 	});
-	assert.equal(r.mapeamento.length, 2);
-	assert.ok(r.fragmento.includes("Característica nova"));
-	assert.ok(r.fragmento.includes("Maid&apos;s Quarters"));
+	assert.equal(resultado.mapeamento.length, 2);
+	assert.ok(resultado.fragmento.includes("Característica nova"));
+	assert.ok(resultado.fragmento.includes("Maid&apos;s Quarters"));
 	assert.equal(prepararFeed([base, { ...base, id: "outra" }], config).xml, null);
 });
 test("YouTube canônico, sem inventar equivalência para links ou tipos inválidos", () => {
-	const r = prepararFeed(
+	const resultado = prepararFeed(
 		[{ ...base, midias: [{ tipo: "video", url: "https://youtu.be/abcdefghijk" }] }],
 		config,
 	);
-	assert.ok(r.xml);
-	assert.ok(r.xml.includes('medium="video">https://www.youtube.com/watch?v=abcdefghijk'));
+	assert.ok(resultado.xml);
+	assert.ok(resultado.xml.includes('medium="video">https://www.youtube.com/watch?v=abcdefghijk'));
 	assert.ok(
 		prepararImovel({
 			...base,
@@ -151,15 +154,15 @@ test("YouTube canônico, sem inventar equivalência para links ou tipos inválid
 		}).erros.length,
 	);
 	assert.ok(
-		prepararImovel({ ...base, tipo_imovel: "kitnet" }).erros.some((e) =>
-			e.includes("zero dormitórios"),
+		prepararImovel({ ...base, tipo_imovel: "kitnet" }).erros.some((erro) =>
+			erro.includes("zero dormitórios"),
 		),
 	);
 });
 export { base, config };
 
 test("atributos públicos adicionais são preservados sem converter condições comerciais em filtros errados", () => {
-	const r = prepararImovel({
+	const resultado = prepararImovel({
 		...base,
 		dados_complementares: {
 			alto_padrao: true,
@@ -179,8 +182,8 @@ test("atributos públicos adicionais são preservados sem converter condições 
 		"Em construção",
 		"Próximo a Praia",
 	])
-		assert.ok(r.fragmento.includes(texto), texto);
-	assert.ok(!r.fragmento.includes("SEGREDO"));
+		assert.ok(resultado.fragmento.includes(texto), texto);
+	assert.ok(!resultado.fragmento.includes("SEGREDO"));
 	assert.ok(prepararImovel({ ...base, situacao: "lancamento" }).fragmento.includes("Lançamento"));
 });
 
@@ -196,8 +199,11 @@ test("terreno exporta a área da coluna area_terreno", () => {
 		area_util: null,
 		area_total: null,
 	};
-	const r = prepararImovel({ ...terreno, area_terreno: "360.75" });
-	assert.ok(r.fragmento.includes('<LotArea unit="square metres">360</LotArea>'), r.fragmento);
+	const resultado = prepararImovel({ ...terreno, area_terreno: "360.75" });
+	assert.ok(
+		resultado.fragmento.includes('<LotArea unit="square metres">360</LotArea>'),
+		resultado.fragmento,
+	);
 	assert.ok(
 		prepararImovel({ ...terreno, area_terreno: null }).erros.includes(
 			"Informe a área do terreno em m².",

@@ -20,15 +20,18 @@ function Pesquisa({
 	excluir?: string[];
 }) {
 	const [busca, setBusca] = useState("");
-	const normal = (s: string) =>
-		s
+	const normal = (texto: string) =>
+		texto
 			.normalize("NFD")
-			.replace(/[\u0300-\u036f]/g, "")
+			.replaceAll(/[\u0300-\u036f]/g, "")
 			.toLowerCase();
 	const resultados =
 		busca.trim() ?
 			contatos
-				.filter((c) => !excluir.includes(c.id) && normal(c.nome).includes(normal(busca.trim())))
+				.filter(
+					(contato) =>
+						!excluir.includes(contato.id) && normal(contato.nome).includes(normal(busca.trim())),
+				)
 				.slice(0, 12)
 		:	[];
 	return (
@@ -39,21 +42,21 @@ function Pesquisa({
 					type="search"
 					value={busca}
 					placeholder="Pesquisar contato pelo nome"
-					onChange={(e) => setBusca(e.target.value)}
+					onChange={(evento) => setBusca(evento.target.value)}
 				/>
 			</label>
 			{busca.trim() && (
 				<ul aria-label={`Resultados: ${titulo}`}>
-					{resultados.map((c) => (
-						<li key={c.id}>
+					{resultados.map((contato) => (
+						<li key={contato.id}>
 							<button
 								type="button"
 								onClick={() => {
-									escolher(c);
+									escolher(contato);
 									setBusca("");
 								}}
 							>
-								{c.nome}
+								{contato.nome}
 							</button>
 						</li>
 					))}
@@ -64,9 +67,9 @@ function Pesquisa({
 	);
 }
 const dividir = (ids: string[]) =>
-	ids.map((id, n) => ({
+	ids.map((id, posicao) => ({
 		id,
-		percentual: (Math.floor(10000 / ids.length) + (n < 10000 % ids.length ? 1 : 0)) / 100,
+		percentual: (Math.floor(10000 / ids.length) + (posicao < 10000 % ids.length ? 1 : 0)) / 100,
 	}));
 
 /**
@@ -103,10 +106,10 @@ export default function VinculosContatos({
 		[editor, setEditor] = useState<Partial<Contato> | null>(null);
 	const corretores = dados.corretores ?? [];
 	const nome = (id?: string | null) =>
-		contatos.find((c) => c.id === id)?.nome || "Contato vinculado";
+		contatos.find((contato) => contato.id === id)?.nome || "Contato vinculado";
 	const editar = (id?: string | null) => {
-		const c = contatos.find((x) => x.id === id);
-		if (c) setEditor({ ...c });
+		const contato = contatos.find((item) => item.id === id);
+		if (contato) setEditor({ ...contato });
 	};
 	return (
 		<div className="crm-contact-links">
@@ -124,11 +127,14 @@ export default function VinculosContatos({
 						compacto
 						inicial={editor}
 						onCancelar={() => setEditor(null)}
-						onSalvar={(c) => {
+						onSalvar={(salvo) => {
 							// A gravação não muda o cônjuge: um contato novo não tem, um editado mantém o seu.
-							setContatos((a) => [
-								...a.filter((x) => x.id !== c.id),
-								{ ...c, possui_conjuge: a.some((x) => x.id === c.id && x.possui_conjuge) },
+							setContatos((atual) => [
+								...atual.filter((item) => item.id !== salvo.id),
+								{
+									...salvo,
+									possui_conjuge: atual.some((item) => item.id === salvo.id && item.possui_conjuge),
+								},
 							]);
 							setEditor(null);
 						}}
@@ -139,32 +145,41 @@ export default function VinculosContatos({
 				<Pesquisa
 					titulo="Proprietários"
 					contatos={contatos}
-					excluir={proprietarios.map((p) => p.id)}
-					escolher={(c) => alterarProprietarios(dividir([...proprietarios.map((p) => p.id), c.id]))}
+					excluir={proprietarios.map((proprietario) => proprietario.id)}
+					escolher={(contato) =>
+						alterarProprietarios(
+							dividir([...proprietarios.map((proprietario) => proprietario.id), contato.id]),
+						)
+					}
 				/>
-				{proprietarios.map((p) => (
-					<div className="crm-contact-item" key={p.id}>
-						<button type="button" className="crm-contact-name" onClick={() => editar(p.id)}>
-							{nome(p.id)} ✎
+				{proprietarios.map((proprietario) => (
+					<div className="crm-contact-item" key={proprietario.id}>
+						<button
+							type="button"
+							className="crm-contact-name"
+							onClick={() => editar(proprietario.id)}
+						>
+							{nome(proprietario.id)} ✎
 						</button>
 						<label>
 							<span>Participação %</span>
 							<input
-								aria-label={`Participação de ${nome(p.id)}`}
+								aria-label={`Participação de ${nome(proprietario.id)}`}
 								type="number"
 								min="0.01"
 								max="100"
 								step="0.01"
-								value={p.percentual ?? ""}
-								onChange={(e) =>
+								value={proprietario.percentual ?? ""}
+								onChange={(evento) =>
 									alterarProprietarios(
-										proprietarios.map((x) =>
-											x.id === p.id ?
+										proprietarios.map((item) =>
+											item.id === proprietario.id ?
 												{
-													...x,
-													percentual: e.target.value === "" ? null : Number(e.target.value),
+													...item,
+													percentual:
+														evento.target.value === "" ? null : Number(evento.target.value),
 												}
-											:	x,
+											:	item,
 										),
 									)
 								}
@@ -172,10 +187,14 @@ export default function VinculosContatos({
 						</label>
 						<button
 							type="button"
-							aria-label={`Remover vínculo de ${nome(p.id)}`}
+							aria-label={`Remover vínculo de ${nome(proprietario.id)}`}
 							onClick={() =>
 								alterarProprietarios(
-									dividir(proprietarios.filter((x) => x.id !== p.id).map((x) => x.id)),
+									dividir(
+										proprietarios
+											.filter((item) => item.id !== proprietario.id)
+											.map((item) => item.id),
+									),
 								)
 							}
 						>
@@ -187,7 +206,7 @@ export default function VinculosContatos({
 					<small>
 						Total:{" "}
 						{proprietarios
-							.reduce((n, p) => n + Number(p.percentual || 0), 0)
+							.reduce((soma, proprietario) => soma + Number(proprietario.percentual || 0), 0)
 							.toLocaleString("pt-BR")}
 						% · deve somar 100%
 					</small>
@@ -197,7 +216,7 @@ export default function VinculosContatos({
 				<Pesquisa
 					titulo="Captador"
 					contatos={contatos}
-					escolher={(c) => extra("captador_contato_id", c.id)}
+					escolher={(contato) => extra("captador_contato_id", contato.id)}
 				/>
 				{dados.captador_contato_id ?
 					<div className="crm-contact-item">
@@ -225,7 +244,7 @@ export default function VinculosContatos({
 					titulo="Corretores responsáveis"
 					contatos={contatos}
 					excluir={corretores}
-					escolher={(c) => extra("corretores", [...corretores, c.id])}
+					escolher={(contato) => extra("corretores", [...corretores, contato.id])}
 				/>
 				{corretores.map((id) => (
 					<div className="crm-contact-item" key={id}>
@@ -238,7 +257,7 @@ export default function VinculosContatos({
 							onClick={() =>
 								extra(
 									"corretores",
-									corretores.filter((x) => x !== id),
+									corretores.filter((item) => item !== id),
 								)
 							}
 						>

@@ -79,20 +79,20 @@ test("conversão em PDF: uma por vez, reaproveitada para o mesmo Word e 503 quan
 		chamadas++;
 		ativas++;
 		maximo = Math.max(maximo, ativas);
-		await new Promise((r) => setTimeout(r, 10));
+		await new Promise((resolver) => setTimeout(resolver, 10));
 		await writeFile(path.join(pasta, "contrato.pdf"), `%PDF ${path.basename(entrada)}`);
 		ativas--;
 	});
-	const [a, b, c] = await Promise.all([
+	const [primeiro, segundo, terceiro] = await Promise.all([
 		pdfDeWord(Buffer.from("a")),
 		pdfDeWord(Buffer.from("b")),
 		pdfDeWord(Buffer.from("a")),
 	]);
 	expect(maximo).toBe(1);
 	expect(chamadas).toBe(2);
-	expect(a.toString()).toBe("%PDF contrato.docx");
-	expect(c).toBe(a);
-	expect(b.length).toBeGreaterThan(0);
+	expect(primeiro.toString()).toBe("%PDF contrato.docx");
+	expect(terceiro).toBe(primeiro);
+	expect(segundo.length).toBeGreaterThan(0);
 	usarConversor(() => Promise.reject(new Error("soffice ausente")));
 	await expect(pdfDeWord(Buffer.from("x"))).rejects.toMatchObject({ status: 503 });
 	// A falha não fica no cache nem trava a fila.

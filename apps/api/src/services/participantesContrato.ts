@@ -37,10 +37,10 @@ export interface Assinante {
 /**
  * Garante nome e tratamento gramatical informados.
  *
- * @param p - Participante.
+ * @param pessoa - Participante.
  */
-function validarPessoa(p: Participante) {
-	if (!p.nome.trim() || p.nome.length > 160 || !p.tratamento)
+function validarPessoa(pessoa: Participante) {
+	if (!pessoa.nome.trim() || pessoa.nome.length > 160 || !pessoa.tratamento)
 		throw new Error("Informe nome e tratamento gramatical de cada participante.");
 }
 
@@ -56,22 +56,22 @@ function validarPessoa(p: Participante) {
 export function concordancia(papel: Papel, participantes: readonly Participante[]): Concordancia {
 	if (!participantes.length) throw new Error("Informe papel e participantes.");
 	participantes.forEach(validarPessoa);
-	const f = participantes.every((p) => p.tratamento === "feminino"),
+	const feminino = participantes.every((pessoa) => pessoa.tratamento === "feminino"),
 		plural = participantes.length > 1,
-		s = plural ? "s" : "";
+		sufixoPlural = plural ? "s" : "";
 	const termo =
-		PAPEIS[papel][f ? 1 : 0] +
+		PAPEIS[papel][feminino ? 1 : 0] +
 		(plural ?
-			papel !== "locatario" && !f ?
+			papel !== "locatario" && !feminino ?
 				"es"
 			:	"s"
 		:	"");
 	return {
 		termo,
-		artigo: (f ? "a" : "o") + s,
-		de: (f ? "da" : "do") + s,
+		artigo: (feminino ? "a" : "o") + sufixoPlural,
+		de: (feminino ? "da" : "do") + sufixoPlural,
 		a:
-			f ?
+			feminino ?
 				plural ? "às"
 				:	"à"
 			: plural ? "aos"
@@ -89,18 +89,18 @@ export function concordancia(papel: Papel, participantes: readonly Participante[
  */
 export function assinaturas(papel: Papel, participantes: readonly AgreementParty[]): Assinante[][] {
 	concordancia(papel, participantes);
-	return participantes.map((p) => {
-		const termo = concordancia(papel, [p]).termo;
+	return participantes.map((pessoa) => {
+		const termo = concordancia(papel, [pessoa]).termo;
 		const titular = {
-			nome: p.nome.trim(),
+			nome: pessoa.nome.trim(),
 			papel: termo.charAt(0).toLocaleUpperCase("pt-BR") + termo.slice(1),
-			documento: documento(p),
+			documento: documento(pessoa),
 		};
-		if (!p.conjuge) return [titular];
-		validarPessoa(p.conjuge);
+		if (!pessoa.conjuge) return [titular];
+		validarPessoa(pessoa.conjuge);
 		return [
 			titular,
-			{ nome: p.conjuge.nome.trim(), papel: "Cônjuge", documento: documento(p.conjuge) },
+			{ nome: pessoa.conjuge.nome.trim(), papel: "Cônjuge", documento: documento(pessoa.conjuge) },
 		];
 	});
 }

@@ -45,26 +45,26 @@ export default function ConfiguracaoContrato({
 	modalidade?: string | undefined;
 }) {
 	const router = useRouter();
-	const [d, setD] = useState<AgreementSettingsData>(inicial.dados),
+	const [dados, setDados] = useState<AgreementSettingsData>(inicial.dados),
 		[versao, setVersao] = useState(inicial.versao),
 		[erro, setErro] = useState(""),
-		[msg, setMsg] = useState(""),
+		[mensagem, setMensagem] = useState(""),
 		[busy, setBusy] = useState(false);
 	const voltar = `/contratos${modalidade && ["venda", "locacao", "temporada"].includes(modalidade) ? `?modalidade=${modalidade}` : ""}`;
 	async function salvar() {
 		setBusy(true);
 		setErro("");
 		try {
-			const r = await enviarApi("/contratos/configuracao", agreementSettingsResponse, {
+			const resposta = await enviarApi("/contratos/configuracao", agreementSettingsResponse, {
 				method: "PUT",
-				body: { dados: d, versao },
+				body: { dados, versao },
 			});
-			if (r) setVersao(r.dados.versao);
-			setMsg("Configuração salva. Os contratos existentes mantêm os padrões de suas versões.");
+			if (resposta) setVersao(resposta.dados.versao);
+			setMensagem("Configuração salva. Os contratos existentes mantêm os padrões de suas versões.");
 			router.push(voltar);
 			router.refresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
@@ -80,9 +80,9 @@ export default function ConfiguracaoContrato({
 					{erro}
 				</p>
 			)}
-			{msg && (
+			{mensagem && (
 				<p role="status" className="crm-notice">
-					{msg}
+					{mensagem}
 				</p>
 			)}
 			<div className="crm-property-form">
@@ -96,29 +96,32 @@ export default function ConfiguracaoContrato({
 						<label className="crm-field">
 							Índice de reajuste
 							<select
-								value={d.indice_reajuste}
-								onChange={(e) => {
-									const v = LEASE_INDEXES.find((i) => i === e.target.value);
-									if (v) setD((a) => ({ ...a, indice_reajuste: v }));
+								value={dados.indice_reajuste}
+								onChange={(evento) => {
+									const indice = LEASE_INDEXES.find((opcao) => opcao === evento.target.value);
+									if (indice) setDados((atual) => ({ ...atual, indice_reajuste: indice }));
 								}}
 							>
-								{LEASE_INDEXES.map((v) => (
-									<option key={v}>{v}</option>
+								{LEASE_INDEXES.map((indice) => (
+									<option key={indice}>{indice}</option>
 								))}
 							</select>
 						</label>
-						{NUMEROS.map(([k, n]) => (
-							<label className="crm-field" key={k}>
-								{n}
+						{NUMEROS.map(([campo, rotulo]) => (
+							<label className="crm-field" key={campo}>
+								{rotulo}
 								<input
 									type="number"
 									min="0"
-									step={k === "prazo_meses" ? "1" : "0.01"}
-									value={d[k]}
-									onChange={(e) => {
-										const v = e.target.value;
-										setD((a) => ({ ...a, [k]: k === "prazo_meses" ? Number(v) : v }));
-										setMsg("");
+									step={campo === "prazo_meses" ? "1" : "0.01"}
+									value={dados[campo]}
+									onChange={(evento) => {
+										const valor = evento.target.value;
+										setDados((atual) => ({
+											...atual,
+											[campo]: campo === "prazo_meses" ? Number(valor) : valor,
+										}));
+										setMensagem("");
 									}}
 								/>
 							</label>
@@ -131,16 +134,16 @@ export default function ConfiguracaoContrato({
 						A garantia selecionada no cadastro determina a cláusula usada. Campos disponíveis:{" "}
 						{"{garantia_valor}"}, {"{garantia_descricao}"} e {"{fiadores}"}.
 					</p>
-					{CLAUSULAS.map(([k, n]) => (
-						<label className="crm-field crm-contract-clause" key={k}>
-							{n}
+					{CLAUSULAS.map(([campo, rotulo]) => (
+						<label className="crm-field crm-contract-clause" key={campo}>
+							{rotulo}
 							<textarea
 								rows={6}
 								maxLength={10000}
-								value={d[k]}
-								onChange={(e) => {
-									setD((a) => ({ ...a, [k]: e.target.value }));
-									setMsg("");
+								value={dados[campo]}
+								onChange={(evento) => {
+									setDados((atual) => ({ ...atual, [campo]: evento.target.value }));
+									setMensagem("");
 								}}
 							/>
 						</label>

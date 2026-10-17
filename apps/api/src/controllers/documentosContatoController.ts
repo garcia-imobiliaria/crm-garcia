@@ -31,11 +31,11 @@ const COLUNAS = "id,nome,tipo,mime,criado_em,octet_length(conteudo) tamanho";
  * @returns Verdadeiro quando o contato existe e o usuário o acessa.
  */
 async function acesso(client: Executor, usuario: Usuario, id: string): Promise<boolean> {
-	const r = await client.query(
+	const resultado = await client.query(
 		`SELECT c.id FROM contatos c WHERE c.id=$1 AND ${filtro(usuario, "c", "$2")} FOR UPDATE`,
 		[id, ...parametrosFiltro(usuario)],
 	);
-	return r.rows.length > 0;
+	return resultado.rows.length > 0;
 }
 
 /**
@@ -59,17 +59,17 @@ const ausente = (res: Response) =>
 /**
  * PDF íntegro o bastante para ser aceito: cabeçalho `%PDF-`, marcador final e até 10 MB.
  *
- * @param b - Corpo recebido.
+ * @param corpo - Corpo recebido.
  *
  * @returns Verdadeiro para um PDF aceitável.
  */
-function pdfValido(b: unknown): boolean {
+function pdfValido(corpo: unknown): boolean {
 	return (
-		Buffer.isBuffer(b) &&
-		b.length >= 12 &&
-		b.length <= CONTACT_DOCUMENT_MAX_BYTES &&
-		b.subarray(0, 5).toString() === "%PDF-" &&
-		b.subarray(-1024).toString().includes("%%EOF")
+		Buffer.isBuffer(corpo) &&
+		corpo.length >= 12 &&
+		corpo.length <= CONTACT_DOCUMENT_MAX_BYTES &&
+		corpo.subarray(0, 5).toString() === "%PDF-" &&
+		corpo.subarray(-1024).toString().includes("%%EOF")
 	);
 }
 
@@ -95,10 +95,10 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
 		const id = parametro(req, "id");
-		const dados = await transacao(async (c) => {
-			if (!(await acesso(c, usuario, id))) return null;
+		const dados = await transacao(async (cliente) => {
+			if (!(await acesso(cliente, usuario, id))) return null;
 			return (
-				await c.query(
+				await cliente.query(
 					`SELECT ${COLUNAS} FROM contato_documentos WHERE contato_id=$1 ORDER BY criado_em DESC,id`,
 					[id],
 				)
@@ -106,8 +106,8 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 		});
 		if (!dados) return ausente(res);
 		res.json({ sucesso: true, dados });
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 
@@ -126,8 +126,8 @@ async function enviar(req: Request, res: Response, next: NextFunction) {
 	try {
 		const id = parametro(req, "id");
 		const mime = mimeDe(req),
-			b: unknown = req.body;
-		if (mime === "application/pdf" ? !pdfValido(b) : !extensaoImagem(b, mime))
+			corpo: unknown = req.body;
+		if (mime === "application/pdf" ? !pdfValido(corpo) : !extensaoImagem(corpo, mime))
 			return res
 				.status(400)
 				.json({ sucesso: false, mensagem: "Envie PDF, JPEG, PNG ou WebP válido, até 10 MB." });
@@ -142,25 +142,31 @@ async function enviar(req: Request, res: Response, next: NextFunction) {
 			!nome.trim() ||
 			nome.length > 160 ||
 			/[\\/\p{Cc}]/u.test(nome) ||
-			!CONTACT_DOCUMENT_KINDS.some((k) => k === tipo)
+			!CONTACT_DOCUMENT_KINDS.some((tipoDocumento) => tipoDocumento === tipo)
 		)
 			return res
 				.status(400)
 				.json({ sucesso: false, mensagem: "Informe uma categoria e um nome de arquivo válido." });
-		const resultado = await transacao(async (c) => {
-			if (!(await acesso(c, usuario, id))) return null;
-			const n = await c.query<{ n: number }>(
+		const resultado = await transacao(async (cliente) => {
+			if (!(await acesso(cliente, usuario, id))) return null;
+			const contagem = await cliente.query<{ n: number }>(
 				"SELECT count(*)::int n FROM contato_documentos WHERE contato_id=$1",
 				[id],
 			);
-			if ((n.rows[0]?.n ?? 0) >= CONTACT_DOCUMENTS_MAX) return "limite";
-			const r = await c.query<{ id: string; tipo: string }>(
+			if ((contagem.rows[0]?.n ?? 0) >= CONTACT_DOCUMENTS_MAX) return "limite";
+			const inserido = await cliente.query<{ id: string; tipo: string }>(
 				`INSERT INTO contato_documentos(contato_id,nome,tipo,mime,conteudo,criado_por) VALUES($1,$2,$3,$4,$5,$6) RETURNING ${COLUNAS}`,
-				[id, nome.trim(), tipo, mime, b, usuario.id],
+				[id, nome.trim(), tipo, mime, corpo, usuario.id],
 			);
-			const doc = r.rows[0];
-			if (doc) await registrar(c, id, usuario, `Documento anexado: ${doc.tipo} · ${doc.id}`);
-			return doc ?? null;
+			const documento = inserido.rows[0];
+			if (documento)
+				await registrar(
+					cliente,
+					id,
+					usuario,
+					`Documento anexado: ${documento.tipo} · ${documento.id}`,
+				);
+			return documento ?? null;
 		});
 		if (!resultado) return ausente(res);
 		if (resultado === "limite")
@@ -169,8 +175,8 @@ async function enviar(req: Request, res: Response, next: NextFunction) {
 				mensagem: `Limite de ${String(CONTACT_DOCUMENTS_MAX)} documentos por contato.`,
 			});
 		res.status(201).json({ sucesso: true, dados: resultado });
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 
@@ -190,26 +196,27 @@ async function ler(req: Request, res: Response, next: NextFunction) {
 		const id = parametro(req, "id"),
 			documentoId = parametro(req, "documentoId");
 		if (!UUID.test(documentoId)) return ausente(res);
-		const d = await transacao(async (c) => {
-			if (!(await acesso(c, usuario, id))) return undefined;
-			const r = await c.query<{ nome: string; mime: string; conteudo: Buffer }>(
+		const arquivo = await transacao(async (cliente) => {
+			if (!(await acesso(cliente, usuario, id))) return undefined;
+			const resultado = await cliente.query<{ nome: string; mime: string; conteudo: Buffer }>(
 				"SELECT nome,mime,conteudo FROM contato_documentos WHERE id=$1 AND contato_id=$2",
 				[documentoId, id],
 			);
-			if (r.rows[0]) await registrar(c, id, usuario, `Documento consultado: ${documentoId}`);
-			return r.rows[0];
+			if (resultado.rows[0])
+				await registrar(cliente, id, usuario, `Documento consultado: ${documentoId}`);
+			return resultado.rows[0];
 		});
-		if (!d) return ausente(res);
+		if (!arquivo) return ausente(res);
 		res.set({
-			"Content-Type": d.mime,
-			"Content-Disposition": `${req.query.visualizar === "1" ? "inline" : "attachment"}; filename="documento"; filename*=UTF-8''${encodeURIComponent(d.nome).replace(/'/g, "%27")}`,
+			"Content-Type": arquivo.mime,
+			"Content-Disposition": `${req.query.visualizar === "1" ? "inline" : "attachment"}; filename="documento"; filename*=UTF-8''${encodeURIComponent(arquivo.nome).replaceAll("'", "%27")}`,
 			"Cache-Control": "no-store",
 			"X-Content-Type-Options": "nosniff",
 			"Content-Security-Policy": "default-src 'none'; sandbox",
 		});
-		res.send(d.conteudo);
-	} catch (e) {
-		next(e);
+		res.send(arquivo.conteudo);
+	} catch (erro) {
+		next(erro);
 	}
 }
 
@@ -228,19 +235,20 @@ async function remover(req: Request, res: Response, next: NextFunction) {
 		const id = parametro(req, "id"),
 			documentoId = parametro(req, "documentoId");
 		if (!UUID.test(documentoId)) return ausente(res);
-		const ok = await transacao(async (c) => {
-			if (!(await acesso(c, usuario, id))) return false;
-			const r = await c.query(
+		const ok = await transacao(async (cliente) => {
+			if (!(await acesso(cliente, usuario, id))) return false;
+			const resultado = await cliente.query(
 				"DELETE FROM contato_documentos WHERE id=$1 AND contato_id=$2 RETURNING id",
 				[documentoId, id],
 			);
-			if (r.rows.length) await registrar(c, id, usuario, `Documento excluído: ${documentoId}`);
-			return r.rows.length > 0;
+			if (resultado.rows.length)
+				await registrar(cliente, id, usuario, `Documento excluído: ${documentoId}`);
+			return resultado.rows.length > 0;
 		});
 		if (!ok) return ausente(res);
 		res.json({ sucesso: true });
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 
@@ -257,10 +265,10 @@ async function lerFoto(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
 		const id = parametro(req, "id");
-		const foto = await transacao(async (c) => {
-			if (!(await acesso(c, usuario, id))) return undefined;
+		const foto = await transacao(async (cliente) => {
+			if (!(await acesso(cliente, usuario, id))) return undefined;
 			return (
-				await c.query<{ mime: string; conteudo: Buffer }>(
+				await cliente.query<{ mime: string; conteudo: Buffer }>(
 					"SELECT mime,conteudo FROM contato_fotos WHERE contato_id=$1",
 					[id],
 				)
@@ -273,8 +281,8 @@ async function lerFoto(req: Request, res: Response, next: NextFunction) {
 			"X-Content-Type-Options": "nosniff",
 		});
 		res.send(foto.conteudo);
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 
@@ -292,24 +300,28 @@ async function enviarFoto(req: Request, res: Response, next: NextFunction) {
 	try {
 		const id = parametro(req, "id");
 		const mime = mimeDe(req),
-			b: unknown = req.body;
-		if (!Buffer.isBuffer(b) || b.length > CONTACT_PHOTO_MAX_BYTES || !extensaoImagem(b, mime))
+			corpo: unknown = req.body;
+		if (
+			!Buffer.isBuffer(corpo) ||
+			corpo.length > CONTACT_PHOTO_MAX_BYTES ||
+			!extensaoImagem(corpo, mime)
+		)
 			return res
 				.status(400)
 				.json({ sucesso: false, mensagem: "Envie JPEG, PNG ou WebP de até 2 MB." });
-		const ok = await transacao(async (c) => {
-			if (!(await acesso(c, usuario, id))) return false;
-			await c.query(
+		const ok = await transacao(async (cliente) => {
+			if (!(await acesso(cliente, usuario, id))) return false;
+			await cliente.query(
 				"INSERT INTO contato_fotos(contato_id,mime,conteudo) VALUES($1,$2,$3) ON CONFLICT(contato_id) DO UPDATE SET mime=excluded.mime,conteudo=excluded.conteudo,atualizado_em=now()",
-				[id, mime, b],
+				[id, mime, corpo],
 			);
-			await registrar(c, id, usuario, "Foto do contato atualizada");
+			await registrar(cliente, id, usuario, "Foto do contato atualizada");
 			return true;
 		});
 		if (!ok) return ausente(res);
 		res.json({ sucesso: true });
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 
@@ -326,16 +338,16 @@ async function removerFoto(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
 		const id = parametro(req, "id");
-		const ok = await transacao(async (c) => {
-			if (!(await acesso(c, usuario, id))) return false;
-			await c.query("DELETE FROM contato_fotos WHERE contato_id=$1", [id]);
-			await registrar(c, id, usuario, "Foto do contato removida");
+		const ok = await transacao(async (cliente) => {
+			if (!(await acesso(cliente, usuario, id))) return false;
+			await cliente.query("DELETE FROM contato_fotos WHERE contato_id=$1", [id]);
+			await registrar(cliente, id, usuario, "Foto do contato removida");
 			return true;
 		});
 		if (!ok) return ausente(res);
 		res.json({ sucesso: true });
-	} catch (e) {
-		next(e);
+	} catch (erro) {
+		next(erro);
 	}
 }
 export { listar, enviar, ler, remover, lerFoto, enviarFoto, removerFoto };

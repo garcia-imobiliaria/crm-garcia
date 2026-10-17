@@ -64,13 +64,13 @@ describe("uncoveredRoutes", () => {
 });
 
 describe("recordHit", () => {
-	const dir = mkdtempSync(join(tmpdir(), "crm-hits-"));
+	const directory = mkdtempSync(join(tmpdir(), "crm-hits-"));
 	afterAll(() => {
-		rmSync(dir, { recursive: true, force: true });
+		rmSync(directory, { recursive: true, force: true });
 	});
 
 	test("appends one line per request to the file named by STACK_HIT_LOG", () => {
-		const log = join(dir, "hits.log");
+		const log = join(directory, "hits.log");
 		vi.stubEnv("STACK_HIT_LOG", log);
 		recordHit("get", "/api/imoveis?limit=1");
 		recordHit("POST", "/api/login");

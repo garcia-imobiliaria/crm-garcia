@@ -11,14 +11,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nom
 	const { nome } = await params;
 	if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(nome)) return new Response(null, { status: 404 });
 	try {
-		const r = await fetch(
+		const resposta = await fetch(
 			`${(process.env.API_URL || "http://localhost:3000").replace(/\/$/, "")}/publico/fotos/${nome}`,
 			{ cache: "no-store", signal: AbortSignal.timeout(15000) },
 		);
-		if (!r.ok) return new Response(null, { status: 404 });
-		return new Response(r.body, {
+		if (!resposta.ok) return new Response(null, { status: 404 });
+		return new Response(resposta.body, {
 			headers: {
-				"Content-Type": r.headers.get("content-type") || "image/jpeg",
+				"Content-Type": resposta.headers.get("content-type") || "image/jpeg",
 				"Cache-Control": "no-store",
 				"X-Content-Type-Options": "nosniff",
 			},

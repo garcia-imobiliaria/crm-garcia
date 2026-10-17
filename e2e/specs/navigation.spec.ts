@@ -32,12 +32,15 @@ async function menuMontado(page: Page): Promise<ElementHandle<HTMLElement | SVGE
  * @param menu - Menu capturado antes de navegar.
  */
 async function esperarMesmoMenu(menu: ElementHandle<HTMLElement | SVGElement>): Promise<void> {
-	expect(await menu.evaluate((n) => n.isConnected), "o menu lateral foi recriado").toBe(true);
+	expect(
+		await menu.evaluate((elemento) => elemento.isConnected),
+		"o menu lateral foi recriado",
+	).toBe(true);
 	// O conteúdo novo fica ao lado do menu, não por baixo dele (tela de computador).
-	const sobreposicao = await menu.evaluate((n) => {
+	const sobreposicao = await menu.evaluate((elemento) => {
 		const conteudo = document.querySelector("main");
 		if (conteudo === null) return "sem <main>";
-		const fimMenu = n.getBoundingClientRect().right;
+		const fimMenu = elemento.getBoundingClientRect().right;
 		return conteudo.getBoundingClientRect().left >= fimMenu ? null : "<main> sob o menu lateral";
 	});
 	expect(sobreposicao).toBeNull();
@@ -51,18 +54,18 @@ async function esperarMesmoMenu(menu: ElementHandle<HTMLElement | SVGElement>): 
  * @returns A razão de contraste, de 1 a 21.
  */
 async function contrasteDoTexto(alvo: Locator): Promise<number> {
-	return alvo.evaluate((n) => {
+	return alvo.evaluate((elemento) => {
 		const luminancia = (cor: string) => {
-			const [r = 0, g = 0, b = 0] = (cor.match(/\d+(\.\d+)?/g) ?? []).map(Number);
-			const canal = (v: number) => {
-				const c = v / 255;
-				return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+			const [vermelho = 0, verde = 0, azul = 0] = (cor.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+			const canal = (valor: number) => {
+				const proporcao = valor / 255;
+				return proporcao <= 0.03928 ? proporcao / 12.92 : ((proporcao + 0.055) / 1.055) ** 2.4;
 			};
-			return 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b);
+			return 0.2126 * canal(vermelho) + 0.7152 * canal(verde) + 0.0722 * canal(azul);
 		};
-		const estilo = getComputedStyle(n);
+		const estilo = getComputedStyle(elemento);
 		const [claro, escuro] = [luminancia(estilo.color), luminancia(estilo.backgroundColor)].sort(
-			(a, b) => b - a,
+			(primeira, segunda) => segunda - primeira,
 		);
 		return ((claro ?? 0) + 0.05) / ((escuro ?? 0) + 0.05);
 	});

@@ -31,7 +31,7 @@ export const jwtSecret = inject("jwtSecret");
 export const seed = inject("seed");
 
 /** Folder where the API stores uploaded photos. */
-export const uploadDir = inject("uploadDir");
+export const pastaUploads = inject("uploadDir");
 
 /** Client for anonymous requests and ad-hoc logins. */
 export const stack = new StackClient(baseUrl);

@@ -8,7 +8,7 @@ import { renderizar } from "../src/services/preenchimentoDocx";
 
 import { locacao, venda } from "./support/contratos";
 
-const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const NAMESPACE_WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
 /**
  * Reads the body of a generated Word file.
@@ -20,37 +20,45 @@ const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 async function ler(docx: Buffer) {
 	const zip = await JSZip.loadAsync(docx);
 	const xml = (await zip.file("word/document.xml")?.async("string")) ?? "";
-	const doc = new DOMParser().parseFromString(xml, "text/xml");
-	const paragrafos = Array.from(doc.getElementsByTagNameNS(W, "p")).map((p) =>
-		Array.from(p.getElementsByTagNameNS(W, "t"))
-			.map((t) => t.textContent ?? "")
-			.join(""),
+	const documento = new DOMParser().parseFromString(xml, "text/xml");
+	const paragrafos = Array.from(documento.getElementsByTagNameNS(NAMESPACE_WORD, "p")).map(
+		(paragrafo) =>
+			Array.from(paragrafo.getElementsByTagNameNS(NAMESPACE_WORD, "t"))
+				.map((noTexto) => noTexto.textContent ?? "")
+				.join(""),
 	);
-	return { zip, doc, xml, paragrafos, texto: paragrafos.join("\n") };
+	return { zip, doc: documento, xml, paragrafos, texto: paragrafos.join("\n") };
 }
 
 /**
  * Runs whose text contains a value, with their bold and color.
  *
- * @param doc - Word body.
+ * @param documento - Word body.
  * @param trecho - Text to look for.
  *
  * @returns Bold and color of each run with the text.
  */
-function runsCom(doc: Document, trecho: string) {
-	return Array.from(doc.getElementsByTagNameNS(W, "r"))
-		.filter((r) =>
-			Array.from(r.getElementsByTagNameNS(W, "t")).some((t) => t.textContent?.includes(trecho)),
+function runsCom(documento: Document, trecho: string) {
+	return Array.from(documento.getElementsByTagNameNS(NAMESPACE_WORD, "r"))
+		.filter((run) =>
+			Array.from(run.getElementsByTagNameNS(NAMESPACE_WORD, "t")).some((noTexto) =>
+				noTexto.textContent?.includes(trecho),
+			),
 		)
-		.map((r) => ({
-			negrito: r.getElementsByTagNameNS(W, "b")[0]?.getAttributeNS(W, "val") ?? null,
-			cor: r.getElementsByTagNameNS(W, "color")[0]?.getAttributeNS(W, "val") ?? null,
+		.map((run) => ({
+			negrito:
+				run.getElementsByTagNameNS(NAMESPACE_WORD, "b")[0]?.getAttributeNS(NAMESPACE_WORD, "val") ??
+				null,
+			cor:
+				run
+					.getElementsByTagNameNS(NAMESPACE_WORD, "color")[0]
+					?.getAttributeNS(NAMESPACE_WORD, "val") ?? null,
 		}));
 }
 
 test("locação preenchida: qualificação, valores em negrito, assinaturas e nada do exemplo", async () => {
-	const d = { ...locacao("fiador"), clausulas: "Cláusula adicional de teste." };
-	const { doc, texto, paragrafos } = await ler(await documento.word(d));
+	const dados = { ...locacao("fiador"), clausulas: "Cláusula adicional de teste." };
+	const { doc, texto, paragrafos } = await ler(await documento.word(dados));
 	expect(texto).toContain("I – LOCADORA: Pessoa A, brasileira, solteira, professora");
 	expect(texto).toContain("Endereço do Imóvel: Rua Exemplo, 20");
 	expect(texto).toContain("R$ 1.000,00 (mil reais)");
@@ -60,7 +68,7 @@ test("locação preenchida: qualificação, valores em negrito, assinaturas e na
 	expect(paragrafos).toContain("Pessoa B (Locatária)");
 	expect(paragrafos).toContain("CPF: 992.222.333-44");
 	expect(paragrafos).toContain("Pessoa C (Fiadora)");
-	expect(paragrafos.filter((p) => p === " (Testemunha)")).toHaveLength(2);
+	expect(paragrafos.filter((paragrafo) => paragrafo === " (Testemunha)")).toHaveLength(2);
 	expect(paragrafos).toContain(
 		"João Pessoa, 20/05/2026 (vinte de maio de dois mil e vinte e seis)",
 	);
@@ -70,10 +78,10 @@ test("locação preenchida: qualificação, valores em negrito, assinaturas e na
 	);
 	expect(paragrafos.indexOf("Cláusula adicional de teste.")).toBeLessThan(local);
 	expect(paragrafos.indexOf("Pessoa B (Locatária)")).toBeGreaterThan(local);
-	expect(runsCom(doc, "R$ 1.000,00 (mil reais)").every((r) => r.negrito === "1")).toBe(true);
-	expect(runsCom(doc, "CLÁUSULA PRIMEIRA").every((r) => r.negrito === "1")).toBe(true);
+	expect(runsCom(doc, "R$ 1.000,00 (mil reais)").every((run) => run.negrito === "1")).toBe(true);
+	expect(runsCom(doc, "CLÁUSULA PRIMEIRA").every((run) => run.negrito === "1")).toBe(true);
 	// Tabelas: administradora, locatária, fiadora e testemunhas.
-	expect(doc.getElementsByTagNameNS(W, "tbl")).toHaveLength(4);
+	expect(doc.getElementsByTagNameNS(NAMESPACE_WORD, "tbl")).toHaveLength(4);
 });
 
 test("seguro-fiança e caução usam o modelo e o título de cada garantia", async () => {
@@ -91,7 +99,7 @@ test("venda de herdeiros: sem bloco da administradora, vendedores e compradores 
 	expect(texto).toContain("R$ 500.000,00 (quinhentos mil reais)");
 	expect(paragrafos).toContain("Pessoa A (Vendedora)");
 	expect(paragrafos).toContain("Pessoa B (Compradora)");
-	expect(doc.getElementsByTagNameNS(W, "tbl")).toHaveLength(2);
+	expect(doc.getElementsByTagNameNS(NAMESPACE_WORD, "tbl")).toHaveLength(2);
 });
 
 test("modelo base: campos em vermelho e negrito, metadados de autoria limpos", async () => {

@@ -25,15 +25,16 @@ export default async function Pdf({
 }) {
 	await exigirPerfil(["administrador", "gerente"]);
 	const { id } = await params;
-	const q = await searchParams;
+	const parametros = await searchParams;
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-	const r = await buscarApi(`/contratos/${id}`, agreementDetailResponse);
-	if (!r) notFound();
-	const c = r.dados;
-	const arquivoId = typeof q.arquivo === "string" ? q.arquivo : "";
-	const versao = typeof q.versao === "string" ? q.versao : String(c.versao);
-	if (q.tipo === "administracao") {
-		if (!c.versoes.some((v) => String(v.versao) === versao)) notFound();
+	const resposta = await buscarApi(`/contratos/${id}`, agreementDetailResponse);
+	if (!resposta) notFound();
+	const contrato = resposta.dados;
+	const arquivoId = typeof parametros.arquivo === "string" ? parametros.arquivo : "";
+	const versao =
+		typeof parametros.versao === "string" ? parametros.versao : String(contrato.versao);
+	if (parametros.tipo === "administracao") {
+		if (!contrato.versoes.some((registro) => String(registro.versao) === versao)) notFound();
 		return (
 			<ContratoPdfAbrir
 				src={`/api/contratos/${id}/baixar/pdf?tipo=administracao&visualizar=1&versao=${versao}`}
@@ -41,19 +42,20 @@ export default async function Pdf({
 		);
 	}
 	// Contrato externo: o arquivo atual; gerado: a versão pedida.
-	const atual = c.arquivos.find((a) =>
-		c.dados.externo ? a.versao <= c.versao : a.versao === c.versao,
+	const atual = contrato.arquivos.find((anexo) =>
+		contrato.dados.externo ? anexo.versao <= contrato.versao : anexo.versao === contrato.versao,
 	);
 	const arquivo =
-		arquivoId ? c.arquivos.find((a) => a.id === arquivoId)
-		: !q.versao ? atual
+		arquivoId ? contrato.arquivos.find((anexo) => anexo.id === arquivoId)
+		: !parametros.versao ? atual
 		: undefined;
 	if (arquivoId && !arquivo) notFound();
-	if (!arquivo && !c.versoes.some((v) => String(v.versao) === versao)) notFound();
-	if (!arquivo && c.dados.externo) notFound();
-	const src =
+	if (!arquivo && !contrato.versoes.some((registro) => String(registro.versao) === versao))
+		notFound();
+	if (!arquivo && contrato.dados.externo) notFound();
+	const endereco =
 		arquivo ?
 			`/api/contratos/${id}/documentos/${arquivo.id}?visualizar=1&formato=pdf`
 		:	`/api/contratos/${id}/baixar/pdf?visualizar=1&versao=${versao}`;
-	return <ContratoPdfAbrir src={src} />;
+	return <ContratoPdfAbrir src={endereco} />;
 }

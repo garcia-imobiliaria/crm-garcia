@@ -63,8 +63,9 @@ export default function LocalizacaoImovel({
 			mapa: google.maps.Map | undefined,
 			marcador: google.maps.marker.AdvancedMarkerElement | undefined;
 		const listeners: google.maps.MapsEventListener[] = [];
-		carregarGoogle(chave)
-			.then(async () => {
+		const iniciarMapa = async () => {
+			try {
+				await carregarGoogle(chave);
 				const { Map } = await google.maps.importLibrary("maps");
 				const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
 				if (cancelado) return;
@@ -76,11 +77,11 @@ export default function LocalizacaoImovel({
 					mapTypeControl: true,
 					streetViewControl: false,
 				});
-				const definir = (p: Coordenada) => {
+				const definir = (ponto: Coordenada) => {
 					if (!marcador) {
 						marcador = new AdvancedMarkerElement({
 							map: mapa,
-							position: p,
+							position: ponto,
 							gmpDraggable: editar,
 							title: "Localização do imóvel",
 						});
@@ -92,25 +93,26 @@ export default function LocalizacaoImovel({
 								if (solto) callback.current?.(new google.maps.LatLng(solto).toJSON());
 							});
 						}
-					} else marcador.position = p;
+					} else marcador.position = ponto;
 				};
 				if (temPonto) definir(pos);
 				if (editar) {
 					listeners.push(
-						mapa.addListener("click", (e: google.maps.MapMouseEvent) => {
-							if (!e.latLng) return;
-							definir(e.latLng.toJSON());
-							callback.current?.(e.latLng.toJSON());
+						mapa.addListener("click", (evento: google.maps.MapMouseEvent) => {
+							if (!evento.latLng) return;
+							definir(evento.latLng.toJSON());
+							callback.current?.(evento.latLng.toJSON());
 						}),
 					);
 				}
-			})
-			.catch(() => {
+			} catch {
 				if (!cancelado) setErro("Não foi possível carregar o mapa.");
-			});
+			}
+		};
+		void iniciarMapa();
 		return () => {
 			cancelado = true;
-			listeners.forEach((l) => l.remove());
+			listeners.forEach((ouvinte) => ouvinte.remove());
 			if (marcador) marcador.map = null;
 		};
 	}, [chave, editar, lat, lng, temPonto]);

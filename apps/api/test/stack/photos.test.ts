@@ -6,16 +6,16 @@ import { expect, test } from "vitest";
 import { galleryResponse } from "@crm/shared";
 import { checked, item, png } from "@crm/testing";
 
-import { como, ficha, novoImovel, stack, uploadDir } from "../support/stack";
+import { como, ficha, novoImovel, pastaUploads, stack } from "../support/stack";
 
 import type { Session } from "@crm/testing";
 
 test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
-	const i = await novoImovel("corretor", {
+	const imovel = await novoImovel("corretor", {
 		fotos: ["https://example.com/1.jpg", "https://example.com/2.jpg", "https://example.com/3.jpg"],
 	});
-	const fotos = (await ficha("corretor", i.id)).fotos;
-	const url = `/api/imoveis/${i.id}/fotos`;
+	const fotos = (await ficha("corretor", imovel.id)).fotos;
+	const url = `/api/imoveis/${imovel.id}/fotos`;
 	const corretor = como("corretor");
 	expect(
 		(await como("financeiro").put(`${url}/${item(fotos).id}`, { titulo: "Não pode" })).status,
@@ -32,7 +32,7 @@ test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
 		200,
 		galleryResponse,
 	);
-	expect(item((await ficha("corretor", i.id)).fotos, 1).titulo).toBe("Sala de estar");
+	expect(item((await ficha("corretor", imovel.id)).fotos, 1).titulo).toBe("Sala de estar");
 
 	const outro = await novoImovel("gerente", { fotos: ["https://example.com/outra.jpg"] });
 	const outra = item((await ficha("gerente", outro.id)).fotos);
@@ -44,7 +44,7 @@ test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
 		200,
 		galleryResponse,
 	);
-	const restantes = (await ficha("corretor", i.id)).fotos;
+	const restantes = (await ficha("corretor", imovel.id)).fotos;
 	expect(restantes).toHaveLength(1);
 	expect(item(restantes).ordem).toBe(0);
 	expect(item(restantes).is_capa).toBe(true);
@@ -53,7 +53,7 @@ test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
 		200,
 		galleryResponse,
 	);
-	expect((await ficha("corretor", i.id)).fotos).toHaveLength(0);
+	expect((await ficha("corretor", imovel.id)).fotos).toHaveLength(0);
 });
 
 test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", async () => {
@@ -69,7 +69,7 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 
 	let fotos = checked(await enviar(corretor), 201, galleryResponse).dados;
 	const url = item(fotos).url;
-	const gravada = path.join(uploadDir, path.basename(url));
+	const gravada = path.join(pastaUploads, path.basename(url));
 	expect(item(fotos).is_capa).toBe(true);
 	expect(fs.existsSync(gravada)).toBe(true);
 	expect((await stack.anonymous().get(url)).status).toBe(401);
@@ -79,7 +79,7 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 	expect(leitura.bytes).toEqual(imagem);
 
 	fotos = checked(await enviar(como("gerente")), 201, galleryResponse).dados;
-	const ids = fotos.map((f) => f.id).reverse();
+	const ids = fotos.map((foto) => foto.id).reverse();
 	const ordenada = checked(
 		await corretor.put(`${galeria}/ordem`, { ids }),
 		200,

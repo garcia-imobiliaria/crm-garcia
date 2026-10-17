@@ -3,7 +3,7 @@ import { problemasDeConfiguracao } from "./configuracao";
 const problemas = problemasDeConfiguracao(process.env);
 if (problemas.length > 0) {
 	console.error(
-		`A API não pode iniciar. Corrija a configuração:\n${problemas.map((p) => `- ${p}`).join("\n")}`,
+		`A API não pode iniciar. Corrija a configuração:\n${problemas.map((problema) => `- ${problema}`).join("\n")}`,
 	);
 	process.exit(1);
 }

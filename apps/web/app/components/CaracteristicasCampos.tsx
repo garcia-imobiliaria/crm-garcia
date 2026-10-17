@@ -30,7 +30,7 @@ function motivoIncompatibilidade(
 		return "Esta área comum não se aplica ao tipo selecionado.";
 	const normal = String(dados.tipo_imovel || "").replaceAll("_", " ");
 	const grupo =
-		catalogo.tipos.find((t) => t.valor === dados.tipo_imovel)?.grupo ||
+		catalogo.tipos.find((tipo) => tipo.valor === dados.tipo_imovel)?.grupo ||
 		(/terreno|lote/.test(normal) ? "terreno"
 		: /comercial|galpao|loja/.test(normal) ? "comercial"
 		: normal.includes("rural") ? "rural"
@@ -41,7 +41,11 @@ function motivoIncompatibilidade(
 		: uso === "residencial_comercial" ? ["residencial", "comercial"]
 		: uso ? [uso]
 		: [grupo];
-	if (grupo && item.grupos_tipo.length && !grupos.some((g) => item.grupos_tipo.includes(g)))
+	if (
+		grupo &&
+		item.grupos_tipo.length &&
+		!grupos.some((grupoItem) => item.grupos_tipo.includes(grupoItem))
+	)
 		return "Revise o tipo do imóvel ou desmarque esta característica.";
 	return "";
 }
@@ -59,7 +63,9 @@ export function incompatibilidadesCaracteristicas(
 	dados: DadosCaracteristicas,
 ) {
 	return catalogo.dados.filter(
-		(c) => dados.caracteristicas.includes(c.codigo) && motivoIncompatibilidade(c, dados, catalogo),
+		(caracteristica) =>
+			dados.caracteristicas.includes(caracteristica.codigo) &&
+			motivoIncompatibilidade(caracteristica, dados, catalogo),
 	);
 }
 
@@ -87,7 +93,7 @@ export default function CaracteristicasCampos({
 		atualizarCampo(
 			"caracteristicas",
 			dados.caracteristicas.includes(codigo) ?
-				dados.caracteristicas.filter((c) => c !== codigo)
+				dados.caracteristicas.filter((selecionado) => selecionado !== codigo)
 			:	[...dados.caracteristicas, codigo],
 		);
 	}
@@ -102,7 +108,7 @@ export default function CaracteristicasCampos({
 				placeholder="Nome do empreendimento / edifício / terreno"
 				value={dados.nome_condominio}
 				maxLength={150}
-				onChange={(e) => atualizarCampo("nome_condominio", e.target.value)}
+				onChange={(evento) => atualizarCampo("nome_condominio", evento.target.value)}
 			/>
 			{incompatibilidades.length > 0 && (
 				<div
@@ -111,19 +117,20 @@ export default function CaracteristicasCampos({
 				>
 					<p className="font-semibold">Revise as características antes de salvar</p>
 					<p className="text-sm">
-						As seleções abaixo foram mantidas: {incompatibilidades.map((c) => c.nome).join(", ")}.
-						Desmarque as que não se aplicam ou restaure o tipo/vínculo anterior.
+						As seleções abaixo foram mantidas:{" "}
+						{incompatibilidades.map((item) => item.nome).join(", ")}. Desmarque as que não se
+						aplicam ou restaure o tipo/vínculo anterior.
 					</p>
 				</div>
 			)}
 			{Object.entries(CATEGORIAS_CARACTERISTICAS).map(([categoria, titulo]) => {
 				const visiveis = catalogo.dados.filter(
-					(c) =>
-						c.categoria === categoria &&
-						(dados.caracteristicas.includes(c.codigo) ||
-							(c.ativo && !motivoIncompatibilidade(c, dados, catalogo))),
+					(caracteristica) =>
+						caracteristica.categoria === categoria &&
+						(dados.caracteristicas.includes(caracteristica.codigo) ||
+							(caracteristica.ativo && !motivoIncompatibilidade(caracteristica, dados, catalogo))),
 				);
-				const grupos = [...new Set(visiveis.map((c) => c.grupo))];
+				const grupos = [...new Set(visiveis.map((caracteristica) => caracteristica.grupo))];
 				return (
 					<fieldset key={categoria} className="border rounded p-4 mb-4">
 						<legend className="font-semibold px-1">{titulo}</legend>
@@ -132,30 +139,33 @@ export default function CaracteristicasCampos({
 								<p className="text-xs uppercase tracking-wide text-gray-500 mb-2">{grupo}</p>
 								<div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
 									{visiveis
-										.filter((c) => c.grupo === grupo)
-										.map((c) => {
-											const motivo = motivoIncompatibilidade(c, dados, catalogo);
+										.filter((caracteristica) => caracteristica.grupo === grupo)
+										.map((caracteristica) => {
+											const motivo = motivoIncompatibilidade(caracteristica, dados, catalogo);
 											return (
 												<label
-													key={c.codigo}
+													key={caracteristica.codigo}
 													className={`flex items-start gap-2 text-sm rounded p-2 ${motivo ? "bg-amber-50 text-amber-950" : "hover:bg-gray-50"}`}
 												>
 													<input
 														type="checkbox"
-														checked={dados.caracteristicas.includes(c.codigo)}
-														onChange={() => alternar(c.codigo)}
-														aria-describedby={motivo ? `aviso-${c.codigo}` : undefined}
+														checked={dados.caracteristicas.includes(caracteristica.codigo)}
+														onChange={() => alternar(caracteristica.codigo)}
+														aria-describedby={motivo ? `aviso-${caracteristica.codigo}` : undefined}
 														className="mt-1 h-4 w-4 shrink-0"
 													/>
 													<span>
-														{c.nome}
-														{!c.ativo && (
+														{caracteristica.nome}
+														{!caracteristica.ativo && (
 															<span className="block text-xs">
 																Fora do catálogo atual; seleção preservada.
 															</span>
 														)}
 														{motivo && (
-															<span id={`aviso-${c.codigo}`} className="block text-xs mt-1">
+															<span
+																id={`aviso-${caracteristica.codigo}`}
+																className="block text-xs mt-1"
+															>
 																{motivo}
 															</span>
 														)}
@@ -172,7 +182,7 @@ export default function CaracteristicasCampos({
 									<input
 										type="checkbox"
 										checked={dados.mobiliado}
-										onChange={(e) => atualizarCampo("mobiliado", e.target.checked)}
+										onChange={(evento) => atualizarCampo("mobiliado", evento.target.checked)}
 										className="h-4 w-4"
 									/>
 									Mobiliado
@@ -181,7 +191,7 @@ export default function CaracteristicasCampos({
 									<input
 										type="checkbox"
 										checked={dados.aceita_pet}
-										onChange={(e) => atualizarCampo("aceita_pet", e.target.checked)}
+										onChange={(evento) => atualizarCampo("aceita_pet", evento.target.checked)}
 										className="h-4 w-4"
 									/>
 									Permitido animal

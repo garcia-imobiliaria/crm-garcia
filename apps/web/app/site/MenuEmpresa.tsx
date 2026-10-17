@@ -11,11 +11,11 @@ import { useEffect, useRef } from "react";
 export default function MenuEmpresa() {
 	const menu = useRef<HTMLDetailsElement>(null);
 	useEffect(() => {
-		const fora = (e: Event) => {
-			if (menu.current && !menu.current.contains(e.target as Node)) menu.current.open = false;
+		const fora = (evento: Event) => {
+			if (menu.current && !menu.current.contains(evento.target as Node)) menu.current.open = false;
 		};
-		const tecla = (e: KeyboardEvent) => {
-			if (e.key === "Escape" && menu.current?.open) {
+		const tecla = (evento: KeyboardEvent) => {
+			if (evento.key === "Escape" && menu.current?.open) {
 				menu.current.open = false;
 				menu.current.querySelector("summary")?.focus();
 			}
@@ -33,8 +33,8 @@ export default function MenuEmpresa() {
 		<details
 			ref={menu}
 			className="g-company-menu"
-			onClick={(e) => {
-				if ((e.target as Element).closest("a") && menu.current) menu.current.open = false;
+			onClick={(evento) => {
+				if ((evento.target as Element).closest("a") && menu.current) menu.current.open = false;
 			}}
 		>
 			<summary>A empresa ⌄</summary>

@@ -12,7 +12,7 @@ import {
 import { documentosAplicaveis, qualidade } from "../src/services/qualidadeImovel";
 
 test("qualidade pondera os itens críticos e não soma suítes duas vezes", () => {
-	const i = {
+	const imovel = {
 		titulo: "Apartamento completo",
 		descricao: "Descrição detalhada. ".repeat(15),
 		logradouro: "Rua A",
@@ -36,30 +36,32 @@ test("qualidade pondera os itens críticos e não soma suítes duas vezes", () =
 		dados_complementares: { salas: 1, cozinhas: 1, varandas: 1, areas_servico: 1, dependencias: 0 },
 		fotos: Array(10).fill({}),
 	};
-	assert.equal(qualidade(i).fotos_minimas, 10);
-	assert.equal(qualidade(i).percentual, 100);
-	assert.deepEqual(qualidade(i).pendencias, []);
-	const semFoto = qualidade({ ...i, fotos: [] });
+	assert.equal(qualidade(imovel).fotos_minimas, 10);
+	assert.equal(qualidade(imovel).percentual, 100);
+	assert.deepEqual(qualidade(imovel).pendencias, []);
+	const semFoto = qualidade({ ...imovel, fotos: [] });
 	assert.equal(semFoto.percentual, 80);
 	assert.deepEqual(
-		semFoto.pendencias.map((p) => p.codigo),
+		semFoto.pendencias.map((pendencia) => pendencia.codigo),
 		["fotos"],
 	);
-	assert.equal(qualidade({ ...i, tipo_imovel: "terreno" }).fotos_minimas, 2);
-	const terreno = { ...i, tipo_imovel: "terreno", area_util: null, area_total: null };
+	assert.equal(qualidade({ ...imovel, tipo_imovel: "terreno" }).fotos_minimas, 2);
+	const terreno = { ...imovel, tipo_imovel: "terreno", area_util: null, area_total: null };
 	assert.deepEqual(
-		qualidade({ ...terreno, area_terreno: "300.00" }).pendencias.map((p) => p.codigo),
+		qualidade({ ...terreno, area_terreno: "300.00" }).pendencias.map(
+			(pendencia) => pendencia.codigo,
+		),
 		[],
 	);
 	assert.deepEqual(
-		qualidade(terreno).pendencias.map((p) => p.codigo),
+		qualidade(terreno).pendencias.map((pendencia) => pendencia.codigo),
 		["comodos", "area"],
 	);
 	assert.deepEqual(
-		qualidade({ ...i, proprietarios: [] }).pendencias.map((p) => p.codigo),
+		qualidade({ ...imovel, proprietarios: [] }).pendencias.map((pendencia) => pendencia.codigo),
 		["proprietario"],
 	);
-	const pesos = qualidade(i).pesos;
+	const pesos = qualidade(imovel).pesos;
 	assert.ok(presente(pesos.valores, "peso de valores") > presente(pesos.titulo, "peso de título"));
 });
 test("documentos aplicáveis variam por tipo, modalidade e situação", () => {
@@ -95,7 +97,7 @@ test("complementos são validados e endereço de Arquivo tem obrigatoriedade pr�
 		enderecoObrigatorio({ bairro: "Centro", cidade: "João Pessoa", estado: "PB" }).length,
 		2,
 	);
-	for (const d of [
+	for (const caso of [
 		{ cozinhas: -1 },
 		{ uso: "outro" },
 		{ salas: 1.5 },
@@ -109,7 +111,7 @@ test("complementos são validados e endereço de Arquivo tem obrigatoriedade pr�
 		{ aceita_permuta: "sim" },
 		{ desconhecido: 1 },
 	])
-		assert.ok(validarComplementos(d).length);
+		assert.ok(validarComplementos(caso).length);
 	assert.deepEqual(
 		validarComplementos({
 			uso: "comercial",

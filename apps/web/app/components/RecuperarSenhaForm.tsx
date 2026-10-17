@@ -110,7 +110,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 										required
 										minLength={8}
 										value={senha}
-										onChange={(e) => setSenha(e.target.value)}
+										onChange={(evento) => setSenha(evento.target.value)}
 										readOnly={enviando}
 										className={styles.campo}
 									/>
@@ -126,7 +126,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 										required
 										minLength={8}
 										value={confirmacao}
-										onChange={(e) => setConfirmacao(e.target.value)}
+										onChange={(evento) => setConfirmacao(evento.target.value)}
 										readOnly={enviando}
 										className={styles.campo}
 									/>
@@ -134,7 +134,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 								<button
 									type="button"
 									aria-pressed={mostrar}
-									onClick={() => setMostrar((v) => !v)}
+									onClick={() => setMostrar((atual) => !atual)}
 									className={styles.link}
 									style={{ display: "block", marginBottom: 20 }}
 								>
@@ -154,7 +154,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 									required
 									maxLength={150}
 									value={email}
-									onChange={(e) => setEmail(e.target.value)}
+									onChange={(evento) => setEmail(evento.target.value)}
 									readOnly={enviando}
 									className={styles.campo}
 								/>

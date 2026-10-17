@@ -40,11 +40,12 @@ export default function FiltrosImoveis({
 		"finalidade",
 		"page",
 	];
-	const avancados = [...filtros.keys()].some((c) => !principais.includes(c));
-	const ativos = [...filtros.entries()].filter(([c]) => c !== "page");
+	const avancados = [...filtros.keys()].some((chave) => !principais.includes(chave));
+	const ativos = [...filtros.entries()].filter(([chave]) => chave !== "page");
 	if (!publico && !filtros.has("status")) ativos.unshift(["status", "disponivel"]);
 	const nomeValor = (chave: string, valor: string) =>
-		chave === "caracteristicas" ? catalogo.dados.find((c) => c.codigo === valor)?.nome || valor
+		chave === "caracteristicas" ?
+			catalogo.dados.find((caracteristica) => caracteristica.codigo === valor)?.nome || valor
 		: chave === "status" ? rotulosStatus[valor] || valor
 		: valor === "true" ? "Sim"
 		: valor === "false" ? "Não"
@@ -62,14 +63,14 @@ export default function FiltrosImoveis({
 				className="bg-white p-4 rounded shadow-sm"
 			>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-					{["busca", "cidade", "bairro", "estado"].map((c) => (
-						<label key={c} className="text-sm">
-							{ROTULOS[c]}
+					{["busca", "cidade", "bairro", "estado"].map((campo) => (
+						<label key={campo} className="text-sm">
+							{ROTULOS[campo]}
 							<input
-								name={c}
-								defaultValue={filtros.get(c) || ""}
-								maxLength={c === "estado" ? 2 : 200}
-								placeholder={c === "busca" ? "Título, código ou bairro" : undefined}
+								name={campo}
+								defaultValue={filtros.get(campo) || ""}
+								maxLength={campo === "estado" ? 2 : 200}
+								placeholder={campo === "busca" ? "Título, código ou bairro" : undefined}
 								className={input}
 							/>
 						</label>
@@ -82,9 +83,9 @@ export default function FiltrosImoveis({
 							className={input}
 						>
 							<option value="">Todos</option>
-							{catalogo.tipos.map((t) => (
-								<option key={t.valor} value={t.valor}>
-									{t.valor.replaceAll("_", " ")}
+							{catalogo.tipos.map((tipo) => (
+								<option key={tipo.valor} value={tipo.valor}>
+									{tipo.valor.replaceAll("_", " ")}
 								</option>
 							))}
 						</select>
@@ -97,9 +98,9 @@ export default function FiltrosImoveis({
 								defaultValue={filtros.get("status") || "disponivel"}
 								className={input}
 							>
-								{Object.entries(STATUS).map(([c, n]) => (
-									<option key={c} value={c}>
-										{n}
+								{Object.entries(STATUS).map(([codigo, rotulo]) => (
+									<option key={codigo} value={codigo}>
+										{rotulo}
 									</option>
 								))}
 							</select>
@@ -153,24 +154,24 @@ export default function FiltrosImoveis({
 								</div>
 							</fieldset>
 						))}
-						{MINIMOS.map(([c, n]) => (
-							<label key={c} className="text-sm">
-								{n} (mínimo)
+						{MINIMOS.map(([campo, rotulo]) => (
+							<label key={campo} className="text-sm">
+								{rotulo} (mínimo)
 								<input
 									type="number"
-									name={`${c}_min`}
+									name={`${campo}_min`}
 									min="0"
 									max="32767"
 									step="1"
-									defaultValue={filtros.get(`${c}_min`) || ""}
+									defaultValue={filtros.get(`${campo}_min`) || ""}
 									className={input}
 								/>
 							</label>
 						))}
-						{BOOLEANOS.map(([c, n]) => (
-							<label key={c} className="text-sm">
-								{n}
-								<select name={c} defaultValue={filtros.get(c) || ""} className={input}>
+						{BOOLEANOS.map(([campo, rotulo]) => (
+							<label key={campo} className="text-sm">
+								{rotulo}
+								<select name={campo} defaultValue={filtros.get(campo) || ""} className={input}>
 									<option value="">Todos</option>
 									<option value="true">Sim</option>
 									<option value="false">Não</option>
@@ -206,19 +207,23 @@ export default function FiltrosImoveis({
 								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-2">
 									{catalogo.dados
 										.filter(
-											(c) =>
-												c.categoria === categoria && (c.ativo || selecionadas.includes(c.codigo)),
+											(caracteristica) =>
+												caracteristica.categoria === categoria &&
+												(caracteristica.ativo || selecionadas.includes(caracteristica.codigo)),
 										)
-										.map((c) => (
-											<label key={c.codigo} className="flex items-center gap-2 text-sm py-1">
+										.map((caracteristica) => (
+											<label
+												key={caracteristica.codigo}
+												className="flex items-center gap-2 text-sm py-1"
+											>
 												<input
 													type="checkbox"
 													name="caracteristicas"
-													value={c.codigo}
-													defaultChecked={selecionadas.includes(c.codigo)}
+													value={caracteristica.codigo}
+													defaultChecked={selecionadas.includes(caracteristica.codigo)}
 													className="h-4 w-4"
 												/>
-												{c.nome}
+												{caracteristica.nome}
 											</label>
 										))}
 								</div>
@@ -235,23 +240,24 @@ export default function FiltrosImoveis({
 			</form>
 			{!!ativos.length && (
 				<div aria-label="Filtros ativos" className="flex flex-wrap gap-2 mt-3">
-					{ativos.map(([c, v], indice) => (
+					{ativos.map(([campo, valor], indice) => (
 						<Link
-							key={`${c}-${v}-${indice}`}
-							aria-label={`Remover ${ROTULOS[c] || "característica"}: ${nomeValor(c, v)}`}
+							key={`${campo}-${valor}-${indice}`}
+							aria-label={`Remover ${ROTULOS[campo] || "característica"}: ${nomeValor(campo, valor)}`}
 							className="bg-blue-50 text-blue-900 border border-blue-200 rounded-full px-3 py-1 text-sm"
 							href={urlFiltros(
 								filtros,
 								{
-									[c]:
-										c === "caracteristicas" ? selecionadas.filter((x) => x !== v)
-										: c === "status" ? "todos"
+									[campo]:
+										campo === "caracteristicas" ?
+											selecionadas.filter((selecionada) => selecionada !== valor)
+										: campo === "status" ? "todos"
 										: null,
 								},
 								base,
 							)}
 						>
-							{ROTULOS[c] || "Característica"}: {nomeValor(c, v)} ×
+							{ROTULOS[campo] || "Característica"}: {nomeValor(campo, valor)} ×
 						</Link>
 					))}
 				</div>

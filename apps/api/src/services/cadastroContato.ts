@@ -46,23 +46,23 @@ export const CAMPOS_RESTRITOS = [
 /**
  * Sexo aceito pelo cadastro.
  *
- * @param v - Valor recebido.
+ * @param valor - Valor recebido.
  *
  * @returns Verdadeiro para um dos valores de `CONTACT_SEXES`.
  */
-function ehSexo(v: unknown): v is (typeof CONTACT_SEXES)[number] {
-	return CONTACT_SEXES.some((s) => s === v);
+function ehSexo(valor: unknown): valor is (typeof CONTACT_SEXES)[number] {
+	return CONTACT_SEXES.some((sexo) => sexo === valor);
 }
 
 /**
  * Objeto simples (não nulo, não lista).
  *
- * @param v - Valor recebido.
+ * @param valor - Valor recebido.
  *
  * @returns Verdadeiro para objetos simples.
  */
-function objeto(v: unknown): v is Record<string, unknown> {
-	return typeof v === "object" && v !== null && !Array.isArray(v);
+function objeto(valor: unknown): valor is Record<string, unknown> {
+	return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
 
 /**
@@ -81,12 +81,12 @@ function grupo(
 ): { ok: true; dados: Record<string, string> } | { ok: false; mensagem: string } {
 	if (!objeto(valor)) return { ok: false, mensagem: `Dados inválidos: ${nome}` };
 	const dados: Record<string, string> = {};
-	for (const c of campos) {
-		const v = valor[c];
-		if (v == null) continue;
-		if (typeof v !== "string" || v.length > CONTACT_FIELD_MAX)
-			return { ok: false, mensagem: `Campo inválido: ${c}` };
-		dados[c] = v.trim();
+	for (const campo of campos) {
+		const conteudo = valor[campo];
+		if (conteudo == null) continue;
+		if (typeof conteudo !== "string" || conteudo.length > CONTACT_FIELD_MAX)
+			return { ok: false, mensagem: `Campo inválido: ${campo}` };
+		dados[campo] = conteudo.trim();
 	}
 	return { ok: true, dados };
 }
@@ -106,22 +106,30 @@ function telefones(
 		return { ok: false, mensagem: `Informe até ${String(CONTACT_PHONES_MAX)} telefones.` };
 	const lista: unknown[] = valor;
 	const dados: Telefone[] = [];
-	for (const t of lista) {
-		if (!objeto(t) || typeof t.numero !== "string" || !/^\+?[0-9() .-]{8,25}$/.test(t.numero))
+	for (const telefone of lista) {
+		if (
+			!objeto(telefone) ||
+			typeof telefone.numero !== "string" ||
+			!/^\+?[0-9() .-]{8,25}$/.test(telefone.numero)
+		)
 			return { ok: false, mensagem: "Telefone inválido." };
-		let n = t.numero.replace(/\D/g, "");
-		if (!t.numero.startsWith("+")) n = "55" + n;
-		if ((n.startsWith("55") && ![12, 13].includes(n.length)) || n.length < 8 || n.length > 15)
+		let numero = telefone.numero.replaceAll(/\D/g, "");
+		if (!telefone.numero.startsWith("+")) numero = `55${numero}`;
+		if (
+			(numero.startsWith("55") && ![12, 13].includes(numero.length)) ||
+			numero.length < 8 ||
+			numero.length > 15
+		)
 			return { ok: false, mensagem: "Revise o DDI, DDD e número do telefone." };
-		const ddi = t.ddi;
+		const ddi = telefone.ddi;
 		if (
 			ddi !== undefined &&
-			(typeof ddi !== "string" || !/^[1-9][0-9]{0,2}$/.test(ddi) || !n.startsWith(ddi))
+			(typeof ddi !== "string" || !/^[1-9][0-9]{0,2}$/.test(ddi) || !numero.startsWith(ddi))
 		)
 			return { ok: false, mensagem: "Código do país inválido." };
-		dados.push({ numero: "+" + n, ...(ddi ? { ddi } : {}) });
+		dados.push({ numero: `+${numero}`, ...(ddi ? { ddi } : {}) });
 	}
-	if (new Set(dados.map((t) => t.numero)).size !== dados.length)
+	if (new Set(dados.map((telefone) => telefone.numero)).size !== dados.length)
 		return { ok: false, mensagem: "Telefone repetido neste contato." };
 	return { ok: true, dados };
 }
@@ -130,81 +138,81 @@ function telefones(
  * Valida os campos do cadastro completo de um contato. Campos ausentes não são alterados;
  * a lista de telefones também define o telefone principal (o primeiro).
  *
- * @param b - Corpo da requisição.
+ * @param corpo - Corpo da requisição.
  *
  * @returns As colunas a gravar, ou a mensagem do erro.
  */
-export function validarExtras(b: Record<string, unknown>): ValidacaoExtras {
-	const d: ExtrasContato = {};
-	if (b.sexo !== undefined) {
-		const sexo = b.sexo;
+export function validarExtras(corpo: Record<string, unknown>): ValidacaoExtras {
+	const extras: ExtrasContato = {};
+	if (corpo.sexo !== undefined) {
+		const sexo = corpo.sexo;
 		if (sexo !== null && !ehSexo(sexo)) return { ok: false, mensagem: "Sexo inválido." };
-		d.sexo = sexo;
+		extras.sexo = sexo;
 	}
-	for (const k of CONTACT_QUALIFICATION_FIELDS) {
-		const v = b[k];
-		if (v === undefined) continue;
-		if (v !== null && (typeof v !== "string" || v.length > CONTACT_QUALIFICATION_MAX))
-			return { ok: false, mensagem: `Campo inválido: ${k}` };
-		d[k] = v?.trim() || null;
+	for (const campo of CONTACT_QUALIFICATION_FIELDS) {
+		const valor = corpo[campo];
+		if (valor === undefined) continue;
+		if (valor !== null && (typeof valor !== "string" || valor.length > CONTACT_QUALIFICATION_MAX))
+			return { ok: false, mensagem: `Campo inválido: ${campo}` };
+		extras[campo] = valor?.trim() || null;
 	}
-	for (const [k, campos] of [
+	for (const [campo, campos] of [
 		["endereco", CONTACT_ADDRESS_FIELDS],
 		["dados_bancarios", CONTACT_BANK_FIELDS],
 	] as const) {
-		if (b[k] === undefined) continue;
-		const r = grupo(k, b[k], campos);
-		if (!r.ok) return r;
-		d[k] = JSON.stringify(r.dados);
+		if (corpo[campo] === undefined) continue;
+		const resultado = grupo(campo, corpo[campo], campos);
+		if (!resultado.ok) return resultado;
+		extras[campo] = JSON.stringify(resultado.dados);
 	}
-	if (b.telefones !== undefined) {
-		const r = telefones(b.telefones);
-		if (!r.ok) return r;
-		d.telefones = JSON.stringify(r.dados);
-		d.telefone = r.dados[0]?.numero ?? null;
+	if (corpo.telefones !== undefined) {
+		const resultado = telefones(corpo.telefones);
+		if (!resultado.ok) return resultado;
+		extras.telefones = JSON.stringify(resultado.dados);
+		extras.telefone = resultado.dados[0]?.numero ?? null;
 	}
-	if (b.privado !== undefined) {
-		if (typeof b.privado !== "boolean") return { ok: false, mensagem: "Privacidade inválida." };
-		d.privado = b.privado;
+	if (corpo.privado !== undefined) {
+		if (typeof corpo.privado !== "boolean") return { ok: false, mensagem: "Privacidade inválida." };
+		extras.privado = corpo.privado;
 	}
-	for (const k of ["acesso_usuarios", "bloqueados"] as const) {
-		const v = b[k];
-		if (v === undefined) continue;
-		if (!Array.isArray(v) || v.length > 100)
+	for (const campo of ["acesso_usuarios", "bloqueados"] as const) {
+		const valor = corpo[campo];
+		if (valor === undefined) continue;
+		if (!Array.isArray(valor) || valor.length > 100)
 			return { ok: false, mensagem: "Seleção de usuários inválida." };
-		const ids: unknown[] = v;
+		const ids: unknown[] = valor;
 		if (!ids.every((id): id is string => typeof id === "string" && UUID.test(id)))
 			return { ok: false, mensagem: "Seleção de usuários inválida." };
-		d[k] = [...new Set(ids)];
+		extras[campo] = [...new Set(ids)];
 	}
-	return { ok: true, dados: d };
+	return { ok: true, dados: extras };
 }
 
 /**
  * Forma canônica de um valor para comparação: chaves ordenadas e listas como conjuntos ordenados.
  *
- * @param v - Valor gravado ou recebido.
+ * @param valor - Valor gravado ou recebido.
  *
  * @returns Texto que só muda quando o conteúdo muda.
  */
-function canonico(v: unknown): string {
-	if (typeof v === "string") {
+function canonico(valor: unknown): string {
+	if (typeof valor === "string") {
 		try {
-			const lido: unknown = JSON.parse(v);
+			const lido: unknown = JSON.parse(valor);
 			if (objeto(lido)) return canonico(lido);
 		} catch {
 			/* Texto comum. */
 		}
-		return JSON.stringify(v);
+		return JSON.stringify(valor);
 	}
-	if (Array.isArray(v)) return JSON.stringify(v.map((x) => canonico(x)).sort());
-	if (objeto(v))
+	if (Array.isArray(valor)) return JSON.stringify(valor.map((item) => canonico(item)).sort());
+	if (objeto(valor))
 		return JSON.stringify(
-			Object.keys(v)
+			Object.keys(valor)
 				.sort()
-				.map((k) => [k, canonico(v[k])]),
+				.map((chave) => [chave, canonico(valor[chave])]),
 		);
-	return JSON.stringify(v ?? null);
+	return JSON.stringify(valor ?? null);
 }
 
 /**
@@ -218,7 +226,7 @@ function canonico(v: unknown): string {
  */
 export function alteraRestritos(dados: ExtrasContato, atual: Record<string, unknown>): boolean {
 	return CAMPOS_RESTRITOS.some(
-		(k) => dados[k] !== undefined && canonico(dados[k]) !== canonico(atual[k]),
+		(campo) => dados[campo] !== undefined && canonico(dados[campo]) !== canonico(atual[campo]),
 	);
 }
 

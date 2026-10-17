@@ -36,7 +36,9 @@ export default function RegistrarFechamento({
 }) {
 	const [aberto, setAberto] = useState(false),
 		[modalidade, setModalidade] = useState(
-			imovel.finalidade?.split("_").find((m) => ["venda", "aluguel"].includes(m)) || "venda",
+			imovel.finalidade
+				?.split("_")
+				.find((modalidade) => ["venda", "aluguel"].includes(modalidade)) || "venda",
 		);
 	const [data, setData] = useState(""),
 		[valor, setValor] = useState(""),
@@ -47,8 +49,8 @@ export default function RegistrarFechamento({
 	const confirmacao = confirmacaoFechamento(useSearchParams().get("fechamento"), imovel.status);
 	const disponivel =
 		(imovel.status === "disponivel" || imovel.status === "reservado") && imovel.ativo !== false;
-	async function salvar(e: SubmitEvent<HTMLFormElement>) {
-		e.preventDefault();
+	async function salvar(evento: SubmitEvent<HTMLFormElement>) {
+		evento.preventDefault();
 		setOcupado(true);
 		setErro("");
 		try {
@@ -71,8 +73,8 @@ export default function RegistrarFechamento({
 			} catch {
 				setErro("Fechamento salvo. Recarregue a página para atualizar a ficha.");
 			}
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setOcupado(false);
 		}
@@ -97,14 +99,14 @@ export default function RegistrarFechamento({
 						<select
 							value={modalidade}
 							disabled={ocupado}
-							onChange={(e) => setModalidade(e.target.value)}
+							onChange={(evento) => setModalidade(evento.target.value)}
 						>
 							{imovel.finalidade
 								?.split("_")
-								.filter((m) => ["venda", "aluguel"].includes(m))
-								.map((m) => (
-									<option key={m} value={m}>
-										{m === "venda" ? "Venda" : "Locação"}
+								.filter((modalidade) => ["venda", "aluguel"].includes(modalidade))
+								.map((modalidade) => (
+									<option key={modalidade} value={modalidade}>
+										{modalidade === "venda" ? "Venda" : "Locação"}
 									</option>
 								))}
 						</select>
@@ -116,7 +118,7 @@ export default function RegistrarFechamento({
 							required
 							value={data}
 							disabled={ocupado}
-							onChange={(e) => setData(e.target.value)}
+							onChange={(evento) => setData(evento.target.value)}
 						/>
 					</label>
 					<label className="crm-field">
@@ -130,11 +132,11 @@ export default function RegistrarFechamento({
 							placeholder="0,00"
 							value={valor}
 							disabled={ocupado}
-							onChange={(e) => {
-								const n = e.target.value.replace(/\D/g, "");
+							onChange={(evento) => {
+								const digitos = evento.target.value.replaceAll(/\D/g, "");
 								setValor(
-									n ?
-										(Number(n) / 100).toLocaleString("pt-BR", {
+									digitos ?
+										(Number(digitos) / 100).toLocaleString("pt-BR", {
 											minimumFractionDigits: 2,
 											maximumFractionDigits: 2,
 										})
@@ -150,11 +152,11 @@ export default function RegistrarFechamento({
 							value={comissao}
 							disabled={ocupado}
 							maxLength={20}
-							onChange={(e) => {
-								const v = e.target.value.replace(/\D/g, "");
+							onChange={(evento) => {
+								const digitos = evento.target.value.replaceAll(/\D/g, "");
 								setComissao(
-									v ?
-										(Number(v) / 100).toLocaleString("pt-BR", {
+									digitos ?
+										(Number(digitos) / 100).toLocaleString("pt-BR", {
 											minimumFractionDigits: 2,
 											maximumFractionDigits: 2,
 										})

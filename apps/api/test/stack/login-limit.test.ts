@@ -33,7 +33,10 @@ function tentar(encaminhadoPara: string): Promise<StackResponse> {
  */
 async function esgotar(cliente: string): Promise<void> {
 	const respostas = await Promise.all(Array.from({ length: LIMITE + 1 }, () => tentar(cliente)));
-	expect(respostas.map((r) => r.status).sort()).toEqual([...Array<number>(LIMITE).fill(401), 429]);
+	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([
+		...Array<number>(LIMITE).fill(401),
+		429,
+	]);
 }
 
 describe("limite de login por cliente", () => {

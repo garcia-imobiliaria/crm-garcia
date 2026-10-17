@@ -45,6 +45,20 @@ const cache = new Map<string, Promise<Buffer>>();
 const LIMITE_CACHE = 20;
 
 /**
+ * Termina quando a conversão termina, sem repassar a falha: a fila anda mesmo depois de um erro,
+ * que já chega a quem pediu aquela conversão.
+ *
+ * @param conversao - Conversão em andamento.
+ */
+async function semFalha(conversao: Promise<unknown>): Promise<void> {
+	try {
+		await conversao;
+	} catch {
+		// A falha é tratada por quem aguarda `conversao`.
+	}
+}
+
+/**
  * Troca o conversor (testes) e limpa o cache.
  *
  * @param novo - Conversor a usar; sem argumento, volta ao LibreOffice.
@@ -73,22 +87,34 @@ export function pdfDeWord(docx: Buffer): Promise<Buffer> {
 			try {
 				await conversor(entrada, pasta);
 				return await readFile(path.join(pasta, "contrato.pdf"));
-			} catch (e) {
+			} catch (erro) {
 				throw new ErroContrato(
 					"Não foi possível gerar o PDF. Confira se o LibreOffice está instalado no servidor e tente novamente.",
 					503,
 					undefined,
-					{ cause: e },
+					{ cause: erro },
 				);
 			}
 		} finally {
 			await rm(pasta, { recursive: true, force: true });
 		}
 	};
-	const resultado = fila.then(tarefa, tarefa);
-	fila = resultado.catch(() => undefined);
+	// Uma conversão por vez: espera a anterior terminar, com sucesso ou não.
+	const anterior = fila;
+	const resultado = (async () => {
+		await anterior;
+		return tarefa();
+	})();
+	fila = semFalha(resultado);
 	cache.set(chave, resultado);
-	resultado.catch(() => cache.delete(chave));
+	// Conversão que falhou sai do cache para a próxima tentativa refazer.
+	void (async () => {
+		try {
+			await resultado;
+		} catch {
+			cache.delete(chave);
+		}
+	})();
 	if (cache.size > LIMITE_CACHE) {
 		const [antiga] = cache.keys();
 		if (antiga) cache.delete(antiga);

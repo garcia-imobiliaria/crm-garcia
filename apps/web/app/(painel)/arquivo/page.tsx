@@ -23,8 +23,8 @@ export default async function Arquivo({
 	const busca = await searchParams,
 		filtros = parametrosFiltros(busca);
 	filtros.delete("page");
-	for (const c of ["periodo", "data_inicio", "data_fim"])
-		if (typeof busca[c] === "string") filtros.set(c, busca[c]);
+	for (const campo of ["periodo", "data_inicio", "data_fim"])
+		if (typeof busca[campo] === "string") filtros.set(campo, busca[campo]);
 	if (!filtros.has("status")) filtros.set("status", "todos");
 	if (!filtros.has("periodo")) filtros.set("periodo", "5anos");
 	const [resultado, catalogo] = await Promise.all([

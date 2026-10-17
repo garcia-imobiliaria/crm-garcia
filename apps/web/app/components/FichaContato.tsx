@@ -17,7 +17,8 @@ import { mensagemDeErro } from "./tipos";
 
 import type { ContatoFicha, ImovelOpcao } from "./tipos";
 
-const data = (v: string) => new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+const data = (valor: string) =>
+	new Date(valor).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 const SEXOS: Record<string, string> = {
 	feminino: "Feminino",
 	masculino: "Masculino",
@@ -72,14 +73,14 @@ export default function FichaContato({
 			await enviarApi(url, acknowledgement, { method: "POST", body });
 			setTexto("");
 			recarregar();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
 	}
-	const aposSalvar = (c: { id: string }) => {
-		if (!contato) router.push(`/contatos/${c.id}`);
+	const aposSalvar = (contatoSalvo: { id: string }) => {
+		if (!contato) router.push(`/contatos/${contatoSalvo.id}`);
 		else {
 			setEditando(false);
 			recarregar();
@@ -135,8 +136,8 @@ export default function FichaContato({
 								:	contato.nome.slice(0, 2).toUpperCase()}
 							</span>
 							<div className="crm-contact-tags">
-								{contato.papeis_efetivos.map((p) => (
-									<span key={p}>{papeisContato[p] || p}</span>
+								{contato.papeis_efetivos.map((papel) => (
+									<span key={papel}>{papeisContato[papel] || papel}</span>
 								))}
 							</div>
 						</div>
@@ -170,7 +171,7 @@ export default function FichaContato({
 										"Telefones adicionais",
 										(contato.telefones ?? [])
 											.slice(1)
-											.map((t) => telefoneExibicao(t.numero))
+											.map((telefone) => telefoneExibicao(telefone.numero))
 											.join(" · "),
 									],
 									[
@@ -180,10 +181,10 @@ export default function FichaContato({
 											.join(", "),
 									],
 									["Acesso", contato.privado ? "Privado" : "Compartilhado"],
-								].map(([n, v]) => (
-									<div key={n}>
-										<dt>{n}</dt>
-										<dd>{v || "Não informado"}</dd>
+								].map(([rotulo, valor]) => (
+									<div key={rotulo}>
+										<dt>{rotulo}</dt>
+										<dd>{valor || "Não informado"}</dd>
 									</div>
 								))}
 							</dl>
@@ -192,26 +193,26 @@ export default function FichaContato({
 						<section className="crm-sheet">
 							<h2>Imóveis vinculados</h2>
 							<div className="crm-linked-properties">
-								{contato.imoveis.map((i) => (
-									<div key={i.id}>
-										<Link href={`/imovel/${i.id}`}>
-											<strong>{i.titulo || i.tipo_imovel}</strong>
+								{contato.imoveis.map((vinculo) => (
+									<div key={vinculo.id}>
+										<Link href={`/imovel/${vinculo.id}`}>
+											<strong>{vinculo.titulo || vinculo.tipo_imovel}</strong>
 											<small>
-												{i.codigo_referencia} · {i.bairro}, {i.cidade}
+												{vinculo.codigo_referencia} · {vinculo.bairro}, {vinculo.cidade}
 											</small>
 										</Link>
 										<div className="crm-contact-tags">
-											{i.papeis.map((p) => (
-												<span key={p}>
-													{papeisContato[p] || p}
-													{VINCULOS_IMOVEL.includes(p) && (
+											{vinculo.papeis.map((papel) => (
+												<span key={papel}>
+													{papeisContato[papel] || papel}
+													{VINCULOS_IMOVEL.includes(papel) && (
 														<button
 															disabled={busy}
-															aria-label={`Remover vínculo ${p} de ${i.codigo_referencia ?? ""}`}
+															aria-label={`Remover vínculo ${papel} de ${vinculo.codigo_referencia ?? ""}`}
 															onClick={() =>
 																void acao(`/contatos/${contato.id}/vinculos`, {
-																	imovel_id: i.id,
-																	papel: p,
+																	imovel_id: vinculo.id,
+																	papel,
 																	remover: true,
 																})
 															}
@@ -233,21 +234,21 @@ export default function FichaContato({
 								<div className="crm-form-grid">
 									<label className="crm-field">
 										Imóvel
-										<select value={imovel} onChange={(e) => setImovel(e.target.value)}>
+										<select value={imovel} onChange={(evento) => setImovel(evento.target.value)}>
 											<option value="">Selecione o imóvel</option>
-											{opcoes.map((i) => (
-												<option value={i.id} key={i.id}>
-													{i.titulo || i.tipo_imovel} · {i.codigo_referencia}
+											{opcoes.map((opcao) => (
+												<option value={opcao.id} key={opcao.id}>
+													{opcao.titulo || opcao.tipo_imovel} · {opcao.codigo_referencia}
 												</option>
 											))}
 										</select>
 									</label>
 									<label className="crm-field">
 										Vínculo
-										<select value={papel} onChange={(e) => setPapel(e.target.value)}>
-											{VINCULOS_IMOVEL.map((p) => (
-												<option key={p} value={p}>
-													{papeisContato[p] || "Interessado"}
+										<select value={papel} onChange={(evento) => setPapel(evento.target.value)}>
+											{VINCULOS_IMOVEL.map((opcao) => (
+												<option key={opcao} value={opcao}>
+													{papeisContato[opcao] || "Interessado"}
 												</option>
 											))}
 										</select>
@@ -284,7 +285,7 @@ export default function FichaContato({
 									maxLength={2000}
 									value={texto}
 									placeholder="Ex.: Contato realizado, visita combinada…"
-									onChange={(e) => setTexto(e.target.value)}
+									onChange={(evento) => setTexto(evento.target.value)}
 								/>
 							</label>
 							<button
@@ -295,12 +296,12 @@ export default function FichaContato({
 								Adicionar ao histórico
 							</button>
 							<ol className="crm-contact-timeline">
-								{contato.historico.map((h) => (
-									<li key={h.id}>
-										<time>{data(h.criado_em)}</time>
+								{contato.historico.map((evento) => (
+									<li key={evento.id}>
+										<time>{data(evento.criado_em)}</time>
 										<p>
-											{h.texto ||
-												"Atualização: " + h.campos.map((c) => c.replaceAll("_", " ")).join(", ")}
+											{evento.texto ||
+												`Atualização: ${evento.campos.map((campo) => campo.replaceAll("_", " ")).join(", ")}`}
 										</p>
 									</li>
 								))}

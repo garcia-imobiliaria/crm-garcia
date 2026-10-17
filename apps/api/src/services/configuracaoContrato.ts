@@ -9,31 +9,34 @@ import type { AgreementSettingsData } from "@crm/shared";
 /**
  * Valida a configuração enviada pela gestão.
  *
- * @param b - Dados recebidos.
+ * @param corpo - Dados recebidos.
  *
  * @returns A configuração normalizada.
  */
-export function validarConfiguracao(b: unknown): AgreementSettingsData {
-	if (typeof b !== "object" || b === null) throw new ErroContrato("Configuração inválida.");
-	const d: Record<string, unknown> = { ...b };
-	const indice = LEASE_INDEXES.find((i) => i === d.indice_reajuste);
+export function validarConfiguracao(corpo: unknown): AgreementSettingsData {
+	if (typeof corpo !== "object" || corpo === null) throw new ErroContrato("Configuração inválida.");
+	const dados: Record<string, unknown> = { ...corpo };
+	const indice = LEASE_INDEXES.find((opcao) => opcao === dados.indice_reajuste);
 	if (!indice) throw new ErroContrato("Selecione o índice de reajuste.");
-	const prazo = Number(d.prazo_meses);
+	const prazo = Number(dados.prazo_meses);
 	if (!Number.isInteger(prazo) || prazo < 1 || prazo > 120)
 		throw new ErroContrato("Prazo padrão: informe entre 1 e 120 meses.");
-	const percentual = (k: string) => {
-		const v = typeof d[k] === "string" || typeof d[k] === "number" ? String(d[k]).trim() : "";
-		if (v && !/^\d{1,3}(\.\d{1,2})?$/.test(v))
+	const percentual = (campo: string) => {
+		const valor =
+			typeof dados[campo] === "string" || typeof dados[campo] === "number" ?
+				String(dados[campo]).trim()
+			:	"";
+		if (valor && !/^\d{1,3}(\.\d{1,2})?$/.test(valor))
 			throw new ErroContrato("Revise os valores de multa e juros.");
-		return v;
+		return valor;
 	};
-	const clausula = (k: string) => {
-		const v = d[k];
-		if (typeof v !== "string" || !v.trim() || v.length > 10000)
+	const clausula = (campo: string) => {
+		const valor = dados[campo];
+		if (typeof valor !== "string" || !valor.trim() || valor.length > 10000)
 			throw new ErroContrato(
 				"Preencha as três cláusulas de garantia (até 10.000 caracteres cada).",
 			);
-		return v.trim();
+		return valor.trim();
 	};
 	return {
 		indice_reajuste: indice,

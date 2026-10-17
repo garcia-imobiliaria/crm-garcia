@@ -45,8 +45,8 @@ export function clausulaDoModelo(garantia: LeaseData["garantia"]): string {
 		return "A garantia desta locação é a caução no valor de {garantia_valor}. Condições de constituição e restituição: {garantia_descricao}.";
 	const [inicio, fim] = garantia === "seguro" ? [98, 130] : [102, 108];
 	return modeloLocacao(garantia)
-		.filter((p) => p.indice > inicio && p.indice < fim)
-		.map((p) => p.texto)
+		.filter((paragrafo) => paragrafo.indice > inicio && paragrafo.indice < fim)
+		.map((paragrafo) => paragrafo.texto)
 		.join("\n\n");
 }
 

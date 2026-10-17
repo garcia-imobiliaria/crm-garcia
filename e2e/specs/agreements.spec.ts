@@ -147,7 +147,7 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 	await expect(page.getByText("Versão 1 · Preenchimento e documentos")).toBeVisible();
 	await expectAccessible(page);
 	await page.goto("/contratos?modalidade=locacao");
-	page.once("dialog", (d) => void d.accept());
+	page.once("dialog", (dialogo) => void dialogo.accept());
 	await page
 		.getByRole("button", { name: /^Excluir / })
 		.first()
@@ -174,14 +174,16 @@ async function idDoContrato(
 		agreementListResponse,
 	).dados;
 	const detalhes = await Promise.all(
-		lista.map(async (c) => ({
-			id: c.id,
+		lista.map(async (contrato) => ({
+			id: contrato.id,
 			imovel: (
-				(await sessao.get(`/api/contratos/${c.id}`)).json as { dados?: { imovel_id?: string } }
+				(await sessao.get(`/api/contratos/${contrato.id}`)).json as {
+					dados?: { imovel_id?: string };
+				}
 			).dados?.imovel_id,
 		})),
 	);
-	const achado = detalhes.find((d) => d.imovel === imovelId);
+	const achado = detalhes.find((detalhe) => detalhe.imovel === imovelId);
 	if (!achado) throw new Error("Contrato do imóvel não encontrado.");
 	return achado.id;
 }
@@ -302,7 +304,7 @@ test("administração de locação aparece na tabela em desktop e celular", asyn
 		inicio: "2026-10-16",
 		fim: "2027-10-16",
 	};
-	const c = checked(
+	const contrato = checked(
 		await gerente.post("/api/contratos", { dados }),
 		201,
 		agreementWriteResponse,
@@ -312,7 +314,7 @@ test("administração de locação aparece na tabela em desktop e celular", asyn
 	const linha = page.getByRole("row").filter({ hasText: titulo });
 	await expect(
 		linha.getByRole("link", { name: `Visualizar administração de ${titulo}` }),
-	).toHaveAttribute("href", `/contratos/${c.id}/visualizar?tipo=administracao`);
+	).toHaveAttribute("href", `/contratos/${contrato.id}/visualizar?tipo=administracao`);
 	await expect(
 		linha.getByRole("link", { name: `Baixar Word da administração de ${titulo}` }),
 	).toBeVisible();

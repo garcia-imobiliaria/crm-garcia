@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 
+import { COLUNAS_IMOVEL } from "../db/colunas";
 import pool from "../db/pool";
 import transacao from "../db/transacao";
 import { unico } from "../db/unico";
@@ -59,14 +60,14 @@ async function criarImovel(req: Request, res: Response, next: NextFunction) {
 				const colunas = Object.keys(dados);
 				const criado = unico(
 					await client.query<Imovel>(
-						`INSERT INTO imoveis (${colunas.join(", ")}) VALUES (${colunas.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING *`,
+						`INSERT INTO imoveis (${colunas.join(", ")}) VALUES (${colunas.map((_, posicao) => `$${posicao + 1}`).join(", ")}) RETURNING *`,
 						Object.values(dados),
 					),
 				);
-				for (let i = 0; i < fotos.length; i++) {
+				for (const [ordem, foto] of fotos.entries()) {
 					await client.query(
 						"INSERT INTO imovel_fotos (imovel_id, url, ordem, is_capa) VALUES ($1, $2, $3, $4)",
-						[criado.id, fotos[i], i, i === 0],
+						[criado.id, foto, ordem, ordem === 0],
 					);
 				}
 				await salvarCaracteristicas(client, criado.id, caracteristicas);
@@ -128,7 +129,7 @@ async function listarImoveis(req: Request, res: Response, next: NextFunction) {
 		);
 		return res.json({
 			sucesso: true,
-			dados: rows.map((i) => acesso.apresentar(i, usuario)),
+			dados: rows.map((imovel) => acesso.apresentar(imovel, usuario)),
 			page,
 			limit,
 			total: contagem[0].total,
@@ -157,7 +158,10 @@ async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
 		const id = parametro(req, "id");
-		const { rows } = await pool.query<Imovel>("SELECT * FROM imoveis WHERE id = $1", [id]);
+		const { rows } = await pool.query<Imovel>(
+			`SELECT ${COLUNAS_IMOVEL} FROM imoveis WHERE id = $1`,
+			[id],
+		);
 		if (!rows[0] || !acesso.podeVer(usuario, rows[0]))
 			return res.status(404).json({ sucesso: false, mensagem: "Imóvel não encontrado." });
 		const { rows: fotos } = await pool.query(
@@ -184,7 +188,7 @@ async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 			ficha,
 			usuario,
 			fotos,
-			caracteristicas.map((c) => c.codigo),
+			caracteristicas.map((caracteristica) => caracteristica.codigo),
 		);
 		return res.json({
 			sucesso: true,
@@ -192,7 +196,7 @@ async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 				{
 					...ficha,
 					fotos,
-					caracteristicas: caracteristicas.map((c) => c.codigo),
+					caracteristicas: caracteristicas.map((caracteristica) => caracteristica.codigo),
 					caracteristicas_detalhes: caracteristicas,
 				},
 				usuario,
@@ -217,9 +221,10 @@ async function atualizarImovel(req: Request, res: Response, next: NextFunction) 
 	const usuario = usuarioDe(req);
 	try {
 		const resultado = await transacao(async (client): Promise<Resultado> => {
-			const { rows } = await client.query<Imovel>("SELECT * FROM imoveis WHERE id=$1 FOR UPDATE", [
-				parametro(req, "id"),
-			]);
+			const { rows } = await client.query<Imovel>(
+				`SELECT ${COLUNAS_IMOVEL} FROM imoveis WHERE id=$1 FOR UPDATE`,
+				[parametro(req, "id")],
+			);
 			const atual = rows[0];
 			if (!atual || !acesso.podeVer(usuario, atual))
 				return { status: 404, mensagem: "Imóvel não encontrado." };

@@ -19,22 +19,23 @@ import type { ParametrosBusca, RespostaVitrine } from "@/lib/tipos";
  * @returns The page.
  */
 export default async function Site({ searchParams }: { searchParams: Promise<ParametrosBusca> }) {
-	const s = await searchParams,
-		p = new URLSearchParams();
-	for (const k of ["busca", "finalidade", "tipo", "quartos", "max", "page", "regiao"])
-		if (typeof s[k] === "string" && s[k]) p.set(k, s[k]);
-	let r: RespostaVitrine | null | undefined, erro: string | undefined;
+	const parametrosBusca = await searchParams,
+		parametros = new URLSearchParams();
+	for (const chave of ["busca", "finalidade", "tipo", "quartos", "max", "page", "regiao"])
+		if (typeof parametrosBusca[chave] === "string" && parametrosBusca[chave])
+			parametros.set(chave, parametrosBusca[chave]);
+	let resposta: RespostaVitrine | null | undefined, erro: string | undefined;
 	try {
-		r = await buscarVitrine(showcaseListResponse, `?${p.toString()}`);
-	} catch (e) {
-		erro = e instanceof Error ? e.message : String(e);
+		resposta = await buscarVitrine(showcaseListResponse, `?${parametros.toString()}`);
+	} catch (falha) {
+		erro = falha instanceof Error ? falha.message : String(falha);
 	}
-	const fotos = r?.dados.flatMap((i) => i.fotos) ?? [],
+	const fotos = resposta?.dados.flatMap((imovel) => imovel.fotos) ?? [],
 		capa = fotos[0]?.url;
-	const pagina = (n: number) => {
-		const q = new URLSearchParams(p);
-		q.set("page", String(n));
-		return `/site?${q.toString()}#imoveis`;
+	const pagina = (numero: number) => {
+		const consulta = new URLSearchParams(parametros);
+		consulta.set("page", String(numero));
+		return `/site?${consulta.toString()}#imoveis`;
 	};
 	return (
 		<main id="conteudo">
@@ -80,12 +81,12 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 						<span className="g-eyebrow">ESCOLHA SEU PRÓXIMO PASSO</span>
 						<h2>Encontre o imóvel que combina com você</h2>
 					</div>
-					<span>{r ? `${r.total} imóveis disponíveis` : "Nosso acervo"}</span>
+					<span>{resposta ? `${resposta.total} imóveis disponíveis` : "Nosso acervo"}</span>
 				</div>
-				<form key={p.toString()} method="get" action="/site#imoveis" className="g-search">
+				<form key={parametros.toString()} method="get" action="/site#imoveis" className="g-search">
 					<label>
 						Quero
-						<select name="finalidade" defaultValue={s.finalidade || ""}>
+						<select name="finalidade" defaultValue={parametrosBusca.finalidade || ""}>
 							<option value="">Comprar ou alugar</option>
 							<option value="venda">Comprar</option>
 							<option value="aluguel">Alugar</option>
@@ -95,16 +96,16 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 						Onde você quer estar?
 						<input
 							name="busca"
-							defaultValue={s.busca || ""}
+							defaultValue={parametrosBusca.busca || ""}
 							placeholder="Cidade, bairro ou código"
 						/>
 					</label>
 					<label>
 						Tipo
-						<select name="tipo" defaultValue={s.tipo || ""}>
+						<select name="tipo" defaultValue={parametrosBusca.tipo || ""}>
 							<option value="">Todos os tipos</option>
 							{(
-								r?.tipos ?? [
+								resposta?.tipos ?? [
 									"apartamento",
 									"casa",
 									"terreno",
@@ -113,27 +114,27 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 									"sala_comercial",
 									"galpao",
 								]
-							).map((t) => (
-								<option key={t} value={t}>
-									{t.replaceAll("_", " ")}
+							).map((tipo) => (
+								<option key={tipo} value={tipo}>
+									{tipo.replaceAll("_", " ")}
 								</option>
 							))}
 						</select>
 					</label>
 					<label>
 						Quartos
-						<select name="quartos" defaultValue={s.quartos || ""}>
+						<select name="quartos" defaultValue={parametrosBusca.quartos || ""}>
 							<option value="">Qualquer</option>
-							{[1, 2, 3, 4].map((n) => (
-								<option key={n} value={n}>
-									{n} ou mais
+							{[1, 2, 3, 4].map((quartos) => (
+								<option key={quartos} value={quartos}>
+									{quartos} ou mais
 								</option>
 							))}
 						</select>
 					</label>
 					<button className="g-button">Buscar imóveis ↗</button>
 				</form>
-				{p.size > 0 && (
+				{parametros.size > 0 && (
 					<Link className="g-clear" href="/site#imoveis">
 						Limpar filtros ×
 					</Link>
@@ -146,7 +147,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 								<p>{erro}</p>
 								<a href="/site">Tentar novamente</a>
 							</div>
-						: !r?.dados.length ?
+						: !resposta?.dados.length ?
 							<div className="g-empty">
 								<h3>Ainda não encontramos o seu próximo endereço.</h3>
 								<p>Experimente outros filtros ou conte à nossa equipe o que você procura.</p>
@@ -155,39 +156,47 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 								</a>
 							</div>
 						:	<div className="g-grid">
-								{r.dados.map((i) => (
-									<Link href={`/site/imovel/${i.id}`} className="g-card" key={i.id}>
+								{resposta.dados.map((imovel) => (
+									<Link href={`/site/imovel/${imovel.id}`} className="g-card" key={imovel.id}>
 										<div className="g-card-photo">
-											{i.fotos[0] ?
+											{imovel.fotos[0] ?
 												<Image
-													src={i.fotos[0].url}
-													alt={i.titulo || i.tipo_imovel}
+													src={imovel.fotos[0].url}
+													alt={imovel.titulo || imovel.tipo_imovel}
 													fill
 													sizes="(max-width:700px) 100vw,33vw"
 													unoptimized
 												/>
 											:	<div className="g-placeholder">Foto em breve</div>}
 											<div className="g-badges">
-												{i.finalidade
+												{imovel.finalidade
 													.split("_")
-													.filter((f) => ["venda", "aluguel"].includes(f))
-													.map((f) => (
-														<span key={f}>{f === "venda" ? "À venda" : "Para alugar"}</span>
+													.filter((finalidade) => ["venda", "aluguel"].includes(finalidade))
+													.map((finalidade) => (
+														<span key={finalidade}>
+															{finalidade === "venda" ? "À venda" : "Para alugar"}
+														</span>
 													))}
 											</div>
 											<span className="g-card-arrow">↗</span>
 										</div>
 										<div className="g-card-body">
-											<small>{[i.bairro, i.cidade].filter(Boolean).join(" · ")}</small>
-											<h3>{i.titulo || `${i.tipo_imovel} · ${i.codigo_referencia}`}</h3>
-											<FatosImovel imovel={i} />
+											<small>{[imovel.bairro, imovel.cidade].filter(Boolean).join(" · ")}</small>
+											<h3>
+												{imovel.titulo || `${imovel.tipo_imovel} · ${imovel.codigo_referencia}`}
+											</h3>
+											<FatosImovel imovel={imovel} />
 											<div className="g-price">
-												{i.finalidade.includes("venda") && (
-													<p>{i.valor_venda ? moeda(i.valor_venda) : "Venda sob consulta"}</p>
-												)}
-												{i.finalidade.includes("aluguel") && (
+												{imovel.finalidade.includes("venda") && (
 													<p>
-														{i.valor_aluguel ? moeda(i.valor_aluguel) : "Aluguel sob consulta"}
+														{imovel.valor_venda ? moeda(imovel.valor_venda) : "Venda sob consulta"}
+													</p>
+												)}
+												{imovel.finalidade.includes("aluguel") && (
+													<p>
+														{imovel.valor_aluguel ?
+															moeda(imovel.valor_aluguel)
+														:	"Aluguel sob consulta"}
 														<small> / mês</small>
 													</p>
 												)}
@@ -197,17 +206,19 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 								))}
 							</div>
 						}
-						{r && r.paginas > 1 && (
+						{resposta && resposta.paginas > 1 && (
 							<nav className="g-pagination" aria-label="Paginação">
-								{r.page > 1 && <Link href={pagina(r.page - 1)}>← Anterior</Link>}
+								{resposta.page > 1 && <Link href={pagina(resposta.page - 1)}>← Anterior</Link>}
 								<span>
-									Página {r.page} de {r.paginas}
+									Página {resposta.page} de {resposta.paginas}
 								</span>
-								{r.page < r.paginas && <Link href={pagina(r.page + 1)}>Próxima →</Link>}
+								{resposta.page < resposta.paginas && (
+									<Link href={pagina(resposta.page + 1)}>Próxima →</Link>
+								)}
 							</nav>
 						)}
 					</div>
-					<MapaRegioes regioes={r?.regioes ?? []} filtros={p.toString()} />
+					<MapaRegioes regioes={resposta?.regioes ?? []} filtros={parametros.toString()} />
 				</div>
 			</section>
 			<section className="g-contact">

@@ -191,9 +191,7 @@ function validarDadosImovel(
 		dados[campo] = valor;
 	}
 	for (const campo of ["tipo_imovel", "finalidade"]) {
-		if (!parcial || campo in body) {
-			if (!dados[campo]) erros.push(`${campo} é obrigatório.`);
-		}
+		if ((!parcial || campo in body) && !dados[campo]) erros.push(`${campo} é obrigatório.`);
 	}
 	if (!parcial && "fotos" in body) {
 		if (
@@ -222,7 +220,7 @@ function validarDadosImovel(
 			!Array.isArray(body.caracteristicas) ||
 			body.caracteristicas.length > 100 ||
 			body.caracteristicas.some(
-				(c: unknown) => typeof c !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(c),
+				(codigo: unknown) => typeof codigo !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(codigo),
 			) ||
 			new Set(body.caracteristicas).size !== body.caracteristicas.length
 		)
@@ -238,7 +236,7 @@ function validarDadosImovel(
 	}
 	if (parcial && !Object.keys(dados).length) erros.push("Nenhum campo válido para atualizar.");
 	if (!parcial) erros.push(...validarCoordenadas(dados));
-	return { dados: dados, erros };
+	return { dados, erros };
 }
 
 /**

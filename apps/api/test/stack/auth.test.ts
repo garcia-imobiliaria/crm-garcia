@@ -75,8 +75,8 @@ describe("login", () => {
 
 	test("a sessão devolve o usuário logado e o logout encerra o cookie", async () => {
 		const conta = await novaConta("gerente");
-		const eu = await conta.sessao.get("/api/me");
-		expect(parsed(eu, meResponse).dados.perfil).toBe("gerente");
+		const atual = await conta.sessao.get("/api/me");
+		expect(parsed(atual, meResponse).dados.perfil).toBe("gerente");
 		const saida = await conta.sessao.post("/api/logout");
 		expect(saida.status).toBe(200);
 		expect(saida.headers.getSetCookie().join("\n")).toMatch(/crm_sessao=;|Max-Age=0|Expires=/i);

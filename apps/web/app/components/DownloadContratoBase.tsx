@@ -42,11 +42,11 @@ export default function DownloadContratoBase({
 	const ref = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		if (!aberto) return;
-		const fechar = (e: PointerEvent) => {
-			if (e.target instanceof Node && !ref.current?.contains(e.target)) setAberto(false);
+		const fechar = (evento: PointerEvent) => {
+			if (evento.target instanceof Node && !ref.current?.contains(evento.target)) setAberto(false);
 		};
-		const tecla = (e: KeyboardEvent) => {
-			if (e.key === "Escape") setAberto(false);
+		const tecla = (evento: KeyboardEvent) => {
+			if (evento.key === "Escape") setAberto(false);
 		};
 		document.addEventListener("pointerdown", fechar);
 		document.addEventListener("keydown", tecla);
@@ -59,31 +59,36 @@ export default function DownloadContratoBase({
 		setErro("");
 		setBaixando(true);
 		try {
-			const q = new URLSearchParams(
+			const parametros = new URLSearchParams(
 				modelo === "venda" ? { modalidade: "venda" } : { modalidade: "locacao", garantia: modelo },
 			);
-			const r = await fetch(`/api/contratos/modelo-base?${q.toString()}`);
-			if (!r.ok) {
-				const j: unknown = await r.json();
+			const resposta = await fetch(`/api/contratos/modelo-base?${parametros.toString()}`);
+			if (!resposta.ok) {
+				const corpo: unknown = await resposta.json();
 				throw new Error(
-					typeof j === "object" && j !== null && "mensagem" in j && typeof j.mensagem === "string" ?
-						j.mensagem
+					(
+						typeof corpo === "object" &&
+							corpo !== null &&
+							"mensagem" in corpo &&
+							typeof corpo.mensagem === "string"
+					) ?
+						corpo.mensagem
 					:	"Não foi possível baixar o modelo.",
 				);
 			}
-			const url = URL.createObjectURL(await r.blob());
-			const a = document.createElement("a");
-			a.href = url;
-			a.download = ARQUIVOS[modelo];
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
+			const url = URL.createObjectURL(await resposta.blob());
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = ARQUIVOS[modelo];
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
 			setTimeout(() => {
 				URL.revokeObjectURL(url);
 			}, 60000);
 			setAberto(false);
-		} catch (e) {
-			setErro(e instanceof Error ? e.message : "Não foi possível baixar o modelo.");
+		} catch (falha) {
+			setErro(falha instanceof Error ? falha.message : "Não foi possível baixar o modelo.");
 		} finally {
 			setBaixando(false);
 		}
@@ -107,20 +112,20 @@ export default function DownloadContratoBase({
 						<select
 							value={modelo}
 							disabled={baixando}
-							onChange={(e) => {
-								const v = (Object.keys(MODELOS) as (keyof typeof MODELOS)[]).find(
-									(k) => k === e.target.value,
+							onChange={(evento) => {
+								const modelo = (Object.keys(MODELOS) as (keyof typeof MODELOS)[]).find(
+									(chave) => chave === evento.target.value,
 								);
-								if (v) setModelo(v);
+								if (modelo) setModelo(modelo);
 							}}
 						>
 							{(Object.entries(MODELOS) as [keyof typeof MODELOS, string][])
-								.filter(([k]) =>
-									k === "venda" ? modalidade !== "locacao" : modalidade !== "venda",
+								.filter(([chave]) =>
+									chave === "venda" ? modalidade !== "locacao" : modalidade !== "venda",
 								)
-								.map(([k, n]) => (
-									<option key={k} value={k}>
-										{n}
+								.map(([chave, rotulo]) => (
+									<option key={chave} value={chave}>
+										{rotulo}
 									</option>
 								))}
 						</select>

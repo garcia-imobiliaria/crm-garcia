@@ -18,12 +18,12 @@ export default async function Midia({ params }: { params: Promise<{ id: string }
 	const { id } = await params;
 	const usuario = await obterUsuario();
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-	const r = await buscarApi(`/imoveis/${id}`, propertyDetailResponse);
-	if (!r?.dados) notFound();
-	const i = r.dados;
+	const resposta = await buscarApi(`/imoveis/${id}`, propertyDetailResponse);
+	if (!resposta?.dados) notFound();
+	const imovel = resposta.dados;
 	const podeEditar =
 		["administrador", "gerente", "marketing"].includes(usuario.perfil) ||
-		(usuario.perfil === "corretor" && i.criado_por === usuario.id);
+		(usuario.perfil === "corretor" && imovel.criado_por === usuario.id);
 	return (
 		<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
 			<Link href={`/imovel/${id}`}>← Voltar ao imóvel</Link>
@@ -31,10 +31,15 @@ export default async function Midia({ params }: { params: Promise<{ id: string }
 				<div>
 					<p className="crm-eyebrow">GALERIA</p>
 					<h1>Editar mídia</h1>
-					<p>{i.titulo}</p>
+					<p>{imovel.titulo}</p>
 				</div>
 			</div>
-			<GaleriaImovel id={id} fotos={i.fotos} titulo={i.titulo ?? ""} podeEditar={podeEditar} />
+			<GaleriaImovel
+				id={id}
+				fotos={imovel.fotos}
+				titulo={imovel.titulo ?? ""}
+				podeEditar={podeEditar}
+			/>
 		</main>
 	);
 }

@@ -28,24 +28,30 @@ async function validar(
 	usuario: Usuario,
 ): Promise<{ erros: string[]; anteriores: string[] }> {
 	const erros: string[] = [...(await contatosVinculados.validar(client, dados, usuario))];
-	if (["vendido", "alugado"].includes(dados.status!) && dados.status !== atual.status)
+	if (["vendido", "alugado"].includes(dados.status ?? "") && dados.status !== atual.status)
 		erros.push(
 			"Use Registrar fechamento na ficha do imóvel para confirmar data e valor e gerar o Arquivo.",
 		);
 	const extras = { ...atual.dados_complementares, ...dados.dados_complementares };
 	erros.push(...(await complementosImovel.validarVinculos(client, dados.dados_complementares)));
-	if (["logradouro", "bairro", "cidade", "estado", "cep"].some((c) => c in dados))
+	if (["logradouro", "bairro", "cidade", "estado", "cep"].some((campo) => campo in dados))
 		erros.push(...complementosImovel.enderecoObrigatorio({ ...atual, ...dados }));
 	if (dados.destaque === true)
 		erros.push("Destaque indisponível: cota do integrador não conectada.");
 	if ("latitude" in dados || "longitude" in dados)
 		erros.push(...validarCoordenadas({ ...atual, ...dados }));
-	if (["finalidade", "valor_venda", "valor_aluguel", "valor_temporada"].some((c) => c in dados))
+	if (
+		["finalidade", "valor_venda", "valor_aluguel", "valor_temporada"].some(
+			(campo) => campo in dados,
+		)
+	)
 		erros.push(...validarValoresFinalidade({ ...atual, ...dados }));
-	const anteriores = (await buscarCaracteristicas(client, atual.id)).map((c) => c.codigo);
+	const anteriores = (await buscarCaracteristicas(client, atual.id)).map(
+		(caracteristica) => caracteristica.codigo,
+	);
 	if (
 		["caracteristicas", "tipo_imovel", "em_condominio", "dados_complementares"].some(
-			(c) => c in dados,
+			(campo) => campo in dados,
 		)
 	)
 		erros.push(
@@ -98,7 +104,7 @@ async function aplicar(
 		});
 	const colunas = Object.keys(alteracoes);
 	const { rows } = await client.query<Imovel>(
-		`UPDATE imoveis SET ${colunas.length ? colunas.map((c, i) => `${c}=$${i + 1}`).join(",") : "atualizado_em=now()"} WHERE id=$${colunas.length + 1} RETURNING *`,
+		`UPDATE imoveis SET ${colunas.length ? colunas.map((coluna, posicao) => `${coluna}=$${posicao + 1}`).join(",") : "atualizado_em=now()"} WHERE id=$${colunas.length + 1} RETURNING *`,
 		[...Object.values(alteracoes), atual.id],
 	);
 	if (caracteristicas !== undefined) await salvarCaracteristicas(client, atual.id, caracteristicas);

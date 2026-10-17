@@ -13,10 +13,14 @@ test("catálogo autenticado, categorias distintas e cadastro persistido", async 
 		featureCatalogResponse,
 	).dados;
 	expect(catalogo).toHaveLength(85);
-	expect(catalogo.find((c) => c.codigo === "churrasqueira_privativa")?.categoria).toBe("imovel");
-	expect(catalogo.find((c) => c.codigo === "churrasqueira_condominio")?.categoria).toBe(
-		"condominio",
-	);
+	expect(
+		catalogo.find((caracteristica) => caracteristica.codigo === "churrasqueira_privativa")
+			?.categoria,
+	).toBe("imovel");
+	expect(
+		catalogo.find((caracteristica) => caracteristica.codigo === "churrasqueira_condominio")
+			?.categoria,
+	).toBe("condominio");
 	const selecionadas = [
 		"cozinha",
 		"suite_master",

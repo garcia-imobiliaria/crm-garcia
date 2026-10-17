@@ -1,3 +1,5 @@
+import { COLUNAS_CARACTERISTICA } from "../db/colunas";
+
 import type { Caracteristica, Executor, Imovel } from "../tipos";
 
 const TIPOS_BASE = ["apartamento", "casa", "terreno", "sala_comercial", "galpao", "rural"];
@@ -25,10 +27,10 @@ const GRUPOS: Record<string, string[]> = {
 function grupoTipo(tipo: unknown): string | null {
 	const chave = String(tipo || "")
 		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
+		.replaceAll(/[\u0300-\u036f]/g, "")
 		.toLowerCase()
-		.replace(/[_/]/g, " ")
-		.replace(/\s+/g, " ")
+		.replaceAll(/[_/]/g, " ")
+		.replaceAll(/\s+/g, " ")
 		.trim();
 	return Object.keys(GRUPOS).find((grupo) => GRUPOS[grupo]?.includes(chave)) || null;
 }
@@ -51,7 +53,7 @@ async function validarCaracteristicas(
 ): Promise<string[]> {
 	if (!codigos.length) return [];
 	const { rows } = await client.query<Caracteristica>(
-		"SELECT * FROM caracteristicas WHERE codigo = ANY($1::text[])",
+		`SELECT ${COLUNAS_CARACTERISTICA} FROM caracteristicas WHERE codigo = ANY($1::text[])`,
 		[codigos],
 	);
 	const grupo = grupoTipo(imovel.tipo_imovel);
@@ -64,7 +66,7 @@ async function validarCaracteristicas(
 	].flat();
 	const erros: string[] = [];
 	for (const codigo of codigos) {
-		const caracteristica = rows.find((c) => c.codigo === codigo);
+		const caracteristica = rows.find((item) => item.codigo === codigo);
 		if (!caracteristica) {
 			erros.push(`Característica desconhecida: ${codigo}.`);
 			continue;
@@ -78,7 +80,7 @@ async function validarCaracteristicas(
 		if (
 			grupo &&
 			caracteristica.grupos_tipo.length &&
-			!grupos.some((g) => g !== null && caracteristica.grupos_tipo.includes(g))
+			!grupos.some((grupo) => grupo !== null && caracteristica.grupos_tipo.includes(grupo))
 		)
 			erros.push(
 				`${caracteristica.nome} não se aplica ao tipo informado. Revise a seleção ou o tipo do imóvel.`,

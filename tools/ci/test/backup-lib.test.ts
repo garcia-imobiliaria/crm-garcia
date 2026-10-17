@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-const lib = join(import.meta.dirname, "../../../deploy/backup-lib.sh");
+const biblioteca = join(import.meta.dirname, "../../../deploy/backup-lib.sh");
 
 /**
  * Runs one function of `deploy/backup-lib.sh` in bash with `nomes` on stdin.
@@ -14,13 +14,17 @@ const lib = join(import.meta.dirname, "../../../deploy/backup-lib.sh");
  * @returns Exit status and the non-empty stdout lines.
  */
 function rodar(funcao: string, nomes: string[]) {
-	const resultado = spawnSync("bash", ["-c", `set -euo pipefail; source "$0"; ${funcao}`, lib], {
-		input: nomes.map((n) => `${n}\n`).join(""),
-		encoding: "utf8",
-	});
+	const resultado = spawnSync(
+		"bash",
+		["-c", `set -euo pipefail; source "$0"; ${funcao}`, biblioteca],
+		{
+			input: nomes.map((nome) => `${nome}\n`).join(""),
+			encoding: "utf8",
+		},
+	);
 	return {
 		status: resultado.status,
-		linhas: resultado.stdout.split("\n").filter((l) => l !== ""),
+		linhas: resultado.stdout.split("\n").filter((linha) => linha !== ""),
 	};
 }
 
@@ -28,7 +32,7 @@ function rodar(funcao: string, nomes: string[]) {
 const dias = (de: number, ate: number) =>
 	Array.from(
 		{ length: ate - de + 1 },
-		(_, i) => `2026-10-${String(de + i).padStart(2, "0")}_030000`,
+		(_, deslocamento) => `2026-10-${String(de + deslocamento).padStart(2, "0")}_030000`,
 	);
 
 describe("backups_a_apagar", () => {

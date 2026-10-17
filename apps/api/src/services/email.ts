@@ -24,7 +24,7 @@ function smtpLocal(): boolean {
  */
 function configurado(): boolean {
 	try {
-		const url = new URL(process.env.WEB_APP_URL!);
+		const url = new URL(process.env.WEB_APP_URL ?? "");
 		const local = HOSTS_LOCAIS.includes(url.hostname);
 		const servidorValido =
 			smtpLocal() ? true : (
@@ -76,7 +76,7 @@ async function enviarRecuperacao(destinatario: string, token: string): Promise<v
 	link.hash = `token=${token}`;
 	try {
 		await transporte.sendMail({
-			from: { name: "Garcia Negócios Imobiliários", address: process.env.SMTP_FROM! },
+			from: { name: "Garcia Negócios Imobiliários", address: process.env.SMTP_FROM ?? "" },
 			to: destinatario,
 			subject: "Redefinição de senha — Garcia",
 			text: `Foi solicitada uma nova senha para seu acesso à Garcia.\n\nAbra o link abaixo, válido por 30 minutos e para um único uso:\n${link.href}\n\nSe você não fez esta solicitação, ignore esta mensagem. Sua senha não foi alterada.`,

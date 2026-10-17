@@ -18,15 +18,17 @@ export default function CaracteristicasDetalhe({ imovel }: { imovel: Imovel }) {
 				<p className="text-sm text-gray-500 mt-3">Nenhuma característica adicional cadastrada.</p>
 			)}
 			{Object.entries(CATEGORIAS).map(([categoria, titulo]) => {
-				const itens = caracteristicas.filter((c) => c.categoria === categoria);
+				const itens = caracteristicas.filter(
+					(caracteristica) => caracteristica.categoria === categoria,
+				);
 				if (!itens.length) return null;
 				return (
 					<div key={categoria} className="mt-4">
 						<h3 className="text-sm font-medium mb-2">{titulo}</h3>
 						<ul className="flex flex-wrap gap-2">
-							{itens.map((c) => (
-								<li key={c.codigo} className="crm-room-chip">
-									{c.nome}
+							{itens.map((caracteristica) => (
+								<li key={caracteristica.codigo} className="crm-room-chip">
+									{caracteristica.nome}
 								</li>
 							))}
 						</ul>
@@ -40,8 +42,8 @@ export default function CaracteristicasDetalhe({ imovel }: { imovel: Imovel }) {
 				<div className="crm-proximity-detail">
 					<h3>Próximo a</h3>
 					<ul>
-						{imovel.dados_complementares.proximidades.map((p) => (
-							<li key={p}>⌖ {p}</li>
+						{imovel.dados_complementares.proximidades.map((proximidade) => (
+							<li key={proximidade}>⌖ {proximidade}</li>
 						))}
 					</ul>
 				</div>

@@ -117,7 +117,7 @@ export default function LoginForm({
 							readOnly={entrando}
 							required
 							value={email}
-							onChange={(e) => setEmail(e.target.value)}
+							onChange={(evento) => setEmail(evento.target.value)}
 							onBlur={() => tocar("email")}
 							aria-invalid={tocados.email && Boolean(erroEmail)}
 							aria-describedby={tocados.email && erroEmail ? "erro-email" : undefined}
@@ -144,7 +144,7 @@ export default function LoginForm({
 								readOnly={entrando}
 								required
 								value={senha}
-								onChange={(e) => setSenha(e.target.value)}
+								onChange={(evento) => setSenha(evento.target.value)}
 								onBlur={() => tocar("senha")}
 								aria-invalid={tocados.senha && Boolean(erroSenha)}
 								aria-describedby={tocados.senha && erroSenha ? "erro-senha" : undefined}

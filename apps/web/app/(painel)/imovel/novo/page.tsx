@@ -30,7 +30,7 @@ export default async function PaginaNovoImovel({
 			consulta.origem_arquivo
 		:	null;
 	const registro = origem ? await buscarApi(`/arquivo/${origem}`, archiveDetailResponse) : null;
-	if (origem && !registro) throw Error("Registro de origem não encontrado.");
+	if (origem && !registro) throw new Error("Registro de origem não encontrado.");
 	const iniciais =
 		registro ?
 			{

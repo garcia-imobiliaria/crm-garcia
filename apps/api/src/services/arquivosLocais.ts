@@ -50,9 +50,11 @@ async function salvar(buffer: Buffer, extensao: string): Promise<string> {
 /** Apaga um arquivo da pasta de uploads; arquivo inexistente não é erro. */
 async function remover(nome: string): Promise<void> {
 	if (!nomeValido(nome)) throw new Error("Nome de arquivo inválido");
-	await fs.unlink(path.join(raiz(), nome)).catch((erro: unknown) => {
+	try {
+		await fs.unlink(path.join(raiz(), nome));
+	} catch (erro) {
 		if ((erro as NodeJS.ErrnoException).code !== "ENOENT") throw erro;
-	});
+	}
 }
 
 export { LIMITE_FOTO, raiz, nomeValido, extensaoImagem, salvar, remover };

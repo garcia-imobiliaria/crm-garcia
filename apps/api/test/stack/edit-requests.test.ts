@@ -64,8 +64,10 @@ test("edições de terceiros aguardam aprovação; decisão única e recusa pres
 	).dados;
 	const corretorId = await idDe("corretor");
 	const gerenteId = await idDe("gerente");
-	expect(lista.every((s) => s.solicitado_por === corretorId)).toBe(true);
-	expect(lista.some((s) => s.id === id && s.revisado_por === gerenteId)).toBe(true);
+	expect(lista.every((solicitacao) => solicitacao.solicitado_por === corretorId)).toBe(true);
+	expect(
+		lista.some((solicitacao) => solicitacao.id === id && solicitacao.revisado_por === gerenteId),
+	).toBe(true);
 });
 
 test("aprovação detecta alterações concorrentes e permite resolver pedido de imóvel excluído", async () => {
@@ -82,13 +84,13 @@ test("aprovação detecta alterações concorrentes e permite resolver pedido de
 
 test("pedido de campo complementar não expõe dados privados no snapshot e aprova sem apagá-los", async () => {
 	const segredo = `Privado da gestão ${faker.string.alpha(10)}`;
-	const i = await novoImovel("gerente", {
+	const imovel = await novoImovel("gerente", {
 		titulo: "",
 		visivel_corretores: true,
 		dados_complementares: { observacoes_internas: segredo, aceita_permuta: false },
 	});
 	const pedido = pendente(
-		await como("corretor").put(`/api/imoveis/${i.id}`, {
+		await como("corretor").put(`/api/imoveis/${imovel.id}`, {
 			dados_complementares: { aceita_permuta: true },
 		}),
 	);
@@ -96,13 +98,13 @@ test("pedido de campo complementar não expõe dados privados no snapshot e apro
 	checked(lista, 200, editRequestListResponse);
 	// Corpo bruto: o snapshot não pode trazer nenhuma chave além das que o corretor pediu.
 	const salvo = presente(
-		rawItems(lista).find((s) => s.id === pedido.solicitacao_id),
+		rawItems(lista).find((solicitacao) => solicitacao.id === pedido.solicitacao_id),
 		"pedido",
 	);
 	expect(salvo).toHaveProperty(["base", "dados_complementares"], { aceita_permuta: false });
 	expect(JSON.stringify(salvo)).not.toContain(segredo);
 	checked(await revisar("gerente", pedido.solicitacao_id, "aprovar"), 200, reviewResponse);
-	const final = await ficha("gerente", i.id);
+	const final = await ficha("gerente", imovel.id);
 	expect(final.dados_complementares?.observacoes_internas).toBe(segredo);
 	expect(final.dados_complementares?.aceita_permuta).toBe(true);
 });

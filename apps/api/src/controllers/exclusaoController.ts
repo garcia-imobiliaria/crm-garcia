@@ -1,3 +1,4 @@
+import { COLUNAS_SOLICITACAO_EXCLUSAO } from "../db/colunas";
 import pool from "../db/pool";
 import transacao from "../db/transacao";
 import { podeVer } from "../services/acessoImoveis";
@@ -138,7 +139,7 @@ async function revisarSolicitacao(req: Request, res: Response, next: NextFunctio
 					inicial[0].imovel_id,
 				]);
 			const { rows } = await client.query(
-				"SELECT * FROM solicitacoes_exclusao WHERE id = $1 FOR UPDATE",
+				`SELECT ${COLUNAS_SOLICITACAO_EXCLUSAO} FROM solicitacoes_exclusao WHERE id = $1 FOR UPDATE`,
 				[parametro(req, "id")],
 			);
 			const solicitacao = rows[0];

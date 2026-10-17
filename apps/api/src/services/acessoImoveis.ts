@@ -26,7 +26,7 @@ function apresentar<T extends Partial<Imovel>>(original: T, usuario: Usuario): P
 	if (!gestao(usuario) && imovel.criado_por !== usuario.id && imovel.dados_complementares)
 		imovel.dados_complementares = Object.fromEntries(
 			Object.entries(imovel.dados_complementares).filter(
-				([k]) => !complementosImovel.PRIVADOS.includes(k),
+				([chave]) => !complementosImovel.PRIVADOS.includes(chave),
 			),
 		);
 	if (usuario.perfil !== "marketing") return imovel as Partial<T>;
@@ -41,7 +41,7 @@ function apresentar<T extends Partial<Imovel>>(original: T, usuario: Usuario): P
 		"andar",
 	];
 	const permitidos = [
-		...CAMPOS.filter((c) => !internos.includes(c)),
+		...CAMPOS.filter((campo) => !internos.includes(campo)),
 		"id",
 		"codigo_referencia",
 		"foto_capa",

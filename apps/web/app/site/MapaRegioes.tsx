@@ -33,11 +33,11 @@ export default function MapaRegioes({
 	const router = useRouter();
 	function visaoGeral() {
 		if (mapRef.current && boundsRef.current) mapRef.current.fitBounds(boundsRef.current, 40);
-		const p = new URLSearchParams(filtros);
-		if (p.has("regiao")) {
-			p.delete("regiao");
-			p.delete("page");
-			router.replace(`/site?${p.toString()}#imoveis`);
+		const parametros = new URLSearchParams(filtros);
+		if (parametros.has("regiao")) {
+			parametros.delete("regiao");
+			parametros.delete("page");
+			router.replace(`/site?${parametros.toString()}#imoveis`);
 		}
 	}
 	useEffect(() => {
@@ -47,9 +47,10 @@ export default function MapaRegioes({
 		const objetos: { setMap(mapa: google.maps.Map | null): void }[] = [];
 		const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 		if (!key) return;
-		carregarGoogle(key)
-			.then(async (g) => {
-				const { Map, Circle } = await g.importLibrary("maps");
+		const iniciarMapa = async () => {
+			try {
+				const mapas = await carregarGoogle(key);
+				const { Map, Circle } = await mapas.importLibrary("maps");
 				if (disposed) return;
 				mapa = new Map(container.current as HTMLElement, {
 					center: { lat: regioes[0].lat, lng: regioes[0].lng },
@@ -63,14 +64,14 @@ export default function MapaRegioes({
 					styles: [{ featureType: "poi", stylers: [{ visibility: "off" }] }],
 				});
 				mapRef.current = mapa;
-				const bounds = new g.LatLngBounds();
-				for (const r of regioes) {
-					const centro = { lat: r.lat, lng: r.lng };
+				const bounds = new mapas.LatLngBounds();
+				for (const regiao of regioes) {
+					const centro = { lat: regiao.lat, lng: regiao.lng };
 					bounds.extend(centro);
 					const circulo = new Circle({
 						map: mapa,
 						center: centro,
-						radius: r.raio,
+						radius: regiao.raio,
 						fillColor: "#3cac34",
 						fillOpacity: 0.16,
 						strokeColor: "#31892b",
@@ -84,32 +85,32 @@ export default function MapaRegioes({
 					}
 					if (!detalhe) {
 						const selecionar = () => {
-							const p = new URLSearchParams(filtros);
-							p.set("regiao", r.codigo);
-							p.delete("page");
-							router.push(`/site?${p.toString()}#imoveis`);
+							const parametros = new URLSearchParams(filtros);
+							parametros.set("regiao", regiao.codigo);
+							parametros.delete("page");
+							router.push(`/site?${parametros.toString()}#imoveis`);
 						};
 						circulo.addListener("click", selecionar);
-						const overlay = new g.OverlayView();
-						let el: HTMLButtonElement | undefined;
+						const overlay = new mapas.OverlayView();
+						let botao: HTMLButtonElement | undefined;
 						overlay.onAdd = function () {
-							el = document.createElement("button");
-							el.className = "g-region-count";
-							el.textContent = String(r.quantidade);
-							el.title = `${r.quantidade} imóveis · ${(r.bairros ?? []).join(", ")}`;
-							el.setAttribute("aria-label", el.title);
-							el.addEventListener("click", selecionar);
-							this.getPanes()?.overlayMouseTarget.appendChild(el);
-							g.OverlayView.preventMapHitsAndGesturesFrom(el);
+							botao = document.createElement("button");
+							botao.className = "g-region-count";
+							botao.textContent = String(regiao.quantidade);
+							botao.title = `${regiao.quantidade} imóveis · ${(regiao.bairros ?? []).join(", ")}`;
+							botao.setAttribute("aria-label", botao.title);
+							botao.addEventListener("click", selecionar);
+							this.getPanes()?.overlayMouseTarget.appendChild(botao);
+							mapas.OverlayView.preventMapHitsAndGesturesFrom(botao);
 						};
 						overlay.draw = function () {
-							const p = this.getProjection().fromLatLngToDivPixel(new g.LatLng(centro));
-							if (!p || !el) return;
-							el.style.left = `${p.x}px`;
-							el.style.top = `${p.y}px`;
+							const pixel = this.getProjection().fromLatLngToDivPixel(new mapas.LatLng(centro));
+							if (!pixel || !botao) return;
+							botao.style.left = `${pixel.x}px`;
+							botao.style.top = `${pixel.y}px`;
 						};
 						overlay.onRemove = function () {
-							el?.remove();
+							botao?.remove();
 						};
 						overlay.setMap(mapa);
 						objetos.push(overlay);
@@ -117,14 +118,15 @@ export default function MapaRegioes({
 				}
 				boundsRef.current = bounds;
 				mapa.fitBounds(bounds, 40);
-			})
-			.catch(() => {
+			} catch {
 				if (!disposed)
 					setErro("Não foi possível carregar o mapa. Os imóveis continuam disponíveis na lista.");
-			});
+			}
+		};
+		void iniciarMapa();
 		return () => {
 			disposed = true;
-			objetos.forEach((o) => o.setMap(null));
+			objetos.forEach((objeto) => objeto.setMap(null));
 			if (mapa) google.maps.event.clearInstanceListeners(mapa);
 			mapRef.current = null;
 			boundsRef.current = null;

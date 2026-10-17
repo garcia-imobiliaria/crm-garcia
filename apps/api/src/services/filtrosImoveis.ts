@@ -54,7 +54,7 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 	else if (status !== "todos") adicionar("i.status = ?", status);
 	if (status === "disponivel") condicoes.push("i.ativo IS DISTINCT FROM FALSE");
 	// Busca literal: % e _ fornecidos pelo usuário não viram curingas SQL.
-	const literal = (valor: string): string => valor.replace(/[\\%_]/g, "\\$&");
+	const literal = (valor: string): string => valor.replaceAll(/[\\%_]/g, "\\$&");
 	for (const campo of ["cidade", "bairro"]) {
 		const valor = texto(campo);
 		if (valor) adicionar(`i.${campo} ILIKE ?`, `%${literal(valor)}%`);
@@ -74,15 +74,15 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 	const busca = texto("busca");
 	const termos = busca
 		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
+		.replaceAll(/[\u0300-\u036f]/g, "")
 		.toLowerCase()
-		.replace(/\bem negociacao\b/g, "reservado")
+		.replaceAll(/\bem negociacao\b/g, "reservado")
 		.split(/\s+/);
 	if (busca)
 		for (const termo of termos) {
 			const normal = termo
 				.normalize("NFD")
-				.replace(/[\u0300-\u036f]/g, "")
+				.replaceAll(/[\u0300-\u036f]/g, "")
 				.toLowerCase();
 			const valor =
 				(
@@ -100,21 +100,29 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 			const endereco =
 				localizacaoExata ? ", i.logradouro, i.numero, i.complemento, i.numero_apartamento" : "";
 			adicionar(
-				"translate(lower(concat_ws(' ', i.titulo, i.codigo_referencia, i.bairro, i.cidade, i.estado, i.tipo_imovel, i.finalidade, i.status, i.nome_condominio" +
-					endereco +
-					")), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc') ILIKE ?",
-				"%" + literal(valor) + "%",
+				`translate(lower(concat_ws(' ', i.titulo, i.codigo_referencia, i.bairro, i.cidade, i.estado, i.tipo_imovel, i.finalidade, i.status, i.nome_condominio${
+					endereco
+				})), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc') ILIKE ?`,
+				`%${literal(valor)}%`,
 			);
 		}
 	const limites = ["south", "north", "west", "east"];
-	if (limites.some((c) => query[c] !== undefined)) {
+	if (limites.some((campo) => query[campo] !== undefined)) {
 		if (!localizacaoExata) erros.push("Seu perfil não pode filtrar por localização exata.");
-		const [sul = NaN, norte = NaN, oeste = NaN, leste = NaN] = limites.map((c) => {
-			const valor = query[c];
-			return typeof valor === "string" && /^-?\d+(\.\d+)?$/.test(valor) ? Number(valor) : NaN;
-		});
-		const b = [sul, norte, oeste, leste];
-		if (b.some((n, i) => !Number.isFinite(n) || Math.abs(n) > (i < 2 ? 90 : 180)) || sul > norte)
+		const [sul = Number.NaN, norte = Number.NaN, oeste = Number.NaN, leste = Number.NaN] =
+			limites.map((campo) => {
+				const valor = query[campo];
+				return typeof valor === "string" && /^-?\d+(\.\d+)?$/.test(valor) ?
+						Number(valor)
+					:	Number.NaN;
+			});
+		const coordenadas = [sul, norte, oeste, leste];
+		if (
+			coordenadas.some(
+				(valor, posicao) => !Number.isFinite(valor) || Math.abs(valor) > (posicao < 2 ? 90 : 180),
+			) ||
+			sul > norte
+		)
 			erros.push("Limites do mapa inválidos.");
 		else {
 			adicionar("i.latitude >= ?", sul);
@@ -163,7 +171,9 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 	if (
 		!Array.isArray(bruto) ||
 		bruto.length > 100 ||
-		bruto.some((c: unknown) => typeof c !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(c))
+		bruto.some(
+			(codigo: unknown) => typeof codigo !== "string" || !/^[a-z][a-z0-9_]{0,79}$/.test(codigo),
+		)
 	)
 		erros.push("Características inválidas.");
 	else caracteristicas = [...new Set<string>(bruto)];

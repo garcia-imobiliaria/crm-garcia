@@ -14,7 +14,7 @@ const pool = new Pool({
 		{
 			ssl: {
 				rejectUnauthorized: true,
-				...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, "\n") } : {}),
+				...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replaceAll("\\n", "\n") } : {}),
 			},
 		}
 	:	{}),
@@ -24,8 +24,8 @@ const pool = new Pool({
 	statement_timeout: 15000,
 });
 
-pool.on("error", (err) => {
-	console.error("Erro inesperado no pool do PostgreSQL:", err);
+pool.on("error", (erro) => {
+	console.error("Erro inesperado no pool do PostgreSQL:", erro);
 });
 
 export default pool;
