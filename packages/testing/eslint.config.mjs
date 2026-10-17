@@ -5,12 +5,15 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 import { jsdocConfig, jsdocRules, jsdocRulesOff } from "../../eslint.jsdoc.mjs";
+import { qualityLinterOptions, qualityPlugins, qualityRules } from "../../eslint.quality.mjs";
 
 export default defineConfig([
+	{ linterOptions: qualityLinterOptions },
 	globalIgnores(["dist/**"]),
 	js.configs.recommended,
 	{
 		files: ["**/*.ts"],
+		plugins: qualityPlugins,
 		extends: [
 			tseslint.configs.strictTypeChecked,
 			tseslint.configs.stylisticTypeChecked,
@@ -27,6 +30,7 @@ export default defineConfig([
 				{ argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
 			],
 			...jsdocRules,
+			...qualityRules,
 		},
 	},
 	{

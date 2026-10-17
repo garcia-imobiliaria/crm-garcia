@@ -4,6 +4,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 import { jsdocConfig, jsdocRules, jsdocRulesOff } from "../../eslint.jsdoc.mjs";
+import { qualityLinterOptions, qualityPlugins, qualityRules } from "../../eslint.quality.mjs";
 
 /** Runtime-neutral code: runs in the browser and on the server, so no platform APIs. */
 const platformGlobals = [
@@ -15,10 +16,12 @@ const platformGlobals = [
 ];
 
 export default defineConfig([
+	{ linterOptions: qualityLinterOptions },
 	globalIgnores(["dist/**"]),
 	js.configs.recommended,
 	{
 		files: ["**/*.ts"],
+		plugins: qualityPlugins,
 		extends: [
 			tseslint.configs.strictTypeChecked,
 			tseslint.configs.stylisticTypeChecked,
@@ -44,6 +47,7 @@ export default defineConfig([
 				},
 			],
 			...jsdocRules,
+			...qualityRules,
 		},
 	},
 	{
