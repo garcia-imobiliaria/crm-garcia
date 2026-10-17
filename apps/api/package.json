@@ -11,14 +11,13 @@
 		"test:integration": "bun --bun vitest run --project integration",
 		"test:stack": "STACK_ROUTE_COVERAGE=1 bun --bun vitest run --project stack",
 		"check": "tsc --noEmit",
-		"db:init": "bun scripts/migrar.ts --init",
-		"db:migrate": "bun scripts/migrar.ts",
 		"usuario:inicial": "bun scripts/criar-admin.ts",
 		"lint": "eslint",
 		"test:smoke": "bun --bun vitest run --project smoke",
 		"test:ambiente": "E2E_SEED=1 bun test/support/servidor-e2e.ts"
 	},
 	"dependencies": {
+		"@crm/database": "workspace:*",
 		"@crm/shared": "workspace:*",
 		"@xmldom/xmldom": "^0.8.15",
 		"cors": "^2.8.5",

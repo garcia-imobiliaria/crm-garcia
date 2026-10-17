@@ -9,6 +9,7 @@ RUN test "$(bun --version)" = "$(cat .bun-version)" || { echo "Atualize a imagem
 # O lockfile cobre todos os workspaces; os manifestos precisam estar presentes para --frozen-lockfile.
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY packages/database/package.json packages/database/
 COPY packages/shared/package.json packages/shared/
 COPY packages/testing/package.json packages/testing/
 COPY tools/ci/package.json tools/ci/
@@ -22,6 +23,7 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=deps /app ./
 COPY packages/shared/src packages/shared/src
+COPY packages/database/src packages/database/src
 COPY packages/database/migrations packages/database/migrations
 COPY apps/api/src apps/api/src
 COPY apps/api/scripts apps/api/scripts
@@ -37,5 +39,5 @@ WORKDIR /app/apps/api
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 \
     CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-# Aplica as migrações pendentes e só então inicia a API. Banco vazio: rode db:init antes (RUNBOOK).
-CMD ["sh", "-c", "bun scripts/migrar.ts && exec bun src/server.ts"]
+# Aplica as migrações pendentes (num banco vazio, cria o esquema) e só então inicia a API.
+CMD ["sh", "-c", "bun ../../packages/database/src/cli/migrar.ts && exec bun src/server.ts"]

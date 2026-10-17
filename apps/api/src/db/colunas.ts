@@ -1,6 +1,6 @@
 // Colunas lidas por inteiro em consultas que devolvem a linha toda. Nomear as colunas mantém o
 // formato das respostas explícito: uma coluna nova só aparece quando entra nesta lista.
-// Acompanham as migrações em packages/database/migrations.
+// Acompanham o esquema em packages/database/src/schema.
 
 /** Todas as colunas de `imoveis`, na ordem da tabela (tipo `Imovel`). */
 export const COLUNAS_IMOVEL = [

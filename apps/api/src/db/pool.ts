@@ -1,28 +1,10 @@
-// src/db/pool.js
-// Pool de conexões com o PostgreSQL. Reaproveitado por todos os controllers.
-
+// Pool de conexões com o PostgreSQL, compartilhado por toda a API. A conexão vem do ambiente
+// (`DATABASE_URL` ou `DB_*`), lida por `@crm/database`.
 import { Pool } from "pg";
 
-const pool = new Pool({
-	...(process.env.DATABASE_URL ? { connectionString: process.env.DATABASE_URL } : {}),
-	host: process.env.DB_HOST || "localhost",
-	port: Number(process.env.DB_PORT) || 5432,
-	user: process.env.DB_USER || "postgres",
-	password: process.env.DB_PASSWORD,
-	database: process.env.DB_NAME || "crm_imobiliario",
-	...(process.env.DB_SSL === "true" ?
-		{
-			ssl: {
-				rejectUnauthorized: true,
-				...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replaceAll("\\n", "\n") } : {}),
-			},
-		}
-	:	{}),
-	max: 10, // conexões simultâneas no pool
-	idleTimeoutMillis: 30000,
-	connectionTimeoutMillis: 5000,
-	statement_timeout: 15000,
-});
+import { opcoesPool } from "@crm/database";
+
+const pool = new Pool(opcoesPool(process.env));
 
 pool.on("error", (erro) => {
 	console.error("Erro inesperado no pool do PostgreSQL:", erro);

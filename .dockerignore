@@ -15,6 +15,7 @@
 !apps/api/modelos/
 !apps/web/
 !packages/shared/src/
+!packages/database/src/
 !packages/database/migrations/
 
 **/node_modules/
