@@ -113,3 +113,13 @@ Order: F-01 first. F-02, F-03 and F-04 touch different code and can run in paral
   - `proxy.ts` redirects requests without the session cookie on panel routes to `/login` (optimistic; the API stays the authority).
   - `pg_trgm` indexes for the contact search columns.
 - **Out of scope:** WAF, bot protection.
+
+### F-12 Readable code rules
+
+- **Problem:** 1,808 one-letter names in 198 files, promise chains, `SELECT *`, and guardrail 3 written down but not enforced (the API turned `no-non-null-assertion` off; 17 `!` and `as unknown as` remained).
+- **Acceptance:**
+  - `eslint.quality.mjs` at the root, used by every workspace (a `tools/ci` test fails if one stops using it): `id-length` (3+, a few whole-word exceptions), `unicorn/prevent-abbreviations` with pt-BR-aware settings, `catch (erro)`, no `.then`/`.catch`/`.finally`, no `as unknown as`, no `SELECT *`, no non-null `!`, modern-syntax rules, inline disables ignored and reported.
+  - The repository complies with zero lint errors; renames through the TypeScript language service; all suites green.
+  - `bun run knip` (via `bunx`, no dependency) reports unused files, exports and dependencies; report-only until F-09 clears its findings.
+- **Out of scope:** naming conventions for files; spell checking (dropped after a spike).
+

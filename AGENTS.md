@@ -55,6 +55,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 - Migrations: add `NNN_name.sql`; applied ones are checksum-verified. Before go-live they may be rewritten or squashed, but say so first, since local databases then need re-initializing.
 - API layering: routes wire HTTP, controllers parse requests and shape responses, services hold business rules, SQL stays parameterized.
 - API errors use `{ sucesso: false, mensagem }`. Handle errors at the boundary; do not catch just to log and rethrow.
+- Readable code, enforced by `eslint.quality.mjs` in every workspace: names of at least three characters that say what the value is (`evento`, not `e`; `contato`, not `c`; `ctx`, `req`, `res`, `id`, `db` are fine), no index loops when an array method or `for...of` reads better, `async`/`await` with `try`/`catch` instead of `.then()`/`.catch()` chains, `catch (erro)` (or `falha` where `erro` is already a React state), named columns instead of `SELECT *`. `eslint-disable` comments are ignored and reported.
 - Check for an existing dependency or platform API before adding a package.
 - Pure file moves or renames: `git mv`, not read/write/delete.
 - Keep docs in sync with behavior; no speculative docs.

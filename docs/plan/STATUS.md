@@ -17,6 +17,7 @@ Update at the end of every slice: status, commits, and anything the next slice n
 | F-09 | Monorepo hygiene               | todo        |         | |
 | F-10 | Docs that match the code       | todo        |         | |
 | F-11 | Security baseline              | todo        |         | |
+| F-12 | Readable code rules | done, not committed | | Rules in `eslint.quality.mjs`; about 1,700 renames across all workspaces with a scope-checked TypeScript rename; `administracaoContrato.ts` rewritten (named columns, no index loops, no `!`); Express handler tests now go through real HTTP (`test/support/servidorExpress.ts`); scripts share `scripts/executar.ts`; full-row reads name their columns (`src/db/colunas.ts`, keep it in sync with migrations). Dropped from the rule set after trying: interpolation ban in `.query()` (every hit was a parameterized builder) and `prefer-includes` (breaks literal-typed arrays). knip report-only; cspell dropped. One full e2e run had two order-dependent failures that passed alone and on the next full run: `contacts.spec.ts` "lista mostra a ficha ao lado" clicked a random name that a seeded contact shared (now a unique name); `agreements.spec.ts:41` reported an axe violation on `/contratos?modalidade=locacao`, cause not found, watch the nightly. |
 
 ## M1 — MVP in use
 

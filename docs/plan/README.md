@@ -34,7 +34,7 @@ Cheap, continuous rules instead of big clean-up sweeps later.
 
 1. **CI green is not optional.** A red pipeline that everyone ignores protects nothing. Lint stays at zero once M1-01 lands, so any new finding fails the build.
 2. **Leave touched code clean.** Files you change end with zero lint findings and real JSDoc on exports. No sweeps over files you did not need to touch.
-3. **No silenced checks.** No `eslint-disable`, `@ts-ignore`/`@ts-expect-error`, `as any`, `as unknown as`, non-null `!` to dodge `undefined`, or relaxed config. `as const` and `satisfies` are fine.
+3. **No silenced checks.** No `eslint-disable`, `@ts-ignore`/`@ts-expect-error`, `as any`, `as unknown as`, non-null `!` to dodge `undefined`, or relaxed config. `as const` and `satisfies` are fine. Since 2026-10-16 the linter enforces this (`eslint.quality.mjs`: inline disables are ignored and reported, `as unknown as` and `!` are errors); a `tools/ci` test keeps every workspace on the shared rules.
 4. **Test-first** as `AGENTS.md` describes: red, green, refactor; a bug fix starts with a failing regression test.
 5. **Infrastructure is bounded.** Milestone F ([F.md](F.md)) is the one window for deploy, storage, CI and structure work. After F, no new test, CI or build tooling until M2 ends unless a real failure shows the need.
 6. **Debt is written down with a trigger.** A shortcut goes into [Parked](#parked-debt-register) with what it costs and what event makes it due. When the trigger fires, it becomes a slice.
@@ -42,6 +42,7 @@ Cheap, continuous rules instead of big clean-up sweeps later.
 8. **Language stays as it is.** Identifiers, UI and domain docs in pt-BR; tooling, contributor docs and commits in English (`AGENTS.md`). No rename, no i18n.
 9. **Only source enters git.** Generated output (code graphs such as `graphify-out/`, screenshots, build output), uploads and local data stay out; `.gitignore` covers them. Changes reach `dev` and `main` through PRs ([branches](decisions/branches.md)).
 10. **Agent configuration earns its place.** `AGENTS.md` files and `docs/qa/README.md` are shared by every agent. A hook, skill, subagent or extra MCP server is added only when a repeated agent failure shows the need, like debt with a trigger.
+11. **Readable code.** Descriptive names, modern syntax and named SQL columns, as `AGENTS.md` lists and `eslint.quality.mjs` enforces. Rename with the TypeScript rename (editor or language service), which follows every reference, rather than text replacement.
 
 ## Milestones
 
@@ -70,6 +71,7 @@ Opened on 2026-10-16 from the project review: the VM deploy had no CD and left t
 | F-09 | Monorepo hygiene                   | `@crm/database` workspace, shared tsconfig and ESLint base, aligned versions.                          |
 | F-10 | Docs that match the code           | Stale delivery notes and plans removed; feature docs grouped; short README.                            |
 | F-11 | Security baseline                  | CSP and security headers, optimistic `proxy.ts` redirect, trigram index for the contact search.        |
+| F-12 | Readable code rules                | `eslint.quality.mjs` in every workspace: descriptive names, modern syntax, guardrail 3 enforced; whole repository renamed to comply. |
 
 ### M1 — MVP in use
 
@@ -123,6 +125,7 @@ Not scheduled. Each item comes back as a slice when its trigger fires.
 | Squash migrations into one baseline     | Nineteen files instead of one.                                           | Never on its own; only if a schema redesign happens before go-live.                                       |
 | PR preview environments                 | A PR is checked locally or on staging only.                              | Two people's PRs wait on manual review at the same time. Neon branch plus a tagged Cloud Run revision per PR. |
 | Sentry (free plan)                      | Errors are read in Cloud Error Reporting, without browser errors or user context. | An error reaches the team that the logs did not explain.                                          |
+| knip in CI                              | `bun run knip` (no dependency, `bunx`) reports 2 unused components, 18 unused exports, 21 unused types and 3 unused devDependencies; it is report-only. | The findings reach zero (F-09); then it joins the `verify` CI job. |
 | xmldom 0.9                              | 0.8 is the maintained LTS line; 0.9 parses more strictly.                | 0.8 stops getting fixes, or a parsing bug in a model.                                                     |
 
 ## Ideas (unscheduled)
@@ -145,6 +148,7 @@ Removed from the plan, with the reason, so they are not re-proposed by default:
 
 - **Merge Express into Next.js.** `docs/ESCOPO.md` keeps business rules in the API so a future internal app can reuse them; two processes on one host are cheap. Revisit only if hosting forces a single process.
 - **English database, code and URLs; i18n; English docs.** One agency, one language. The rename would touch every file for no user value.
+- **Spell checking (cspell).** Spiked on 2026-10-16: identifiers are pt-BR without accents (`versao`, `usuario`), so the pt-BR dictionary flags 389 of them; keeping it quiet needs a project dictionary of hundreds of words for little gain.
 - **JSDoc sweep, coverage thresholds, more CI stages.** Replaced by guardrails 1–2: zero lint, clean touched files.
 
 ## Decisions
