@@ -17,6 +17,8 @@ import {
 	varchar,
 } from "drizzle-orm/pg-core";
 
+import type { Perfil } from "@crm/shared";
+
 export const usuarios = pgTable(
 	"usuarios",
 	{
@@ -24,7 +26,7 @@ export const usuarios = pgTable(
 		nome: varchar({ length: 150 }).notNull(),
 		email: varchar({ length: 150 }).notNull(),
 		senha_hash: text().notNull(),
-		perfil: varchar({ length: 20 }).default("corretor").notNull(),
+		perfil: varchar({ length: 20 }).$type<Perfil>().default("corretor").notNull(),
 		ativo: boolean().default(true).notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 		atualizado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
