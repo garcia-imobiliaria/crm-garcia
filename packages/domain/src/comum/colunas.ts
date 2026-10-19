@@ -73,9 +73,5 @@ export const COLUNAS_IMOVEL = [
 	"dados_complementares",
 ].join(",");
 
-/** Colunas de `arquivo_eventos` (contrato `archiveEventRecord`). */
-export const COLUNAS_ARQUIVO_EVENTO =
-	"id,imovel_id,dados,data_evento,origem,criado_por,comissao,reaberto_imovel_id,reaberto_em,criado_em,atualizado_em";
-
 /** Colunas de `caracteristicas`. */
 export const COLUNAS_CARACTERISTICA = "codigo,nome,categoria,grupo,grupos_tipo,ordem,ativo";

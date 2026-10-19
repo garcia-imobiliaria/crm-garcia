@@ -142,19 +142,19 @@ router.post(
 	validarId,
 	arquivo.reabrir,
 );
-router.get("/arquivo", autorizar("administrador", "gerente", "corretor"), avancado.listarArquivo);
-router.post("/arquivo", autorizar("administrador", "gerente", "corretor"), avancado.salvarArquivo);
+router.get("/arquivo", autorizar("administrador", "gerente", "corretor"), arquivo.listar);
+router.post("/arquivo", autorizar("administrador", "gerente", "corretor"), arquivo.registrar);
 router.get(
 	"/arquivo/:id",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
-	avancado.buscarArquivo,
+	arquivo.detalhar,
 );
 router.put(
 	"/arquivo/:id",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
-	avancado.salvarArquivo,
+	arquivo.editar,
 );
 router.post(
 	"/imoveis/:id/documentos",

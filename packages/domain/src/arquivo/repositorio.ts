@@ -1,12 +1,12 @@
 // Consultas do Arquivo (`arquivo_eventos`) e do que um fechamento ou uma reabertura lê ou grava
 // no imóvel. Só este arquivo conhece as tabelas; o serviço decide o resto.
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, getTableColumns, sql } from "drizzle-orm";
 
 import { schema } from "@crm/database";
 
 import type { Banco } from "@crm/database";
 
-import type { DadosImovel } from "../comum/tipos";
+import type { DadosImovel, Executor } from "../comum/tipos";
 
 const { arquivo_eventos, imovel_caracteristicas, imovel_fotos, imoveis } = schema;
 
@@ -146,4 +146,93 @@ export async function marcarReaberto(banco: Banco, id: string, imovelId: string)
 		.update(arquivo_eventos)
 		.set({ reaberto_imovel_id: imovelId, reaberto_em: sql`now()` })
 		.where(eq(arquivo_eventos.id, id));
+}
+
+/**
+ * Evento do Arquivo com todas as colunas.
+ *
+ * @param banco - Conexão.
+ * @param id - Id do evento.
+ *
+ * @returns O evento, ou `undefined`.
+ */
+export async function buscarEvento(banco: Banco, id: string) {
+	const [evento] = await banco
+		.select(getTableColumns(arquivo_eventos))
+		.from(arquivo_eventos)
+		.where(eq(arquivo_eventos.id, id));
+	return evento;
+}
+
+/**
+ * Quem pode ver o imóvel vinculado a um evento novo.
+ *
+ * @param banco - Transação em curso.
+ * @param id - Id do imóvel.
+ *
+ * @returns Autor e visibilidade do imóvel, ou `undefined`.
+ */
+export async function visibilidadeImovel(banco: Banco, id: string) {
+	const [imovel] = await banco
+		.select({ criado_por: imoveis.criado_por, visivel_corretores: imoveis.visivel_corretores })
+		.from(imoveis)
+		.where(eq(imoveis.id, id));
+	return imovel;
+}
+
+/**
+ * Registra um evento histórico no Arquivo.
+ *
+ * @param banco - Transação em curso.
+ * @param evento - Dados do imóvel, data, origem, autor e imóvel vinculado.
+ *
+ * @returns O evento registrado.
+ */
+export async function inserirEvento(banco: Banco, evento: typeof arquivo_eventos.$inferInsert) {
+	const [criado] = await banco.insert(arquivo_eventos).values(evento).returning();
+	if (!criado) throw new Error("Evento do Arquivo não registrado.");
+	return criado;
+}
+
+/** Evento como a lista do Arquivo o lê. */
+export interface EventoListado {
+	id: string;
+	dados: Record<string, unknown> & {
+		foto_capa?: string | null;
+		fotos?: { url: string; is_capa?: boolean }[];
+	};
+	data_evento: string;
+	origem: string;
+	imovel_id: string | null;
+}
+
+/**
+ * Eventos de uma página, os mais recentes primeiro. Os filtros do catálogo de imóveis valem sobre
+ * os dados guardados (`i`), por isso a consulta é montada em SQL com os parâmetros recebidos.
+ *
+ * @param executor - Conexão.
+ * @param where - Condição com os parâmetros numerados, sobre `e` (evento) e `i` (imóvel guardado).
+ * @param valores - Valores dos parâmetros.
+ * @param pagina - Tamanho e deslocamento da página.
+ * @param pagina.limite - Eventos por página.
+ * @param pagina.deslocamento - Eventos antes da página.
+ *
+ * @returns O total do recorte e os eventos da página.
+ */
+export async function listarEventos(
+	executor: Executor,
+	where: string,
+	valores: unknown[],
+	pagina: { limite: number; deslocamento: number },
+) {
+	const origem = `FROM arquivo_eventos e CROSS JOIN LATERAL jsonb_populate_record(NULL::imoveis,e.dados - 'id') i ${where}`;
+	const { rows: contagem } = await executor.query<{ total: number }>(
+		`SELECT count(*)::int AS total ${origem}`,
+		valores,
+	);
+	const { rows } = await executor.query<EventoListado>(
+		`SELECT e.id,e.dados,e.data_evento::text AS data_evento,e.origem,e.imovel_id ${origem} ORDER BY e.data_evento DESC,e.criado_em DESC,e.id LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
+		[...valores, pagina.limite, pagina.deslocamento],
+	);
+	return { total: contagem[0]?.total ?? 0, eventos: rows };
 }

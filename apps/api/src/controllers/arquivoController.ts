@@ -44,4 +44,67 @@ async function reabrir(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-export { fechar, reabrir };
+/**
+ * GET /arquivo: lista paginada do Arquivo, com os filtros do catálogo e o período.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ */
+async function listar(req: Request, res: Response, next: NextFunction) {
+	try {
+		const pagina = await arquivo.listarEventos(usuarioDe(req), req.query);
+		res.json({ sucesso: true, ...pagina });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+/**
+ * GET /arquivo/:id: um registro do Arquivo.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ */
+async function detalhar(req: Request, res: Response, next: NextFunction) {
+	try {
+		const dados = await arquivo.detalharEvento(usuarioDe(req), parametro(req, "id"));
+		res.json({ sucesso: true, dados });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+/**
+ * POST /arquivo: registra uma venda ou locação histórica.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ */
+async function registrar(req: Request, res: Response, next: NextFunction) {
+	try {
+		const dados = await arquivo.registrarEvento(usuarioDe(req), req.body);
+		res.status(201).json({ sucesso: true, dados });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+/**
+ * PUT /arquivo/:id: recusa a edição; o Arquivo é histórico e se reabre como cadastro novo.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ */
+async function editar(req: Request, res: Response, next: NextFunction) {
+	try {
+		await arquivo.recusarEdicaoEvento(usuarioDe(req), parametro(req, "id"));
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+export { fechar, reabrir, listar, detalhar, registrar, editar };

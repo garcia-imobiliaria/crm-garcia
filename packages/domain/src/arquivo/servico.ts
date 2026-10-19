@@ -2,14 +2,15 @@
 // registro pode voltar ao estoque como cadastro novo.
 import { randomBytes } from "node:crypto";
 
-import { gestao } from "../acesso/acessoImoveis";
+import { gestao, podeVer } from "../acesso/acessoImoveis";
 import { COLUNAS_IMOVEL } from "../comum/colunas";
-import { emTransacao } from "../comum/conexao";
+import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import { unico } from "../comum/unico";
 import { salvarCaracteristicas, validarCaracteristicas } from "../imoveis/caracteristicas";
 import * as complementosImovel from "../imoveis/complementosImovel";
 import * as contatosVinculados from "../imoveis/contatosVinculados";
+import { construirFiltros } from "../imoveis/filtrosImoveis";
 import { CAMPOS, validarDadosImovel, validarValoresFinalidade } from "../imoveis/validacaoImovel";
 
 import * as arquivoSnapshot from "./arquivoSnapshot";
@@ -60,6 +61,19 @@ const emCentavos = (numero: number, tolerancia: number) =>
 	Math.abs(numero * 100 - Math.round(numero * 100)) <= tolerancia;
 
 /**
+ * Se o texto é uma data de calendário válida no formato `AAAA-MM-DD`.
+ *
+ * @param texto - Valor recebido.
+ *
+ * @returns `true` para datas que existem (recusa 30 de fevereiro).
+ */
+const dataValida = (texto: unknown): texto is string =>
+	typeof texto === "string" &&
+	/^\d{4}-\d{2}-\d{2}$/.test(texto) &&
+	Number.isFinite(Date.parse(texto)) &&
+	new Date(texto).toISOString().slice(0, 10) === texto;
+
+/**
  * Valida o corpo de um fechamento: modalidade, data não futura, valor positivo em centavos e a
  * versão do imóvel que a pessoa viu.
  *
@@ -81,15 +95,10 @@ function validarFechamento(entrada: unknown): Fechamento {
 	const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
 		new Date(),
 	);
-	const dataValida =
-		typeof data_evento === "string" &&
-		/^\d{4}-\d{2}-\d{2}$/.test(data_evento) &&
-		Number.isFinite(Date.parse(data_evento)) &&
-		new Date(data_evento).toISOString().slice(0, 10) === data_evento &&
-		data_evento <= hoje;
 	if (
 		(modalidade !== "venda" && modalidade !== "aluguel") ||
-		!dataValida ||
+		!dataValida(data_evento) ||
+		data_evento > hoje ||
 		typeof valor !== "number" ||
 		!Number.isFinite(valor) ||
 		valor <= 0 ||
@@ -249,4 +258,162 @@ export async function reabrir(usuario: Usuario, eventoId: string, entrada: unkno
 		await repositorio.marcarReaberto(banco, evento.id, criado.id);
 		return { id: criado.id };
 	});
+}
+
+/** Origens aceitas de um evento do Arquivo. */
+const ORIGENS = ["imobiliaria", "concorrente", "externo"] as const;
+
+/** Períodos da lista do Arquivo. */
+const PERIODOS = ["5anos", "todos", "personalizado"] as const;
+
+/**
+ * Registro do Arquivo como a pessoa pode vê-lo: a gestão vê todos; o corretor, os seus.
+ *
+ * @param usuario - Quem consulta.
+ * @param evento - Autor do registro.
+ * @param evento.criado_por - Id do autor.
+ *
+ * @returns `true` quando o registro é visível.
+ */
+const podeVerEvento = (usuario: Usuario, evento: { criado_por: string | null }) =>
+	gestao(usuario) || evento.criado_por === usuario.id;
+
+/**
+ * Registra no Arquivo uma venda ou locação histórica (da imobiliária, de concorrente ou externa).
+ * O registro não publica imóveis nem altera o cadastro vinculado.
+ *
+ * @param usuario - Quem registra.
+ * @param entrada - Corpo com `dados` do imóvel, `data_evento`, `origem` e `imovel_id` opcional.
+ *
+ * @returns O evento registrado.
+ */
+export async function registrarEvento(usuario: Usuario, entrada: unknown) {
+	const corpo = corpoDe(entrada);
+	const validacao = validarDadosImovel(corpo.dados, false);
+	const { dados } = validacao;
+	const erros = [...validacao.erros, ...complementosImovel.enderecoObrigatorio(dados, true)];
+	const { data_evento: dataEvento, origem, imovel_id: imovelId } = corpo;
+	if (!dataValida(dataEvento)) erros.push("Informe uma data válida do evento.");
+	const origemValida = ORIGENS.find((opcao) => opcao === origem);
+	if (!origemValida) erros.push("Informe a origem do evento.");
+	const vinculo = imovelId || undefined;
+	if (vinculo !== undefined && (typeof vinculo !== "string" || !/^[0-9a-f-]{36}$/i.test(vinculo)))
+		erros.push("Imóvel vinculado inválido.");
+	if (erros.length || !dataValida(dataEvento) || !origemValida || typeof vinculo === "object")
+		throw new ErroDominio(erros.join(" "), 400, { erros });
+	return emTransacao(async ({ banco, executor }) => {
+		if (typeof vinculo === "string") {
+			const imovel = await repositorio.visibilidadeImovel(banco, vinculo);
+			if (!imovel || !podeVer(usuario, imovel))
+				throw new ErroDominio("Registro não encontrado.", 404);
+		}
+		const {
+			publicado_site: _site,
+			publicar_portais: _portais,
+			destaque: _destaque,
+			...historico
+		} = dados;
+		const codigos = historico.caracteristicas ?? [];
+		const detalhes = await arquivoSnapshot.caracteristicas(executor, codigos);
+		if (detalhes.length !== codigos.length) {
+			const falta = "Característica não encontrada no catálogo.";
+			throw new ErroDominio(falta, 400, { erros: [falta] });
+		}
+		return repositorio.inserirEvento(banco, {
+			dados: { ...historico, caracteristicas_detalhes: detalhes },
+			data_evento: dataEvento,
+			origem: origemValida,
+			criado_por: usuario.id,
+			imovel_id: typeof vinculo === "string" ? vinculo : null,
+		});
+	});
+}
+
+/**
+ * Recusa a edição de um registro do Arquivo, que é histórico: quem o vê é orientado a reabrir.
+ *
+ * @param usuario - Quem tenta editar.
+ * @param id - Id do evento.
+ */
+export async function recusarEdicaoEvento(usuario: Usuario, id: string): Promise<never> {
+	const evento = await repositorio.buscarEvento(conexaoPadrao().banco, id);
+	if (!evento || !podeVerEvento(usuario, evento))
+		throw new ErroDominio("Registro não encontrado.", 404);
+	throw new ErroDominio(
+		"O Arquivo é histórico e não pode ser editado. Reabra o cadastro do imóvel.",
+		409,
+	);
+}
+
+/**
+ * Registro do Arquivo com todos os dados guardados.
+ *
+ * @param usuario - Quem consulta.
+ * @param id - Id do evento.
+ *
+ * @returns O evento.
+ */
+export async function detalharEvento(usuario: Usuario, id: string) {
+	const evento = await repositorio.buscarEvento(conexaoPadrao().banco, id);
+	if (!evento || !podeVerEvento(usuario, evento))
+		throw new ErroDominio("Registro não encontrado.", 404);
+	return evento;
+}
+
+/**
+ * Lista paginada do Arquivo com os filtros do catálogo de imóveis, por período (últimos cinco
+ * anos por padrão). O corretor só vê os próprios registros.
+ *
+ * @param usuario - Quem consulta.
+ * @param consulta - Filtros da URL, `periodo`, `data_inicio` e `data_fim`.
+ *
+ * @returns Os eventos com a foto de capa, o total, a página e o total de páginas.
+ */
+export async function listarEventos(usuario: Usuario, consulta: Record<string, unknown>) {
+	const filtros = construirFiltros({ ...consulta, status: consulta.status || "todos" }, true, true);
+	const periodo = PERIODOS.find((opcao) => opcao === (consulta.periodo || "5anos"));
+	if (!periodo) filtros.erros.push("Período inválido.");
+	const { data_inicio: inicio, data_fim: fim } = consulta;
+	for (const data of [inicio, fim])
+		if (data !== undefined && data !== "" && !dataValida(data))
+			filtros.erros.push("Data inválida.");
+	if (periodo === "personalizado" && (!inicio || !fim))
+		filtros.erros.push("Informe o início e o fim do período.");
+	if (dataValida(inicio) && dataValida(fim) && inicio > fim)
+		filtros.erros.push("O início deve preceder o fim.");
+	if (filtros.erros.length)
+		throw new ErroDominio(filtros.erros.join(" "), 400, { erros: filtros.erros });
+	let where = filtros.where || "WHERE TRUE";
+	const { valores } = filtros;
+	if (!gestao(usuario)) {
+		valores.push(usuario.id);
+		where += ` AND e.criado_por=$${valores.length}`;
+	}
+	if (periodo === "5anos")
+		where +=
+			" AND e.data_evento BETWEEN (CURRENT_DATE - INTERVAL '5 years')::date AND CURRENT_DATE";
+	if (periodo === "personalizado") {
+		valores.push(inicio, fim);
+		where += ` AND e.data_evento BETWEEN $${valores.length - 1}::date AND $${valores.length}::date`;
+	}
+	const { total, eventos } = await repositorio.listarEventos(
+		conexaoPadrao().executor,
+		where,
+		valores,
+		{ limite: filtros.limit, deslocamento: (filtros.page - 1) * filtros.limit },
+	);
+	return {
+		dados: eventos.map((evento) => ({
+			...evento.dados,
+			...evento,
+			foto_capa:
+				evento.dados.foto_capa ||
+				evento.dados.fotos?.find((foto) => foto.is_capa)?.url ||
+				evento.dados.fotos?.[0]?.url ||
+				null,
+		})),
+		total,
+		page: filtros.page,
+		total_paginas: Math.ceil(total / filtros.limit),
+	};
 }

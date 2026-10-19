@@ -178,3 +178,32 @@ test("reabertura: registro inexistente e dados inválidos respondem sem campos i
 		"sucesso",
 	]);
 });
+
+test("Arquivo: validação responde a lista e a mensagem; edição e registro alheio não vazam", async () => {
+	const corretor = como("corretor");
+	const invalido = await corretor.post("/api/arquivo", {
+		dados: { tipo_imovel: "casa" },
+		data_evento: "2026-02-30",
+		origem: "boato",
+	});
+	const corpo = checked(invalido, 400, failureEnvelope);
+	expect(corpo.erros).toEqual(
+		expect.arrayContaining(["Informe uma data válida do evento.", "Informe a origem do evento."]),
+	);
+	expect(corpo.mensagem).toBe(corpo.erros?.join(" "));
+	const filtro = checked(await corretor.get("/api/arquivo?periodo=semana"), 400, failureEnvelope);
+	expect(filtro.erros).toContain("Período inválido.");
+	checked(await corretor.get(`/api/arquivo/${faker.string.uuid()}`), 404, failureEnvelope);
+	checked(await corretor.put(`/api/arquivo/${faker.string.uuid()}`, {}), 404, failureEnvelope);
+	const oculto = await novoImovel("gerente", { visivel_corretores: false });
+	checked(
+		await corretor.post("/api/arquivo", {
+			dados: buildProperty({ tipo_imovel: "casa", finalidade: "venda", numero: "1" }),
+			data_evento: "2025-03-10",
+			origem: "externo",
+			imovel_id: oculto.id,
+		}),
+		404,
+		failureEnvelope,
+	);
+});
