@@ -1,3 +1,24 @@
+/**
+ * Erro de regra de negócio, com o status HTTP que a camada de transporte deve responder e, quando
+ * houver, as mensagens por campo do formulário. A mensagem é para a pessoa, em pt-BR.
+ */
+export class ErroDominio extends Error {
+	/**
+	 * @param message - Mensagem para a pessoa.
+	 * @param status - Status HTTP da resposta.
+	 * @param campos - Mensagem por campo do formulário.
+	 * @param options - Causa original, quando houver.
+	 */
+	constructor(
+		message: string,
+		readonly status = 400,
+		readonly campos?: Record<string, string>,
+		options?: ErrorOptions,
+	) {
+		super(message, options);
+	}
+}
+
 /** Campos que o PostgreSQL (`pg`) põe no erro de uma consulta. */
 interface ErroPostgres {
 	code?: unknown;

@@ -1,0 +1,230 @@
+// Documentos e foto do contato. Cada operação trava o contato (limite de documentos e foto
+// serializados) e entra no histórico.
+import {
+	CONTACT_DOCUMENT_KINDS,
+	CONTACT_DOCUMENT_MAX_BYTES,
+	CONTACT_DOCUMENTS_MAX,
+	CONTACT_PHOTO_MAX_BYTES,
+} from "@crm/shared";
+
+import { extensaoImagem } from "../armazenamento/arquivosLocais";
+import { emTransacao } from "../comum/conexao";
+import { ErroDominio } from "../comum/erros";
+
+import * as repositorio from "./repositorio";
+
+import type { Banco } from "@crm/database";
+
+import type { Usuario } from "../comum/tipos";
+
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * Erro único para contato sem acesso e documento inexistente: não revela qual dos dois.
+ *
+ * @returns O erro 404.
+ */
+const naoEncontrado = () => new ErroDominio("Contato ou documento não encontrado.", 404);
+
+/**
+ * PDF íntegro o bastante para ser aceito: cabeçalho `%PDF-`, marcador final e até 10 MB.
+ *
+ * @param conteudo - Corpo recebido.
+ *
+ * @returns Verdadeiro para um PDF aceitável.
+ */
+function pdfValido(conteudo: unknown): conteudo is Buffer {
+	return (
+		Buffer.isBuffer(conteudo) &&
+		conteudo.length >= 12 &&
+		conteudo.length <= CONTACT_DOCUMENT_MAX_BYTES &&
+		conteudo.subarray(0, 5).toString() === "%PDF-" &&
+		conteudo.subarray(-1024).toString().includes("%%EOF")
+	);
+}
+
+/**
+ * Executa `executar` numa transação com o contato travado, ou recusa sem revelar se ele existe.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contato.
+ * @param executar - Trabalho a fazer com o contato travado.
+ *
+ * @returns O que `executar` devolve.
+ */
+function comContatoTravado<T>(
+	usuario: Usuario,
+	id: string,
+	executar: (banco: Banco) => Promise<T>,
+): Promise<T> {
+	return emTransacao(async ({ banco }) => {
+		if (!(await repositorio.travarAcessivel(banco, usuario, id))) throw naoEncontrado();
+		return executar(banco);
+	});
+}
+
+/**
+ * Documentos do contato, sem o conteúdo.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contato.
+ *
+ * @returns Os metadados.
+ */
+export function listarDocumentos(usuario: Usuario, id: string) {
+	return comContatoTravado(usuario, id, (banco) => repositorio.listarDocumentos(banco, id));
+}
+
+/**
+ * Anexa um PDF ou imagem (até 10 MB, 50 por contato).
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contato.
+ * @param arquivo - Arquivo recebido.
+ * @param arquivo.mime - Tipo declarado.
+ * @param arquivo.conteudo - Bytes recebidos.
+ * @param arquivo.nome - Nome, ainda codificado como componente de URL.
+ * @param arquivo.tipo - Categoria do documento.
+ *
+ * @returns Os metadados do documento.
+ */
+export async function anexarDocumento(
+	usuario: Usuario,
+	id: string,
+	arquivo: { mime: string; conteudo: unknown; nome: string | undefined; tipo: unknown },
+) {
+	const { mime, conteudo, tipo } = arquivo;
+	const valido =
+		mime === "application/pdf" ? pdfValido(conteudo) : extensaoImagem(conteudo, mime) !== null;
+	if (!valido || !Buffer.isBuffer(conteudo))
+		throw new ErroDominio("Envie PDF, JPEG, PNG ou WebP válido, até 10 MB.");
+	let nome: string;
+	try {
+		nome = decodeURIComponent(arquivo.nome ?? "");
+	} catch {
+		throw new ErroDominio("Nome de arquivo inválido.");
+	}
+	const categoria = CONTACT_DOCUMENT_KINDS.find((tipoDocumento) => tipoDocumento === tipo);
+	if (!nome.trim() || nome.length > 160 || /[\\/\p{Cc}]/u.test(nome) || !categoria)
+		throw new ErroDominio("Informe uma categoria e um nome de arquivo válido.");
+	return comContatoTravado(usuario, id, async (banco) => {
+		if ((await repositorio.contarDocumentos(banco, id)) >= CONTACT_DOCUMENTS_MAX)
+			throw new ErroDominio(
+				`Limite de ${String(CONTACT_DOCUMENTS_MAX)} documentos por contato.`,
+				409,
+			);
+		const documento = await repositorio.inserirDocumento(banco, {
+			contato_id: id,
+			nome: nome.trim(),
+			tipo: categoria,
+			mime,
+			conteudo,
+			criado_por: usuario.id,
+		});
+		await repositorio.anotarHistorico(
+			banco,
+			[id],
+			`Documento anexado: ${documento.tipo} · ${documento.id}`,
+			usuario.id,
+		);
+		return documento;
+	});
+}
+
+/**
+ * Conteúdo de um documento; cada consulta entra no histórico.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contato.
+ * @param documentoId - Id do documento.
+ *
+ * @returns Nome, tipo e bytes.
+ */
+export async function lerDocumento(usuario: Usuario, id: string, documentoId: string) {
+	if (!UUID.test(documentoId)) throw naoEncontrado();
+	return comContatoTravado(usuario, id, async (banco) => {
+		const documento = await repositorio.lerDocumento(banco, id, documentoId);
+		if (!documento) throw naoEncontrado();
+		await repositorio.anotarHistorico(
+			banco,
+			[id],
+			`Documento consultado: ${documentoId}`,
+			usuario.id,
+		);
+		return documento;
+	});
+}
+
+/**
+ * Exclui um documento e registra no histórico.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contato.
+ * @param documentoId - Id do documento.
+ */
+export async function removerDocumento(usuario: Usuario, id: string, documentoId: string) {
+	if (!UUID.test(documentoId)) throw naoEncontrado();
+	await comContatoTravado(usuario, id, async (banco) => {
+		if (!(await repositorio.removerDocumento(banco, id, documentoId))) throw naoEncontrado();
+		await repositorio.anotarHistorico(
+			banco,
+			[id],
+			`Documento excluído: ${documentoId}`,
+			usuario.id,
+		);
+	});
+}
+
+/**
+ * Foto do contato.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contato.
+ *
+ * @returns Tipo e bytes.
+ */
+export async function lerFoto(usuario: Usuario, id: string) {
+	const foto = await comContatoTravado(usuario, id, (banco) => repositorio.lerFoto(banco, id));
+	if (!foto) throw naoEncontrado();
+	return foto;
+}
+
+/**
+ * Grava ou troca a foto (JPEG, PNG ou WebP até 2 MB).
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contato.
+ * @param foto - Foto recebida.
+ * @param foto.mime - Tipo declarado.
+ * @param foto.conteudo - Bytes recebidos.
+ */
+export async function gravarFoto(
+	usuario: Usuario,
+	id: string,
+	foto: { mime: string; conteudo: unknown },
+) {
+	const { mime, conteudo } = foto;
+	if (
+		!Buffer.isBuffer(conteudo) ||
+		conteudo.length > CONTACT_PHOTO_MAX_BYTES ||
+		!extensaoImagem(conteudo, mime)
+	)
+		throw new ErroDominio("Envie JPEG, PNG ou WebP de até 2 MB.");
+	await comContatoTravado(usuario, id, async (banco) => {
+		await repositorio.gravarFoto(banco, { contato_id: id, mime, conteudo });
+		await repositorio.anotarHistorico(banco, [id], "Foto do contato atualizada", usuario.id);
+	});
+}
+
+/**
+ * Remove a foto do contato.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contato.
+ */
+export async function removerFoto(usuario: Usuario, id: string) {
+	await comContatoTravado(usuario, id, async (banco) => {
+		await repositorio.removerFoto(banco, id);
+		await repositorio.anotarHistorico(banco, [id], "Foto do contato removida", usuario.id);
+	});
+}

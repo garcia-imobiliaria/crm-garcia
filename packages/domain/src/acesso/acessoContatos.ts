@@ -1,6 +1,32 @@
+import { and, eq, not, or, sql } from "drizzle-orm";
+
+import { schema } from "@crm/database";
+
 import { gestao } from "./acessoImoveis";
 
+import type { SQL } from "drizzle-orm";
+
 import type { Usuario } from "../comum/tipos";
+
+const { contatos } = schema;
+
+/**
+ * Condição do Drizzle para os contatos que o usuário pode ver, com a mesma regra de `filtro`.
+ *
+ * @param usuario - Usuário autenticado.
+ *
+ * @returns A condição sobre a tabela `contatos`, ou `undefined` para a gestão (vê todos).
+ */
+function contatoVisivel(usuario: Usuario): SQL | undefined {
+	if (gestao(usuario)) return undefined;
+	return or(
+		eq(contatos.criado_por, usuario.id),
+		and(
+			not(sql`(${usuario.id} = ANY(${contatos.bloqueados}))`),
+			or(not(contatos.privado), sql`${usuario.id} = ANY(${contatos.acesso_usuarios})`),
+		),
+	);
+}
 
 /**
  * Predicado SQL dos contatos que o usuário pode ver. A gestão vê todos; o corretor vê os que
@@ -41,4 +67,4 @@ function parametrosFiltro(usuario: Usuario): string[] {
 function gerenciaAcesso(usuario: Usuario, criadoPor: unknown): boolean {
 	return gestao(usuario) || criadoPor === usuario.id;
 }
-export { filtro, parametrosFiltro, gerenciaAcesso };
+export { contatoVisivel, filtro, parametrosFiltro, gerenciaAcesso };

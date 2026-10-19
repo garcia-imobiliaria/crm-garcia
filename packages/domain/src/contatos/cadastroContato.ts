@@ -224,7 +224,10 @@ function canonico(valor: unknown): string {
  *
  * @returns Verdadeiro quando algum campo restrito muda.
  */
-export function alteraRestritos(dados: ExtrasContato, atual: Record<string, unknown>): boolean {
+export function alteraRestritos(
+	dados: Partial<Record<(typeof CAMPOS_RESTRITOS)[number], unknown>>,
+	atual: Record<string, unknown>,
+): boolean {
 	return CAMPOS_RESTRITOS.some(
 		(campo) => dados[campo] !== undefined && canonico(dados[campo]) !== canonico(atual[campo]),
 	);

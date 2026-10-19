@@ -7,6 +7,8 @@ import {
 	SALE_FIELDS,
 } from "@crm/shared";
 
+import { ErroDominio } from "../comum/erros";
+
 import { centavos } from "./extensoContrato";
 
 import type {
@@ -25,23 +27,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALOR = /^\d{1,10}(\.\d{1,2})?$/;
 const PERCENTUAL = /^\d{1,3}(\.\d{1,2})?$/;
 
-/** Erro de validação ou de regra do contrato, com o status HTTP e as mensagens por campo. */
-export class ErroContrato extends Error {
-	/**
-	 * @param message - Mensagem para a pessoa.
-	 * @param status - Status HTTP da resposta.
-	 * @param campos - Mensagem por campo do formulário.
-	 * @param options - Causa original, quando houver.
-	 */
-	constructor(
-		message: string,
-		readonly status = 400,
-		readonly campos?: Record<string, string>,
-		options?: ErrorOptions,
-	) {
-		super(message, options);
-	}
-}
+/** Erro de validação ou de regra do contrato: um erro de domínio com nome próprio. */
+export class ErroContrato extends ErroDominio {}
 
 /**
  * Lança o erro com as mensagens por campo, quando há alguma.
