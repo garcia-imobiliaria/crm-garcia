@@ -62,6 +62,12 @@ describe("ci.yml stages", () => {
 			expect(run).toContain(`bun run ${step}`);
 	});
 
+	test("verify fails when the Drizzle schema has changes without a committed migration", () => {
+		const run = commands(ciWorkflow.jobs.verify);
+		expect(run).toContain("bun run db:generate");
+		expect(run).toContain("git status --porcelain packages/database/migrations");
+	});
+
 	test("integration builds once, then runs stack, in-process and smoke tests", () => {
 		const run = commands(ciWorkflow.jobs.integration);
 		expect(run.indexOf("bun run build")).toBeGreaterThanOrEqual(0);

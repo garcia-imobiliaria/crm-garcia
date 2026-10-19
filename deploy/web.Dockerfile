@@ -9,6 +9,7 @@ RUN test "$(bun --version)" = "$(cat .bun-version)" || { echo "Atualize a imagem
 # O lockfile cobre todos os workspaces; os manifestos precisam estar presentes para --frozen-lockfile.
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY packages/database/package.json packages/database/
 COPY packages/shared/package.json packages/shared/
 COPY packages/testing/package.json packages/testing/
 COPY tools/ci/package.json tools/ci/

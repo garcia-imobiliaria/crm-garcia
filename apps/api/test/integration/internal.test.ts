@@ -8,9 +8,9 @@ import os from "node:os";
 import path from "node:path";
 
 import express from "express";
-import { Pool } from "pg";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
+import { criarBancoDescartavel, migrar, opcoesPool } from "@crm/database";
 import {
 	contactWriteResponse,
 	PERFIS,
@@ -22,7 +22,6 @@ import {
 import { checked, item, presente, rawItems, readResponse } from "@crm/testing";
 
 import { gravarImovel } from "../../scripts/imobzi/importar-imoveis";
-import migrar from "../../scripts/migrar";
 import app from "../../src/app";
 import * as imovelController from "../../src/controllers/imovelController";
 import pool from "../../src/db/pool";
@@ -33,15 +32,14 @@ import { OPCOES_SENHA } from "../../src/services/senhas";
 
 import type { Server } from "node:http";
 
+import type { BancoDescartavel } from "@crm/database";
 import type { Perfil } from "@crm/shared";
 import type { StackResponse } from "@crm/testing";
 
-// Todas as escritas são restritas a um schema e a uma pasta criados exclusivamente por este arquivo.
+// Todas as escritas são restritas a um banco e a uma pasta criados exclusivamente por este arquivo.
 const pastaFotosTeste = fs.mkdtempSync(path.join(os.tmpdir(), "crm-fotos-teste-"));
 process.env.UPLOAD_DIR = pastaFotosTeste;
-const schema = `crm_teste_${randomBytes(8).toString("hex")}`;
-const admin = new Pool({ ...pool.options, password: pool.options.password, max: 1 });
-pool.options.options = `-c search_path=${schema}`;
+let banco: BancoDescartavel | undefined;
 process.env.JWT_SECRET = randomBytes(48).toString("hex");
 process.env.LOGIN_TERMOS_URL = "https://teste.example/termos";
 process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
@@ -149,11 +147,12 @@ async function contar(sql: string, valores: unknown[] = []): Promise<number | un
 }
 
 beforeAll(async () => {
-	await admin.query(`CREATE SCHEMA ${schema}`);
-	const atual = await pool.query<{ schema: string }>("SELECT current_schema() AS schema");
-	expect(atual.rows[0]?.schema).toBe(schema);
-	await migrar(true);
-	await migrar();
+	banco = await criarBancoDescartavel(process.env);
+	// O pool da API ainda não abriu conexões: passa a apontar para o banco descartável.
+	Object.assign(pool.options, opcoesPool(process.env, banco.nome));
+	const atual = await pool.query<{ banco: string }>("SELECT current_database() AS banco");
+	expect(atual.rows[0]?.banco).toBe(banco.nome);
+	await migrar(pool);
 	const hash = await Bun.password.hash(senha, OPCOES_SENHA);
 	for (const perfil of PERFIS) {
 		const { rows } = await pool.query<{ id: string }>(
@@ -184,9 +183,7 @@ afterAll(async () => {
 	const ativo = server;
 	if (ativo) await new Promise((resolve) => ativo.close(resolve));
 	await pool.end();
-	if (!/^crm_teste_[a-f0-9]{16}$/.test(schema)) throw new Error("Schema de teste inválido");
-	await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-	await admin.end();
+	await banco?.apagar();
 	if (
 		path.dirname(pastaFotosTeste) !== path.resolve(os.tmpdir()) ||
 		!path.basename(pastaFotosTeste).startsWith("crm-fotos-teste-")
@@ -349,7 +346,7 @@ test("retenção: documento de contato sem vínculo por 45 dias é excluído, co
 });
 
 test("migração repetível e índice de e-mail sem distinção de caixa", async () => {
-	expect(await contar("SELECT count(*)::int AS n FROM schema_migrations")).toBe(17);
+	expect(await contar("SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations")).toBe(3);
 	await expect(
 		pool.query(
 			"INSERT INTO usuarios (nome,email,senha_hash) VALUES ('Duplicado','CORRETOR@example.com','hash')",
@@ -357,19 +354,13 @@ test("migração repetível e índice de e-mail sem distinção de caixa", async
 	).rejects.toMatchObject({ code: "23505" });
 });
 
-test("migração recusa um banco de outro histórico sem aplicar nada", async () => {
-	await pool.query("INSERT INTO schema_migrations (arquivo, checksum) VALUES ($1, 'x')", [
-		"018_contratos_base.sql",
-	]);
+test("migração recusa um banco das migrações SQL anteriores sem aplicar nada", async () => {
+	await pool.query("CREATE TABLE schema_migrations (arquivo TEXT PRIMARY KEY)");
 	try {
-		await expect(migrar()).rejects.toThrow(
-			"O banco tem migrações que não existem neste repositório (018_contratos_base.sql)",
-		);
-		expect(await contar("SELECT count(*)::int AS n FROM schema_migrations")).toBe(18);
+		await expect(migrar(pool)).rejects.toThrow("migrações SQL anteriores");
+		expect(await contar("SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations")).toBe(3);
 	} finally {
-		await pool.query("DELETE FROM schema_migrations WHERE arquivo = $1", [
-			"018_contratos_base.sql",
-		]);
+		await pool.query("DROP TABLE schema_migrations");
 	}
 });
 

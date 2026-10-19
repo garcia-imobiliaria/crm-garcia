@@ -1,4 +1,4 @@
-// Sobe o painel compilado (next start) e a API sobre um schema PostgreSQL descartável,
+// Sobe o painel compilado (next start) e a API sobre um banco PostgreSQL descartável,
 // sem tocar nos cadastros reais. Usado pelo smoke (Vitest) e pelo e2e (Playwright).
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -8,12 +8,10 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 
-import { Pool } from "pg";
-
+import { criarBancoDescartavel, opcoesPool } from "@crm/database";
 import { PERFIS } from "@crm/shared";
 import { emailTeste, SENHA_TESTE } from "@crm/testing";
 
-import migrar from "../../scripts/migrar";
 import pool from "../../src/db/pool";
 import { OPCOES_SENHA } from "../../src/services/senhas";
 
@@ -25,17 +23,15 @@ export interface Ambiente {
 	base: string;
 	/** Endereço da API, que o painel usa como `API_URL`. */
 	apiUrl: string;
-	/** Conexão fora do schema de teste, para consultas de apoio. */
-	admin: Pool;
-	/** Nome do schema descartável com os dados do ambiente. */
-	schema: string;
+	/** Nome do banco descartável com os dados do ambiente. */
+	banco: string;
 	/** Segredo que assina os tokens de sessão, para forjar tokens expirados nos testes. */
 	jwtSecret: string;
 	/** Pasta temporária onde a API grava as fotos enviadas. */
 	uploadDir: string;
 	/** Saída acumulada do processo do Next, para diagnosticar falhas. */
 	logs: () => string;
-	/** Encerra Next e API, remove o schema e a pasta de fotos temporária. */
+	/** Encerra Next e API, apaga o banco e a pasta de fotos temporária. */
 	encerrar: () => Promise<void>;
 }
 
@@ -131,7 +127,7 @@ export async function subirPainel(
 }
 
 /**
- * Cria o schema, aplica as migrações, semeia uma conta por perfil e sobe API e painel.
+ * Cria um banco descartável já migrado, semeia uma conta por perfil e sobe API e painel.
  * O painel precisa estar compilado (`bun run build`).
  *
  * @param portaWeb - Porta fixa do painel; sem ela, usa uma porta livre.
@@ -164,9 +160,9 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	process.env.LIBREOFFICE_BIN ??= path.resolve(import.meta.dirname, "soffice-falso.sh");
 	// A API lê TRUST_PROXY ao ser importada.
 	const { default: app } = await import("../../src/app");
-	const schema = `crm_teste_${randomBytes(8).toString("hex")}`;
-	const admin = new Pool({ ...pool.options, password: pool.options.password, max: 1 });
-	pool.options.options = `-c search_path=${schema}`;
+	const banco = await criarBancoDescartavel(process.env);
+	// O pool da API ainda não abriu conexões: passa a apontar para o banco descartável.
+	Object.assign(pool.options, opcoesPool(process.env, banco.nome));
 	let api: Server | undefined;
 	let painel: Painel | undefined;
 
@@ -176,10 +172,8 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 		if (servidorApi) await new Promise((resolve) => servidorApi.close(resolve));
 		await pool.end();
 		try {
-			if (!/^crm_teste_[a-f0-9]{16}$/.test(schema)) throw new Error("Schema inválido");
-			await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+			await banco.apagar();
 		} finally {
-			await admin.end();
 			// A verificação precisa abortar antes de apagar algo fora da pasta temporária.
 			if (
 				path.dirname(pastaFotos) === path.resolve(os.tmpdir()) &&
@@ -190,10 +184,8 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	};
 
 	try {
-		await admin.query(`CREATE SCHEMA ${schema}`);
-		const atual = await pool.query<{ schema: string }>("SELECT current_schema() AS schema");
-		assert.equal(atual.rows[0]?.schema, schema);
-		await migrar(true);
+		const atual = await pool.query<{ banco: string }>("SELECT current_database() AS banco");
+		assert.equal(atual.rows[0]?.banco, banco.nome);
 		const hash = await Bun.password.hash(SENHA_TESTE, OPCOES_SENHA);
 		for (const perfil of PERFIS)
 			await pool.query(
@@ -218,8 +210,7 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 		return {
 			base: iniciado.base,
 			apiUrl,
-			admin,
-			schema,
+			banco: banco.nome,
 			jwtSecret,
 			uploadDir: pastaFotos,
 			logs: iniciado.logs,

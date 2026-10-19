@@ -57,6 +57,15 @@ jobs:
       - run: bun run lint
       - run: bun run check
       - run: bun run test
+      # The schema in packages/database is the source of truth: a change needs its generated migration.
+      - name: Schema changes have a committed migration
+        run: |
+          bun run db:generate
+          test -z "$(git status --porcelain packages/database/migrations)" || {
+            git status --porcelain packages/database/migrations
+            echo "Run bun run db:generate and commit the new migration."
+            exit 1
+          }
       - run: bun run build
 
   integration:

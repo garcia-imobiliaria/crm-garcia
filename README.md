@@ -7,12 +7,12 @@ Painel interno em Next.js/React, API Express e PostgreSQL. O módulo atual cobre
 | Pasta | Responsabilidade |
 | --- | --- |
 | `apps/api/src` | Rotas, autenticação, validação, controllers e acesso SQL parametrizado |
-| `apps/api/scripts` | Migrações, administrador inicial e verificação de sintaxe |
+| `apps/api/scripts` | Administrador inicial, geocodificação e importação do Imobzi |
 | `apps/api/test` | Testes unitários, integração com PostgreSQL e smoke do painel |
 | `apps/api/scripts/imobzi/importar-*.js` | Importação manual do Imobzi; pode atualizar dados locais |
 | `apps/web/app` | Painel, formulários e intermediário HTTP da API |
 | `apps/web/lib` | Sessão, chamadas HTTP e formatação compartilhadas |
-| `packages/database/migrations` | Schema original e migrações incrementais |
+| `packages/database` | Esquema do banco (Drizzle), migrações geradas a partir dele e o comando que as aplica |
 
 ## Ambiente local
 
@@ -20,8 +20,8 @@ Pré-requisitos: Bun 1.3 ou superior e PostgreSQL 14 ou superior. Para subir o b
 
 1. Na raiz do repositório, instale as dependências com `bun install` (workspaces Bun, um único `bun.lock`).
 2. Para uma instalação nova, copie `apps/api/.env.example` para `apps/api/.env`. Preencha banco, senha e `JWT_SECRET`. Gere o segredo, por exemplo, com `bun -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Não sobrescreva um `.env` já configurado.
-3. Crie um banco PostgreSQL vazio com o nome configurado. Com Docker, `bun run db:up` (raiz) cria um PostgreSQL 16 local com o banco `crm_imobiliario`; use `DB_PASSWORD=postgres` e `DB_PORT=5432` no `.env`, ou `CRM_DB_PORT` para outra porta do host. Em `api`, execute `bun run db:init` **somente nesse banco vazio**. O comando aplica o schema e todas as migrações em transação.
-4. Em um banco existente com as migrações 001–003, execute `bun run db:migrate`. O comando aplica apenas migrações novas, registra checksum e pode ser repetido. Bancos parcialmente inicializados exigem revisão das migrações anteriores. Duplicidades de e-mail normalizado fazem a migração abortar sem mesclar contas. Um banco criado pela antiga branch `main` (pasta `sql/`, migrações 014–021 com outros nomes) é recusado com a lista das migrações desconhecidas: crie um banco vazio e use `db:init`.
+3. Crie um banco PostgreSQL vazio com o nome configurado. Com Docker, `bun run db:up` (raiz) cria um PostgreSQL 16 local com o banco `crm_imobiliario`; use `DB_PASSWORD=postgres` e `DB_PORT=5432` no `.env`, ou `CRM_DB_PORT` para outra porta do host. Na raiz, execute `bun run db:migrate`: num banco vazio cria o esquema inteiro; depois aplica só as migrações novas e pode ser repetido.
+4. O esquema vive em `packages/database/src/schema` (Drizzle). Para mudá-lo, edite o esquema, rode `bun run db:generate` (gera a migração SQL em `packages/database/migrations`), revise o SQL e faça commit dele; o CI recusa uma mudança de esquema sem a migração. Um banco criado pelas migrações SQL anteriores (com a tabela `schema_migrations`) é recusado: crie um banco vazio, rode `db:migrate` e depois `db:seed`.
 5. Em banco novo sem usuários, defina `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA` no ambiente e execute `bun run --filter @crm/api usuario:inicial`. Havendo usuários, entre com um administrador existente e use **Novo usuário**.
 6. Opcionalmente copie `apps/web/.env.example` para `apps/web/.env.local`. O padrão `API_URL=http://localhost:3000` corresponde à API local. A URL é usada somente no servidor; o navegador acessa `/api` no próprio painel.
 7. Em dois terminais, na raiz:
@@ -79,7 +79,7 @@ WEB_APP_URL=http://localhost:3001
 
 Use uma credencial SMTP apropriada à conta. Para a autenticação por senha implementada, o Google oferece [senhas de app](https://support.google.com/accounts/answer/185833?hl=pt-BR) com verificação em duas etapas, quando permitidas pela política da conta/organização. Não coloque a senha na conversa, no frontend ou no versionamento. Se a organização não permitir senhas de app, será necessário configurar OAuth2 ou um relay autorizado. Em produção, `WEB_APP_URL` deve ser a origem HTTPS real do painel.
 
-Execute `bun run db:migrate` em `api` para aplicar 007/008. A 007 cria o histórico de aceites; a 008 cria tokens de recuperação e acrescenta a versão da sessão, preservando senhas existentes. Um pedido válido envia link de uso único com validade de 30 minutos; o banco guarda somente seu hash. O token fica no fragmento do link, sem ir na URL de requisição ao servidor. A troca de senha invalida links e sessões antigas. O sistema não informa se um e-mail possui conta. Sem credenciais SMTP, informa indisponibilidade; não simula envio. Nos testes, o envio é interceptado e nenhuma mensagem real é enviada.
+O banco guarda o histórico de aceites e os tokens de recuperação (tabelas `usuario_aceites` e `usuario_recuperacoes`), além da versão da sessão de cada conta. Um pedido válido envia link de uso único com validade de 30 minutos; o banco guarda somente seu hash. O token fica no fragmento do link, sem ir na URL de requisição ao servidor. A troca de senha invalida links e sessões antigas. O sistema não informa se um e-mail possui conta. Sem credenciais SMTP, informa indisponibilidade; não simula envio. Nos testes, o envio é interceptado e nenhuma mensagem real é enviada.
 
 ## Permissões da equipe
 

@@ -175,6 +175,7 @@ Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 202
 bun install
 bun run db:up                                # PostgreSQL 16 and Mailpit
 cp apps/api/.env.example apps/api/.env       # first time only
+bun run db:migrate                           # creates the schema in the empty database
 bun run db:seed                              # realistic local data
 ```
 
@@ -182,4 +183,4 @@ Gate before any commit that touches code: `bun run format:check && bun run check
 
 ## Known external follow-ups
 
-- Never run the Imobzi scripts or `db:init` on a non-empty database unless the user asks (`AGENTS.md`).
+- Never run the Imobzi scripts unless the user asks (`AGENTS.md`).
