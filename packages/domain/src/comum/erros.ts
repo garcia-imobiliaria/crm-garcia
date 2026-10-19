@@ -1,21 +1,39 @@
+/** Detalhes opcionais de um erro de domínio. */
+export interface DetalhesErro {
+	/** Mensagem por campo do formulário. */
+	campos?: Record<string, string>;
+
+	/** Uma mensagem por problema encontrado, quando o formulário as lista. */
+	erros?: string[];
+
+	/** Erro original. */
+	cause?: unknown;
+}
+
 /**
  * Erro de regra de negócio, com o status HTTP que a camada de transporte deve responder e, quando
- * houver, as mensagens por campo do formulário. A mensagem é para a pessoa, em pt-BR.
+ * houver, as mensagens por campo ou a lista de problemas. A mensagem é para a pessoa, em pt-BR.
  */
 export class ErroDominio extends Error {
+	/** Mensagem por campo do formulário. */
+	readonly campos?: Record<string, string>;
+
+	/** Uma mensagem por problema encontrado. */
+	readonly erros?: string[];
+
 	/**
 	 * @param message - Mensagem para a pessoa.
 	 * @param status - Status HTTP da resposta.
-	 * @param campos - Mensagem por campo do formulário.
-	 * @param options - Causa original, quando houver.
+	 * @param detalhes - Campos, lista de problemas e causa, quando houver.
 	 */
 	constructor(
 		message: string,
 		readonly status = 400,
-		readonly campos?: Record<string, string>,
-		options?: ErrorOptions,
+		detalhes: DetalhesErro = {},
 	) {
-		super(message, options);
+		super(message, { cause: detalhes.cause });
+		this.campos = detalhes.campos;
+		this.erros = detalhes.erros;
 	}
 }
 

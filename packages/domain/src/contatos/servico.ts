@@ -217,7 +217,6 @@ export async function salvarContato(usuario: Usuario, entrada: unknown, id?: str
 			throw new ErroDominio(
 				`Já existe um contato com este ${restricao.replace("contatos_duplicado_", "")}. Revise o contato existente com a gestão.`,
 				409,
-				undefined,
 				{ cause: erro },
 			);
 		throw erro;
@@ -323,7 +322,7 @@ export async function alterarRelacao(usuario: Usuario, id: string, entrada: unkn
 		});
 	} catch (erro) {
 		if (restricaoUnicaViolada(erro) === "contato_conjuges_pkey")
-			throw new ErroDominio("Uma das pessoas já possui cônjuge vinculado.", 409, undefined, {
+			throw new ErroDominio("Uma das pessoas já possui cônjuge vinculado.", 409, {
 				cause: erro,
 			});
 		throw erro;

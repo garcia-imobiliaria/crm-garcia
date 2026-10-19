@@ -6,6 +6,7 @@ import {
 	archiveWriteResponse,
 	contactWriteResponse,
 	createdIdResponse,
+	failureEnvelope,
 	propertyWriteResponse,
 } from "@crm/shared";
 import { buildProperty, checked, faker, item } from "@crm/testing";
@@ -146,4 +147,34 @@ test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () 
 	expect((await gerente.put(`/api/imoveis/${salvo.id}`, { titulo: "x".repeat(101) })).status).toBe(
 		400,
 	);
+});
+
+test("reabertura: registro inexistente e dados inválidos respondem sem campos internos", async () => {
+	const gerente = como("gerente");
+	const registrado = checked(
+		await gerente.post("/api/arquivo", {
+			dados: buildProperty({ tipo_imovel: "casa", finalidade: "venda", numero: "7" }),
+			data_evento: "2025-02-10",
+			origem: "externo",
+		}),
+		201,
+		archiveWriteResponse,
+	).dados;
+	const inexistente = await gerente.post(`/api/arquivo/${faker.string.uuid()}/reabrir`, {});
+	checked(inexistente, 404, failureEnvelope);
+	expect(Object.keys(JSON.parse(inexistente.text) as object).sort()).toEqual([
+		"mensagem",
+		"sucesso",
+	]);
+	const invalido = await gerente.post(`/api/arquivo/${registrado.id}/reabrir`, {
+		dados: { tipo_imovel: "casa" },
+	});
+	const corpo = checked(invalido, 400, failureEnvelope);
+	expect(corpo.erros?.length).toBeGreaterThan(0);
+	expect(corpo.mensagem).toBe(corpo.erros?.join(" "));
+	expect(Object.keys(JSON.parse(invalido.text) as object).sort()).toEqual([
+		"erros",
+		"mensagem",
+		"sucesso",
+	]);
 });

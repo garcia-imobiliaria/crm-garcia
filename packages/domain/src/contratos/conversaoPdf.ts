@@ -91,7 +91,6 @@ export function pdfDeWord(docx: Buffer): Promise<Buffer> {
 				throw new ErroContrato(
 					"Não foi possível gerar o PDF. Confira se o LibreOffice está instalado no servidor e tente novamente.",
 					503,
-					undefined,
 					{ cause: erro },
 				);
 			}

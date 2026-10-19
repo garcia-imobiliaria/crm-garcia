@@ -24,7 +24,9 @@ test("ignora outros erros", () => {
 test("erros de domínio levam status e mensagens por campo; o de contrato é um deles", async () => {
 	const { ErroDominio } = await import("../../src/comum/erros");
 	const { ErroContrato } = await import("../../src/contratos/validacaoContrato");
-	const erro = new ErroDominio("Contato não encontrado.", 404, { nome: "Obrigatório." });
+	const erro = new ErroDominio("Contato não encontrado.", 404, {
+		campos: { nome: "Obrigatório." },
+	});
 	expect(erro).toMatchObject({
 		message: "Contato não encontrado.",
 		status: 404,
@@ -32,4 +34,16 @@ test("erros de domínio levam status e mensagens por campo; o de contrato é um 
 	});
 	expect(new ErroDominio("Dados inválidos.").status).toBe(400);
 	expect(new ErroContrato("Versão inválida.")).toBeInstanceOf(ErroDominio);
+});
+
+test("erro de domínio guarda a lista de problemas e a causa", async () => {
+	const { ErroDominio } = await import("../../src/comum/erros");
+	const causa = new Error("original");
+	const erro = new ErroDominio("Título obrigatório. Valor inválido.", 400, {
+		erros: ["Título obrigatório.", "Valor inválido."],
+		cause: causa,
+	});
+	expect(erro.erros).toEqual(["Título obrigatório.", "Valor inválido."]);
+	expect(erro.cause).toBe(causa);
+	expect(erro.campos).toBeUndefined();
 });

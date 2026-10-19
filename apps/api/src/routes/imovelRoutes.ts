@@ -6,14 +6,13 @@ import express from "express";
 import { LIMITE_FOTO } from "@crm/domain/armazenamento/arquivosLocais";
 import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
-import * as arquivoReaberturaController from "../controllers/arquivoReaberturaController";
+import * as arquivo from "../controllers/arquivoController";
 import * as avancado from "../controllers/cadastroAvancadoController";
 import { listarCaracteristicas } from "../controllers/caracteristicaController";
 import * as contatos from "../controllers/contatoController";
 import * as contratos from "../controllers/contratoController";
 import * as documentosContato from "../controllers/documentosContatoController";
 import * as enderecoSugestoesController from "../controllers/enderecoSugestoesController";
-import * as fechamentoController from "../controllers/fechamentoController";
 import * as fotos from "../controllers/fotoController";
 import * as geocodificacaoController from "../controllers/geocodificacaoController";
 import * as grupoOlxController from "../controllers/grupoOlxController";
@@ -52,7 +51,7 @@ router.post(
 	"/imoveis/:id/fechamento",
 	autorizar("administrador", "gerente"),
 	validarId,
-	fechamentoController.fechar,
+	arquivo.fechar,
 );
 
 const equipeContatos = autorizar("administrador", "gerente", "corretor");
@@ -141,7 +140,7 @@ router.post(
 	"/arquivo/:id/reabrir",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
-	arquivoReaberturaController.reabrir,
+	arquivo.reabrir,
 );
 router.get("/arquivo", autorizar("administrador", "gerente", "corretor"), avancado.listarArquivo);
 router.post("/arquivo", autorizar("administrador", "gerente", "corretor"), avancado.salvarArquivo);

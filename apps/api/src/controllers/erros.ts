@@ -24,7 +24,7 @@ export function usuarioDe(req: Request): Usuario {
 }
 
 /**
- * Responde um erro de domínio com o status, a mensagem e os campos; qualquer outro vai ao tratador
+ * Responde um erro de domínio com o status, a mensagem, os campos e a lista de problemas; qualquer outro vai ao tratador
  * do Express.
  *
  * @param erro - Erro capturado.
@@ -37,6 +37,7 @@ export function tratarErroDominio(erro: unknown, res: Response, next: NextFuncti
 			sucesso: false,
 			mensagem: erro.message,
 			...(erro.campos ? { campos: erro.campos } : {}),
+			...(erro.erros ? { erros: erro.erros } : {}),
 		});
 		return;
 	}

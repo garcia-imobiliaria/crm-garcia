@@ -37,7 +37,7 @@ export class ErroContrato extends ErroDominio {}
  */
 function recusar(campos: Record<string, string>) {
 	if (Object.keys(campos).length)
-		throw new ErroContrato(Object.values(campos).join(" "), 400, campos);
+		throw new ErroContrato(Object.values(campos).join(" "), 400, { campos });
 }
 
 /**
@@ -113,7 +113,9 @@ function estadoCivil(valor: string, tratamento: string): string {
  */
 function dadosPessoa(recebido: unknown, campo: string): AgreementSpouse {
 	if (!objeto(recebido))
-		throw new ErroContrato("Participante inválido.", 400, { [campo]: "Participante inválido." });
+		throw new ErroContrato("Participante inválido.", 400, {
+			campos: { [campo]: "Participante inválido." },
+		});
 	const tratamento =
 		recebido.tratamento === "masculino" || recebido.tratamento === "feminino" ?
 			recebido.tratamento
@@ -127,7 +129,9 @@ function dadosPessoa(recebido: unknown, campo: string): AgreementSpouse {
 		:	"");
 	const contato = recebido.contato_id ?? null;
 	if (contato !== null && (typeof contato !== "string" || !UUID.test(contato)))
-		throw new ErroContrato("Contato inválido.", 400, { [`${campo}.nome`]: "Contato inválido." });
+		throw new ErroContrato("Contato inválido.", 400, {
+			campos: { [`${campo}.nome`]: "Contato inválido." },
+		});
 	return {
 		contato_id: contato,
 		nome: texto(recebido.nome),
@@ -162,7 +166,7 @@ export function pessoa(recebido: unknown, campo: string): AgreementParty {
 		throw new ErroContrato(
 			"Informe o representante da empresa; não inclua cônjuge da pessoa jurídica.",
 			400,
-			{ [`${campo}.conjuge`]: "Pessoa jurídica não tem cônjuge." },
+			{ campos: { [`${campo}.conjuge`]: "Pessoa jurídica não tem cônjuge." } },
 		);
 	return { ...base, conjuge: dadosPessoa(recebido.conjuge, `${campo}.conjuge`) };
 }
@@ -178,7 +182,7 @@ export function pessoa(recebido: unknown, campo: string): AgreementParty {
 function participantes(recebidos: unknown, grupo: string): AgreementParty[] {
 	if (!Array.isArray(recebidos) || recebidos.length > AGREEMENT_PARTIES_MAX)
 		throw new ErroContrato("Informe até dez participantes por papel.", 400, {
-			[grupo]: "Informe até dez participantes.",
+			campos: { [grupo]: "Informe até dez participantes." },
 		});
 	const lista: unknown[] = recebidos;
 	return lista.map((participante, posicao) => pessoa(participante, `${grupo}.${String(posicao)}`));
@@ -203,7 +207,9 @@ function semRepetidos(grupos: [string, AgreementParty[]][]) {
 				].filter(Boolean);
 				if (chaves.some((chave) => vistos.has(chave)))
 					throw new ErroContrato("Uma pessoa só pode participar uma vez no contrato.", 400, {
-						[`${grupo}.${String(posicao)}.nome`]: "Pessoa já selecionada em outro campo.",
+						campos: {
+							[`${grupo}.${String(posicao)}.nome`]: "Pessoa já selecionada em outro campo.",
+						},
 					});
 				chaves.forEach((chave) => vistos.add(chave));
 			}
@@ -503,11 +509,11 @@ export function validarContrato(corpo: unknown): AgreementData {
 	if (!objeto(corpo)) throw new ErroContrato("Dados do contrato inválidos.");
 	if (corpo.com_administracao !== undefined && typeof corpo.com_administracao !== "boolean")
 		throw new ErroContrato("Revise a administração.", 400, {
-			com_administracao: "Selecione com ou sem administração.",
+			campos: { com_administracao: "Selecione com ou sem administração." },
 		});
 	if (corpo.com_administracao === true && corpo.modalidade !== "locacao")
 		throw new ErroContrato("Administração automática disponível apenas em locação.", 400, {
-			com_administracao: "Disponível apenas em locação.",
+			campos: { com_administracao: "Disponível apenas em locação." },
 		});
 	let dados: AgreementData;
 	if (corpo.externo === true) dados = validarExterno(corpo);
@@ -515,7 +521,7 @@ export function validarContrato(corpo: unknown): AgreementData {
 	else if (corpo.modalidade === "locacao") dados = validarLocacao(corpo);
 	else
 		throw new ErroContrato("Temporada usa somente contratos externos.", 400, {
-			modalidade: "Selecione a modalidade.",
+			campos: { modalidade: "Selecione a modalidade." },
 		});
 	// Never accept a client-supplied snapshot: the server captures it after access checks.
 	if (corpo.com_administracao !== undefined) dados.com_administracao = corpo.com_administracao;

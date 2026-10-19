@@ -85,11 +85,10 @@ function erroDeGravacao(erro: unknown): unknown {
 		return new ErroContrato(
 			"Este imóvel já possui um contrato. Edite ou exclua o contrato existente antes de criar outro.",
 			409,
-			{ imovel_id: "Imóvel já possui contrato." },
-			{ cause: erro },
+			{ campos: { imovel_id: "Imóvel já possui contrato." }, cause: erro },
 		);
 	if (restricao === "contato_conjuges_pkey")
-		return new ErroContrato("Uma das pessoas já possui cônjuge.", 409, undefined, { cause: erro });
+		return new ErroContrato("Uma das pessoas já possui cônjuge.", 409, { cause: erro });
 	return erro;
 }
 

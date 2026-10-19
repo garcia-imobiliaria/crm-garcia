@@ -1,0 +1,252 @@
+// Fechamentos e reaberturas: o Arquivo guarda o imóvel como estava em cada venda ou locação, e um
+// registro pode voltar ao estoque como cadastro novo.
+import { randomBytes } from "node:crypto";
+
+import { gestao } from "../acesso/acessoImoveis";
+import { COLUNAS_IMOVEL } from "../comum/colunas";
+import { emTransacao } from "../comum/conexao";
+import { ErroDominio } from "../comum/erros";
+import { unico } from "../comum/unico";
+import { salvarCaracteristicas, validarCaracteristicas } from "../imoveis/caracteristicas";
+import * as complementosImovel from "../imoveis/complementosImovel";
+import * as contatosVinculados from "../imoveis/contatosVinculados";
+import { CAMPOS, validarDadosImovel, validarValoresFinalidade } from "../imoveis/validacaoImovel";
+
+import * as arquivoSnapshot from "./arquivoSnapshot";
+import * as repositorio from "./repositorio";
+
+import type { Executor, Imovel, Usuario } from "../comum/tipos";
+
+/** Maior valor que as colunas `numeric(14,2)` guardam. */
+const VALOR_MAXIMO = 999999999999.99;
+
+/** Campos do imóvel que o fechamento não copia: dados privados e publicação. */
+const FORA_DO_FECHAMENTO = new Set([
+	"dados_complementares",
+	"publicado_site",
+	"publicar_portais",
+	"destaque",
+	"visivel_corretores",
+]);
+
+/** Fechamento validado. */
+interface Fechamento {
+	modalidade: "venda" | "aluguel";
+	data_evento: string;
+	valor: number;
+	atualizado_em: string;
+	comissao: number | null;
+}
+
+/**
+ * Corpo da requisição como registro.
+ *
+ * @param entrada - Corpo recebido.
+ *
+ * @returns Os campos, ou um registro vazio.
+ */
+const corpoDe = (entrada: unknown): Record<string, unknown> =>
+	typeof entrada === "object" && entrada !== null ? { ...entrada } : {};
+
+/**
+ * Se o número tem no máximo duas casas decimais, com a tolerância do ponto flutuante.
+ *
+ * @param numero - Valor informado.
+ * @param tolerancia - Diferença aceita, em centavos.
+ *
+ * @returns `true` para valores em centavos inteiros.
+ */
+const emCentavos = (numero: number, tolerancia: number) =>
+	Math.abs(numero * 100 - Math.round(numero * 100)) <= tolerancia;
+
+/**
+ * Valida o corpo de um fechamento: modalidade, data não futura, valor positivo em centavos e a
+ * versão do imóvel que a pessoa viu.
+ *
+ * @param entrada - Corpo recebido.
+ *
+ * @returns O fechamento validado.
+ */
+function validarFechamento(entrada: unknown): Fechamento {
+	const { modalidade, data_evento, valor, atualizado_em, comissao } = corpoDe(entrada);
+	if (
+		comissao != null &&
+		(typeof comissao !== "number" ||
+			!Number.isFinite(comissao) ||
+			comissao < 0 ||
+			comissao > VALOR_MAXIMO ||
+			!emCentavos(comissao, 0.001))
+	)
+		throw new ErroDominio("Comissão inválida.");
+	const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
+		new Date(),
+	);
+	const dataValida =
+		typeof data_evento === "string" &&
+		/^\d{4}-\d{2}-\d{2}$/.test(data_evento) &&
+		Number.isFinite(Date.parse(data_evento)) &&
+		new Date(data_evento).toISOString().slice(0, 10) === data_evento &&
+		data_evento <= hoje;
+	if (
+		(modalidade !== "venda" && modalidade !== "aluguel") ||
+		!dataValida ||
+		typeof valor !== "number" ||
+		!Number.isFinite(valor) ||
+		valor <= 0 ||
+		valor > VALOR_MAXIMO ||
+		!emCentavos(valor, 0.01) ||
+		typeof atualizado_em !== "string" ||
+		!Number.isFinite(Date.parse(atualizado_em))
+	)
+		throw new ErroDominio(
+			"Informe modalidade, data não futura, valor positivo com até duas casas decimais e a versão atual do imóvel.",
+		);
+	return { modalidade, data_evento, valor, atualizado_em, comissao: comissao ?? null };
+}
+
+/**
+ * Imóvel travado até o fim da transação, com todas as colunas.
+ *
+ * @param executor - Transação em curso.
+ * @param id - Id do imóvel.
+ *
+ * @returns O imóvel, ou `undefined`.
+ */
+async function travarImovel(executor: Executor, id: string) {
+	const { rows } = await executor.query<Imovel>(
+		`SELECT ${COLUNAS_IMOVEL} FROM imoveis WHERE id=$1 FOR UPDATE`,
+		[id],
+	);
+	return rows[0];
+}
+
+/**
+ * Registra a venda ou locação no Arquivo, marca o imóvel e o tira do site e dos portais. O Arquivo
+ * guarda uma cópia independente: o preço efetivo não sobrescreve o anunciado, e dados privados,
+ * vínculos pessoais e publicação não são copiados.
+ *
+ * @param usuario - Quem registra (gestão).
+ * @param imovelId - Id do imóvel.
+ * @param entrada - Modalidade, data, valor, comissão e a versão do imóvel.
+ *
+ * @returns O id do evento e o novo status do imóvel.
+ */
+export async function registrarFechamento(usuario: Usuario, imovelId: string, entrada: unknown) {
+	const fechamento = validarFechamento(entrada);
+	return emTransacao(async ({ banco, executor }) => {
+		const imovel = await travarImovel(executor, imovelId);
+		if (!imovel) throw new ErroDominio("Imóvel não encontrado.", 404);
+		if (!["disponivel", "reservado"].includes(imovel.status) || imovel.ativo === false)
+			throw new ErroDominio(
+				"O imóvel precisa estar disponível ou em negociação para registrar um novo fechamento.",
+				409,
+			);
+		if (new Date(imovel.atualizado_em as Date).getTime() !== Date.parse(fechamento.atualizado_em))
+			throw new ErroDominio(
+				"O cadastro mudou. Atualize a página e confira os dados antes de fechar.",
+				409,
+			);
+		if (!imovel.finalidade.split("_").includes(fechamento.modalidade))
+			throw new ErroDominio("Esta modalidade não está habilitada no imóvel.");
+		const status = fechamento.modalidade === "venda" ? "vendido" : "alugado";
+		const dados: Record<string, unknown> = Object.fromEntries(
+			CAMPOS.filter((campo) => campo in imovel && !FORA_DO_FECHAMENTO.has(campo)).map((campo) => [
+				campo,
+				imovel[campo],
+			]),
+		);
+		dados.dados_complementares = Object.fromEntries(
+			["area_construida", "uso"]
+				.filter((campo) => imovel.dados_complementares?.[campo] != null)
+				.map((campo) => [campo, imovel.dados_complementares?.[campo]]),
+		);
+		const codigos = await repositorio.codigosCaracteristicas(banco, imovel.id);
+		dados.caracteristicas = codigos;
+		dados.caracteristicas_detalhes = await arquivoSnapshot.caracteristicas(executor, codigos);
+		dados.fotos = await repositorio.fotosDoImovel(banco, imovel.id);
+		dados.status = status;
+		dados.finalidade = fechamento.modalidade;
+		for (const finalidade of ["venda", "aluguel", "temporada"])
+			dados[`valor_${finalidade}`] = finalidade === fechamento.modalidade ? fechamento.valor : null;
+		const eventoId = await repositorio.inserirFechamento(banco, {
+			imovel_id: imovel.id,
+			dados,
+			data_evento: fechamento.data_evento,
+			criado_por: usuario.id,
+			comissao: fechamento.comissao === null ? null : String(fechamento.comissao),
+		});
+		await repositorio.encerrarImovel(banco, imovel.id, status);
+		return { evento_id: eventoId, status_imovel: status };
+	});
+}
+
+/**
+ * Reabre um registro do Arquivo. Com imóvel vinculado, devolve esse imóvel ao estoque; sem, cria
+ * um cadastro novo com os dados revisados enviados (fotos do registro quando não vierem outras).
+ *
+ * @param usuario - Gestão ou o autor do registro.
+ * @param eventoId - Id do evento do Arquivo.
+ * @param entrada - Corpo com `dados` revisados, só quando não há imóvel vinculado.
+ *
+ * @returns O id do imóvel reaberto.
+ */
+export async function reabrir(usuario: Usuario, eventoId: string, entrada: unknown) {
+	const revisados = corpoDe(entrada).dados;
+	return emTransacao(async ({ banco, executor }) => {
+		const evento = await repositorio.travarEvento(banco, eventoId);
+		if (!evento || (!gestao(usuario) && evento.criado_por !== usuario.id))
+			throw new ErroDominio("Registro não encontrado.", 404);
+		const vinculado = evento.reaberto_imovel_id || evento.imovel_id;
+		if (vinculado) {
+			const imovel = await travarImovel(executor, vinculado);
+			if (!imovel || (!gestao(usuario) && imovel.criado_por !== usuario.id))
+				throw new ErroDominio("Somente a gestão ou o responsável pelo imóvel pode reabri-lo.", 403);
+			if (revisados)
+				throw new ErroDominio(
+					"Este registro já possui cadastro vinculado. Abra a ficha para editar.",
+					409,
+				);
+			if (!["disponivel", "reservado"].includes(imovel.status) || imovel.ativo === false)
+				await repositorio.reativarImovel(banco, imovel.id);
+			await repositorio.marcarReaberto(banco, evento.id, imovel.id);
+			return { id: imovel.id };
+		}
+		const validacao = validarDadosImovel(revisados, false);
+		const { dados } = validacao;
+		const erros = [
+			...validacao.erros,
+			...validarValoresFinalidade(dados),
+			...complementosImovel.enderecoObrigatorio(dados),
+			...(await validarCaracteristicas(executor, dados.caracteristicas ?? [], dados)),
+			...(await contatosVinculados.validar(executor, dados, usuario)),
+			...(await complementosImovel.validarVinculos(executor, dados.dados_complementares)),
+		];
+		if (erros.length) throw new ErroDominio(erros.join(" "), 400, { erros });
+		const { fotos: novasFotos, caracteristicas = [], proprietarios, ...campos } = dados;
+		const fotos =
+			novasFotos ??
+			(evento.dados.fotos ?? []).map((foto) => (typeof foto === "string" ? foto : foto.url));
+		Object.assign(campos, {
+			status: "disponivel",
+			ativo: true,
+			publicado_site: false,
+			publicar_portais: false,
+			destaque: false,
+			criado_por: usuario.id,
+			codigo_referencia: `IMV-${randomBytes(8).toString("hex").toUpperCase()}`,
+		});
+		// O cadastro do imóvel ainda é feito no `pg` cru; passa ao Drizzle com o módulo de imóveis.
+		const colunas = Object.keys(campos);
+		const criado = unico(
+			await executor.query<{ id: string }>(
+				`INSERT INTO imoveis(${colunas.join(",")}) VALUES(${colunas.map((_, posicao) => `$${posicao + 1}`).join(",")}) RETURNING id`,
+				Object.values(campos),
+			),
+		);
+		await repositorio.inserirFotos(banco, criado.id, fotos);
+		await salvarCaracteristicas(executor, criado.id, caracteristicas);
+		await contatosVinculados.salvarProprietarios(executor, criado.id, proprietarios);
+		await repositorio.marcarReaberto(banco, evento.id, criado.id);
+		return { id: criado.id };
+	});
+}

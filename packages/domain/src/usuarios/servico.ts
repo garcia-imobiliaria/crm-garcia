@@ -17,8 +17,8 @@ export class ErroCredenciais extends ErroDominio {
 	/**
 	 * @param erros - Uma mensagem por problema encontrado.
 	 */
-	constructor(readonly erros: string[]) {
-		super(erros.join(" "), 400);
+	constructor(erros: string[]) {
+		super(erros.join(" "), 400, { erros });
 	}
 }
 
