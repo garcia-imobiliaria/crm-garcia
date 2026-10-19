@@ -8,6 +8,7 @@ Read this before adding or changing an endpoint.
 - `src/routes/`: `usuarioRoutes.ts` (login, password reset, users) and `imovelRoutes.ts` (every other domain), with the role middleware (`autorizar`) on each route.
 - `src/controllers/`: parse the request, call the domain, shape the response. `src/validacoes/parametros.ts`: route parameters.
 - Business rules live in `@crm/domain` (`packages/domain/src/<modulo>/`): contratos, imoveis, contatos, arquivo, usuarios, portais, enderecos, armazenamento, acesso, and `comum` (`pool`, `transacao`, `tipos`, `email`). Import them as `@crm/domain/<modulo>/<arquivo>`. The domain may not import Express, Next, React or anything under `apps/` (lint).
+- **Module pattern** (done for `contratos`, the model for the others): `servico.ts` holds the operations (user + input in, data or a `Documento` out, domain errors with status), `repositorio.ts` holds the Drizzle queries, and the controller only reads the request and writes the response. `comum/conexao.ts` gives both the Drizzle client and the raw `pg` executor over the same connection, so unmigrated services share the transaction.
 - The schema and migrations live in `@crm/database` (`packages/database`, Drizzle); the API connects through `opcoesPool` (`src/db/pool.ts`). Queries are still raw `pg` until the domain package (F-14) moves them to Drizzle.
 - Contract templates (`.docx`) live in `packages/domain/modelos/contratos/`; the image ships them.
 

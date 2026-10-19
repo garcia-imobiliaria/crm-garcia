@@ -18,6 +18,8 @@ import { imoveis } from "./imoveis";
 import { bytea } from "./tipos";
 import { usuarios } from "./usuarios";
 
+import type { AgreementData, AgreementSettingsData } from "@crm/shared";
+
 export const contratos = pgTable(
 	"contratos",
 	{
@@ -25,7 +27,7 @@ export const contratos = pgTable(
 		criado_por: uuid().notNull(),
 		imovel_id: uuid().notNull(),
 		titulo: text().notNull(),
-		dados: jsonb().notNull(),
+		dados: jsonb().$type<AgreementData>().notNull(),
 		versao: integer().default(1).notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 		atualizado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
@@ -60,7 +62,7 @@ export const contrato_versoes = pgTable(
 	{
 		contrato_id: uuid().notNull(),
 		versao: integer().notNull(),
-		dados: jsonb().notNull(),
+		dados: jsonb().$type<AgreementData>().notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 	},
@@ -119,7 +121,7 @@ export const contrato_configuracao = pgTable(
 	"contrato_configuracao",
 	{
 		id: integer().primaryKey().notNull(),
-		dados: jsonb().notNull(),
+		dados: jsonb().$type<AgreementSettingsData>().notNull(),
 		versao: integer().default(1).notNull(),
 		atualizado_por: uuid(),
 		atualizado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
