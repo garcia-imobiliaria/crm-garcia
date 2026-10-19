@@ -151,6 +151,9 @@ export async function entrarPelaInterface(page: Page, perfil: Perfil): Promise<v
  * @param page - Página já carregada e estável.
  */
 export async function expectAccessible(page: Page): Promise<void> {
+	// Depois de uma navegação no cliente, o Next atualiza o <title> logo após o conteúdo; o axe
+	// rodando antes disso acusava "document-title" de forma intermitente.
+	await expect(page).toHaveTitle(/\S/);
 	const resultado = await new AxeBuilder({ page })
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
 		.analyze();
