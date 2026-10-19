@@ -1,6 +1,11 @@
 import { expect, test } from "vitest";
 
-import { editRequestListResponse, propertyWriteResponse, reviewResponse } from "@crm/shared";
+import {
+	editRequestListResponse,
+	failureEnvelope,
+	propertyWriteResponse,
+	reviewResponse,
+} from "@crm/shared";
 import { checked, faker, presente, rawItems } from "@crm/testing";
 
 import { como, ficha, idDe, novoImovel } from "../support/stack";
@@ -107,4 +112,29 @@ test("pedido de campo complementar não expõe dados privados no snapshot e apro
 	const final = await ficha("gerente", imovel.id);
 	expect(final.dados_complementares?.observacoes_internas).toBe(segredo);
 	expect(final.dados_complementares?.aceita_permuta).toBe(true);
+});
+
+test("revisão e lista de pedidos de edição: filtros inválidos, pedido inexistente e corpo de erro enxuto", async () => {
+	const imovel = await novoImovel("gerente", { visivel_corretores: true, finalidade: "venda" });
+	const url = `/api/imoveis/${imovel.id}`;
+	const pedido = pendente(await como("corretor").put(url, { valor_venda: 300000 }));
+	checked(await como("gerente").put(url, { valor_venda: 310000 }), 200, propertyWriteResponse);
+	const conflito = await revisar("gerente", pedido.solicitacao_id, "aprovar");
+	checked(conflito, 409, failureEnvelope);
+	// Corpo bruto: o erro traz só `sucesso` e `mensagem`, sem o status interno.
+	expect(Object.keys(JSON.parse(conflito.text) as object).sort()).toEqual(["mensagem", "sucesso"]);
+	checked(await revisar("gerente", faker.string.uuid(), "negar"), 404, failureEnvelope);
+	checked(
+		await como("gerente").post(`/api/solicitacoes-edicao/${pedido.solicitacao_id}/revisao`, {
+			decisao: "talvez",
+		}),
+		400,
+		failureEnvelope,
+	);
+	for (const consulta of ["status=arquivada", "page=0", "page=abc"])
+		checked(
+			await como("gerente").get(`/api/solicitacoes-edicao?${consulta}`),
+			400,
+			failureEnvelope,
+		);
 });

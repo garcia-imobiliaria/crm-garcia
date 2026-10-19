@@ -1,7 +1,12 @@
 import { expect, test } from "vitest";
 
-import { createdIdResponse, deletionRequestListResponse, reviewResponse } from "@crm/shared";
-import { checked } from "@crm/testing";
+import {
+	createdIdResponse,
+	deletionRequestListResponse,
+	failureEnvelope,
+	reviewResponse,
+} from "@crm/shared";
+import { checked, faker } from "@crm/testing";
 
 import { como, db, novoImovel } from "../support/stack";
 
@@ -64,4 +69,30 @@ test("exclusão direta resolve pedido pendente e impede segunda decisão", async
 	).dados;
 	expect((await como("gerente").delete(`/api/imoveis/${imovel.id}`)).status).toBe(204);
 	expect((await revisar("administrador", pedido.id, "negar")).status).toBe(409);
+});
+
+test("pedidos de exclusão: motivo longo, imóvel invisível, pedido inexistente e filtros inválidos", async () => {
+	const oculto = await novoImovel("gerente", { visivel_corretores: false });
+	const pedidos = `/api/imoveis/${oculto.id}/solicitacoes-exclusao`;
+	checked(await como("corretor").post(pedidos, {}), 404, failureEnvelope);
+	const proprio = await novoImovel("corretor");
+	checked(
+		await como("corretor").post(`/api/imoveis/${proprio.id}/solicitacoes-exclusao`, {
+			motivo: "x".repeat(2001),
+		}),
+		400,
+		failureEnvelope,
+	);
+	const inexistente = await revisar("gerente", faker.string.uuid(), "negar");
+	checked(inexistente, 404, failureEnvelope);
+	expect(Object.keys(JSON.parse(inexistente.text) as object).sort()).toEqual([
+		"mensagem",
+		"sucesso",
+	]);
+	for (const consulta of ["status=arquivada", "page=0", "page=abc"])
+		checked(
+			await como("gerente").get(`/api/solicitacoes-exclusao?${consulta}`),
+			400,
+			failureEnvelope,
+		);
 });

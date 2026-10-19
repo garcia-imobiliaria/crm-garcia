@@ -1,22 +1,8 @@
-import { ErroDominio } from "@crm/domain/comum/erros";
 import * as usuarios from "@crm/domain/usuarios/servico";
 
-import type { NextFunction, Request, Response } from "express";
+import { tratarErroDominio } from "./erros";
 
-/**
- * Responde um erro de domínio com o status e a mensagem; qualquer outro vai ao tratador do Express.
- *
- * @param erro - Erro capturado.
- * @param res - Resposta HTTP.
- * @param next - Encaminha erros inesperados.
- */
-function tratar(erro: unknown, res: Response, next: NextFunction) {
-	if (erro instanceof ErroDominio) {
-		res.status(erro.status).json({ sucesso: false, mensagem: erro.message });
-		return;
-	}
-	next(erro);
-}
+import type { NextFunction, Request, Response } from "express";
 
 /**
  * POST /esqueci-senha: envia um link de recuperação sem revelar se o e-mail tem conta.
@@ -32,7 +18,7 @@ async function solicitar(req: Request, res: Response, next: NextFunction) {
 		await usuarios.solicitarRecuperacao(corpo.email);
 		res.json({ sucesso: true, mensagem: usuarios.RESPOSTA_RECUPERACAO });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -48,7 +34,7 @@ async function redefinir(req: Request, res: Response, next: NextFunction) {
 		await usuarios.redefinirSenha(req.body);
 		res.json({ sucesso: true, mensagem: "Senha alterada. Entre com sua nova senha." });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 

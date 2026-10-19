@@ -1,26 +1,10 @@
-import { ErroDominio } from "@crm/domain/comum/erros";
 import * as documentos from "@crm/domain/contatos/documentos";
 
 import { parametro } from "../validacoes/parametros";
 
-import { usuarioDe } from "./erros";
+import { tratarErroDominio, usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
-
-/**
- * Responde um erro de domínio com o status e a mensagem; qualquer outro vai ao tratador do Express.
- *
- * @param erro - Erro capturado.
- * @param res - Resposta HTTP.
- * @param next - Encaminha erros inesperados.
- */
-function tratar(erro: unknown, res: Response, next: NextFunction) {
-	if (erro instanceof ErroDominio) {
-		res.status(erro.status).json({ sucesso: false, mensagem: erro.message });
-		return;
-	}
-	next(erro);
-}
 
 /**
  * Tipo MIME declarado na requisição, sem parâmetros.
@@ -43,7 +27,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 		const dados = await documentos.listarDocumentos(usuarioDe(req), parametro(req, "id"));
 		res.json({ sucesso: true, dados });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -65,7 +49,7 @@ async function enviar(req: Request, res: Response, next: NextFunction) {
 		});
 		res.status(201).json({ sucesso: true, dados });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -93,7 +77,7 @@ async function ler(req: Request, res: Response, next: NextFunction) {
 		});
 		res.send(arquivo.conteudo);
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -113,7 +97,7 @@ async function remover(req: Request, res: Response, next: NextFunction) {
 		);
 		res.json({ sucesso: true });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -134,7 +118,7 @@ async function lerFoto(req: Request, res: Response, next: NextFunction) {
 		});
 		res.send(foto.conteudo);
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -153,7 +137,7 @@ async function enviarFoto(req: Request, res: Response, next: NextFunction) {
 		});
 		res.json({ sucesso: true });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -169,7 +153,7 @@ async function removerFoto(req: Request, res: Response, next: NextFunction) {
 		await documentos.removerFoto(usuarioDe(req), parametro(req, "id"));
 		res.json({ sucesso: true });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 

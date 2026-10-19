@@ -79,11 +79,3 @@ export const COLUNAS_ARQUIVO_EVENTO =
 
 /** Colunas de `caracteristicas`. */
 export const COLUNAS_CARACTERISTICA = "codigo,nome,categoria,grupo,grupos_tipo,ordem,ativo";
-
-/** Colunas de `solicitacoes_edicao`. */
-export const COLUNAS_SOLICITACAO_EDICAO =
-	"id,imovel_id,titulo_imovel,solicitado_por,alteracoes,base,status,criado_em,revisado_por,revisado_em";
-
-/** Colunas de `solicitacoes_exclusao`. */
-export const COLUNAS_SOLICITACAO_EXCLUSAO =
-	"id,imovel_id,codigo_referencia,titulo_imovel,solicitado_por,motivo,status,revisado_por,revisado_em,criado_em";

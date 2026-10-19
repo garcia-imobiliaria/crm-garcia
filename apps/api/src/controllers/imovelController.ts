@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { filtro, parametrosFiltro } from "@crm/domain/acesso/acessoContatos";
 import * as acesso from "@crm/domain/acesso/acessoImoveis";
 import { COLUNAS_IMOVEL } from "@crm/domain/comum/colunas";
+import { conexaoDe } from "@crm/domain/comum/conexao";
 import pool from "@crm/domain/comum/pool";
 import transacao from "@crm/domain/comum/transacao";
 import { unico } from "@crm/domain/comum/unico";
@@ -16,18 +17,16 @@ import * as complementosImovel from "@crm/domain/imoveis/complementosImovel";
 import * as contatosVinculados from "@crm/domain/imoveis/contatosVinculados";
 import * as fichaCompleta from "@crm/domain/imoveis/fichaCompleta";
 import { construirFiltros } from "@crm/domain/imoveis/filtrosImoveis";
+import * as solicitacoes from "@crm/domain/solicitacoes/servico";
 
 import { parametro } from "../validacoes/parametros";
 
-import * as edicaoController from "./edicaoController";
 import { usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
 import type { DadosImovel, Imovel } from "@crm/domain/comum/tipos";
 import type { FichaImovel } from "@crm/domain/imoveis/fichaCompleta";
-
-import type { Resultado } from "./edicaoController";
 
 /**
  * POST /imoveis: cadastra um imóvel com fotos, características, proprietários e contatos vinculados.
@@ -221,7 +220,7 @@ async function buscarImovel(req: Request, res: Response, next: NextFunction) {
 async function atualizarImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
-		const resultado = await transacao(async (client): Promise<Resultado> => {
+		const resultado = await transacao(async (client) => {
 			const { rows } = await client.query<Imovel>(
 				`SELECT ${COLUNAS_IMOVEL} FROM imoveis WHERE id=$1 FOR UPDATE`,
 				[parametro(req, "id")],
@@ -230,11 +229,11 @@ async function atualizarImovel(req: Request, res: Response, next: NextFunction) 
 			if (!atual || !acesso.podeVer(usuario, atual))
 				return { status: 404, mensagem: "Imóvel não encontrado." };
 			if (usuario.perfil === "corretor" && atual.criado_por !== usuario.id)
-				return edicaoController.solicitar(client, atual, req.body, usuario);
+				return solicitacoes.solicitarEdicao(conexaoDe(client), atual, req.body, usuario);
 			return alterarImovel.aplicar(client, atual, req.body, usuario);
 		});
 		return res
-			.status(resultado.status || (resultado.pendente ? 202 : 200))
+			.status(resultado.status || ("pendente" in resultado ? 202 : 200))
 			.json({ sucesso: !resultado.status, ...resultado });
 	} catch (erro) {
 		next(erro);

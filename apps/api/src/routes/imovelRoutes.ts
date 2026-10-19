@@ -12,13 +12,7 @@ import { listarCaracteristicas } from "../controllers/caracteristicaController";
 import * as contatos from "../controllers/contatoController";
 import * as contratos from "../controllers/contratoController";
 import * as documentosContato from "../controllers/documentosContatoController";
-import * as edicoes from "../controllers/edicaoController";
 import * as enderecoSugestoesController from "../controllers/enderecoSugestoesController";
-import {
-	listarSolicitacoes,
-	revisarSolicitacao,
-	solicitarExclusao,
-} from "../controllers/exclusaoController";
 import * as fechamentoController from "../controllers/fechamentoController";
 import * as fotos from "../controllers/fotoController";
 import * as geocodificacaoController from "../controllers/geocodificacaoController";
@@ -30,6 +24,7 @@ import {
 	listarImoveis,
 	removerImovel,
 } from "../controllers/imovelController";
+import * as solicitacoes from "../controllers/solicitacaoController";
 import autenticar from "../middlewares/autenticar";
 import autorizar from "../middlewares/autorizar";
 import validarId from "../middlewares/validarId";
@@ -175,13 +170,13 @@ router.delete("/documentos/:id", validarId, avancado.removerDocumento);
 router.get(
 	"/solicitacoes-edicao",
 	autorizar("administrador", "gerente", "corretor"),
-	edicoes.listar,
+	solicitacoes.listarEdicoes,
 );
 router.post(
 	"/solicitacoes-edicao/:id/revisao",
 	autorizar("administrador", "gerente"),
 	validarId,
-	edicoes.revisar,
+	solicitacoes.revisarEdicao,
 );
 
 router.post(
@@ -238,18 +233,18 @@ router.post(
 	"/imoveis/:id/solicitacoes-exclusao",
 	autorizar("corretor"),
 	validarId,
-	solicitarExclusao,
+	solicitacoes.solicitarExclusao,
 );
 router.get(
 	"/solicitacoes-exclusao",
 	autorizar("administrador", "gerente", "corretor"),
-	listarSolicitacoes,
+	solicitacoes.listarExclusoes,
 );
 router.post(
 	"/solicitacoes-exclusao/:id/revisao",
 	autorizar("administrador", "gerente"),
 	validarId,
-	revisarSolicitacao,
+	solicitacoes.revisarExclusao,
 );
 
 export default router;

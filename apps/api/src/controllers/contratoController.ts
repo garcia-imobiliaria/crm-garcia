@@ -1,34 +1,13 @@
 import * as contratos from "@crm/domain/contratos/servico";
-import { ErroContrato } from "@crm/domain/contratos/validacaoContrato";
 import { AGREEMENT_FILE_TYPES } from "@crm/shared";
 
 import { parametro, parametroOpcional } from "../validacoes/parametros";
 
-import { usuarioDe } from "./erros";
+import { tratarErroDominio, usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
 import type { Documento } from "@crm/domain/contratos/servico";
-
-/**
- * Responde um erro de contrato com o status e as mensagens por campo; qualquer outro vai ao
- * tratador do Express.
- *
- * @param erro - Erro capturado.
- * @param res - Resposta HTTP.
- * @param next - Encaminha erros inesperados.
- *
- * @returns A resposta enviada, ou nada quando o erro segue para `next`.
- */
-function tratar(erro: unknown, res: Response, next: NextFunction) {
-	if (erro instanceof ErroContrato)
-		return res.status(erro.status).json({
-			sucesso: false,
-			mensagem: erro.message,
-			...(erro.campos ? { campos: erro.campos } : {}),
-		});
-	next(erro);
-}
 
 /**
  * Envia um documento com cabeçalhos restritivos.
@@ -76,7 +55,7 @@ async function salvar(req: Request, res: Response, next: NextFunction) {
 		const salvo = await contratos.salvarContrato(usuarioDe(req), corpo.dados, id, corpo.versao);
 		res.status(id ? 200 : 201).json({ sucesso: true, dados: salvo });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -92,7 +71,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 		const dados = await contratos.listarContratos(usuarioDe(req), consulta(req, "modalidade"));
 		res.json({ sucesso: true, dados });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -108,7 +87,7 @@ async function detalhe(req: Request, res: Response, next: NextFunction) {
 		const dados = await contratos.detalharContrato(usuarioDe(req), parametro(req, "id"));
 		res.json({ sucesso: true, dados });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -127,7 +106,7 @@ async function configuracao(req: Request, res: Response, next: NextFunction) {
 			:	await contratos.gravarConfiguracao(usuarioDe(req), req.body);
 		res.json({ sucesso: true, dados });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -147,7 +126,7 @@ async function baixar(req: Request, res: Response, next: NextFunction) {
 		});
 		enviar(res, documento, req.query.visualizar === "1");
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -172,7 +151,7 @@ async function anexar(req: Request, res: Response, next: NextFunction) {
 		});
 		res.status(201).json({ sucesso: true, dados: anexo });
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -194,7 +173,7 @@ async function arquivo(req: Request, res: Response, next: NextFunction) {
 		);
 		enviar(res, documento, req.query.visualizar === "1");
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -210,7 +189,7 @@ async function excluir(req: Request, res: Response, next: NextFunction) {
 		await contratos.excluirContrato(usuarioDe(req), parametro(req, "id"), req.query.versao);
 		res.status(204).end();
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 
@@ -225,7 +204,7 @@ async function modeloBase(req: Request, res: Response, next: NextFunction) {
 	try {
 		enviar(res, await contratos.documentoModeloBase(req.query.modalidade, req.query.garantia));
 	} catch (erro) {
-		tratar(erro, res, next);
+		tratarErroDominio(erro, res, next);
 	}
 }
 

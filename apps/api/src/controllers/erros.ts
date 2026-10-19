@@ -1,4 +1,6 @@
-import type { Request } from "express";
+import { ErroDominio } from "@crm/domain/comum/erros";
+
+import type { NextFunction, Request, Response } from "express";
 
 import type { Usuario } from "@crm/domain/comum/tipos";
 
@@ -19,4 +21,24 @@ export function comoErro(erro: unknown): ErroComCodigo {
 export function usuarioDe(req: Request): Usuario {
 	if (!req.usuario) throw new Error("Requisição sem usuário autenticado.");
 	return req.usuario;
+}
+
+/**
+ * Responde um erro de domínio com o status, a mensagem e os campos; qualquer outro vai ao tratador
+ * do Express.
+ *
+ * @param erro - Erro capturado.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados.
+ */
+export function tratarErroDominio(erro: unknown, res: Response, next: NextFunction) {
+	if (erro instanceof ErroDominio) {
+		res.status(erro.status).json({
+			sucesso: false,
+			mensagem: erro.message,
+			...(erro.campos ? { campos: erro.campos } : {}),
+		});
+		return;
+	}
+	next(erro);
 }
