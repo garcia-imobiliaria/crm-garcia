@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { featureCatalogResponse, propertyWriteResponse } from "@crm/shared";
-import { buildProperty, checked } from "@crm/testing";
+import { buildProperty, checked, faker } from "@crm/testing";
 
 import { como, db, ficha, novoImovel, stack } from "../support/stack";
 
@@ -142,4 +142,19 @@ test("característica desativada pode ser preservada, mas não selecionada em ou
 	} finally {
 		await db.query("UPDATE caracteristicas SET ativo = TRUE WHERE codigo = 'energia_solar'");
 	}
+});
+
+test("tipos do catálogo somam os de base aos cadastrados, sem repetir", async () => {
+	const tipo = `Galpão ${faker.string.alpha(8)}`;
+	await novoImovel("gerente", { tipo_imovel: tipo });
+	await novoImovel("gerente", { tipo_imovel: tipo });
+	const { tipos } = checked(
+		await como("corretor").get("/api/caracteristicas"),
+		200,
+		featureCatalogResponse,
+	);
+	const valores = tipos.map((opcao) => opcao.valor);
+	expect(valores.filter((valor) => valor === tipo)).toHaveLength(1);
+	expect(valores).toContain("casa");
+	expect(new Set(valores).size).toBe(valores.length);
 });

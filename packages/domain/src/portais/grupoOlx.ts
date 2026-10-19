@@ -8,7 +8,7 @@ interface FotoPortal {
 }
 
 /** Imóvel carregado com fotos, mídias e características para exportação ao portal. */
-interface ImovelPortal extends Partial<Imovel> {
+export interface ImovelPortal extends Partial<Imovel> {
 	caracteristicas?: (Pick<Caracteristica, "codigo" | "nome" | "categoria"> & { ativo?: boolean })[];
 	fotos?: FotoPortal[];
 	midias?: { tipo: string; url: string }[];
