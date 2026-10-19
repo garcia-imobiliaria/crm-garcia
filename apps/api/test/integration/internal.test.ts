@@ -11,6 +11,11 @@ import express from "express";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
 import { criarBancoDescartavel, migrar, opcoesPool } from "@crm/database";
+import email from "@crm/domain/comum/email";
+import pool from "@crm/domain/comum/pool";
+import { excluirVencidos } from "@crm/domain/contatos/retencaoDocumentosContatos";
+import { configLogin } from "@crm/domain/usuarios/configLogin";
+import { OPCOES_SENHA } from "@crm/domain/usuarios/senhas";
 import {
 	contactWriteResponse,
 	PERFIS,
@@ -24,11 +29,6 @@ import { checked, item, presente, rawItems, readResponse } from "@crm/testing";
 import { gravarImovel } from "../../scripts/imobzi/importar-imoveis";
 import app from "../../src/app";
 import * as imovelController from "../../src/controllers/imovelController";
-import pool from "../../src/db/pool";
-import { configLogin } from "../../src/services/configLogin";
-import email from "../../src/services/email";
-import { excluirVencidos } from "../../src/services/retencaoDocumentosContatos";
-import { OPCOES_SENHA } from "../../src/services/senhas";
 
 import type { Server } from "node:http";
 

@@ -1,10 +1,11 @@
 // src/controllers/usuarioController.js
 import jwt from "jsonwebtoken";
 
+import pool from "@crm/domain/comum/pool";
+import { OPCOES_SENHA } from "@crm/domain/usuarios/senhas";
+import { validarCredenciais } from "@crm/domain/usuarios/validacaoUsuario";
+
 import { segredoJwt } from "../configuracao";
-import pool from "../db/pool";
-import { OPCOES_SENHA } from "../services/senhas";
-import { validarCredenciais } from "../validacoes/usuario";
 
 import { comoErro } from "./erros";
 

@@ -1,10 +1,10 @@
-import { unico } from "../db/unico";
+import { filtro, parametrosFiltro } from "../acesso/acessoContatos";
+import * as acesso from "../acesso/acessoImoveis";
+import { unico } from "../comum/unico";
 
-import { filtro, parametrosFiltro } from "./acessoContatos";
-import * as acesso from "./acessoImoveis";
 import { documentosAplicaveis, qualidade } from "./qualidadeImovel";
 
-import type { Executor, Imovel, Usuario } from "../tipos";
+import type { Executor, Imovel, Usuario } from "../comum/tipos";
 
 interface Nomeado {
 	id: string;

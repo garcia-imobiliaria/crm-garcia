@@ -1,9 +1,10 @@
 import path from "node:path";
 
-import pool from "../db/pool";
-import transacao from "../db/transacao";
-import { podeVer } from "../services/acessoImoveis";
-import * as arquivos from "../services/arquivosLocais";
+import { podeVer } from "@crm/domain/acesso/acessoImoveis";
+import * as arquivos from "@crm/domain/armazenamento/arquivosLocais";
+import pool from "@crm/domain/comum/pool";
+import transacao from "@crm/domain/comum/transacao";
+
 import { parametro } from "../validacoes/parametros";
 
 import { comoErro, usuarioDe } from "./erros";
@@ -11,7 +12,7 @@ import { comoErro, usuarioDe } from "./erros";
 import type { NextFunction, Request, Response } from "express";
 import type { PoolClient } from "pg";
 
-import type { Usuario } from "../tipos";
+import type { Usuario } from "@crm/domain/comum/tipos";
 
 const PREFIXO = "/api/arquivos/";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

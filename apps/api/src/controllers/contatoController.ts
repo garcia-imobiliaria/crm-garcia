@@ -1,18 +1,18 @@
+import { filtro, gerenciaAcesso, parametrosFiltro } from "@crm/domain/acesso/acessoContatos";
+import { gestao, podeVer } from "@crm/domain/acesso/acessoImoveis";
+import pool from "@crm/domain/comum/pool";
+import transacao from "@crm/domain/comum/transacao";
+import { alteraRestritos, semRestritos, validarExtras } from "@crm/domain/contatos/cadastroContato";
 import { contactRelationInput } from "@crm/shared";
 
-import pool from "../db/pool";
-import transacao from "../db/transacao";
-import { filtro, gerenciaAcesso, parametrosFiltro } from "../services/acessoContatos";
-import { gestao, podeVer } from "../services/acessoImoveis";
-import { alteraRestritos, semRestritos, validarExtras } from "../services/cadastroContato";
 import { parametro, parametroOpcional } from "../validacoes/parametros";
 
 import { comoErro, usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { ExtrasContato } from "../services/cadastroContato";
-import type { Executor, Usuario } from "../tipos";
+import type { Executor, Usuario } from "@crm/domain/comum/tipos";
+import type { ExtrasContato } from "@crm/domain/contatos/cadastroContato";
 
 const PAPEIS = [
 	"lead",

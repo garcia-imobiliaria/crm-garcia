@@ -1,12 +1,11 @@
 import { expect, test } from "vitest";
 
-import * as extenso from "../src/services/extensoContrato";
-import { gerarLocacao } from "../src/services/minutaLocacao";
-import { gerarVenda } from "../src/services/minutaVenda";
-import { prepararModeloBase } from "../src/services/modeloBaseContrato";
-import { modeloLocacao } from "../src/services/modelosContrato";
-
-import { locacao, pessoa, venda } from "./support/contratos";
+import * as extenso from "../../src/contratos/extensoContrato";
+import { gerarLocacao } from "../../src/contratos/minutaLocacao";
+import { gerarVenda } from "../../src/contratos/minutaVenda";
+import { prepararModeloBase } from "../../src/contratos/modeloBaseContrato";
+import { modeloLocacao } from "../../src/contratos/modelosContrato";
+import { locacao, pessoa, venda } from "../apoio/contratos";
 
 /**
  * All replaced paragraphs of a generated document, joined.

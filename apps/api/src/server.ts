@@ -10,8 +10,9 @@ if (problemas.length > 0) {
 
 // Só depois da validação: app e pool leem o ambiente ao serem importados.
 const { default: app } = await import("./app");
-const { default: pool } = await import("./db/pool");
-const { iniciar: iniciarRetencao } = await import("./services/retencaoDocumentosContatos");
+const { default: pool } = await import("@crm/domain/comum/pool");
+const { iniciar: iniciarRetencao } =
+	await import("@crm/domain/contatos/retencaoDocumentosContatos");
 
 const PORT = process.env.PORT || 3000;
 // Exclui documentos de contatos sem vínculo há 45 dias: ao iniciar e a cada hora.

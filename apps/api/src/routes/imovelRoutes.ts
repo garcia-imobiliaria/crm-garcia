@@ -3,6 +3,7 @@
 
 import express from "express";
 
+import { LIMITE_FOTO } from "@crm/domain/armazenamento/arquivosLocais";
 import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
 import * as arquivoReaberturaController from "../controllers/arquivoReaberturaController";
@@ -33,7 +34,6 @@ import autenticar from "../middlewares/autenticar";
 import autorizar from "../middlewares/autorizar";
 import validarId from "../middlewares/validarId";
 import validarImovel from "../middlewares/validarImovel";
-import { LIMITE_FOTO } from "../services/arquivosLocais";
 
 const router = express.Router();
 

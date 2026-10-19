@@ -1,6 +1,6 @@
-import { COLUNAS_CARACTERISTICA } from "../db/colunas";
-import pool from "../db/pool";
-import { grupoTipo, TIPOS_BASE } from "../services/caracteristicas";
+import { COLUNAS_CARACTERISTICA } from "@crm/domain/comum/colunas";
+import pool from "@crm/domain/comum/pool";
+import { grupoTipo, TIPOS_BASE } from "@crm/domain/imoveis/caracteristicas";
 
 import type { NextFunction, Request, Response } from "express";
 

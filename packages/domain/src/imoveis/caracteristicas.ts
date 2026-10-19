@@ -1,6 +1,6 @@
-import { COLUNAS_CARACTERISTICA } from "../db/colunas";
+import { COLUNAS_CARACTERISTICA } from "../comum/colunas";
 
-import type { Caracteristica, Executor, Imovel } from "../tipos";
+import type { Caracteristica, Executor, Imovel } from "../comum/tipos";
 
 const TIPOS_BASE = ["apartamento", "casa", "terreno", "sala_comercial", "galpao", "rural"];
 const GRUPOS: Record<string, string[]> = {

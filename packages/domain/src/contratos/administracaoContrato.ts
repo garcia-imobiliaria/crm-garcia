@@ -18,7 +18,7 @@ import type {
 	LeaseData,
 } from "@crm/shared";
 
-import type { Executor } from "../tipos";
+import type { Executor } from "../comum/tipos";
 
 const NAMESPACE_WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 

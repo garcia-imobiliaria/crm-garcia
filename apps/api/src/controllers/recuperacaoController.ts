@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import pool from "../db/pool";
-import transacao from "../db/transacao";
-import email from "../services/email";
-import { OPCOES_SENHA } from "../services/senhas";
+import email from "@crm/domain/comum/email";
+import pool from "@crm/domain/comum/pool";
+import transacao from "@crm/domain/comum/transacao";
+import { OPCOES_SENHA } from "@crm/domain/usuarios/senhas";
 
 import type { NextFunction, Request, Response } from "express";
 

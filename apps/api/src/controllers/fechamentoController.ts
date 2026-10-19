@@ -1,14 +1,15 @@
-import { COLUNAS_IMOVEL } from "../db/colunas";
-import transacao from "../db/transacao";
-import * as arquivoSnapshot from "../services/arquivoSnapshot";
-import { CAMPOS } from "../validacoes/imovel";
+import * as arquivoSnapshot from "@crm/domain/arquivo/arquivoSnapshot";
+import { COLUNAS_IMOVEL } from "@crm/domain/comum/colunas";
+import transacao from "@crm/domain/comum/transacao";
+import { CAMPOS } from "@crm/domain/imoveis/validacaoImovel";
+
 import { parametro } from "../validacoes/parametros";
 
 import { usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { Imovel } from "../tipos";
+import type { Imovel } from "@crm/domain/comum/tipos";
 
 interface Resultado {
 	status?: number;

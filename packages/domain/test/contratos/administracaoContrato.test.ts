@@ -3,9 +3,11 @@ import { expect, test, vi } from "vitest";
 
 import { presente } from "@crm/testing";
 
-import { capturarAdministracao, wordAdministracao } from "../src/services/administracaoContrato";
-
-import { locacao, pessoa } from "./support/contratos";
+import {
+	capturarAdministracao,
+	wordAdministracao,
+} from "../../src/contratos/administracaoContrato";
+import { locacao, pessoa } from "../apoio/contratos";
 
 import type { AdministrationData } from "@crm/shared";
 

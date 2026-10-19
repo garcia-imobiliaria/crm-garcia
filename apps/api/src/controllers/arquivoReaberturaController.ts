@@ -1,21 +1,22 @@
 import { randomBytes } from "node:crypto";
 
-import { COLUNAS_ARQUIVO_EVENTO, COLUNAS_IMOVEL } from "../db/colunas";
-import transacao from "../db/transacao";
-import { unico } from "../db/unico";
-import { gestao } from "../services/acessoImoveis";
-import { salvarCaracteristicas, validarCaracteristicas } from "../services/caracteristicas";
-import { enderecoObrigatorio } from "../services/complementosImovel";
-import * as complementosImovel from "../services/complementosImovel";
-import * as contatosVinculados from "../services/contatosVinculados";
-import { validarDadosImovel, validarValoresFinalidade } from "../validacoes/imovel";
+import { gestao } from "@crm/domain/acesso/acessoImoveis";
+import { COLUNAS_ARQUIVO_EVENTO, COLUNAS_IMOVEL } from "@crm/domain/comum/colunas";
+import transacao from "@crm/domain/comum/transacao";
+import { unico } from "@crm/domain/comum/unico";
+import { salvarCaracteristicas, validarCaracteristicas } from "@crm/domain/imoveis/caracteristicas";
+import { enderecoObrigatorio } from "@crm/domain/imoveis/complementosImovel";
+import * as complementosImovel from "@crm/domain/imoveis/complementosImovel";
+import * as contatosVinculados from "@crm/domain/imoveis/contatosVinculados";
+import { validarDadosImovel, validarValoresFinalidade } from "@crm/domain/imoveis/validacaoImovel";
+
 import { parametro } from "../validacoes/parametros";
 
 import { usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { DadosImovel, Imovel } from "../tipos";
+import type { DadosImovel, Imovel } from "@crm/domain/comum/tipos";
 
 interface EventoArquivo {
 	id: string;

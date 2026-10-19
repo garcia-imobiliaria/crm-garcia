@@ -1,7 +1,8 @@
 import { afterAll, expect, test, vi } from "vitest";
 
+import pool from "@crm/domain/comum/pool";
+
 import { gravarImovel, mapearImovel, traduzirSituacao } from "../scripts/imobzi/importar-imoveis";
-import pool from "../src/db/pool";
 
 afterAll(() => pool.end());
 

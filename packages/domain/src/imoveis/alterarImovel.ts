@@ -1,5 +1,4 @@
-import { unico } from "../db/unico";
-import { validarCoordenadas, validarValoresFinalidade } from "../validacoes/imovel";
+import { unico } from "../comum/unico";
 
 import {
 	buscarCaracteristicas,
@@ -8,8 +7,9 @@ import {
 } from "./caracteristicas";
 import * as complementosImovel from "./complementosImovel";
 import * as contatosVinculados from "./contatosVinculados";
+import { validarCoordenadas, validarValoresFinalidade } from "./validacaoImovel";
 
-import type { DadosImovel, Executor, Imovel, Usuario } from "../tipos";
+import type { DadosImovel, Executor, Imovel, Usuario } from "../comum/tipos";
 
 /**
  * Valida alterações parciais contra o imóvel atual e devolve os códigos de características anteriores.

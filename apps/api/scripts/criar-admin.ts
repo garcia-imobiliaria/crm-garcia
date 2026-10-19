@@ -1,7 +1,7 @@
-import transacao from "../src/db/transacao";
-import { unico } from "../src/db/unico";
-import { lerAdministradorInicial } from "../src/services/administradorInicial";
-import { OPCOES_SENHA } from "../src/services/senhas";
+import transacao from "@crm/domain/comum/transacao";
+import { unico } from "@crm/domain/comum/unico";
+import { lerAdministradorInicial } from "@crm/domain/usuarios/administradorInicial";
+import { OPCOES_SENHA } from "@crm/domain/usuarios/senhas";
 
 import { executarScript } from "./executar";
 

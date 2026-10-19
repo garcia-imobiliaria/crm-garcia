@@ -1,14 +1,15 @@
 import path from "node:path";
 
-import pool from "../db/pool";
-import { unico } from "../db/unico";
-import * as arquivos from "../services/arquivosLocais";
-import { regiaoPublica } from "../services/regiaoPublica";
+import * as arquivos from "@crm/domain/armazenamento/arquivosLocais";
+import pool from "@crm/domain/comum/pool";
+import { unico } from "@crm/domain/comum/unico";
+import { regiaoPublica } from "@crm/domain/imoveis/regiaoPublica";
+
 import { parametro } from "../validacoes/parametros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { Imovel } from "../tipos";
+import type { Imovel } from "@crm/domain/comum/tipos";
 
 const elegivel =
 	"i.publicado_site=TRUE AND i.ativo IS DISTINCT FROM FALSE AND i.status IN ('disponivel','reservado')";

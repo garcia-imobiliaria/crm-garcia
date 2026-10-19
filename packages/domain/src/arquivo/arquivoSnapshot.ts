@@ -1,4 +1,4 @@
-import type { Executor } from "../tipos";
+import type { Executor } from "../comum/tipos";
 
 /** Características do catálogo correspondentes aos códigos informados. */
 async function caracteristicas(client: Executor, codigos: string[]) {

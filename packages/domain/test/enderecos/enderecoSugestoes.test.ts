@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 
-import { componentesEndereco, consultarSugestoes } from "../src/services/sugestoesEndereco";
+import { componentesEndereco, consultarSugestoes } from "../../src/enderecos/sugestoesEndereco";
 
-import type { RespostaGoogle } from "../src/services/sugestoesEndereco";
+import type { RespostaGoogle } from "../../src/enderecos/sugestoesEndereco";
 
 const sessao = "sessao-teste-123";
 const detalhes = {

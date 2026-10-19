@@ -1,4 +1,4 @@
-import { validarCredenciais } from "../validacoes/usuario";
+import { validarCredenciais } from "./validacaoUsuario";
 
 import type { Perfil } from "@crm/shared";
 

@@ -1,9 +1,9 @@
 import { PROPERTY_STAGES } from "@crm/shared";
 
-import * as complementosImovel from "../services/complementosImovel";
-import * as contatosVinculados from "../services/contatosVinculados";
+import * as complementosImovel from "./complementosImovel";
+import * as contatosVinculados from "./contatosVinculados";
 
-import type { DadosImovel } from "../tipos";
+import type { DadosImovel } from "../comum/tipos";
 
 const STATUS = ["disponivel", "reservado", "alugado", "vendido", "inativo"];
 const FINALIDADES = [

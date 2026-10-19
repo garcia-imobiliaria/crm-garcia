@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import { item } from "@crm/testing";
 
-import { prepararFeed, prepararImovel } from "../src/services/grupoOlx";
+import { prepararFeed, prepararImovel } from "../../src/portais/grupoOlx";
 
 const config = { nome: "Imobiliária & Teste", email: "publico@example.com" };
 const base = {

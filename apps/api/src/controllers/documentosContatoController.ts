@@ -1,3 +1,6 @@
+import { filtro, parametrosFiltro } from "@crm/domain/acesso/acessoContatos";
+import { extensaoImagem } from "@crm/domain/armazenamento/arquivosLocais";
+import transacao from "@crm/domain/comum/transacao";
 import {
 	CONTACT_DOCUMENT_KINDS,
 	CONTACT_DOCUMENT_MAX_BYTES,
@@ -5,16 +8,13 @@ import {
 	CONTACT_PHOTO_MAX_BYTES,
 } from "@crm/shared";
 
-import transacao from "../db/transacao";
-import { filtro, parametrosFiltro } from "../services/acessoContatos";
-import { extensaoImagem } from "../services/arquivosLocais";
 import { parametro } from "../validacoes/parametros";
 
 import { usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { Executor, Usuario } from "../tipos";
+import type { Executor, Usuario } from "@crm/domain/comum/tipos";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 

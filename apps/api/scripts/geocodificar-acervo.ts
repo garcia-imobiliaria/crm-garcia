@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import pool from "../src/db/pool";
+import pool from "@crm/domain/comum/pool";
 
 import { executarScript } from "./executar";
 

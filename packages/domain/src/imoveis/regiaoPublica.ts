@@ -1,4 +1,4 @@
-import type { Imovel } from "../tipos";
+import type { Imovel } from "../comum/tipos";
 
 // Grade fixa de ~1 km: a mesma área em todas as consultas, sem deslocamentos
 // aleatórios que permitiriam recuperar o endereço pela média de várias respostas.

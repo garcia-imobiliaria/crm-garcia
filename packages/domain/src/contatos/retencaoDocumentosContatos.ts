@@ -1,4 +1,4 @@
-import transacao from "../db/transacao";
+import transacao from "../comum/transacao";
 
 /** Trava consultiva que impede duas exclusões simultâneas (várias instâncias ou execuções). */
 const TRAVA_RETENCAO = 74192045;

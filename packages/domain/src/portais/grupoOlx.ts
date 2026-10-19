@@ -1,5 +1,5 @@
 // VRSync: https://developers.grupozap.com/feeds/vrsync/elements/details.html
-import type { Caracteristica, Imovel } from "../tipos";
+import type { Caracteristica, Imovel } from "../comum/tipos";
 
 /** Foto de um imóvel; o portal exige URL pública. */
 interface FotoPortal {

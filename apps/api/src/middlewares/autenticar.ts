@@ -1,11 +1,12 @@
 import jwt from "jsonwebtoken";
 
+import pool from "@crm/domain/comum/pool";
+
 import { segredoJwt } from "../configuracao";
-import pool from "../db/pool";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { Usuario } from "../tipos";
+import type { Usuario } from "@crm/domain/comum/tipos";
 
 /** Valida o Bearer JWT e anexa `req.usuario`; rejeita contas inativas e sessões revogadas pela versão da sessão. */
 async function autenticar(req: Request, res: Response, next: NextFunction) {

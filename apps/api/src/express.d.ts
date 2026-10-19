@@ -1,4 +1,4 @@
-import type { Usuario } from "./tipos";
+import type { Usuario } from "@crm/domain/comum/tipos";
 
 declare global {
     namespace Express {

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import * as extenso from "../src/services/extensoContrato";
+import * as extenso from "../../src/contratos/extensoContrato";
 
 test("dinheiro por extenso: singular, centavos, centenas, milhares, milhões e bilhões", () => {
 	for (const [valor, texto] of [

@@ -1,11 +1,12 @@
-import { COLUNAS_IMOVEL, COLUNAS_SOLICITACAO_EDICAO } from "../db/colunas";
-import pool from "../db/pool";
-import transacao from "../db/transacao";
-import { unico } from "../db/unico";
-import * as alterar from "../services/alterarImovel";
-import { buscarCaracteristicas } from "../services/caracteristicas";
-import * as complementosImovel from "../services/complementosImovel";
-import { validarDadosImovel } from "../validacoes/imovel";
+import { COLUNAS_IMOVEL, COLUNAS_SOLICITACAO_EDICAO } from "@crm/domain/comum/colunas";
+import pool from "@crm/domain/comum/pool";
+import transacao from "@crm/domain/comum/transacao";
+import { unico } from "@crm/domain/comum/unico";
+import * as alterar from "@crm/domain/imoveis/alterarImovel";
+import { buscarCaracteristicas } from "@crm/domain/imoveis/caracteristicas";
+import * as complementosImovel from "@crm/domain/imoveis/complementosImovel";
+import { validarDadosImovel } from "@crm/domain/imoveis/validacaoImovel";
+
 import { parametro } from "../validacoes/parametros";
 
 import { usuarioDe } from "./erros";
@@ -13,7 +14,7 @@ import { usuarioDe } from "./erros";
 import type { NextFunction, Request, Response } from "express";
 import type { PoolClient } from "pg";
 
-import type { DadosImovel, Imovel, Usuario } from "../tipos";
+import type { DadosImovel, Imovel, Usuario } from "@crm/domain/comum/tipos";
 
 /** Desfecho de uma operação de edição: sucesso com `dados` ou falha com `status` HTTP. */
 export interface Resultado {

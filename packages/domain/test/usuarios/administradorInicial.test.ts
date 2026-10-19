@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
-import { lerAdministradorInicial } from "../src/services/administradorInicial";
+import { lerAdministradorInicial } from "../../src/usuarios/administradorInicial";
 
 const ambiente = {
 	ADMIN_NOME: "Maria Garcia",

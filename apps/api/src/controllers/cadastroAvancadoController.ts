@@ -1,21 +1,22 @@
-import { COLUNAS_ARQUIVO_EVENTO } from "../db/colunas";
-import pool from "../db/pool";
-import transacao from "../db/transacao";
-import * as acessoContatos from "../services/acessoContatos";
-import { gestao } from "../services/acessoImoveis";
-import * as acessoImoveis from "../services/acessoImoveis";
-import * as arquivoSnapshot from "../services/arquivoSnapshot";
-import { enderecoObrigatorio } from "../services/complementosImovel";
-import * as filtrosImoveis from "../services/filtrosImoveis";
-import { documentosAplicaveis, TIPOS_DOC } from "../services/qualidadeImovel";
-import { validarDadosImovel } from "../validacoes/imovel";
+import * as acessoContatos from "@crm/domain/acesso/acessoContatos";
+import { gestao } from "@crm/domain/acesso/acessoImoveis";
+import * as acessoImoveis from "@crm/domain/acesso/acessoImoveis";
+import * as arquivoSnapshot from "@crm/domain/arquivo/arquivoSnapshot";
+import { COLUNAS_ARQUIVO_EVENTO } from "@crm/domain/comum/colunas";
+import pool from "@crm/domain/comum/pool";
+import transacao from "@crm/domain/comum/transacao";
+import { enderecoObrigatorio } from "@crm/domain/imoveis/complementosImovel";
+import * as filtrosImoveis from "@crm/domain/imoveis/filtrosImoveis";
+import { documentosAplicaveis, TIPOS_DOC } from "@crm/domain/imoveis/qualidadeImovel";
+import { validarDadosImovel } from "@crm/domain/imoveis/validacaoImovel";
+
 import { parametro, parametroOpcional } from "../validacoes/parametros";
 
 import { usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { Imovel, Usuario } from "../tipos";
+import type { Imovel, Usuario } from "@crm/domain/comum/tipos";
 
 interface EventoListado {
 	id: string;

@@ -1,21 +1,22 @@
 import { randomBytes } from "node:crypto";
 
-import { COLUNAS_IMOVEL } from "../db/colunas";
-import pool from "../db/pool";
-import transacao from "../db/transacao";
-import { unico } from "../db/unico";
-import { filtro, parametrosFiltro } from "../services/acessoContatos";
-import * as acesso from "../services/acessoImoveis";
-import * as alterarImovel from "../services/alterarImovel";
+import { filtro, parametrosFiltro } from "@crm/domain/acesso/acessoContatos";
+import * as acesso from "@crm/domain/acesso/acessoImoveis";
+import { COLUNAS_IMOVEL } from "@crm/domain/comum/colunas";
+import pool from "@crm/domain/comum/pool";
+import transacao from "@crm/domain/comum/transacao";
+import { unico } from "@crm/domain/comum/unico";
+import * as alterarImovel from "@crm/domain/imoveis/alterarImovel";
 import {
 	buscarCaracteristicas,
 	salvarCaracteristicas,
 	validarCaracteristicas,
-} from "../services/caracteristicas";
-import * as complementosImovel from "../services/complementosImovel";
-import * as contatosVinculados from "../services/contatosVinculados";
-import * as fichaCompleta from "../services/fichaCompleta";
-import { construirFiltros } from "../services/filtrosImoveis";
+} from "@crm/domain/imoveis/caracteristicas";
+import * as complementosImovel from "@crm/domain/imoveis/complementosImovel";
+import * as contatosVinculados from "@crm/domain/imoveis/contatosVinculados";
+import * as fichaCompleta from "@crm/domain/imoveis/fichaCompleta";
+import { construirFiltros } from "@crm/domain/imoveis/filtrosImoveis";
+
 import { parametro } from "../validacoes/parametros";
 
 import * as edicaoController from "./edicaoController";
@@ -23,8 +24,8 @@ import { usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { FichaImovel } from "../services/fichaCompleta";
-import type { DadosImovel, Imovel } from "../tipos";
+import type { DadosImovel, Imovel } from "@crm/domain/comum/tipos";
+import type { FichaImovel } from "@crm/domain/imoveis/fichaCompleta";
 
 import type { Resultado } from "./edicaoController";
 

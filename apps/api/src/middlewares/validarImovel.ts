@@ -1,5 +1,5 @@
-import * as complementosImovel from "../services/complementosImovel";
-import { validarDadosImovel, validarValoresFinalidade } from "../validacoes/imovel";
+import * as complementosImovel from "@crm/domain/imoveis/complementosImovel";
+import { validarDadosImovel, validarValoresFinalidade } from "@crm/domain/imoveis/validacaoImovel";
 
 import type { NextFunction, Request, Response } from "express";
 

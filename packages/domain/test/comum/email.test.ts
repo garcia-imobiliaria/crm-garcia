@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 
-import email from "../src/services/email";
+import email from "../../src/comum/email";
 
 const VARIAVEIS = [
 	"SMTP_HOST",

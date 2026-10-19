@@ -1,8 +1,7 @@
 import { expect, test } from "vitest";
 
-import { ErroContrato, pendencias, validarContrato } from "../src/services/validacaoContrato";
-
-import { locacao, pessoa, venda } from "./support/contratos";
+import { ErroContrato, pendencias, validarContrato } from "../../src/contratos/validacaoContrato";
+import { locacao, pessoa, venda } from "../apoio/contratos";
 
 /**
  * Field messages of a rejected validation.

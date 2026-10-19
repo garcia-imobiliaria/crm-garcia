@@ -1,9 +1,8 @@
 import { expect, test } from "vitest";
 
-import { assinaturas, concordancia } from "../src/services/participantesContrato";
-import { cpf, qualificar } from "../src/services/qualificacaoContrato";
-
-import { pessoa } from "./support/contratos";
+import { assinaturas, concordancia } from "../../src/contratos/participantesContrato";
+import { cpf, qualificar } from "../../src/contratos/qualificacaoContrato";
+import { pessoa } from "../apoio/contratos";
 
 test("papéis concordam em gênero e número com os participantes, sem inferir pelo nome", () => {
 	const ana = pessoa("Ana", "99122233344"),

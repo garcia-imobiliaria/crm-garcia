@@ -1,5 +1,5 @@
 // Dados de contratos para os testes unitários: participantes completos e uma locação pronta.
-import { modeloLocacao } from "../../src/services/modelosContrato";
+import { modeloLocacao } from "../../src/contratos/modelosContrato";
 
 import type { AgreementParty, LeaseData, SaleData } from "@crm/shared";
 

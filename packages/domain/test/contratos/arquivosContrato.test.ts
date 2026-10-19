@@ -4,10 +4,10 @@ import path from "node:path";
 import JSZip from "jszip";
 import { afterEach, expect, test } from "vitest";
 
-import { arquivoValido, nomeArquivo } from "../src/services/arquivosContrato";
-import { validarConfiguracao } from "../src/services/configuracaoContrato";
-import { pdfDeWord, usarConversor } from "../src/services/conversaoPdf";
-import { ErroContrato } from "../src/services/validacaoContrato";
+import { arquivoValido, nomeArquivo } from "../../src/contratos/arquivosContrato";
+import { validarConfiguracao } from "../../src/contratos/configuracaoContrato";
+import { pdfDeWord, usarConversor } from "../../src/contratos/conversaoPdf";
+import { ErroContrato } from "../../src/contratos/validacaoContrato";
 
 afterEach(() => usarConversor());
 

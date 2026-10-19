@@ -1,6 +1,6 @@
-import { filtro, parametrosFiltro } from "./acessoContatos";
+import { filtro, parametrosFiltro } from "../acesso/acessoContatos";
 
-import type { DadosComplementares, Executor, ProprietarioVinculado, Usuario } from "../tipos";
+import type { DadosComplementares, Executor, ProprietarioVinculado, Usuario } from "../comum/tipos";
 
 const uuid = (valor: unknown): valor is string =>
 	typeof valor === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(valor);

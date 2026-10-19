@@ -8,8 +8,8 @@ import {
 	enderecoObrigatorio,
 	metaDescricao,
 	validarComplementos,
-} from "../src/services/complementosImovel";
-import { documentosAplicaveis, qualidade } from "../src/services/qualidadeImovel";
+} from "../../src/imoveis/complementosImovel";
+import { documentosAplicaveis, qualidade } from "../../src/imoveis/qualidadeImovel";
 
 test("qualidade pondera os itens críticos e não soma suítes duas vezes", () => {
 	const imovel = {

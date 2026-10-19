@@ -6,7 +6,7 @@ import { expect, test, vi } from "vitest";
 
 import { presente } from "@crm/testing";
 
-import { pdfDeWord } from "../src/services/conversaoPdf";
+import { pdfDeWord } from "../../src/contratos/conversaoPdf";
 
 const chamada = vi.hoisted(() => ({ argumentos: [] as string[] }));
 vi.mock("node:child_process", () => ({

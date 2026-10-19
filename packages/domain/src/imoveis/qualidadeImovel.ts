@@ -1,4 +1,4 @@
-import type { Imovel } from "../tipos";
+import type { Imovel } from "../comum/tipos";
 
 /** Imóvel com as relações que contam para a nota de qualidade do cadastro. */
 type ImovelQualificavel = Partial<Imovel> & {

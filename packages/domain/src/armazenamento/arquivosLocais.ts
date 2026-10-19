@@ -3,8 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 const LIMITE_FOTO = 10 * 1024 * 1024;
-const raiz = () =>
-	path.resolve(process.env.UPLOAD_DIR || path.join(import.meta.dirname, "../../uploads"));
+const raiz = () => path.resolve(process.env.UPLOAD_DIR || path.resolve("uploads"));
 const nomeValido = (nome: string): boolean => /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(nome);
 
 /** Extensão da imagem se o conteúdo bate com o tipo MIME declarado; `null` caso contrário. */

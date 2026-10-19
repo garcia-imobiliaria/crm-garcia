@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
-import pool from "../db/pool";
-import { prepararFeed } from "../services/grupoOlx";
+import pool from "@crm/domain/comum/pool";
+import { prepararFeed } from "@crm/domain/portais/grupoOlx";
 
 import type { NextFunction, Request, Response } from "express";
 

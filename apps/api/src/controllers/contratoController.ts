@@ -1,26 +1,28 @@
+import { gestao } from "@crm/domain/acesso/acessoImoveis";
+import pool from "@crm/domain/comum/pool";
+import transacao from "@crm/domain/comum/transacao";
+import {
+	capturarAdministracao,
+	wordAdministracao,
+} from "@crm/domain/contratos/administracaoContrato";
+import { arquivoValido, nomeArquivo } from "@crm/domain/contratos/arquivosContrato";
+import { validarConfiguracao } from "@crm/domain/contratos/configuracaoContrato";
+import { conferirAcesso, sincronizarContatos } from "@crm/domain/contratos/contatosContrato";
+import { pdfDeWord } from "@crm/domain/contratos/conversaoPdf";
+import * as documentos from "@crm/domain/contratos/documentoContrato";
+import { prepararModeloBase } from "@crm/domain/contratos/modeloBaseContrato";
+import { renderizar } from "@crm/domain/contratos/preenchimentoDocx";
+import { ErroContrato, pendencias, validarContrato } from "@crm/domain/contratos/validacaoContrato";
 import { AGREEMENT_FILE_TYPES, AGREEMENT_FILES_MAX, AGREEMENT_KINDS } from "@crm/shared";
 
-import pool from "../db/pool";
-import transacao from "../db/transacao";
-import { gestao } from "../services/acessoImoveis";
-import { capturarAdministracao, wordAdministracao } from "../services/administracaoContrato";
-import { arquivoValido, nomeArquivo } from "../services/arquivosContrato";
-import { validarConfiguracao } from "../services/configuracaoContrato";
-import { conferirAcesso, sincronizarContatos } from "../services/contatosContrato";
-import { pdfDeWord } from "../services/conversaoPdf";
-import * as documentos from "../services/documentoContrato";
-import { prepararModeloBase } from "../services/modeloBaseContrato";
-import { renderizar } from "../services/preenchimentoDocx";
-import { ErroContrato, pendencias, validarContrato } from "../services/validacaoContrato";
 import { parametro, parametroOpcional } from "../validacoes/parametros";
 
 import { comoErro, usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
+import type { Executor, Usuario } from "@crm/domain/comum/tipos";
 import type { AgreementData } from "@crm/shared";
-
-import type { Executor, Usuario } from "../tipos";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";

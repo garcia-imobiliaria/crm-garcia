@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
-import { extensaoImagem, LIMITE_FOTO, nomeValido } from "../src/services/arquivosLocais";
+import { extensaoImagem, LIMITE_FOTO, nomeValido } from "../../src/armazenamento/arquivosLocais";
 
 test("upload bloqueia caminhos, conteúdo HTML e tipos divergentes", () => {
 	const png = Buffer.from(

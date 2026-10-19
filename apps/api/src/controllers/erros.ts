@@ -1,6 +1,6 @@
 import type { Request } from "express";
 
-import type { Usuario } from "../tipos";
+import type { Usuario } from "@crm/domain/comum/tipos";
 
 /** Campos de erro do PostgreSQL e do Node que os controllers inspecionam. */
 export interface ErroComCodigo {

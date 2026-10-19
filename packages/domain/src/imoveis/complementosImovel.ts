@@ -1,6 +1,6 @@
 import * as contatosVinculados from "./contatosVinculados";
 
-import type { DadosComplementares, Executor, Imovel } from "../tipos";
+import type { DadosComplementares, Executor, Imovel } from "../comum/tipos";
 
 const ENUMS: Record<string, string[]> = {
 	uso: ["residencial", "comercial", "residencial_comercial", "rural"],

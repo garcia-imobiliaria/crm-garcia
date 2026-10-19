@@ -1,6 +1,6 @@
 import { gestao } from "./acessoImoveis";
 
-import type { Usuario } from "../tipos";
+import type { Usuario } from "../comum/tipos";
 
 /**
  * Predicado SQL dos contatos que o usuário pode ver. A gestão vê todos; o corretor vê os que

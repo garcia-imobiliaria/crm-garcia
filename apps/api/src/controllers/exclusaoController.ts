@@ -1,14 +1,15 @@
-import { COLUNAS_SOLICITACAO_EXCLUSAO } from "../db/colunas";
-import pool from "../db/pool";
-import transacao from "../db/transacao";
-import { podeVer } from "../services/acessoImoveis";
+import { podeVer } from "@crm/domain/acesso/acessoImoveis";
+import { COLUNAS_SOLICITACAO_EXCLUSAO } from "@crm/domain/comum/colunas";
+import pool from "@crm/domain/comum/pool";
+import transacao from "@crm/domain/comum/transacao";
+
 import { parametro } from "../validacoes/parametros";
 
 import { usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { Imovel } from "../tipos";
+import type { Imovel } from "@crm/domain/comum/tipos";
 
 interface Resultado {
 	status?: number;

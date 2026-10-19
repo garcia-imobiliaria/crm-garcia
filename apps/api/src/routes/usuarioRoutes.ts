@@ -1,12 +1,13 @@
 // src/routes/usuarioRoutes.js
 import express from "express";
 
+import { configLogin } from "@crm/domain/usuarios/configLogin";
+
 import * as recuperacao from "../controllers/recuperacaoController";
 import { criarUsuario, login } from "../controllers/usuarioController";
 import autenticar from "../middlewares/autenticar";
 import autorizar from "../middlewares/autorizar";
 import criarLimitador from "../middlewares/limitarLogin";
-import { configLogin } from "../services/configLogin";
 
 const router = express.Router();
 

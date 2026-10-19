@@ -1,4 +1,4 @@
-import { FINALIDADES, STATUS } from "../validacoes/imovel";
+import { FINALIDADES, STATUS } from "./validacaoImovel";
 
 // Um único predicado para resultados, totais e futuras consultas do mapa.
 

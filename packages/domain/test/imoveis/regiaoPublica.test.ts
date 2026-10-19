@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
-import { regiaoPublica } from "../src/services/regiaoPublica";
+import { regiaoPublica } from "../../src/imoveis/regiaoPublica";
 
 test("região pública agrupa endereços sem revelar o ponto original", () => {
 	const primeira = regiaoPublica({ latitude: -7.1132, longitude: -34.8532 }),
