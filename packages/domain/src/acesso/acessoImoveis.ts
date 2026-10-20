@@ -1,7 +1,15 @@
+import { eq, or } from "drizzle-orm";
+
+import { schema } from "@crm/database";
+
 import * as complementosImovel from "../imoveis/complementosImovel";
 import { CAMPOS } from "../imoveis/validacaoImovel";
 
+import type { SQL } from "drizzle-orm";
+
 import type { Imovel, Usuario } from "../comum/tipos";
+
+const { imoveis } = schema;
 
 /** Perfis com visão total do acervo. */
 const gestao = (usuario: Pick<Usuario, "perfil">): boolean =>
@@ -56,4 +64,18 @@ function apresentar<T extends Partial<Imovel>>(original: T, usuario: Usuario): P
 		Object.entries(imovel).filter(([chave]) => permitidos.includes(chave)),
 	) as Partial<T>;
 }
-export { gestao, podeVer, filtrarConsulta, apresentar };
+
+/**
+ * Condição Drizzle dos imóveis que o usuário pode ver: o corretor vê os que criou e os visíveis
+ * aos corretores; os demais perfis veem todos.
+ *
+ * @param usuario - Usuário autenticado.
+ *
+ * @returns A condição sobre a tabela `imoveis`, ou `undefined` sem restrição.
+ */
+function imovelVisivel(usuario: Usuario): SQL | undefined {
+	if (usuario.perfil !== "corretor") return undefined;
+	return or(eq(imoveis.criado_por, usuario.id), eq(imoveis.visivel_corretores, true));
+}
+
+export { gestao, podeVer, filtrarConsulta, apresentar, imovelVisivel };

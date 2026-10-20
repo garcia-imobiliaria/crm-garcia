@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import * as acesso from "../acesso/acessoImoveis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
+import * as contatosRepositorio from "../contatos/repositorio";
 import * as solicitacoesRepositorio from "../solicitacoes/repositorio";
 import * as solicitacoes from "../solicitacoes/servico";
 
@@ -71,6 +72,24 @@ export async function catalogo() {
 		grupo: grupoTipo(valor),
 	}));
 	return { dados, tipos };
+}
+
+/**
+ * Opções dos seletores dos formulários: contatos e imóveis acessíveis e os responsáveis ativos.
+ * A cota de destaque ainda não existe (o integrador não está conectado).
+ *
+ * @param usuario - Quem preenche o formulário.
+ *
+ * @returns Contatos, usuários, imóveis e a cota de destaque.
+ */
+export async function opcoesCadastro(usuario: Usuario) {
+	const { banco } = conexaoPadrao();
+	const [contatos, usuarios, imoveis] = await Promise.all([
+		contatosRepositorio.contatosParaFormulario(banco, usuario),
+		repositorio.responsaveisAtivos(banco),
+		repositorio.imoveisParaFormulario(banco, usuario),
+	]);
+	return { contatos, usuarios, imoveis, cota_destaque: null };
 }
 
 /**

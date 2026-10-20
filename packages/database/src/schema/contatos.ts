@@ -114,7 +114,6 @@ export const contato_documentos = pgTable(
 		nome: varchar({ length: 160 }).notNull(),
 		tipo: text().notNull(),
 		mime: text().notNull(),
-		// TODO: failed to parse database type 'bytea'
 		conteudo: bytea("conteudo").notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
@@ -184,7 +183,6 @@ export const contato_fotos = pgTable(
 	{
 		contato_id: uuid().primaryKey().notNull(),
 		mime: text().notNull(),
-		// TODO: failed to parse database type 'bytea'
 		conteudo: bytea("conteudo").notNull(),
 		atualizado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 	},

@@ -89,7 +89,6 @@ export const contrato_arquivos = pgTable(
 		versao: integer().notNull(),
 		nome: text().notNull(),
 		mime: text().notNull(),
-		// TODO: failed to parse database type 'bytea'
 		conteudo: bytea("conteudo").notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),

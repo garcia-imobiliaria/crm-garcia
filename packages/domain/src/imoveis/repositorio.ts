@@ -1,17 +1,26 @@
 // Consultas dos imóveis e do catálogo de características. Só este arquivo conhece as tabelas; o
 // serviço decide o resto.
-import { and, desc, eq, getTableColumns, inArray } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 
 import { schema } from "@crm/database";
 
 import { contatoVisivel } from "../acesso/acessoContatos";
+import { imovelVisivel } from "../acesso/acessoImoveis";
 
 import type { Banco } from "@crm/database";
 
 import type { DadosImovel, Executor, Imovel, Usuario } from "../comum/tipos";
 
-const { caracteristicas, contatos, imovel_fotos, imovel_historico, imovel_proprietarios, imoveis } =
-	schema;
+const {
+	caracteristicas,
+	contatos,
+	imovel_documentos,
+	imovel_fotos,
+	imovel_historico,
+	imovel_proprietarios,
+	imoveis,
+	usuarios,
+} = schema;
 
 /**
  * Catálogo completo de características, inclusive as desativadas (imóveis antigos as mantêm).
@@ -322,4 +331,149 @@ export async function imovelDaFoto(banco: Banco, url: string) {
 		.where(eq(imovel_fotos.url, url))
 		.limit(1);
 	return imovel;
+}
+
+/**
+ * Responsáveis que os formulários oferecem: usuários ativos da gestão e corretores.
+ *
+ * @param banco - Conexão.
+ *
+ * @returns Id e nome, em ordem de nome.
+ */
+export function responsaveisAtivos(banco: Banco) {
+	return banco
+		.select({ id: usuarios.id, nome: usuarios.nome })
+		.from(usuarios)
+		.where(
+			and(
+				eq(usuarios.ativo, true),
+				inArray(usuarios.perfil, ["administrador", "gerente", "corretor"]),
+			),
+		)
+		.orderBy(usuarios.nome);
+}
+
+/**
+ * Imóveis que o usuário pode escolher nos formulários, e se já têm contrato ativo.
+ *
+ * @param banco - Conexão.
+ * @param usuario - Quem preenche o formulário.
+ *
+ * @returns Os imóveis em ordem de código de referência.
+ */
+export function imoveisParaFormulario(banco: Banco, usuario: Usuario) {
+	return banco
+		.select({
+			id: imoveis.id,
+			titulo: imoveis.titulo,
+			tipo_imovel: imoveis.tipo_imovel,
+			codigo_referencia: imoveis.codigo_referencia,
+			possui_contrato: sql<boolean>`EXISTS(SELECT 1 FROM contratos c WHERE c.imovel_id = imoveis.id AND c.excluido_em IS NULL)`,
+		})
+		.from(imoveis)
+		.where(imovelVisivel(usuario))
+		.orderBy(imoveis.codigo_referencia);
+}
+
+/**
+ * Trava o imóvel para alterar os documentos e devolve quem o criou.
+ *
+ * @param banco - Transação em curso.
+ * @param id - Id do imóvel.
+ *
+ * @returns O autor, ou `undefined` sem imóvel.
+ */
+export async function travarParaDocumentos(banco: Banco, id: string) {
+	const [imovel] = await banco
+		.select({ criado_por: imoveis.criado_por })
+		.from(imoveis)
+		.where(eq(imoveis.id, id))
+		.for("update");
+	return imovel;
+}
+
+/**
+ * Quantos documentos o imóvel tem.
+ *
+ * @param banco - Transação em curso.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns O total.
+ */
+export async function totalDocumentos(banco: Banco, imovelId: string) {
+	const [contagem] = await banco
+		.select({ total: count() })
+		.from(imovel_documentos)
+		.where(eq(imovel_documentos.imovel_id, imovelId));
+	return contagem?.total ?? 0;
+}
+
+/**
+ * Grava um documento do imóvel.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param documento - Imóvel, tipo, nome, conteúdo e autor.
+ *
+ * @returns O id do documento.
+ */
+export async function inserirDocumento(
+	banco: Banco,
+	documento: typeof imovel_documentos.$inferInsert,
+): Promise<string> {
+	const [criado] = await banco
+		.insert(imovel_documentos)
+		.values(documento)
+		.returning({ id: imovel_documentos.id });
+	if (!criado) throw new Error("Documento não gravado.");
+	return criado.id;
+}
+
+/**
+ * Documento com o conteúdo e o autor do imóvel dono dele.
+ *
+ * @param banco - Conexão.
+ * @param id - Id do documento.
+ *
+ * @returns O documento, ou `undefined`.
+ */
+export async function buscarDocumento(banco: Banco, id: string) {
+	const [documento] = await banco
+		.select({
+			tipo: imovel_documentos.tipo,
+			nome: imovel_documentos.nome,
+			conteudo: imovel_documentos.conteudo,
+			dono: imoveis.criado_por,
+		})
+		.from(imovel_documentos)
+		.innerJoin(imoveis, eq(imoveis.id, imovel_documentos.imovel_id))
+		.where(eq(imovel_documentos.id, id));
+	return documento;
+}
+
+/**
+ * Trava o imóvel dono de um documento, sem ler o conteúdo.
+ *
+ * @param banco - Transação em curso.
+ * @param id - Id do documento.
+ *
+ * @returns O autor do imóvel, ou `undefined` sem documento.
+ */
+export async function travarDonoDoDocumento(banco: Banco, id: string) {
+	const [documento] = await banco
+		.select({ dono: imoveis.criado_por })
+		.from(imovel_documentos)
+		.innerJoin(imoveis, eq(imoveis.id, imovel_documentos.imovel_id))
+		.where(eq(imovel_documentos.id, id))
+		.for("update", { of: imoveis });
+	return documento;
+}
+
+/**
+ * Remove um documento.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param id - Id do documento.
+ */
+export async function removerDocumento(banco: Banco, id: string) {
+	await banco.delete(imovel_documentos).where(eq(imovel_documentos.id, id));
 }

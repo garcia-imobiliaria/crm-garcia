@@ -86,4 +86,19 @@ async function removerImovel(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-export { criarImovel, listarImoveis, buscarImovel, atualizarImovel, removerImovel };
+/**
+ * GET /opcoes-cadastro: opções dos seletores dos formulários (contatos, responsáveis e imóveis).
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ */
+async function opcoesCadastro(req: Request, res: Response, next: NextFunction) {
+	try {
+		res.json({ sucesso: true, ...(await imoveis.opcoesCadastro(usuarioDe(req))) });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+export { opcoesCadastro, criarImovel, listarImoveis, buscarImovel, atualizarImovel, removerImovel };

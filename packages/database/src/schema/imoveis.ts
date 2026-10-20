@@ -231,7 +231,6 @@ export const imovel_documentos = pgTable(
 		imovel_id: uuid().notNull(),
 		tipo: varchar({ length: 30 }).notNull(),
 		nome: varchar({ length: 160 }).notNull(),
-		// TODO: failed to parse database type 'bytea'
 		conteudo: bytea("conteudo").notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),

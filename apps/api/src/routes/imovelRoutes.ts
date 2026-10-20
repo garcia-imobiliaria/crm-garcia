@@ -7,10 +7,10 @@ import { LIMITE_FOTO } from "@crm/domain/armazenamento/arquivosLocais";
 import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
 import * as arquivo from "../controllers/arquivoController";
-import * as avancado from "../controllers/cadastroAvancadoController";
 import { listarCaracteristicas } from "../controllers/caracteristicaController";
 import * as contatos from "../controllers/contatoController";
 import * as contratos from "../controllers/contratoController";
+import * as documentosImovel from "../controllers/documentoImovelController";
 import * as documentosContato from "../controllers/documentosContatoController";
 import * as enderecoSugestoesController from "../controllers/enderecoSugestoesController";
 import * as fotos from "../controllers/fotoController";
@@ -21,6 +21,7 @@ import {
 	buscarImovel,
 	criarImovel,
 	listarImoveis,
+	opcoesCadastro,
 	removerImovel,
 } from "../controllers/imovelController";
 import * as solicitacoes from "../controllers/solicitacaoController";
@@ -127,7 +128,7 @@ router.post(
 );
 router.get("/contratos/:id/documentos/:arquivoId", gestaoContratos, validarId, contratos.arquivo);
 
-router.get("/opcoes-cadastro", autorizar("administrador", "gerente", "corretor"), avancado.opcoes);
+router.get("/opcoes-cadastro", autorizar("administrador", "gerente", "corretor"), opcoesCadastro);
 router.post("/contatos", autorizar("administrador", "gerente", "corretor"), contatos.salvar);
 router.put(
 	"/contatos/:id",
@@ -160,10 +161,10 @@ router.post(
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
 	express.raw({ type: "application/pdf", limit: "10mb" }),
-	avancado.anexar,
+	documentosImovel.anexar,
 );
-router.get("/documentos/:id", validarId, avancado.lerDocumento);
-router.delete("/documentos/:id", validarId, avancado.removerDocumento);
+router.get("/documentos/:id", validarId, documentosImovel.ler);
+router.delete("/documentos/:id", validarId, documentosImovel.remover);
 
 router.get(
 	"/solicitacoes-edicao",

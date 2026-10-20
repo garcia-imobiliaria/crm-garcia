@@ -649,3 +649,28 @@ export async function gravarFoto(banco: Banco, foto: typeof contato_fotos.$infer
 export async function removerFoto(banco: Banco, contatoId: string) {
 	await banco.delete(contato_fotos).where(eq(contato_fotos.contato_id, contatoId));
 }
+
+/**
+ * Contatos que o usuário pode escolher nos formulários (proprietário, captador, participante), com
+ * o nome do cônjuge e se há cônjuge vinculado.
+ *
+ * @param banco - Conexão.
+ * @param usuario - Quem preenche o formulário.
+ *
+ * @returns Os contatos em ordem de nome.
+ */
+export function contatosParaFormulario(banco: Banco, usuario: Usuario) {
+	return banco
+		.select({
+			id: contatos.id,
+			nome: contatos.nome,
+			telefone: contatos.telefone,
+			email: contatos.email,
+			conjuge_nome: contatos.conjuge_nome,
+			tipo_pessoa: contatos.tipo_pessoa,
+			possui_conjuge: sql<boolean>`EXISTS(SELECT 1 FROM contato_conjuges cj WHERE cj.contato_id = contatos.id)`,
+		})
+		.from(contatos)
+		.where(contatoVisivel(usuario))
+		.orderBy(contatos.nome);
+}
