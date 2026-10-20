@@ -1,7 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** Porta fixa do painel no ambiente de teste. */
-const PORTA = 3201;
+import { checkoutIsolation, DEFAULT_SEED } from "@crm/testing";
+
+/**
+ * Porta do painel no ambiente de teste: 3201 no checkout principal; cada worktree de agente usa
+ * a sua, para rodar em paralelo. `E2E_PORTA` substitui as duas.
+ */
+const PORTA =
+	Number(process.env.E2E_PORTA) || checkoutIsolation(import.meta.dirname, DEFAULT_SEED).port;
 
 export default defineConfig({
 	globalSetup: "./global-setup.ts",

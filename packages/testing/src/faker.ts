@@ -1,11 +1,16 @@
 import { fakerPT_BR } from "@faker-js/faker";
 
+import { checkoutIsolation } from "./isolation";
+
 /** Seed used when `TEST_SEED` is not set, so generated data is reproducible by default. */
 export const DEFAULT_SEED = 20261009;
 
 const fromEnvironment = Number(process.env.TEST_SEED);
+// A worktree gets its own default seed, so parallel runs never share e-mail addresses in Mailpit.
 const baseSeed =
-	Number.isInteger(fromEnvironment) && fromEnvironment > 0 ? fromEnvironment : DEFAULT_SEED;
+	Number.isInteger(fromEnvironment) && fromEnvironment > 0 ?
+		fromEnvironment
+	:	checkoutIsolation(import.meta.dirname, DEFAULT_SEED).seed;
 
 /** Faker instance with Brazilian Portuguese data, seeded for reproducible runs. */
 export const faker = fakerPT_BR;

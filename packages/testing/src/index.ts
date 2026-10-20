@@ -8,6 +8,7 @@ export * from "./builders/user";
 export * from "./documents";
 export * from "./faker";
 export * from "./images";
+export * from "./isolation";
 export * from "./mailpit";
 export * from "./stack-client";
 export * from "./seed";
