@@ -22,6 +22,7 @@ Update at the end of every slice: status, commits, and anything the next slice n
 | F-14 | Domain package | todo | | Needs F-13. `contratos` first. |
 | F-15 | API into Next.js route handlers | todo | | Needs F-14 per module. |
 | F-16 | Preview on Vercel | todo | | Needs F-15, F-02, F-04. |
+| F-17 | Parallel agents in worktrees | in review | | `checkoutIsolation` gives each worktree its own e2e port and test seed; `implementer` agent definition. Stack and e2e passed under two other seeds; one test depended on the seed (the property's purpose drove its document score) and now pins it. |
 
 ## M1 — MVP in use
 

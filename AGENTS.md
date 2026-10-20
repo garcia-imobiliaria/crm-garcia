@@ -33,7 +33,7 @@ Bun (version in `.bun-version`) is the runtime and package manager, with workspa
 | `bun run test:integration` | Panel + API over `/api/*` (`test/stack`) and in-process cases (builds first, needs `db:up`) |
 | `bun run test:smoke` | Built panel + API over HTTP (builds first, needs `db:up`) |
 | `bun run test:e2e` | Playwright browser flows (builds first, needs `db:up`) |
-| `bun run test:ambiente` | Built panel with seeded data on http://localhost:3201 for looking at the app ([docs/qa/README.md](docs/qa/README.md)) |
+| `bun run test:ambiente` | Built panel with seeded data on http://localhost:3201 (a worktree prints its own port) for looking at the app ([docs/qa/README.md](docs/qa/README.md)) |
 | `bun run db:migrate` | Apply pending migrations (an empty database gets the whole schema) |
 | `bun run db:generate` | Generate the SQL migration for a schema change in `packages/database/src/schema` |
 
@@ -60,6 +60,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 - Check for an existing dependency or platform API before adding a package.
 - Pure file moves or renames: `git mv`, not read/write/delete.
 - Keep docs in sync with behavior; no speculative docs.
+- Parallel agents: a planning session starts one `implementer` agent ([.claude/agents/implementer.md](.claude/agents/implementer.md)) per independent slice, each in its own worktree under `.claude/worktrees/`. A worktree gets its own e2e port and test seed (`checkoutIsolation` in `@crm/testing`); PostgreSQL and Mailpit are shared. Slices that touch the same files run one after another, not in parallel.
 - Seeing the app: for a visual check or review, follow [docs/qa/README.md](docs/qa/README.md) (Playwright MCP over the seeded stack).
 
 ## Never

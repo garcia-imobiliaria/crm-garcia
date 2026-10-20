@@ -11,7 +11,7 @@ Tests prove behavior; this folder is for **looking** at the product: copy, layou
 
 The repository's `.mcp.json` registers `playwright` (open pages, click, fill, screenshot, accessibility snapshot) and `next-devtools` (dev-server errors and routes). Claude Code and Codex can both use them.
 
-1. **Environment.** `bun run db:up`, then `bun run build` once and `bun run test:ambiente`. It serves the built panel with seeded data at <http://localhost:3201> and erases everything on Ctrl+C. Run it in the background and wait for "Ambiente de teste pronto".
+1. **Environment.** `bun run db:up`, then `bun run build` once and `bun run test:ambiente`. It serves the built panel with seeded data at <http://localhost:3201> (in an agent worktree, at the port it prints) and erases everything on Ctrl+C. Run it in the background and wait for "Ambiente de teste pronto".
 2. **Accounts.** `<perfil>@teste.example` with the password `Senha-visual-123`, for `administrador`, `gerente`, `corretor`, `financeiro` and `marketing` (`packages/testing/src/accounts.ts`). Mail goes to Mailpit at <http://localhost:8025>.
 3. **What to check on each screen**, for each profile that can open it, at 1280×800 and 390×844 (`browser_resize`):
    - HTTP status and redirects, console errors (`browser_console_messages`), failed requests (`browser_network_requests`).

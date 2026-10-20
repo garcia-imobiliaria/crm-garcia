@@ -14,6 +14,7 @@ Order:
 4. **F-04** Gotenberg at any time.
 5. **F-16** Vercel preview for the review (after F-15, F-02 and F-04).
 6. **F-05** deploy, **F-06** backups, **F-07** retire the VM path.
+7. **F-17** parallel agents, so F-02, F-03, F-04 and F-11 can run side by side.
 7. F-09 to F-11 interleave; F-11's headers and `proxy.ts` land with F-15.
 
 ---
@@ -176,3 +177,9 @@ Kept for history. The modules now live in `packages/domain` (F-14), and the rout
 - **Out of scope:** production, custom domain, backups (F-05, F-06).
 - **User actions:** Vercel and Neon accounts.
 
+### F-17 Parallel agents in worktrees
+
+- **Problem:** one agent works one branch at a time, while several slices (F-02, F-03, F-04, F-11) are independent. Test runs in two checkouts would collide on the e2e port, and the fixed test seed would make them share e-mail addresses in Mailpit.
+- **Acceptance:** a planning session starts one `implementer` agent (`.claude/agents/implementer.md`) per independent slice, each in a worktree under `.claude/worktrees/`, ending in a PR into `dev`. `checkoutIsolation` (`@crm/testing`) gives each worktree its own e2e port (3210–3299) and faker seed; the main checkout keeps 3201 and the default seed; `E2E_PORTA` and `TEST_SEED` override. The stack and e2e suites pass under other seeds.
+- **Out of scope:** remote agents, automatic merging, scheduling.
+- **Risks:** two worktree names can hash to the same port (90 ports); the second run then fails to start, and `E2E_PORTA` resolves it. Slices that touch the same files still run in sequence.
