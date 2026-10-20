@@ -3,7 +3,6 @@
 import { randomBytes } from "node:crypto";
 
 import { gestao, podeVer } from "../acesso/acessoImoveis";
-import { COLUNAS_IMOVEL } from "../comum/colunas";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import { campoDe } from "../comum/registro";
@@ -12,12 +11,13 @@ import { salvarCaracteristicas, validarCaracteristicas } from "../imoveis/caract
 import * as complementosImovel from "../imoveis/complementosImovel";
 import * as contatosVinculados from "../imoveis/contatosVinculados";
 import { construirFiltros } from "../imoveis/filtrosImoveis";
+import * as imoveisRepositorio from "../imoveis/repositorio";
 import { CAMPOS, validarDadosImovel, validarValoresFinalidade } from "../imoveis/validacaoImovel";
 
 import * as arquivoSnapshot from "./arquivoSnapshot";
 import * as repositorio from "./repositorio";
 
-import type { Executor, Imovel, Usuario } from "../comum/tipos";
+import type { Usuario } from "../comum/tipos";
 
 /** Maior valor que as colunas `numeric(14,2)` guardam. */
 const VALOR_MAXIMO = 999999999999.99;
@@ -115,22 +115,6 @@ function validarFechamento(entrada: unknown): Fechamento {
 }
 
 /**
- * Imóvel travado até o fim da transação, com todas as colunas.
- *
- * @param executor - Transação em curso.
- * @param id - Id do imóvel.
- *
- * @returns O imóvel, ou `undefined`.
- */
-async function travarImovel(executor: Executor, id: string) {
-	const { rows } = await executor.query<Imovel>(
-		`SELECT ${COLUNAS_IMOVEL} FROM imoveis WHERE id=$1 FOR UPDATE`,
-		[id],
-	);
-	return rows[0];
-}
-
-/**
  * Registra a venda ou locação no Arquivo, marca o imóvel e o tira do site e dos portais. O Arquivo
  * guarda uma cópia independente: o preço efetivo não sobrescreve o anunciado, e dados privados,
  * vínculos pessoais e publicação não são copiados.
@@ -144,7 +128,7 @@ async function travarImovel(executor: Executor, id: string) {
 export async function registrarFechamento(usuario: Usuario, imovelId: string, entrada: unknown) {
 	const fechamento = validarFechamento(entrada);
 	return emTransacao(async ({ banco, executor }) => {
-		const imovel = await travarImovel(executor, imovelId);
+		const imovel = await imoveisRepositorio.buscarImovel(banco, imovelId, true);
 		if (!imovel) throw new ErroDominio("Imóvel não encontrado.", 404);
 		if (!["disponivel", "reservado"].includes(imovel.status) || imovel.ativo === false)
 			throw new ErroDominio(
@@ -208,7 +192,7 @@ export async function reabrir(usuario: Usuario, eventoId: string, entrada: unkno
 			throw new ErroDominio("Registro não encontrado.", 404);
 		const vinculado = evento.reaberto_imovel_id || evento.imovel_id;
 		if (vinculado) {
-			const imovel = await travarImovel(executor, vinculado);
+			const imovel = await imoveisRepositorio.buscarImovel(banco, vinculado, true);
 			if (!imovel || (!gestao(usuario) && imovel.criado_por !== usuario.id))
 				throw new ErroDominio("Somente a gestão ou o responsável pelo imóvel pode reabri-lo.", 403);
 			if (revisados)
@@ -253,7 +237,7 @@ export async function reabrir(usuario: Usuario, eventoId: string, entrada: unkno
 				Object.values(campos),
 			),
 		);
-		await repositorio.inserirFotos(banco, criado.id, fotos);
+		await imoveisRepositorio.inserirFotos(banco, criado.id, fotos);
 		await salvarCaracteristicas(executor, criado.id, caracteristicas);
 		await contatosVinculados.salvarProprietarios(executor, criado.id, proprietarios);
 		await repositorio.marcarReaberto(banco, evento.id, criado.id);

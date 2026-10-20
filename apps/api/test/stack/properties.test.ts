@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import {
 	contactWriteResponse,
+	failureEnvelope,
 	galleryResponse,
 	propertyCreatedResponse,
 	propertyDetailResponse,
@@ -671,4 +672,29 @@ describe("finalidades", () => {
 			db.query("UPDATE imoveis SET finalidade = $1 WHERE id = $2", ["temporada_venda", criado.id]),
 		).rejects.toMatchObject({ code: "23514" });
 	});
+});
+
+test("erros de cadastro, lista e edição de imóvel trazem mensagem e nada interno", async () => {
+	const corretor = como("corretor");
+	const chaves = (texto: string) => Object.keys(JSON.parse(texto) as object).sort();
+	const invalido = await corretor.post("/api/imoveis", { tipo_imovel: "casa", quartos: -1 });
+	const cadastro = checked(invalido, 400, failureEnvelope);
+	expect(cadastro.erros?.length).toBeGreaterThan(0);
+	expect(cadastro.mensagem).toBe(cadastro.erros?.join(" "));
+	const lista = checked(await corretor.get("/api/imoveis?quartos_min=abc"), 400, failureEnvelope);
+	expect(lista.mensagem).toBe(lista.erros?.join(" "));
+	const inexistente = await como("gerente").put(`/api/imoveis/${faker.string.uuid()}`, {
+		titulo: "Não existe",
+	});
+	checked(inexistente, 404, failureEnvelope);
+	expect(chaves(inexistente.text)).toEqual(["mensagem", "sucesso"]);
+	const alheio = await novoImovel("gerente", { visivel_corretores: true });
+	const visibilidade = await corretor.put(`/api/imoveis/${alheio.id}`, { publicado_site: true });
+	checked(visibilidade, 403, failureEnvelope);
+	expect(chaves(visibilidade.text)).toEqual(["mensagem", "sucesso"]);
+	checked(
+		await como("gerente").delete(`/api/imoveis/${faker.string.uuid()}`),
+		404,
+		failureEnvelope,
+	);
 });

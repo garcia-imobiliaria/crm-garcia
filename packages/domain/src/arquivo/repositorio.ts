@@ -46,20 +46,6 @@ export function fotosDoImovel(banco: Banco, imovelId: string) {
 }
 
 /**
- * Grava as fotos de um imóvel recriado; a primeira é a capa.
- *
- * @param banco - Transação em curso.
- * @param imovelId - Id do imóvel.
- * @param urls - URLs na ordem da galeria.
- */
-export async function inserirFotos(banco: Banco, imovelId: string, urls: string[]) {
-	if (!urls.length) return;
-	await banco
-		.insert(imovel_fotos)
-		.values(urls.map((url, ordem) => ({ imovel_id: imovelId, url, ordem, is_capa: ordem === 0 })));
-}
-
-/**
  * Registra no Arquivo o fechamento feito pela imobiliária.
  *
  * @param banco - Transação em curso.

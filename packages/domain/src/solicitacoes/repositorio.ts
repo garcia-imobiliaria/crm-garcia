@@ -339,3 +339,22 @@ export async function resolverExclusao(
 		.set({ status, revisado_por: revisorId, revisado_em: sql`now()` })
 		.where(eq(solicitacoes_exclusao.id, id));
 }
+
+/**
+ * Aprova os pedidos de exclusão pendentes do imóvel, quando a gestão o exclui direto.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param imovelId - Id do imóvel.
+ * @param revisorId - Quem excluiu.
+ */
+export async function aprovarExclusoesPendentes(banco: Banco, imovelId: string, revisorId: string) {
+	await banco
+		.update(solicitacoes_exclusao)
+		.set({ status: "aprovada", revisado_por: revisorId, revisado_em: sql`now()` })
+		.where(
+			and(
+				eq(solicitacoes_exclusao.imovel_id, imovelId),
+				eq(solicitacoes_exclusao.status, "pendente"),
+			),
+		);
+}

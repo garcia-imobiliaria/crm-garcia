@@ -1,12 +1,12 @@
 // Pedidos de edição e de exclusão de imóveis: o corretor propõe, a gestão aprova ou recusa.
 import { podeVer } from "../acesso/acessoImoveis";
-import { COLUNAS_IMOVEL } from "../comum/colunas";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import { campoDe } from "../comum/registro";
 import * as alterar from "../imoveis/alterarImovel";
 import { buscarCaracteristicas } from "../imoveis/caracteristicas";
 import * as complementosImovel from "../imoveis/complementosImovel";
+import * as imoveisRepositorio from "../imoveis/repositorio";
 import { validarDadosImovel } from "../imoveis/validacaoImovel";
 
 import * as repositorio from "./repositorio";
@@ -200,12 +200,7 @@ export async function revisarEdicao(usuario: Usuario, id: string, decisao: unkno
 		// Mesma ordem de travas da edição direta: imóvel, depois pedido.
 		const atual =
 			inicial.imovel_id ?
-				(
-					await executor.query<Imovel>(
-						`SELECT ${COLUNAS_IMOVEL} FROM imoveis WHERE id=$1 FOR UPDATE`,
-						[inicial.imovel_id],
-					)
-				).rows[0]
+				await imoveisRepositorio.buscarImovel(banco, inicial.imovel_id, true)
 			:	undefined;
 		const pedido = await repositorio.travarEdicao(banco, id);
 		if (pedido?.status !== "pendente") throw new ErroDominio("Este pedido já foi resolvido.", 409);

@@ -27,7 +27,6 @@ import * as solicitacoes from "../controllers/solicitacaoController";
 import autenticar from "../middlewares/autenticar";
 import autorizar from "../middlewares/autorizar";
 import validarId from "../middlewares/validarId";
-import validarImovel from "../middlewares/validarImovel";
 
 const router = express.Router();
 
@@ -212,19 +211,13 @@ router.delete(
 	fotos.remover,
 );
 router.get("/caracteristicas", listarCaracteristicas);
-router.post(
-	"/imoveis",
-	autorizar("administrador", "gerente", "corretor"),
-	validarImovel,
-	criarImovel,
-);
+router.post("/imoveis", autorizar("administrador", "gerente", "corretor"), criarImovel);
 router.get("/imoveis", listarImoveis);
 router.get("/imoveis/:id", validarId, buscarImovel);
 router.put(
 	"/imoveis/:id",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
-	validarImovel,
 	atualizarImovel,
 );
 router.delete("/imoveis/:id", autorizar("administrador", "gerente"), validarId, removerImovel);
