@@ -1,6 +1,6 @@
 import { COLUNAS_CARACTERISTICA } from "../comum/colunas";
 
-import type { Caracteristica, Executor, Imovel } from "../comum/tipos";
+import type { CamposImovel, Caracteristica, Executor } from "../comum/tipos";
 
 const TIPOS_BASE = ["apartamento", "casa", "terreno", "sala_comercial", "galpao", "rural"];
 const GRUPOS: Record<string, string[]> = {
@@ -48,7 +48,7 @@ async function buscarCaracteristicas(client: Executor, imovelId: string) {
 async function validarCaracteristicas(
 	client: Executor,
 	codigos: string[],
-	imovel: Partial<Imovel>,
+	imovel: Partial<CamposImovel>,
 	anteriores: string[] = [],
 ): Promise<string[]> {
 	if (!codigos.length) return [];

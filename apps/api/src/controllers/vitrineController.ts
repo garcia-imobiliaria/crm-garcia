@@ -2,6 +2,7 @@ import path from "node:path";
 
 import * as arquivos from "@crm/domain/armazenamento/arquivosLocais";
 import pool from "@crm/domain/comum/pool";
+import { campoDe } from "@crm/domain/comum/registro";
 import { unico } from "@crm/domain/comum/unico";
 import { regiaoPublica } from "@crm/domain/imoveis/regiaoPublica";
 
@@ -42,17 +43,17 @@ export interface ImovelPublico extends Imovel {
 /** Reduz o imóvel aos campos que a vitrine pública pode expor. */
 function publico(imovel: ImovelPublico) {
 	const saida: Record<string, unknown> = Object.fromEntries(
-		campos.map((campo) => [campo, imovel[campo]]),
+		campos.map((campo) => [campo, campoDe(imovel, campo)]),
 	);
 	saida.regiao = regiaoPublica(imovel);
 	for (const finalidade of ["venda", "aluguel", "temporada"])
 		saida[`valor_${finalidade}`] =
 			(
 				imovel.mostrar_valor_site === false ||
-				imovel.dados_complementares?.[`exibir_valor_${finalidade}`] === false
+				campoDe(imovel.dados_complementares, `exibir_valor_${finalidade}`) === false
 			) ?
 				null
-			:	imovel[`valor_${finalidade}`];
+			:	campoDe(imovel, `valor_${finalidade}`);
 	saida.fotos = (imovel.fotos || [])
 		.map((foto) => ({
 			url:

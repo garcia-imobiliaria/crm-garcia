@@ -14,6 +14,7 @@ interface Nomeado {
 /** Imóvel enriquecido com o que a ficha completa exibe; `completar` preenche os campos opcionais. */
 export interface FichaImovel extends Imovel {
 	proprietarios: Nomeado[];
+	historico?: { campos: unknown; criado_em: Date }[];
 	responsaveis?: { captador: string | null; corretor: string | null };
 	fechamentos?: Record<string, unknown>[];
 	qualidade?: ReturnType<typeof qualidade>;

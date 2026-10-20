@@ -3,6 +3,7 @@ import { podeVer } from "../acesso/acessoImoveis";
 import { COLUNAS_IMOVEL } from "../comum/colunas";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
+import { campoDe } from "../comum/registro";
 import * as alterar from "../imoveis/alterarImovel";
 import { buscarCaracteristicas } from "../imoveis/caracteristicas";
 import * as complementosImovel from "../imoveis/complementosImovel";
@@ -135,10 +136,10 @@ export async function solicitarEdicao(
 				Object.fromEntries(
 					Object.keys(dados_complementares ?? {}).map((campo) => [
 						campo,
-						atual.dados_complementares?.[campo] ?? null,
+						campoDe(atual.dados_complementares, campo) ?? null,
 					]),
 				)
-			:	atual[coluna],
+			:	campoDe(atual, coluna),
 		]),
 	);
 	const id = await repositorio.inserirEdicao(conexao.banco, {
@@ -222,10 +223,10 @@ export async function revisarEdicao(usuario: Usuario, id: string, decisao: unkno
 							Object.fromEntries(
 								Object.keys(valor as object).map((chave) => [
 									chave,
-									atual.dados_complementares?.[chave] ?? null,
+									campoDe(atual.dados_complementares, chave) ?? null,
 								]),
 							)
-						:	atual[campo],
+						:	campoDe(atual, campo),
 					),
 			);
 			if (mudou)

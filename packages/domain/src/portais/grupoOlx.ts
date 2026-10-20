@@ -1,5 +1,7 @@
 // VRSync: https://developers.grupozap.com/feeds/vrsync/elements/details.html
-import type { Caracteristica, Imovel } from "../comum/tipos";
+import { campoDe } from "../comum/registro";
+
+import type { CamposImovel, Caracteristica } from "../comum/tipos";
 
 /** Foto de um imóvel; o portal exige URL pública. */
 interface FotoPortal {
@@ -8,7 +10,7 @@ interface FotoPortal {
 }
 
 /** Imóvel carregado com fotos, mídias e características para exportação ao portal. */
-export interface ImovelPortal extends Partial<Imovel> {
+export interface ImovelPortal extends Partial<CamposImovel> {
 	caracteristicas?: (Pick<Caracteristica, "codigo" | "nome" | "categoria"> & { ativo?: boolean })[];
 	fotos?: FotoPortal[];
 	midias?: { tipo: string; url: string }[];
@@ -263,7 +265,7 @@ function prepararImovel(imovel: ImovelPortal) {
 		["esquina", "Imóvel de esquina", "Corner Property"],
 	];
 	for (const [codigo, nome, destino] of marcas) {
-		if (complementos[codigo] === true)
+		if (campoDe(complementos, codigo) === true)
 			mapeamento.push({ codigo, nome, categoria: "imovel", destino });
 	}
 	if (complementos.orientacao_solar)
@@ -320,7 +322,7 @@ function prepararImovel(imovel: ImovelPortal) {
 	)[complementos.uso ?? ""];
 	if (uso) detalhes += tag("UsageType", uso);
 	function numero(campo: string, nome: string, atributos: string, obrigatorio = false, minimo = 0) {
-		const valor = imovel[campo];
+		const valor = campoDe(imovel, campo);
 		const rotulo =
 			(
 				{
@@ -405,7 +407,7 @@ function prepararImovel(imovel: ImovelPortal) {
 	if (features.length)
 		detalhes += `<Features>${features.map((recurso) => tag("Feature", recurso)).join("")}</Features>`;
 	for (const campo of ["logradouro", "numero", "bairro", "cidade"])
-		if (!String(imovel[campo] || "").trim()) erros.push(`Endereço: preencha ${campo}.`);
+		if (!String(campoDe(imovel, campo) || "").trim()) erros.push(`Endereço: preencha ${campo}.`);
 	if (!ESTADOS[imovel.estado ?? ""]) erros.push("Endereço: UF inválida.");
 	if (!/^\d{8}$/.test(String(imovel.cep || "").replaceAll(/\D/g, "")))
 		erros.push("Endereço: CEP precisa de oito dígitos.");

@@ -41,7 +41,9 @@ async function criarImovel(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
 		const criado = await transacao(
-			async (client): Promise<{ erros: string[] } | { imovel: Imovel }> => {
+			async (
+				client,
+			): Promise<{ erros: string[] } | { imovel: Imovel & { caracteristicas: string[] } }> => {
 				const { fotos = [], caracteristicas = [], proprietarios, ...dados }: DadosImovel = req.body;
 				const erros = [
 					...(await validarCaracteristicas(client, caracteristicas, dados)),

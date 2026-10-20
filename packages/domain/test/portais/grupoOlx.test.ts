@@ -39,7 +39,7 @@ const base = {
 		{ codigo: "piscina_condominio", nome: "Piscina", categoria: "condominio" },
 		{ codigo: "sofa", nome: "Sofá", categoria: "imovel" },
 	],
-	dados_complementares: { uso: "residencial", observacoes_internas: "SEGREDO" },
+	dados_complementares: { uso: "residencial" as const, observacoes_internas: "SEGREDO" },
 	proprietarios: [{ nome: "PROPRIETARIO_SECRETO" }],
 };
 test("VRSync mantém venda e aluguel, escapa XML e preserva todas as características", () => {

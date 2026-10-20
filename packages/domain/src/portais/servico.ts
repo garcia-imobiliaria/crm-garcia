@@ -11,7 +11,7 @@ import * as repositorio from "./repositorio";
  * @returns O relatório de pendências por imóvel, se o feed é exportável e o XML.
  */
 export async function feedGrupoOlx() {
-	const imoveis = await repositorio.imoveisParaPortais(conexaoPadrao().executor);
+	const imoveis = await repositorio.imoveisParaPortais(conexaoPadrao().banco);
 	return prepararFeed(imoveis, {
 		nome: process.env.OLX_CONTATO_NOME,
 		email: process.env.OLX_CONTATO_EMAIL,

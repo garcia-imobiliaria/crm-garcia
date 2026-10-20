@@ -1,7 +1,9 @@
-import type { Imovel } from "../comum/tipos";
+import { campoDe } from "../comum/registro";
+
+import type { CamposImovel, Imovel } from "../comum/tipos";
 
 /** Imóvel com as relações que contam para a nota de qualidade do cadastro. */
-type ImovelQualificavel = Partial<Imovel> & {
+type ImovelQualificavel = Partial<CamposImovel> & {
 	caracteristicas?: string[];
 	fotos?: unknown[];
 	proprietarios?: unknown[];
@@ -78,7 +80,9 @@ function qualidade(imovel: ImovelQualificavel) {
 			"endereco",
 			"Endereço completo: logradouro, bairro, cidade, UF e CEP",
 			15,
-			["logradouro", "bairro", "cidade", "estado", "cep"].every((campo) => !!imovel[campo]),
+			["logradouro", "bairro", "cidade", "estado", "cep"].every(
+				(campo) => !!campoDe(imovel, campo),
+			),
 		],
 		[
 			"comodos",
@@ -100,7 +104,7 @@ function qualidade(imovel: ImovelQualificavel) {
 			15,
 			(imovel.finalidade || "")
 				.split("_")
-				.every((finalidade) => Number(imovel[`valor_${finalidade}`]) > 0),
+				.every((finalidade) => Number(campoDe(imovel, `valor_${finalidade}`)) > 0),
 		],
 		["iptu", "IPTU anual informado (zero se isento)", 4, imovel.valor_iptu != null],
 		["condominio", "Condomínio informado (zero se isento)", 3, imovel.valor_condominio != null],

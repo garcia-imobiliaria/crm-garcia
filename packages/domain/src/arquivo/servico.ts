@@ -6,6 +6,7 @@ import { gestao, podeVer } from "../acesso/acessoImoveis";
 import { COLUNAS_IMOVEL } from "../comum/colunas";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
+import { campoDe } from "../comum/registro";
 import { unico } from "../comum/unico";
 import { salvarCaracteristicas, validarCaracteristicas } from "../imoveis/caracteristicas";
 import * as complementosImovel from "../imoveis/complementosImovel";
@@ -150,7 +151,7 @@ export async function registrarFechamento(usuario: Usuario, imovelId: string, en
 				"O imóvel precisa estar disponível ou em negociação para registrar um novo fechamento.",
 				409,
 			);
-		if (new Date(imovel.atualizado_em as Date).getTime() !== Date.parse(fechamento.atualizado_em))
+		if (imovel.atualizado_em.getTime() !== Date.parse(fechamento.atualizado_em))
 			throw new ErroDominio(
 				"O cadastro mudou. Atualize a página e confira os dados antes de fechar.",
 				409,
@@ -161,13 +162,13 @@ export async function registrarFechamento(usuario: Usuario, imovelId: string, en
 		const dados: Record<string, unknown> = Object.fromEntries(
 			CAMPOS.filter((campo) => campo in imovel && !FORA_DO_FECHAMENTO.has(campo)).map((campo) => [
 				campo,
-				imovel[campo],
+				campoDe(imovel, campo),
 			]),
 		);
 		dados.dados_complementares = Object.fromEntries(
 			["area_construida", "uso"]
-				.filter((campo) => imovel.dados_complementares?.[campo] != null)
-				.map((campo) => [campo, imovel.dados_complementares?.[campo]]),
+				.filter((campo) => campoDe(imovel.dados_complementares, campo) != null)
+				.map((campo) => [campo, campoDe(imovel.dados_complementares, campo)]),
 		);
 		const codigos = await repositorio.codigosCaracteristicas(banco, imovel.id);
 		dados.caracteristicas = codigos;

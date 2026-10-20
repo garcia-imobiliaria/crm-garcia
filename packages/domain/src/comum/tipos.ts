@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 
+import type { schema } from "@crm/database";
 import type { Perfil } from "@crm/shared";
 
 /** Perfis de acesso aceitos pela constraint `usuarios_perfil_check`. */
@@ -42,48 +43,27 @@ export interface DadosComplementares {
 	[campo: string]: unknown;
 }
 
-/** Linha de `imoveis`; só as colunas conhecidas são tipadas, as demais ficam em `unknown`. */
-export interface Imovel {
-	id: string;
-	codigo_referencia: string | null;
-	titulo: string | null;
-	descricao: string | null;
-	tipo_imovel: string | null;
-	finalidade: string;
-	status: string;
-	ativo: boolean | null;
-	cep: string | null;
-	logradouro: string | null;
-	numero: string | null;
-	complemento: string | null;
-	bairro: string | null;
-	cidade: string | null;
-	estado: string | null;
-	latitude: Numerico;
-	longitude: Numerico;
-	quartos: number | null;
-	suites: number | null;
-	banheiros: number | null;
-	vagas_garagem: number | null;
-	area_util: Numerico;
-	area_total: Numerico;
-	area_terreno: Numerico;
-	situacao: string | null;
-	valor_venda: Numerico;
-	valor_aluguel: Numerico;
-	valor_temporada: Numerico;
-	valor_condominio: Numerico;
-	valor_iptu: Numerico;
-	em_condominio: boolean | null;
-	destaque: boolean;
-	visivel_corretores: boolean;
-	criado_por: string | null;
-	dados_complementares: DadosComplementares | null;
-	[campo: string]: unknown;
-}
+/** Linha de `imoveis`, como o banco a devolve (colunas `numeric` em texto). */
+export type Imovel = typeof schema.imoveis.$inferSelect;
+
+/** Colunas de `imoveis`, com o tipo do Drizzle de cada uma. */
+type ColunasImovel = typeof schema.imoveis._.columns;
+
+/** Nomes das colunas `numeric` de `imoveis` (valores, áreas, medidas e coordenadas). */
+type CampoNumerico = {
+	[Coluna in keyof ColunasImovel]: ColunasImovel[Coluna]["_"]["columnType"] extends "PgNumeric" ?
+		Coluna
+	:	never;
+}[keyof ColunasImovel];
+
+/**
+ * Colunas de `imoveis` com as `numeric` em número ou texto: o formulário validado traz números, a
+ * linha do banco traz texto. As regras puras (qualidade, região, portais) aceitam os dois.
+ */
+export type CamposImovel = Omit<Imovel, CampoNumerico> & Record<CampoNumerico, Numerico>;
 
 /** Alterações aceitas para um imóvel (criação completa ou edição parcial). */
-export type DadosImovel = Partial<Imovel> & {
+export type DadosImovel = Partial<CamposImovel> & {
 	caracteristicas?: string[];
 	fotos?: string[];
 	proprietarios?: ProprietarioVinculado[];
