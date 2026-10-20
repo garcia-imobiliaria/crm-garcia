@@ -3,8 +3,8 @@ import path from "node:path";
 
 import { expect, test } from "vitest";
 
-import { galleryResponse } from "@crm/shared";
-import { checked, item, png } from "@crm/testing";
+import { failureEnvelope, galleryResponse } from "@crm/shared";
+import { checked, faker, item, png } from "@crm/testing";
 
 import { como, ficha, novoImovel, pastaUploads, stack } from "../support/stack";
 
@@ -106,4 +106,34 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 	expect((await como("gerente").delete(`/api/imoveis/${outro.id}/fotos/${item(ids)}`)).status).toBe(
 		404,
 	);
+});
+
+test("galeria: limite de 60 fotos, foto ou imóvel inexistente e título inválido", async () => {
+	const corretor = como("corretor");
+	const cheio = await novoImovel("corretor", {
+		fotos: Array.from({ length: 60 }, (_, numero) => `https://example.com/${String(numero)}.jpg`),
+	});
+	const limite = await corretor.upload(`/api/imoveis/${cheio.id}/fotos`, png(), "image/png");
+	expect(checked(limite, 409, failureEnvelope).mensagem).toContain("60 fotos");
+	const fotoAlheia = item((await ficha("corretor", cheio.id)).fotos).id;
+	const imovel = await novoImovel("corretor");
+	const galeria = `/api/imoveis/${imovel.id}/fotos`;
+	checked(
+		await corretor.put(`${galeria}/${fotoAlheia}`, { titulo: "Outra" }),
+		404,
+		failureEnvelope,
+	);
+	checked(
+		await corretor.put(`/api/imoveis/${faker.string.uuid()}/fotos/${fotoAlheia}`, {
+			titulo: "Sem imóvel",
+		}),
+		404,
+		failureEnvelope,
+	);
+	checked(
+		await corretor.put(`${galeria}/${fotoAlheia}`, { titulo: "x".repeat(161) }),
+		400,
+		failureEnvelope,
+	);
+	checked(await corretor.delete(`${galeria}/${fotoAlheia}`), 404, failureEnvelope);
 });

@@ -222,3 +222,104 @@ export async function listarImoveis(
 		imoveis: rows,
 	};
 }
+
+/**
+ * Trava o imóvel para alterar a galeria e devolve quem o criou.
+ *
+ * @param banco - Transação em curso.
+ * @param id - Id do imóvel.
+ *
+ * @returns O autor do imóvel, ou `undefined` sem imóvel.
+ */
+export async function travarParaGaleria(banco: Banco, id: string) {
+	const [imovel] = await banco
+		.select({ criado_por: imoveis.criado_por })
+		.from(imoveis)
+		.where(eq(imoveis.id, id))
+		.for("update");
+	return imovel;
+}
+
+/**
+ * Acrescenta uma foto ao fim da galeria.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param foto - Imóvel, URL, posição e se é a capa.
+ */
+export async function inserirFoto(banco: Banco, foto: typeof imovel_fotos.$inferInsert) {
+	await banco.insert(imovel_fotos).values(foto);
+}
+
+/**
+ * Regrava a ordem da galeria: a primeira foto da lista vira a capa.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param imovelId - Id do imóvel.
+ * @param ids - Ids das fotos na nova ordem.
+ */
+export async function ordenarFotos(banco: Banco, imovelId: string, ids: string[]) {
+	await banco
+		.update(imovel_fotos)
+		.set({ is_capa: false })
+		.where(eq(imovel_fotos.imovel_id, imovelId));
+	for (const [ordem, id] of ids.entries())
+		await banco
+			.update(imovel_fotos)
+			.set({ ordem, is_capa: ordem === 0 })
+			.where(and(eq(imovel_fotos.id, id), eq(imovel_fotos.imovel_id, imovelId)));
+}
+
+/**
+ * Remove fotos da galeria.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param imovelId - Id do imóvel.
+ * @param ids - Ids das fotos.
+ */
+export async function removerFotos(banco: Banco, imovelId: string, ids: string[]) {
+	await banco
+		.delete(imovel_fotos)
+		.where(and(eq(imovel_fotos.imovel_id, imovelId), inArray(imovel_fotos.id, ids)));
+}
+
+/**
+ * Altera o título de uma foto.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param imovelId - Id do imóvel.
+ * @param id - Id da foto.
+ * @param titulo - Título novo, ou `null` para limpar.
+ *
+ * @returns `true` quando a foto existe no imóvel.
+ */
+export async function renomearFoto(
+	banco: Banco,
+	imovelId: string,
+	id: string,
+	titulo: string | null,
+) {
+	const alteradas = await banco
+		.update(imovel_fotos)
+		.set({ titulo })
+		.where(and(eq(imovel_fotos.id, id), eq(imovel_fotos.imovel_id, imovelId)))
+		.returning({ id: imovel_fotos.id });
+	return alteradas.length > 0;
+}
+
+/**
+ * Autor e visibilidade do imóvel dono de uma foto, pela URL.
+ *
+ * @param banco - Conexão.
+ * @param url - URL da foto.
+ *
+ * @returns O imóvel, ou `undefined` quando nenhuma foto usa a URL.
+ */
+export async function imovelDaFoto(banco: Banco, url: string) {
+	const [imovel] = await banco
+		.select({ criado_por: imoveis.criado_por, visivel_corretores: imoveis.visivel_corretores })
+		.from(imovel_fotos)
+		.innerJoin(imoveis, eq(imoveis.id, imovel_fotos.imovel_id))
+		.where(eq(imovel_fotos.url, url))
+		.limit(1);
+	return imovel;
+}
