@@ -21,6 +21,8 @@ import { imoveis } from "./imoveis";
 import { bytea } from "./tipos";
 import { usuarios } from "./usuarios";
 
+import type { ContactRecord } from "@crm/shared";
+
 export const contatos = pgTable(
 	"contatos",
 	{
@@ -41,10 +43,10 @@ export const contatos = pgTable(
 			.array()
 			.default(sql`'{}'`)
 			.notNull(),
-		sexo: text(),
-		telefones: jsonb().default([]).notNull(),
-		endereco: jsonb().default({}).notNull(),
-		dados_bancarios: jsonb().default({}).notNull(),
+		sexo: text().$type<NonNullable<ContactRecord["sexo"]>>(),
+		telefones: jsonb().$type<ContactRecord["telefones"]>().default([]).notNull(),
+		endereco: jsonb().$type<ContactRecord["endereco"]>().default({}).notNull(),
+		dados_bancarios: jsonb().$type<ContactRecord["dados_bancarios"]>().default({}).notNull(),
 		privado: boolean().default(true).notNull(),
 		acesso_usuarios: uuid()
 			.array()

@@ -1,23 +1,17 @@
 // Participantes do contrato e o cadastro de contatos: acesso, contatos novos, dados ausentes
 // completados e vínculo de cônjuge. O contrato guarda sua própria cópia dos dados.
-import { filtro, parametrosFiltro } from "../acesso/acessoContatos";
 import { podeVer } from "../acesso/acessoImoveis";
 import { validarExtras } from "../contatos/cadastroContato";
+import * as contatosRepositorio from "../contatos/repositorio";
+import * as imoveisRepositorio from "../imoveis/repositorio";
 
 import { ErroContrato } from "./validacaoContrato";
 
+import type { Banco } from "@crm/database";
 import type { AgreementData, AgreementParty } from "@crm/shared";
 
-import type { Executor, Usuario } from "../comum/tipos";
-
-/** Linha de contato com os campos que o contrato completa. */
-interface ContatoCadastro {
-	id: string;
-	telefone: string | null;
-	email: string | null;
-	sexo: string | null;
-	[campo: string]: unknown;
-}
+import type { Usuario } from "../comum/tipos";
+import type { CamposContato, ContatoGravado } from "../contatos/repositorio";
 
 /** Campos de texto que o contrato completa quando estão vazios no contato. */
 const COMPLETAVEIS = [
@@ -51,27 +45,18 @@ function pessoas(dados: AgreementData): { contato_id: string | null }[] {
 /**
  * Recusa o contrato quando o usuário não acessa o imóvel ou algum contato citado.
  *
- * @param db - Conexão ou transação.
+ * @param banco - Conexão ou transação.
  * @param usuario - Usuário autenticado.
  * @param dados - Dados da versão.
  */
-export async function conferirAcesso(db: Executor, usuario: Usuario, dados: AgreementData) {
-	const imovel = (
-		await db.query<{ criado_por: string | null; visivel_corretores: boolean }>(
-			"SELECT criado_por,visivel_corretores FROM imoveis WHERE id=$1",
-			[dados.imovel_id],
-		)
-	).rows[0];
+export async function conferirAcesso(banco: Banco, usuario: Usuario, dados: AgreementData) {
+	const imovel = await imoveisRepositorio.buscarImovel(banco, dados.imovel_id);
 	if (!imovel || !podeVer(usuario, imovel)) throw new ErroContrato("Imóvel sem acesso.", 404);
 	const ids = [
 		...new Set(pessoas(dados).flatMap((pessoa) => (pessoa.contato_id ? [pessoa.contato_id] : []))),
 	];
-	if (!ids.length) return;
-	const resultado = await db.query(
-		`SELECT c.id FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${filtro(usuario, "c", "$2")}`,
-		[ids, ...parametrosFiltro(usuario)],
-	);
-	if (resultado.rowCount !== ids.length) throw new ErroContrato("Participante sem acesso.", 404);
+	const visiveis = await imoveisRepositorio.contatosVisiveisEntre(banco, ids, usuario);
+	if (visiveis.length !== ids.length) throw new ErroContrato("Participante sem acesso.", 404);
 }
 
 /**
@@ -79,11 +64,11 @@ export async function conferirAcesso(db: Executor, usuario: Usuario, dados: Agre
  * completa só os dados vazios (o que já está no contato é preservado), registra no histórico e
  * grava o vínculo de cônjuge. Altera `d` com os ids criados e os contatos do cadastro.
  *
- * @param db - Transação em curso.
+ * @param banco - Transação em curso.
  * @param usuario - Usuário autenticado.
  * @param dados - Dados da versão.
  */
-export async function sincronizarContatos(db: Executor, usuario: Usuario, dados: AgreementData) {
+export async function sincronizarContatos(banco: Banco, usuario: Usuario, dados: AgreementData) {
 	if (dados.externo) return;
 	const titulares = [
 		...dados.locadores,
@@ -96,32 +81,22 @@ export async function sincronizarContatos(db: Executor, usuario: Usuario, dados:
 	const ids = [
 		...new Set(todas.flatMap((pessoa) => (pessoa.contato_id ? [pessoa.contato_id] : []))),
 	].sort();
-	if (ids.length)
-		await db.query("SELECT id FROM contatos WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE", [
-			ids,
-		]);
+	await contatosRepositorio.travarContatos(banco, ids);
 	for (const pessoa of todas) {
 		if (!pessoa.nome.trim()) continue;
-		let contato: ContatoCadastro | undefined;
+		let contato: ContatoGravado | undefined;
 		if (pessoa.contato_id) {
-			contato = (
-				await db.query<ContatoCadastro>(
-					`SELECT c.* FROM contatos c WHERE c.id=$1 AND ${filtro(usuario, "c", "$2")}`,
-					[pessoa.contato_id, ...parametrosFiltro(usuario)],
-				)
-			).rows[0];
+			contato = await contatosRepositorio.buscarAcessivel(banco, usuario, pessoa.contato_id);
 			if (!contato) throw new ErroContrato("Contato sem acesso para atualizar.", 404);
 		} else {
-			contato = (
-				await db.query<ContatoCadastro>(
-					"INSERT INTO contatos(nome,tipo_pessoa,criado_por,privado) VALUES($1,$2,$3,true) RETURNING *",
-					[pessoa.nome, pessoa.tipo_pessoa, usuario.id],
-				)
-			).rows[0];
-			if (!contato) throw new Error("Contato não criado.");
+			contato = await contatosRepositorio.inserirContato(
+				banco,
+				{ nome: pessoa.nome, tipo_pessoa: pessoa.tipo_pessoa, privado: true },
+				usuario.id,
+			);
 			pessoa.contato_id = contato.id;
 		}
-		const campos: Record<string, unknown> = {};
+		const campos: CamposContato = {};
 		for (const campo of COMPLETAVEIS) {
 			const atual = contato[campo];
 			if ((typeof atual !== "string" || !atual.trim()) && pessoa[campo].trim())
@@ -149,38 +124,33 @@ export async function sincronizarContatos(db: Executor, usuario: Usuario, dados:
 		pessoa.email ||= contato.email ?? "";
 		const chaves = Object.keys(campos);
 		if (!chaves.length) continue;
-		await db.query(
-			`UPDATE contatos SET ${chaves.map((chave, posicao) => `${chave}=$${String(posicao + 1)}`).join(",")} WHERE id=$${String(chaves.length + 1)}`,
-			[...Object.values(campos), contato.id],
-		);
-		await db.query("INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)", [
-			contato.id,
+		await contatosRepositorio.atualizarContato(banco, contato.id, campos);
+		await contatosRepositorio.anotarHistorico(
+			banco,
+			[contato.id],
 			`Dados ausentes completados no contrato: ${chaves.filter((chave) => chave !== "telefones").join(", ")}`,
 			usuario.id,
-		]);
+		);
 	}
 	for (const titular of titulares) {
 		const conjuge = titular.conjuge?.contato_id;
 		if (!conjuge || !titular.contato_id) continue;
 		if (titular.contato_id === conjuge)
 			throw new ErroContrato("Uma pessoa não pode ser seu próprio cônjuge.", 409);
-		const vinculoAtual = (
-			await db.query<{ parceiro_id: string }>(
-				"SELECT parceiro_id FROM contato_conjuges WHERE contato_id=$1",
-				[titular.contato_id],
-			)
-		).rows[0];
-		if (vinculoAtual && vinculoAtual.parceiro_id !== conjuge)
+		const parceiroAtual = await contatosRepositorio.conjugeDe(banco, titular.contato_id);
+		if (parceiroAtual && parceiroAtual !== conjuge)
 			throw new ErroContrato("O contato já possui outro cônjuge.", 409);
-		if (vinculoAtual) continue;
-		await db.query(
-			"INSERT INTO contato_relacoes(origem,destino,tipo) VALUES($1,$2,'conjuge') ON CONFLICT DO NOTHING",
-			[titular.contato_id, conjuge],
+		if (parceiroAtual) continue;
+		await contatosRepositorio.alterarRelacao(
+			banco,
+			{ origem: titular.contato_id, destino: conjuge, tipo: "conjuge" },
+			false,
 		);
-		for (const id of [titular.contato_id, conjuge])
-			await db.query(
-				"INSERT INTO contato_historico(contato_id,texto,criado_por) VALUES($1,$2,$3)",
-				[id, "Vínculo de cônjuge adicionado pelo contrato", usuario.id],
-			);
+		await contatosRepositorio.anotarHistorico(
+			banco,
+			[titular.contato_id, conjuge],
+			"Vínculo de cônjuge adicionado pelo contrato",
+			usuario.id,
+		);
 	}
 }

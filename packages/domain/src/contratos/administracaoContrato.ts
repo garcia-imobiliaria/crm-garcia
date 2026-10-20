@@ -6,64 +6,46 @@ import JSZip from "jszip";
 
 import { AGREEMENT_SIGNING_CITY } from "@crm/shared";
 
+import * as contatosRepositorio from "../contatos/repositorio";
+import * as imoveisRepositorio from "../imoveis/repositorio";
+
 import { data, dinheiro } from "./extensoContrato";
 import { concordancia } from "./participantesContrato";
 import { documento } from "./qualificacaoContrato";
 import { ErroContrato } from "./validacaoContrato";
 
+import type { Banco } from "@crm/database";
 import type {
 	AdministrationData,
 	AgreementData,
 	AgreementParty,
-	ContactRecord,
 	ExternalData,
 	LeaseData,
 } from "@crm/shared";
 
-import type { Executor } from "../comum/tipos";
-
 const NAMESPACE_WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
-/** Reads a contact with the columns that the administration snapshot uses. */
-const SELECIONAR_CONTATO =
-	"SELECT id,nome,tipo_pessoa,sexo,cpf,cnpj,rg,orgao_expedidor,nacionalidade,estado_civil,profissao,telefone,email,endereco,dados_bancarios FROM contatos WHERE id=$1";
-
 /** Contact as the administration snapshot reads it. */
-type ContatoQualificado = Pick<
-	ContactRecord,
-	| "id"
-	| "nome"
-	| "tipo_pessoa"
-	| "sexo"
-	| "cpf"
-	| "cnpj"
-	| "rg"
-	| "orgao_expedidor"
-	| "nacionalidade"
-	| "estado_civil"
-	| "profissao"
-	| "telefone"
-	| "email"
-	| "endereco"
-	| "dados_bancarios"
+type ContatoQualificado = NonNullable<
+	Awaited<ReturnType<typeof contatosRepositorio.contatoQualificado>>
 >;
 
 /**
  * Captures registry data once, within the transaction that saves a rental version.
  *
- * @param db - Executor of the saving transaction.
+ * @param banco - The saving transaction.
  * @param dados - Validated agreement data.
  *
  * @returns The snapshot, or `null` when the agreement has no administration.
  */
 export async function capturarAdministracao(
-	db: Executor,
+	banco: Banco,
 	dados: AgreementData,
 ): Promise<AdministrationData | null> {
 	if (dados.modalidade !== "locacao" || !dados.com_administracao) return null;
 	if (!dados.externo)
 		return {
-			locadores: await capturarLocadoresDoContrato(db, dados.locadores),
+			locadores: await capturarLocadoresDoContrato(banco, dados.locadores),
 			aluguel: dados.aluguel,
 			endereco_imovel: dados.endereco_imovel,
 			uso: dados.uso,
@@ -71,22 +53,17 @@ export async function capturarAdministracao(
 			cidade_assinatura: dados.cidade_assinatura,
 			testemunhas: dados.testemunhas,
 		};
-	const imovel = (
-		await db.query<{
-			endereco: string;
-			bairro: string;
-			cidade: string;
-			estado: string;
-			cep: string;
-		}>(
-			"SELECT concat_ws(', ',logradouro,numero,complemento) endereco,bairro,cidade,estado,cep FROM imoveis WHERE id=$1",
-			[dados.imovel_id],
-		)
-	).rows[0];
+	const imovel = await imoveisRepositorio.buscarImovel(banco, dados.imovel_id);
 	return {
-		locadores: await capturarLocadoresDoCadastro(db, dados.locadores),
+		locadores: await capturarLocadoresDoCadastro(banco, dados.locadores),
 		aluguel: dados.aluguel,
-		endereco_imovel: [imovel?.endereco, imovel?.bairro, imovel?.cidade, imovel?.estado, imovel?.cep]
+		endereco_imovel: [
+			[imovel?.logradouro, imovel?.numero, imovel?.complemento].filter(Boolean).join(", "),
+			imovel?.bairro,
+			imovel?.cidade,
+			imovel?.estado,
+			imovel?.cep,
+		]
 			.filter(Boolean)
 			.join(", "),
 		uso: "",
@@ -101,13 +78,14 @@ export async function capturarAdministracao(
 /**
  * Reads the contact behind an agreement party.
  *
- * @param db - Executor of the saving transaction.
+ * @param banco - The saving transaction.
  * @param contatoId - Contact id of the party.
  *
  * @returns The contact.
  */
-async function buscarContato(db: Executor, contatoId: string | null): Promise<ContatoQualificado> {
-	const contato = (await db.query<ContatoQualificado>(SELECIONAR_CONTATO, [contatoId])).rows[0];
+async function buscarContato(banco: Banco, contatoId: string | null): Promise<ContatoQualificado> {
+	const contato =
+		contatoId ? await contatosRepositorio.contatoQualificado(banco, contatoId) : undefined;
 	if (!contato) throw new ErroContrato("Proprietário não encontrado.", 404);
 	return contato;
 }
@@ -116,18 +94,18 @@ async function buscarContato(db: Executor, contatoId: string | null): Promise<Co
  * Generated rental: the owners keep the qualification typed in the agreement; only the bank
  * details come from the registry.
  *
- * @param db - Executor of the saving transaction.
+ * @param banco - The saving transaction.
  * @param locadores - Owners of the agreement.
  *
  * @returns The owners of the snapshot.
  */
 async function capturarLocadoresDoContrato(
-	db: Executor,
+	banco: Banco,
 	locadores: LeaseData["locadores"],
 ): Promise<AdministrationData["locadores"]> {
 	const capturados: AdministrationData["locadores"] = [];
 	for (const locador of locadores) {
-		const contato = await buscarContato(db, locador.contato_id);
+		const contato = await buscarContato(banco, locador.contato_id);
 		capturados.push({ pessoa: { ...locador }, banco: { ...contato.dados_bancarios } });
 	}
 	return capturados;
@@ -136,31 +114,23 @@ async function capturarLocadoresDoContrato(
 /**
  * External rental: the owners and their linked spouses are qualified from the registry.
  *
- * @param db - Executor of the saving transaction.
+ * @param banco - The saving transaction.
  * @param locadores - Owners of the agreement.
  *
  * @returns The owners of the snapshot.
  */
 async function capturarLocadoresDoCadastro(
-	db: Executor,
+	banco: Banco,
 	locadores: ExternalData["locadores"],
 ): Promise<AdministrationData["locadores"]> {
 	const capturados: AdministrationData["locadores"] = [];
 	for (const locador of locadores) {
-		const contato = await buscarContato(db, locador.contato_id);
+		const contato = await buscarContato(banco, locador.contato_id);
 		const pessoa = pessoaDoContato(contato);
-		const vinculo = (
-			await db.query<{ parceiro_id: string }>(
-				"SELECT parceiro_id FROM contato_conjuges WHERE contato_id=$1",
-				[contato.id],
-			)
-		).rows[0];
-		if (vinculo) {
-			const conjuge = (
-				await db.query<ContatoQualificado>(SELECIONAR_CONTATO, [vinculo.parceiro_id])
-			).rows[0];
-			if (conjuge) pessoa.conjuge = pessoaDoContato(conjuge);
-		}
+		const parceiro = await contatosRepositorio.conjugeDe(banco, contato.id);
+		const conjuge =
+			parceiro ? await contatosRepositorio.contatoQualificado(banco, parceiro) : undefined;
+		if (conjuge) pessoa.conjuge = pessoaDoContato(conjuge);
 		capturados.push({ pessoa, banco: { ...contato.dados_bancarios } });
 	}
 	return capturados;
@@ -189,7 +159,8 @@ function pessoaDoContato(contato: ContatoQualificado): AgreementParty {
 	return {
 		contato_id: contato.id,
 		nome: contato.nome,
-		tipo_pessoa: contato.tipo_pessoa,
+		// Sem tipo gravado vale o padrão do cadastro: pessoa física.
+		tipo_pessoa: contato.tipo_pessoa === "juridica" ? "juridica" : "fisica",
 		tratamento:
 			contato.tipo_pessoa === "juridica" ? "feminino"
 			: contato.sexo === "masculino" || contato.sexo === "feminino" ? contato.sexo

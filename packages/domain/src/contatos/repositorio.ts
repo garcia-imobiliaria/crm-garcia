@@ -1,6 +1,20 @@
 // Consultas dos contatos: ficha, busca, histórico, vínculos com imóveis, vínculos pessoais e
 // cônjuge. A regra de acesso vem de `contatoVisivel`.
-import { and, asc, count, desc, eq, exists, gte, ilike, inArray, ne, or, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	count,
+	desc,
+	eq,
+	exists,
+	gte,
+	ilike,
+	inArray,
+	lte,
+	ne,
+	or,
+	sql,
+} from "drizzle-orm";
 
 import { schema } from "@crm/database";
 
@@ -673,4 +687,101 @@ export function contatosParaFormulario(banco: Banco, usuario: Usuario) {
 		.from(contatos)
 		.where(contatoVisivel(usuario))
 		.orderBy(contatos.nome);
+}
+
+/**
+ * Trava os contatos até o fim da transação, em ordem de id (a mesma ordem em todas as
+ * transações evita impasses).
+ *
+ * @param banco - Transação em curso.
+ * @param ids - Ids dos contatos.
+ */
+export async function travarContatos(banco: Banco, ids: string[]) {
+	if (!ids.length) return;
+	await banco
+		.select({ id: contatos.id })
+		.from(contatos)
+		.where(inArray(contatos.id, ids))
+		.orderBy(contatos.id)
+		.for("update");
+}
+
+/**
+ * Contato com as colunas que qualificam uma parte de contrato (documentos, endereço e dados
+ * bancários).
+ *
+ * @param banco - Conexão ou transação.
+ * @param id - Id do contato.
+ *
+ * @returns O contato, ou `undefined`.
+ */
+export async function contatoQualificado(banco: Banco, id: string) {
+	const [contato] = await banco
+		.select({
+			id: contatos.id,
+			nome: contatos.nome,
+			tipo_pessoa: contatos.tipo_pessoa,
+			sexo: contatos.sexo,
+			cpf: contatos.cpf,
+			cnpj: contatos.cnpj,
+			rg: contatos.rg,
+			orgao_expedidor: contatos.orgao_expedidor,
+			nacionalidade: contatos.nacionalidade,
+			estado_civil: contatos.estado_civil,
+			profissao: contatos.profissao,
+			telefone: contatos.telefone,
+			email: contatos.email,
+			endereco: contatos.endereco,
+			dados_bancarios: contatos.dados_bancarios,
+		})
+		.from(contatos)
+		.where(eq(contatos.id, id));
+	return contato;
+}
+
+/**
+ * Tenta a trava de retenção (só uma execução por vez) e, com ela, bloqueia novos vínculos de
+ * contatos com imóveis até o fim da transação: um vínculo gravado agora suspende o prazo.
+ *
+ * @param banco - Transação em curso.
+ * @param trava - Número da trava consultiva.
+ *
+ * @returns `true` quando esta execução ficou com a trava.
+ */
+export async function travarRetencao(banco: Banco, trava: number) {
+	const { rows } = await banco.execute<{ ok: boolean }>(
+		sql`SELECT pg_try_advisory_xact_lock(${trava}) AS ok`,
+	);
+	if (!rows[0]?.ok) return false;
+	await banco.execute(sql`LOCK TABLE contato_imoveis, imovel_proprietarios, imoveis IN SHARE MODE`);
+	return true;
+}
+
+/**
+ * Exclui os documentos de contatos sem vínculo há o prazo informado e anota cada exclusão no
+ * histórico do contato, sem autor (é automática).
+ *
+ * @param banco - Transação em curso, com a trava de retenção.
+ * @param dias - Prazo sem vínculo, em dias.
+ *
+ * @returns Os documentos excluídos.
+ */
+export async function excluirDocumentosVencidos(banco: Banco, dias: number) {
+	const excluidos = await banco
+		.delete(contato_documentos)
+		.where(
+			and(
+				lte(contato_documentos.sem_vinculo_desde, sql`now() - make_interval(days => ${dias})`),
+				sql`NOT contato_tem_vinculo(${contato_documentos.contato_id})`,
+			),
+		)
+		.returning({ id: contato_documentos.id, contato_id: contato_documentos.contato_id });
+	if (excluidos.length)
+		await banco.insert(contato_historico).values(
+			excluidos.map((documento) => ({
+				contato_id: documento.contato_id,
+				texto: `Documento excluído automaticamente após ${String(dias)} dias sem vínculo: ${documento.id}`,
+			})),
+		);
+	return excluidos;
 }

@@ -16,16 +16,16 @@ interface Telefone {
 	ddi?: string;
 }
 
-/** Colunas do cadastro completo, prontas para gravar (JSONB como texto). */
+/** Colunas do cadastro completo, prontas para gravar. */
 export interface ExtrasContato {
 	sexo?: string | null;
 	nacionalidade?: string | null;
 	estado_civil?: string | null;
 	profissao?: string | null;
 	orgao_expedidor?: string | null;
-	endereco?: string;
-	dados_bancarios?: string;
-	telefones?: string;
+	endereco?: Record<string, string>;
+	dados_bancarios?: Record<string, string>;
+	telefones?: Telefone[];
 	telefone?: string | null;
 	privado?: boolean;
 	acesso_usuarios?: string[];
@@ -163,12 +163,12 @@ export function validarExtras(corpo: Record<string, unknown>): ValidacaoExtras {
 		if (corpo[campo] === undefined) continue;
 		const resultado = grupo(campo, corpo[campo], campos);
 		if (!resultado.ok) return resultado;
-		extras[campo] = JSON.stringify(resultado.dados);
+		extras[campo] = resultado.dados;
 	}
 	if (corpo.telefones !== undefined) {
 		const resultado = telefones(corpo.telefones);
 		if (!resultado.ok) return resultado;
-		extras.telefones = JSON.stringify(resultado.dados);
+		extras.telefones = resultado.dados;
 		extras.telefone = resultado.dados[0]?.numero ?? null;
 	}
 	if (corpo.privado !== undefined) {

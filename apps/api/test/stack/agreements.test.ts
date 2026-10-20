@@ -13,7 +13,7 @@ import {
 	failureEnvelope,
 	formOptionsResponse,
 } from "@crm/shared";
-import { checked, parsed, presente, rawData } from "@crm/testing";
+import { checked, faker, parsed, presente, rawData } from "@crm/testing";
 
 import { como, novoImovel, stack } from "../support/stack";
 
@@ -801,4 +801,38 @@ test("corretor salva locação com administração sem receber os dados bancári
 		checked(await gerente.get(`/api/contratos/${id}`), 200, agreementDetailResponse).dados.dados
 			.administracao?.locadores[0]?.banco.banco,
 	).toBe("Banco sigiloso QA");
+});
+
+test("contrato completa o telefone vazio do contato e preserva o que já existe", async () => {
+	const gerente = como("gerente");
+	const { dados, contatos } = await locacao(gerente, "Telefone QA");
+	const [locadora, locataria] = contatos;
+	const telefone = `+55839${String(faker.number.int({ min: 10000000, max: 99999999 }))}`;
+	checked(
+		await gerente.put(`/api/contatos/${locataria.id}`, {
+			nome: locataria.nome,
+			telefones: [{ numero: "+5583988887777" }],
+		}),
+		200,
+		contactWriteResponse,
+	);
+	checked(
+		await gerente.post("/api/contratos", {
+			dados: {
+				...dados,
+				locadores: [parte(locadora, { telefone })],
+				locatarios: [parte(locataria, { telefone })],
+			},
+		}),
+		201,
+		agreementWriteResponse,
+	);
+	const ficha = async (id: string) =>
+		checked(await gerente.get(`/api/contatos/${id}`), 200, contactDetailResponse).dados;
+	const completada = await ficha(locadora.id);
+	expect(completada.telefone).toBe(telefone);
+	expect(completada.telefones).toEqual([expect.objectContaining({ numero: telefone })]);
+	const preservada = await ficha(locataria.id);
+	expect(preservada.telefone).toBe("+5583988887777");
+	expect(preservada.telefones).toEqual([expect.objectContaining({ numero: "+5583988887777" })]);
 });

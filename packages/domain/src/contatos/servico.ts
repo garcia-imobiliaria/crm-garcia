@@ -168,15 +168,7 @@ function validarContato(entrada: unknown): CamposContato & { nome: string } {
 	}
 	const extras = validarExtras(corpo);
 	if (!extras.ok) throw new ErroDominio(extras.mensagem);
-	const { endereco, dados_bancarios, telefones, ...simples } = extras.dados;
-	Object.assign(campos, simples);
-	// A validação devolve as colunas JSON como texto (formato do `pg` cru); o Drizzle grava valores.
-	for (const [coluna, texto] of [
-		["endereco", endereco],
-		["dados_bancarios", dados_bancarios],
-		["telefones", telefones],
-	] as const)
-		if (texto !== undefined) campos[coluna] = JSON.parse(texto);
+	Object.assign(campos, extras.dados);
 	return campos;
 }
 

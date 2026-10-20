@@ -1,6 +1,8 @@
 import JSZip from "jszip";
-import { expect, test, vi } from "vitest";
+import { Pool } from "pg";
+import { expect, test } from "vitest";
 
+import { criarBanco } from "@crm/database";
 import { presente } from "@crm/testing";
 
 import {
@@ -49,7 +51,15 @@ test("administração não permite gerar um documento sem dados de repasse", asy
 	await expect(wordAdministracao(dados)).rejects.toThrow(/repasse/);
 });
 test("snapshot fica desativado para venda, temporada e locação sem administração", async () => {
-	const db = { query: vi.fn() };
-	expect(await capturarAdministracao(db, { ...locacao(), com_administracao: false })).toBeNull();
-	expect(db.query).not.toHaveBeenCalled();
+	// Pool sem servidor: qualquer consulta falharia ao conectar.
+	const pool = new Pool({ host: "127.0.0.1", port: 1, connectionTimeoutMillis: 100 });
+	try {
+		const banco = criarBanco(pool);
+		expect(
+			await capturarAdministracao(banco, { ...locacao(), com_administracao: false }),
+		).toBeNull();
+		expect(pool.totalCount).toBe(0);
+	} finally {
+		await pool.end();
+	}
 });

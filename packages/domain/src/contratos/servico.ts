@@ -68,7 +68,7 @@ async function obter(
 	const contrato = await repositorio.buscarContrato(conexao.banco, id, travar);
 	if (!contrato || (!gestao(usuario) && contrato.criado_por !== usuario.id))
 		throw new ErroContrato("Contrato não encontrado.", 404);
-	await conferirAcesso(conexao.executor, usuario, contrato.dados);
+	await conferirAcesso(conexao.banco, usuario, contrato.dados);
 	return contrato;
 }
 
@@ -113,14 +113,14 @@ export async function salvarContrato(
 	const validado = validarContrato(entrada);
 	try {
 		const gravado = await emTransacao(async (conexao) => {
-			await conferirAcesso(conexao.executor, usuario, validado);
+			await conferirAcesso(conexao.banco, usuario, validado);
 			const atual = id ? await obter(conexao, usuario, id, true) : undefined;
 			if (atual && versao !== atual.versao)
 				throw new ErroContrato("Este contrato foi atualizado. Reabra a versão mais recente.", 409);
-			await sincronizarContatos(conexao.executor, usuario, validado);
+			await sincronizarContatos(conexao.banco, usuario, validado);
 			if (validado.com_administracao) {
-				validado.administracao = await capturarAdministracao(conexao.executor, validado);
-				await conferirAcesso(conexao.executor, usuario, validado);
+				validado.administracao = await capturarAdministracao(conexao.banco, validado);
+				await conferirAcesso(conexao.banco, usuario, validado);
 			}
 			const campos = { imovel_id: validado.imovel_id, titulo: validado.titulo, dados: validado };
 			const contrato =
@@ -164,7 +164,7 @@ export async function listarContratos(usuario: Usuario, modalidade?: string) {
 	const linhas = [];
 	for (const contrato of contratos) {
 		try {
-			await conferirAcesso(conexao.executor, usuario, contrato.dados);
+			await conferirAcesso(conexao.banco, usuario, contrato.dados);
 		} catch (erro) {
 			if (erro instanceof ErroContrato && erro.status === 404) continue;
 			throw erro;
@@ -270,7 +270,7 @@ export async function documentoDaVersao(
 	if (formato !== "pdf" && formato !== "docx") throw new ErroContrato("Formato inválido.");
 	const conteudo = await repositorio.dadosDaVersao(conexao.banco, contrato.id, versao);
 	if (!conteudo) throw new ErroContrato("Versão não encontrada.", 404);
-	await conferirAcesso(conexao.executor, usuario, conteudo);
+	await conferirAcesso(conexao.banco, usuario, conteudo);
 	if (pedido.tipo && pedido.tipo !== "administracao")
 		throw new ErroContrato("Tipo de documento inválido.");
 	if (pedido.tipo === "administracao") {
