@@ -92,6 +92,17 @@ export const effectiveContactRoleSchema = z.enum([...CONTACT_ROLES, "interessado
 /** Role of a contact linked to a property. */
 export const linkRoleSchema = z.enum(["inquilino", "fiador", "interessado", "comprador"]);
 
+/**
+ * Role of a contact on one property: owner, captador or broker (from the property itself) or a
+ * link role (`contato_imoveis.papel`).
+ */
+export const propertyContactRoleSchema = z.enum([
+	"proprietario",
+	"captador",
+	"corretor",
+	...linkRoleSchema.options,
+]);
+
 /** Approval state of edit and deletion requests. */
 export const requestStatusSchema = z.enum(["pendente", "aprovada", "negada"]);
 

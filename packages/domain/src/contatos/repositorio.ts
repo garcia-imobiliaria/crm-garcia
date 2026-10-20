@@ -32,20 +32,23 @@ export type CamposContato = Partial<
 	Omit<typeof contatos.$inferInsert, "id" | "criado_por" | "criado_em" | "atualizado_em">
 >;
 
+// As subconsultas abaixo citam `contatos.id` e `imoveis.id` por extenso: no SELECT de uma tabela
+// só, o Drizzle escreve a coluna sem a tabela, e `id` passaria a ser o da tabela da subconsulta.
+
 /** Papéis efetivos: `lead` gravado e os que vêm de vínculos com imóveis. */
 const papeisEfetivos = sql<string[]>`ARRAY(SELECT DISTINCT papel FROM (
- SELECT 'lead' papel WHERE 'lead' = ANY(${contatos.papeis})
- UNION ALL SELECT 'proprietario' WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.contato_id = ${contatos.id})
- UNION ALL SELECT 'captador' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->>'captador_contato_id' = ${contatos.id}::text)
- UNION ALL SELECT 'corretor' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->'corretores' ? ${contatos.id}::text)
- UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.contato_id = ${contatos.id}) p ORDER BY papel)`;
+ SELECT 'lead' papel WHERE 'lead' = ANY(contatos.papeis)
+ UNION ALL SELECT 'proprietario' WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.contato_id = contatos.id)
+ UNION ALL SELECT 'captador' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->>'captador_contato_id' = contatos.id::text)
+ UNION ALL SELECT 'corretor' WHERE EXISTS(SELECT 1 FROM imoveis i WHERE i.dados_complementares->'corretores' ? contatos.id::text)
+ UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.contato_id = contatos.id) p ORDER BY papel)`;
 
 /** Campos de identidade que coincidem com os de outro contato (`contato_chave` normaliza). */
 const conflitos = sql<
 	string[]
 >`ARRAY(SELECT k FROM unnest(ARRAY['telefone','email','cpf','cnpj','rg']) k
  WHERE contato_chave(k, to_jsonb(${contatos})->>k) IS NOT NULL
- AND EXISTS(SELECT 1 FROM contatos outro WHERE outro.id <> ${contatos.id}
+ AND EXISTS(SELECT 1 FROM contatos outro WHERE outro.id <> contatos.id
  AND contato_chave(k, to_jsonb(outro)->>k) = contato_chave(k, to_jsonb(${contatos})->>k)))`;
 
 /**
@@ -163,10 +166,10 @@ export async function papeisEConflitos(banco: Banco, id: string) {
  */
 export function imoveisDoContato(banco: Banco, id: string) {
 	const papeis = sql<string[]>`ARRAY(SELECT DISTINCT papel FROM (
- SELECT 'proprietario' papel WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id = ${imoveis.id} AND ip.contato_id = ${id})
- UNION ALL SELECT 'captador' WHERE ${imoveis.dados_complementares}->>'captador_contato_id' = ${id}::text
- UNION ALL SELECT 'corretor' WHERE ${imoveis.dados_complementares}->'corretores' ? ${id}::text
- UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.imovel_id = ${imoveis.id} AND ci.contato_id = ${id}) v)`;
+ SELECT 'proprietario' papel WHERE EXISTS(SELECT 1 FROM imovel_proprietarios ip WHERE ip.imovel_id = imoveis.id AND ip.contato_id = ${id})
+ UNION ALL SELECT 'captador' WHERE imoveis.dados_complementares->>'captador_contato_id' = ${id}::text
+ UNION ALL SELECT 'corretor' WHERE imoveis.dados_complementares->'corretores' ? ${id}::text
+ UNION ALL SELECT ci.papel FROM contato_imoveis ci WHERE ci.imovel_id = imoveis.id AND ci.contato_id = ${id}) v ORDER BY papel)`;
 	return banco
 		.select({
 			id: imoveis.id,
