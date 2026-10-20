@@ -1,19 +1,21 @@
 // Consultas dos imóveis e do catálogo de características. Só este arquivo conhece as tabelas; o
 // serviço decide o resto.
-import { and, count, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, gt, inArray, notInArray, sql } from "drizzle-orm";
 
 import { schema } from "@crm/database";
 
 import { contatoVisivel } from "../acesso/acessoContatos";
-import { imovelVisivel } from "../acesso/acessoImoveis";
+import { filtrarConsulta, imovelVisivel } from "../acesso/acessoImoveis";
 
 import type { Banco } from "@crm/database";
 
-import type { DadosImovel, Executor, Imovel, Usuario } from "../comum/tipos";
+import type { DadosImovel, Executor, Imovel, ProprietarioVinculado, Usuario } from "../comum/tipos";
 
 const {
+	arquivo_eventos,
 	caracteristicas,
 	contatos,
+	imovel_caracteristicas,
 	imovel_documentos,
 	imovel_fotos,
 	imovel_historico,
@@ -476,4 +478,300 @@ export async function travarDonoDoDocumento(banco: Banco, id: string) {
  */
 export async function removerDocumento(banco: Banco, id: string) {
 	await banco.delete(imovel_documentos).where(eq(imovel_documentos.id, id));
+}
+
+/**
+ * Características associadas ao imóvel, na ordem do catálogo.
+ *
+ * @param banco - Conexão ou transação.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns As características.
+ */
+export function caracteristicasDoImovel(banco: Banco, imovelId: string) {
+	return banco
+		.select(getTableColumns(caracteristicas))
+		.from(caracteristicas)
+		.innerJoin(
+			imovel_caracteristicas,
+			eq(imovel_caracteristicas.caracteristica_codigo, caracteristicas.codigo),
+		)
+		.where(eq(imovel_caracteristicas.imovel_id, imovelId))
+		.orderBy(caracteristicas.ordem, caracteristicas.codigo);
+}
+
+/**
+ * Características do catálogo pelos códigos, na ordem do catálogo.
+ *
+ * @param banco - Conexão ou transação.
+ * @param codigos - Códigos procurados.
+ *
+ * @returns As características encontradas.
+ */
+export async function caracteristicasPorCodigo(banco: Banco, codigos: string[]) {
+	if (!codigos.length) return [];
+	return banco
+		.select(getTableColumns(caracteristicas))
+		.from(caracteristicas)
+		.where(inArray(caracteristicas.codigo, codigos))
+		.orderBy(caracteristicas.ordem, caracteristicas.codigo);
+}
+
+/**
+ * Substitui as características do imóvel pelo conjunto informado.
+ *
+ * @param banco - Transação em curso.
+ * @param imovelId - Id do imóvel.
+ * @param codigos - Códigos que o imóvel passa a ter.
+ */
+export async function substituirCaracteristicas(banco: Banco, imovelId: string, codigos: string[]) {
+	await banco
+		.delete(imovel_caracteristicas)
+		.where(
+			and(
+				eq(imovel_caracteristicas.imovel_id, imovelId),
+				codigos.length ?
+					notInArray(imovel_caracteristicas.caracteristica_codigo, codigos)
+				:	undefined,
+			),
+		);
+	if (codigos.length)
+		await banco
+			.insert(imovel_caracteristicas)
+			.values(codigos.map((codigo) => ({ imovel_id: imovelId, caracteristica_codigo: codigo })))
+			.onConflictDoNothing();
+}
+
+/**
+ * Quais dos usuários são responsáveis ativos (gestão ou corretor).
+ *
+ * @param banco - Conexão ou transação.
+ * @param ids - Ids procurados.
+ *
+ * @returns Os ids encontrados.
+ */
+export async function responsaveisAtivosEntre(banco: Banco, ids: string[]) {
+	if (!ids.length) return [];
+	const linhas = await banco
+		.select({ id: usuarios.id })
+		.from(usuarios)
+		.where(
+			and(
+				inArray(usuarios.id, ids),
+				eq(usuarios.ativo, true),
+				inArray(usuarios.perfil, ["administrador", "gerente", "corretor"]),
+			),
+		);
+	return linhas.map((linha) => linha.id);
+}
+
+/**
+ * Nomes de usuários pelos ids.
+ *
+ * @param banco - Conexão.
+ * @param ids - Ids procurados.
+ *
+ * @returns Id e nome de cada um encontrado.
+ */
+export async function nomesDeUsuarios(banco: Banco, ids: string[]) {
+	if (!ids.length) return [];
+	return banco
+		.select({ id: usuarios.id, nome: usuarios.nome })
+		.from(usuarios)
+		.where(inArray(usuarios.id, ids));
+}
+
+/**
+ * Contatos entre os ids que o usuário pode ver (sem usuário, todos os existentes).
+ *
+ * @param banco - Conexão ou transação.
+ * @param ids - Ids procurados.
+ * @param usuario - Quem consulta.
+ *
+ * @returns Id e nome de cada contato visível.
+ */
+export async function contatosVisiveisEntre(banco: Banco, ids: string[], usuario?: Usuario) {
+	if (!ids.length) return [];
+	return banco
+		.select({ id: contatos.id, nome: contatos.nome })
+		.from(contatos)
+		.where(and(inArray(contatos.id, ids), usuario ? contatoVisivel(usuario) : undefined));
+}
+
+/**
+ * Substitui os proprietários do imóvel.
+ *
+ * @param banco - Transação em curso.
+ * @param imovelId - Id do imóvel.
+ * @param proprietarios - Contatos e participações.
+ */
+export async function substituirProprietarios(
+	banco: Banco,
+	imovelId: string,
+	proprietarios: ProprietarioVinculado[],
+) {
+	await banco.delete(imovel_proprietarios).where(eq(imovel_proprietarios.imovel_id, imovelId));
+	if (proprietarios.length)
+		await banco.insert(imovel_proprietarios).values(
+			proprietarios.map((proprietario) => ({
+				imovel_id: imovelId,
+				contato_id: proprietario.id,
+				percentual: String(proprietario.percentual),
+			})),
+		);
+}
+
+/**
+ * Se o imóvel tem algum proprietário vinculado (mesmo que o usuário não veja o contato).
+ *
+ * @param banco - Conexão.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns `true` quando há proprietário.
+ */
+export async function temProprietario(banco: Banco, imovelId: string) {
+	const [proprietario] = await banco
+		.select({ id: imovel_proprietarios.id })
+		.from(imovel_proprietarios)
+		.where(eq(imovel_proprietarios.imovel_id, imovelId))
+		.limit(1);
+	return proprietario !== undefined;
+}
+
+/**
+ * Fechamentos registrados pela imobiliária para o imóvel, os mais recentes primeiro.
+ *
+ * @param banco - Conexão.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns Data, comissão, modalidade e valores de cada fechamento.
+ */
+export function fechamentosDoImovel(banco: Banco, imovelId: string) {
+	return banco
+		.select({
+			id: arquivo_eventos.id,
+			data_evento: arquivo_eventos.data_evento,
+			comissao: arquivo_eventos.comissao,
+			modalidade: sql<string | null>`${arquivo_eventos.dados}->>'finalidade'`,
+			valor_venda: sql<string | null>`${arquivo_eventos.dados}->>'valor_venda'`,
+			valor_aluguel: sql<string | null>`${arquivo_eventos.dados}->>'valor_aluguel'`,
+		})
+		.from(arquivo_eventos)
+		.where(and(eq(arquivo_eventos.imovel_id, imovelId), eq(arquivo_eventos.origem, "imobiliaria")))
+		.orderBy(desc(arquivo_eventos.data_evento), desc(arquivo_eventos.criado_em));
+}
+
+/**
+ * Último preço de venda realizado do imóvel, registrado no Arquivo.
+ *
+ * @param banco - Conexão.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns O valor (texto), ou `null` sem venda registrada.
+ */
+export async function valorVendaRealizado(banco: Banco, imovelId: string) {
+	const valor = sql<string>`${arquivo_eventos.dados}->>'valor_venda'`;
+	const [linha] = await banco
+		.select({ valor })
+		.from(arquivo_eventos)
+		.where(
+			and(
+				eq(arquivo_eventos.imovel_id, imovelId),
+				sql`${arquivo_eventos.dados}->>'status' = 'vendido'`,
+				gt(sql`(${arquivo_eventos.dados}->>'valor_venda')::numeric`, 0),
+			),
+		)
+		.orderBy(desc(arquivo_eventos.data_evento), desc(arquivo_eventos.criado_em))
+		.limit(1);
+	return linha?.valor ?? null;
+}
+
+/**
+ * Documentos do imóvel, sem o conteúdo, os mais recentes primeiro.
+ *
+ * @param banco - Conexão.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns Id, tipo, nome e data de cada documento.
+ */
+export function documentosDoImovel(banco: Banco, imovelId: string) {
+	return banco
+		.select({
+			id: imovel_documentos.id,
+			tipo: imovel_documentos.tipo,
+			nome: imovel_documentos.nome,
+			criado_em: imovel_documentos.criado_em,
+		})
+		.from(imovel_documentos)
+		.where(eq(imovel_documentos.imovel_id, imovelId))
+		.orderBy(desc(imovel_documentos.criado_em));
+}
+
+/** Preço por m² médio na cidade e no bairro, com o tamanho de cada amostra. */
+export interface Comparacao {
+	amostra_cidade: number;
+	cidade: string | null;
+	amostra_bairro: number;
+	bairro: string | null;
+}
+
+/**
+ * Preço médio por m² de imóveis semelhantes (mesmo tipo e cidade, disponíveis, visíveis ao
+ * usuário) para venda e aluguel. A venda usa o último preço realizado quando houver. Fica em SQL:
+ * são agregados sobre expressões de área e preço.
+ *
+ * @param executor - Conexão.
+ * @param imovel - Imóvel comparado.
+ * @param usuario - Quem consulta.
+ *
+ * @returns As comparações de venda e de aluguel.
+ */
+export async function comparacoesDeMercado(
+	executor: Executor,
+	imovel: Pick<Imovel, "id" | "tipo_imovel" | "cidade" | "bairro">,
+	usuario: Usuario,
+) {
+	const area =
+		"(CASE WHEN lower(i.tipo_imovel) ~ 'terreno|lote' THEN COALESCE(NULLIF(i.area_terreno,0),NULLIF(i.area_total,0),NULLIF(i.area_util,0)) ELSE COALESCE(NULLIF(i.area_util,0),NULLIF((i.dados_complementares->>'area_construida')::numeric,0),NULLIF(i.area_total,0)) END)";
+	const valores: unknown[] = [imovel.id, imovel.tipo_imovel, imovel.cidade];
+	const where = filtrarConsulta(
+		`WHERE i.id<>$1 AND lower(i.tipo_imovel)=lower($2) AND lower(i.cidade)=lower($3) AND i.status='disponivel' AND i.ativo IS DISTINCT FROM FALSE AND ${area}>0`,
+		valores,
+		usuario,
+	);
+	const bairro = valores.push(imovel.bairro || "");
+	const precoVenda =
+		"COALESCE((SELECT (ae.dados->>'valor_venda')::numeric FROM arquivo_eventos ae WHERE ae.imovel_id=i.id AND ae.dados->>'status'='vendido' AND (ae.dados->>'valor_venda')::numeric>0 ORDER BY ae.data_evento DESC,ae.criado_em DESC LIMIT 1),i.valor_venda)";
+	const comparacoes: Record<string, Comparacao> = {};
+	for (const modalidade of ["venda", "aluguel"]) {
+		const preco = modalidade === "venda" ? precoVenda : "i.valor_aluguel";
+		const { rows } = await executor.query<Comparacao>(
+			`SELECT count(*)::int AS amostra_cidade, avg(${preco}/${area}) AS cidade, count(*) FILTER(WHERE lower(i.bairro)=lower($${String(bairro)}))::int AS amostra_bairro, avg(${preco}/${area}) FILTER(WHERE lower(i.bairro)=lower($${String(bairro)})) AS bairro FROM imoveis i ${where} AND ${preco}>0 AND '${modalidade}'=ANY(string_to_array(i.finalidade,'_'))`,
+			valores,
+		);
+		const [comparacao] = rows;
+		if (comparacao) comparacoes[modalidade] = comparacao;
+	}
+	return comparacoes;
+}
+
+/**
+ * Grava alterações nas colunas do imóvel. Fica em SQL porque as colunas `numeric` chegam
+ * validadas como número, e o Drizzle as quer em texto. Sem colunas, só marca a atualização.
+ *
+ * @param executor - Transação em curso, com o imóvel travado.
+ * @param id - Id do imóvel.
+ * @param alteracoes - Colunas alteradas.
+ *
+ * @returns O imóvel gravado.
+ */
+export async function atualizarColunas(executor: Executor, id: string, alteracoes: DadosImovel) {
+	const colunas = Object.keys(alteracoes);
+	const { rows } = await executor.query<Imovel>(
+		`UPDATE imoveis SET ${colunas.length ? colunas.map((coluna, posicao) => `${coluna}=$${String(posicao + 1)}`).join(",") : "atualizado_em=now()"} WHERE id=$${String(colunas.length + 1)} RETURNING *`,
+		[...Object.values(alteracoes), id],
+	);
+	const [atualizado] = rows;
+	if (!atualizado) throw new Error("Imóvel não atualizado.");
+	return atualizado;
 }

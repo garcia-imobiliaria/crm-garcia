@@ -1,13 +1,22 @@
-import type { Executor } from "../comum/tipos";
+import * as imoveisRepositorio from "../imoveis/repositorio";
 
-/** Características do catálogo correspondentes aos códigos informados. */
-async function caracteristicas(client: Executor, codigos: string[]) {
-	if (!codigos.length) return [];
-	return (
-		await client.query<{ codigo: string; nome: string; categoria: string; grupo: string | null }>(
-			"SELECT codigo,nome,categoria,grupo FROM caracteristicas WHERE codigo=ANY($1::text[]) ORDER BY ordem,codigo",
-			[codigos],
-		)
-	).rows;
+import type { Banco } from "@crm/database";
+
+/**
+ * Características do catálogo correspondentes aos códigos, como o Arquivo as guarda.
+ *
+ * @param banco - Conexão ou transação.
+ * @param codigos - Códigos das características.
+ *
+ * @returns Código, nome, categoria e grupo de cada uma, na ordem do catálogo.
+ */
+async function caracteristicas(banco: Banco, codigos: string[]) {
+	const encontradas = await imoveisRepositorio.caracteristicasPorCodigo(banco, codigos);
+	return encontradas.map(({ codigo, nome, categoria, grupo }) => ({
+		codigo,
+		nome,
+		categoria,
+		grupo,
+	}));
 }
 export { caracteristicas };

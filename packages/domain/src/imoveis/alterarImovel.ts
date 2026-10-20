@@ -1,5 +1,3 @@
-import { unico } from "../comum/unico";
-
 import {
 	buscarCaracteristicas,
 	salvarCaracteristicas,
@@ -7,14 +5,16 @@ import {
 } from "./caracteristicas";
 import * as complementosImovel from "./complementosImovel";
 import * as contatosVinculados from "./contatosVinculados";
+import * as repositorio from "./repositorio";
 import { validarCoordenadas, validarValoresFinalidade } from "./validacaoImovel";
 
-import type { DadosImovel, Executor, Imovel, Usuario } from "../comum/tipos";
+import type { Conexao } from "../comum/conexao";
+import type { DadosImovel, Imovel, Usuario } from "../comum/tipos";
 
 /**
  * Valida alterações parciais contra o imóvel atual e devolve os códigos de características anteriores.
  *
- * @param client - Transação em curso.
+ * @param conexao - Transação em curso.
  * @param atual - Imóvel como está gravado.
  * @param dados - Alterações enviadas, já normalizadas.
  * @param usuario - Usuário que altera.
@@ -22,18 +22,18 @@ import type { DadosImovel, Executor, Imovel, Usuario } from "../comum/tipos";
  * @returns Os erros encontrados e os códigos de características atuais.
  */
 async function validar(
-	client: Executor,
+	{ banco }: Conexao,
 	atual: Imovel,
 	dados: DadosImovel,
 	usuario: Usuario,
 ): Promise<{ erros: string[]; anteriores: string[] }> {
-	const erros: string[] = [...(await contatosVinculados.validar(client, dados, usuario))];
+	const erros: string[] = [...(await contatosVinculados.validar(banco, dados, usuario))];
 	if (["vendido", "alugado"].includes(dados.status ?? "") && dados.status !== atual.status)
 		erros.push(
 			"Use Registrar fechamento na ficha do imóvel para confirmar data e valor e gerar o Arquivo.",
 		);
 	const extras = { ...atual.dados_complementares, ...dados.dados_complementares };
-	erros.push(...(await complementosImovel.validarVinculos(client, dados.dados_complementares)));
+	erros.push(...(await complementosImovel.validarVinculos(banco, dados.dados_complementares)));
 	if (["logradouro", "bairro", "cidade", "estado", "cep"].some((campo) => campo in dados))
 		erros.push(...complementosImovel.enderecoObrigatorio({ ...atual, ...dados }));
 	if (dados.destaque === true)
@@ -46,7 +46,7 @@ async function validar(
 		)
 	)
 		erros.push(...validarValoresFinalidade({ ...atual, ...dados }));
-	const anteriores = (await buscarCaracteristicas(client, atual.id)).map(
+	const anteriores = (await buscarCaracteristicas(banco, atual.id)).map(
 		(caracteristica) => caracteristica.codigo,
 	);
 	if (
@@ -56,7 +56,7 @@ async function validar(
 	)
 		erros.push(
 			...(await validarCaracteristicas(
-				client,
+				banco,
 				dados.caracteristicas ?? anteriores,
 				{ ...atual, ...dados, dados_complementares: extras },
 				anteriores,
@@ -73,7 +73,7 @@ type ResultadoAlteracao =
 /**
  * Valida e grava as alterações do imóvel (colunas, características e proprietários).
  *
- * @param client - Transação em curso, com o imóvel travado.
+ * @param conexao - Transação em curso, com o imóvel travado.
  * @param atual - Imóvel como está gravado.
  * @param dados - Alterações enviadas, já normalizadas.
  * @param usuario - Usuário que altera.
@@ -81,12 +81,12 @@ type ResultadoAlteracao =
  * @returns O imóvel atualizado ou o erro de validação.
  */
 async function aplicar(
-	client: Executor,
+	conexao: Conexao,
 	atual: Imovel,
 	dados: DadosImovel,
 	usuario: Usuario,
 ): Promise<ResultadoAlteracao> {
-	const { erros, anteriores } = await validar(client, atual, dados, usuario);
+	const { erros, anteriores } = await validar(conexao, atual, dados, usuario);
 	if (erros.length) return { status: 400, erros, mensagem: erros.join(" ") };
 	const { caracteristicas, proprietarios, ...alteracoes }: DadosImovel = dados;
 	if (alteracoes.status !== undefined) alteracoes.ativo = alteracoes.status !== "inativo";
@@ -102,13 +102,10 @@ async function aplicar(
 			...atual,
 			...dados,
 		});
-	const colunas = Object.keys(alteracoes);
-	const { rows } = await client.query<Imovel>(
-		`UPDATE imoveis SET ${colunas.length ? colunas.map((coluna, posicao) => `${coluna}=$${posicao + 1}`).join(",") : "atualizado_em=now()"} WHERE id=$${colunas.length + 1} RETURNING *`,
-		[...Object.values(alteracoes), atual.id],
-	);
-	if (caracteristicas !== undefined) await salvarCaracteristicas(client, atual.id, caracteristicas);
-	await contatosVinculados.salvarProprietarios(client, atual.id, proprietarios);
-	return { dados: { ...unico({ rows }), caracteristicas: caracteristicas ?? anteriores } };
+	const atualizado = await repositorio.atualizarColunas(conexao.executor, atual.id, alteracoes);
+	if (caracteristicas !== undefined)
+		await salvarCaracteristicas(conexao.banco, atual.id, caracteristicas);
+	await contatosVinculados.salvarProprietarios(conexao.banco, atual.id, proprietarios);
+	return { dados: { ...atualizado, caracteristicas: caracteristicas ?? anteriores } };
 }
 export { validar, aplicar };

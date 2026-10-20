@@ -127,7 +127,7 @@ function validarFechamento(entrada: unknown): Fechamento {
  */
 export async function registrarFechamento(usuario: Usuario, imovelId: string, entrada: unknown) {
 	const fechamento = validarFechamento(entrada);
-	return emTransacao(async ({ banco, executor }) => {
+	return emTransacao(async ({ banco }) => {
 		const imovel = await imoveisRepositorio.buscarImovel(banco, imovelId, true);
 		if (!imovel) throw new ErroDominio("Imóvel não encontrado.", 404);
 		if (!["disponivel", "reservado"].includes(imovel.status) || imovel.ativo === false)
@@ -156,7 +156,7 @@ export async function registrarFechamento(usuario: Usuario, imovelId: string, en
 		);
 		const codigos = await repositorio.codigosCaracteristicas(banco, imovel.id);
 		dados.caracteristicas = codigos;
-		dados.caracteristicas_detalhes = await arquivoSnapshot.caracteristicas(executor, codigos);
+		dados.caracteristicas_detalhes = await arquivoSnapshot.caracteristicas(banco, codigos);
 		dados.fotos = await repositorio.fotosDoImovel(banco, imovel.id);
 		dados.status = status;
 		dados.finalidade = fechamento.modalidade;
@@ -211,9 +211,9 @@ export async function reabrir(usuario: Usuario, eventoId: string, entrada: unkno
 			...validacao.erros,
 			...validarValoresFinalidade(dados),
 			...complementosImovel.enderecoObrigatorio(dados),
-			...(await validarCaracteristicas(executor, dados.caracteristicas ?? [], dados)),
-			...(await contatosVinculados.validar(executor, dados, usuario)),
-			...(await complementosImovel.validarVinculos(executor, dados.dados_complementares)),
+			...(await validarCaracteristicas(banco, dados.caracteristicas ?? [], dados)),
+			...(await contatosVinculados.validar(banco, dados, usuario)),
+			...(await complementosImovel.validarVinculos(banco, dados.dados_complementares)),
 		];
 		if (erros.length) throw new ErroDominio(erros.join(" "), 400, { erros });
 		const { fotos: novasFotos, caracteristicas = [], proprietarios, ...campos } = dados;
@@ -238,8 +238,8 @@ export async function reabrir(usuario: Usuario, eventoId: string, entrada: unkno
 			),
 		);
 		await imoveisRepositorio.inserirFotos(banco, criado.id, fotos);
-		await salvarCaracteristicas(executor, criado.id, caracteristicas);
-		await contatosVinculados.salvarProprietarios(executor, criado.id, proprietarios);
+		await salvarCaracteristicas(banco, criado.id, caracteristicas);
+		await contatosVinculados.salvarProprietarios(banco, criado.id, proprietarios);
 		await repositorio.marcarReaberto(banco, evento.id, criado.id);
 		return { id: criado.id };
 	});
@@ -286,7 +286,7 @@ export async function registrarEvento(usuario: Usuario, entrada: unknown) {
 		erros.push("Imóvel vinculado inválido.");
 	if (erros.length || !dataValida(dataEvento) || !origemValida || typeof vinculo === "object")
 		throw new ErroDominio(erros.join(" "), 400, { erros });
-	return emTransacao(async ({ banco, executor }) => {
+	return emTransacao(async ({ banco }) => {
 		if (typeof vinculo === "string") {
 			const imovel = await repositorio.visibilidadeImovel(banco, vinculo);
 			if (!imovel || !podeVer(usuario, imovel))
@@ -299,7 +299,7 @@ export async function registrarEvento(usuario: Usuario, entrada: unknown) {
 			...historico
 		} = dados;
 		const codigos = historico.caracteristicas ?? [];
-		const detalhes = await arquivoSnapshot.caracteristicas(executor, codigos);
+		const detalhes = await arquivoSnapshot.caracteristicas(banco, codigos);
 		if (detalhes.length !== codigos.length) {
 			const falta = "Característica não encontrada no catálogo.";
 			throw new ErroDominio(falta, 400, { erros: [falta] });

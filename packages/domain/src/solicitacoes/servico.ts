@@ -124,7 +124,7 @@ export async function solicitarEdicao(
 			status: 403,
 			mensagem: "Dados operacionais privados só podem ser alterados pelo criador ou pela gestão.",
 		};
-	const { erros, anteriores } = await alterar.validar(conexao.executor, atual, dados, usuario);
+	const { erros, anteriores } = await alterar.validar(conexao, atual, dados, usuario);
 	if (erros.length) return { status: 400, erros, mensagem: erros.join(" ") };
 	if (await repositorio.edicaoPendente(conexao.banco, atual.id, usuario.id))
 		return { status: 409, mensagem: "Você já tem uma alteração pendente para este imóvel." };
@@ -194,7 +194,8 @@ function igual(primeiro: unknown, segundo: unknown) {
  */
 export async function revisarEdicao(usuario: Usuario, id: string, decisao: unknown) {
 	const status = statusDaDecisao(decisao, "Decisão inválida.");
-	return emTransacao(async ({ banco, executor }) => {
+	return emTransacao(async (conexao) => {
+		const { banco } = conexao;
 		const inicial = await repositorio.imovelDaEdicao(banco, id);
 		if (!inicial) throw new ErroDominio("Pedido não encontrado.", 404);
 		// Mesma ordem de travas da edição direta: imóvel, depois pedido.
@@ -206,7 +207,7 @@ export async function revisarEdicao(usuario: Usuario, id: string, decisao: unkno
 		if (pedido?.status !== "pendente") throw new ErroDominio("Este pedido já foi resolvido.", 409);
 		if (status === "aprovada") {
 			if (!atual) throw new ErroDominio("O imóvel foi excluído. Recuse este pedido.", 409);
-			const caracteristicas = (await buscarCaracteristicas(executor, atual.id)).map(
+			const caracteristicas = (await buscarCaracteristicas(banco, atual.id)).map(
 				(caracteristica) => caracteristica.codigo,
 			);
 			const mudou = Object.entries(pedido.base).some(
@@ -231,7 +232,7 @@ export async function revisarEdicao(usuario: Usuario, id: string, decisao: unkno
 				);
 			const validado = validarDadosImovel(pedido.alteracoes, true);
 			if (validado.erros.length) throw new ErroDominio(validado.erros.join(" "));
-			const aplicado = await alterar.aplicar(executor, atual, validado.dados, usuario);
+			const aplicado = await alterar.aplicar(conexao, atual, validado.dados, usuario);
 			if (aplicado.status) throw new ErroDominio(aplicado.mensagem, aplicado.status);
 		}
 		await repositorio.resolverEdicao(banco, id, status, usuario.id);

@@ -1,6 +1,8 @@
-import { filtro, parametrosFiltro } from "../acesso/acessoContatos";
+import * as repositorio from "./repositorio";
 
-import type { DadosComplementares, Executor, ProprietarioVinculado, Usuario } from "../comum/tipos";
+import type { Banco } from "@crm/database";
+
+import type { DadosComplementares, ProprietarioVinculado, Usuario } from "../comum/tipos";
 
 const uuid = (valor: unknown): valor is string =>
 	typeof valor === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(valor);
@@ -62,7 +64,7 @@ function validarProprietarios(valor: unknown): valor is ProprietarioVinculado[] 
 /**
  * Confere se proprietários, captador e corretores existem e se o usuário acessa cada um.
  *
- * @param client - Conexão ou transação.
+ * @param banco - Conexão ou transação.
  * @param dados - Corpo do imóvel com `proprietarios` e `dados_complementares`.
  * @param dados.proprietarios - Proprietários enviados.
  * @param dados.dados_complementares - Dados complementares enviados.
@@ -71,7 +73,7 @@ function validarProprietarios(valor: unknown): valor is ProprietarioVinculado[] 
  * @returns Mensagens de erro; vazia quando todos existem e são acessíveis.
  */
 async function validar(
-	client: Executor,
+	banco: Banco,
 	dados: {
 		proprietarios?: ProprietarioVinculado[];
 		dados_complementares?: Partial<DadosComplementares> | null;
@@ -83,13 +85,10 @@ async function validar(
 		...(dados.proprietarios ?? []).map((proprietario) => proprietario.id),
 		...(complementos?.corretores ?? []),
 		complementos?.captador_contato_id,
-	].filter(Boolean);
+	].filter((id): id is string => Boolean(id));
 	if (!ids.length) return [];
-	const resultado = await client.query<{ id: string }>(
-		`SELECT c.id FROM contatos c WHERE c.id=ANY($1::uuid[]) AND ${usuario ? filtro(usuario, "c", "$2") : "TRUE"}`,
-		[ids, ...(usuario ? parametrosFiltro(usuario) : [])],
-	);
-	return ids.some((id) => !resultado.rows.some((contato) => contato.id === id)) ?
+	const encontrados = await repositorio.contatosVisiveisEntre(banco, ids, usuario);
+	return ids.some((id) => !encontrados.some((contato) => contato.id === id)) ?
 			["Contato vinculado não encontrado ou sem acesso."]
 		:	[];
 }
@@ -97,21 +96,15 @@ async function validar(
 /**
  * Substitui os proprietários do imóvel (`imovel_proprietarios`) quando a lista foi enviada.
  *
- * @param client - Transação em curso.
+ * @param banco - Transação em curso.
  * @param id - Id do imóvel.
  * @param proprietarios - Nova lista; `undefined` mantém a atual.
  */
 async function salvarProprietarios(
-	client: Executor,
+	banco: Banco,
 	id: string,
 	proprietarios: ProprietarioVinculado[] | undefined,
 ): Promise<void> {
-	if (!proprietarios) return;
-	await client.query("DELETE FROM imovel_proprietarios WHERE imovel_id=$1", [id]);
-	for (const proprietario of proprietarios)
-		await client.query(
-			"INSERT INTO imovel_proprietarios(imovel_id,contato_id,percentual) VALUES($1,$2,$3)",
-			[id, proprietario.id, proprietario.percentual],
-		);
+	if (proprietarios) await repositorio.substituirProprietarios(banco, id, proprietarios);
 }
 export { campos, validarCampo, validarProprietarios, validar, salvarProprietarios };

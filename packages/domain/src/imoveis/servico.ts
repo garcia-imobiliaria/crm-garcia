@@ -110,10 +110,10 @@ export async function criarImovel(usuario: Usuario, entrada: unknown) {
 	} = validarEntrada(entrada, false);
 	return emTransacao(async ({ banco, executor }) => {
 		const erros = [
-			...(await validarCaracteristicas(executor, caracteristicas, dados)),
-			...(await complementosImovel.validarVinculos(executor, dados.dados_complementares)),
+			...(await validarCaracteristicas(banco, caracteristicas, dados)),
+			...(await complementosImovel.validarVinculos(banco, dados.dados_complementares)),
 			...(await contatosVinculados.validar(
-				executor,
+				banco,
 				{ proprietarios, dados_complementares: dados.dados_complementares },
 				usuario,
 			)),
@@ -127,8 +127,8 @@ export async function criarImovel(usuario: Usuario, entrada: unknown) {
 			ativo: dados.status !== "inativo",
 		});
 		await repositorio.inserirFotos(banco, criado.id, fotos);
-		await salvarCaracteristicas(executor, criado.id, caracteristicas);
-		await contatosVinculados.salvarProprietarios(executor, criado.id, proprietarios);
+		await salvarCaracteristicas(banco, criado.id, caracteristicas);
+		await contatosVinculados.salvarProprietarios(banco, criado.id, proprietarios);
 		return { ...criado, caracteristicas };
 	});
 }
@@ -175,13 +175,14 @@ export async function listarImoveis(usuario: Usuario, consulta: Record<string, u
  * @returns A ficha.
  */
 export async function fichaDoImovel(usuario: Usuario, id: string) {
-	const { banco, executor } = conexaoPadrao();
+	const conexao = conexaoPadrao();
+	const { banco } = conexao;
 	const imovel = await repositorio.buscarImovel(banco, id);
 	if (!imovel || !acesso.podeVer(usuario, imovel))
 		throw new ErroDominio("Imóvel não encontrado.", 404);
 	const [fotos, caracteristicas, historico, proprietarios] = await Promise.all([
 		repositorio.fotosDoImovel(banco, id),
-		buscarCaracteristicas(executor, id),
+		buscarCaracteristicas(banco, id),
 		repositorio.historicoDoImovel(banco, id),
 		acesso.gestao(usuario) || imovel.criado_por === usuario.id ?
 			repositorio.proprietariosVisiveis(banco, usuario, id)
@@ -189,7 +190,7 @@ export async function fichaDoImovel(usuario: Usuario, id: string) {
 	]);
 	const codigos = caracteristicas.map((caracteristica) => caracteristica.codigo);
 	const ficha: fichaCompleta.FichaImovel = { ...imovel, historico, proprietarios };
-	await fichaCompleta.completar(executor, ficha, usuario, fotos, codigos);
+	await fichaCompleta.completar(conexao, ficha, usuario, fotos, codigos);
 	return acesso.apresentar(
 		{ ...ficha, fotos, caracteristicas: codigos, caracteristicas_detalhes: caracteristicas },
 		usuario,
@@ -215,7 +216,7 @@ export async function atualizarImovel(usuario: Usuario, id: string, entrada: unk
 		const resultado =
 			usuario.perfil === "corretor" && atual.criado_por !== usuario.id ?
 				await solicitacoes.solicitarEdicao(conexao, atual, dados, usuario)
-			:	await alterarImovel.aplicar(conexao.executor, atual, dados, usuario);
+			:	await alterarImovel.aplicar(conexao, atual, dados, usuario);
 		if (resultado.status)
 			throw new ErroDominio(resultado.mensagem, resultado.status, { erros: resultado.erros });
 		return resultado;

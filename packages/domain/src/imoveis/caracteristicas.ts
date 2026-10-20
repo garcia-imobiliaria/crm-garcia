@@ -1,6 +1,8 @@
-import { COLUNAS_CARACTERISTICA } from "../comum/colunas";
+import * as repositorio from "./repositorio";
 
-import type { CamposImovel, Caracteristica, Executor } from "../comum/tipos";
+import type { Banco } from "@crm/database";
+
+import type { CamposImovel } from "../comum/tipos";
 
 const TIPOS_BASE = ["apartamento", "casa", "terreno", "sala_comercial", "galpao", "rural"];
 const GRUPOS: Record<string, string[]> = {
@@ -35,27 +37,27 @@ function grupoTipo(tipo: unknown): string | null {
 	return Object.keys(GRUPOS).find((grupo) => GRUPOS[grupo]?.includes(chave)) || null;
 }
 
-/** Características associadas ao imóvel, na ordem do catálogo. */
-async function buscarCaracteristicas(client: Executor, imovelId: string) {
-	const { rows } = await client.query<Caracteristica>(
-		`SELECT c.* FROM caracteristicas c JOIN imovel_caracteristicas ic ON ic.caracteristica_codigo = c.codigo WHERE ic.imovel_id = $1 ORDER BY c.ordem, c.codigo`,
-		[imovelId],
-	);
-	return rows;
+/**
+ * Características associadas ao imóvel, na ordem do catálogo.
+ *
+ * @param banco - Conexão ou transação.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns As características.
+ */
+function buscarCaracteristicas(banco: Banco, imovelId: string) {
+	return repositorio.caracteristicasDoImovel(banco, imovelId);
 }
 
 /** Verifica se os códigos existem, estão ativos e se aplicam ao tipo do imóvel. */
 async function validarCaracteristicas(
-	client: Executor,
+	banco: Banco,
 	codigos: string[],
 	imovel: Partial<CamposImovel>,
 	anteriores: string[] = [],
 ): Promise<string[]> {
 	if (!codigos.length) return [];
-	const { rows } = await client.query<Caracteristica>(
-		`SELECT ${COLUNAS_CARACTERISTICA} FROM caracteristicas WHERE codigo = ANY($1::text[])`,
-		[codigos],
-	);
+	const rows = await repositorio.caracteristicasPorCodigo(banco, codigos);
 	const grupo = grupoTipo(imovel.tipo_imovel);
 	const uso = imovel.dados_complementares?.uso;
 	const grupos = [
@@ -89,22 +91,16 @@ async function validarCaracteristicas(
 	return erros;
 }
 
-/** Substitui as características do imóvel pelo conjunto informado. */
-async function salvarCaracteristicas(
-	client: Executor,
-	imovelId: string,
-	codigos: string[],
-): Promise<void> {
-	// Só altera associações quando o cliente envia explicitamente o conjunto.
-	await client.query(
-		"DELETE FROM imovel_caracteristicas WHERE imovel_id = $1 AND NOT (caracteristica_codigo = ANY($2::text[]))",
-		[imovelId, codigos],
-	);
-	if (codigos.length)
-		await client.query(
-			"INSERT INTO imovel_caracteristicas (imovel_id, caracteristica_codigo) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING",
-			[imovelId, codigos],
-		);
+/**
+ * Substitui as características do imóvel pelo conjunto informado. Só é chamada quando o cliente
+ * envia o conjunto explicitamente.
+ *
+ * @param banco - Transação em curso.
+ * @param imovelId - Id do imóvel.
+ * @param codigos - Códigos que o imóvel passa a ter.
+ */
+async function salvarCaracteristicas(banco: Banco, imovelId: string, codigos: string[]) {
+	await repositorio.substituirCaracteristicas(banco, imovelId, codigos);
 }
 
 /** Indica se o tipo de imóvel costuma ter áreas comuns de condomínio. */

@@ -1,6 +1,9 @@
 import * as contatosVinculados from "./contatosVinculados";
+import * as repositorio from "./repositorio";
 
-import type { DadosComplementares, Executor, Imovel } from "../comum/tipos";
+import type { Banco } from "@crm/database";
+
+import type { DadosComplementares, Imovel } from "../comum/tipos";
 
 const ENUMS: Record<string, string[]> = {
 	uso: ["residencial", "comercial", "residencial_comercial", "rural"],
@@ -112,25 +115,23 @@ function validarComplementos(dados: unknown): string[] {
 /**
  * Confere se os responsáveis (usuários) informados existem e estão ativos.
  *
- * @param client - Conexão ou transação.
+ * @param banco - Conexão ou transação.
  * @param dados - Dados complementares enviados.
  *
  * @returns Mensagens de erro; vazia quando todos existem.
  */
 async function validarVinculos(
-	client: Executor,
+	banco: Banco,
 	dados: Partial<DadosComplementares> | null | undefined,
 ): Promise<string[]> {
-	const erros: string[] = [];
-	for (const campo of IDS) {
-		if (!dados?.[campo]) continue;
-		const resultado = await client.query(
-			"SELECT id FROM usuarios WHERE id=$1 AND ativo=TRUE AND perfil IN ('administrador','gerente','corretor')",
-			[dados[campo]],
-		);
-		if (!resultado.rows.length) erros.push(`${campo}: cadastro não encontrado ou inativo.`);
-	}
-	return erros;
+	const informados = IDS.filter((campo) => dados?.[campo]);
+	const ativos = await repositorio.responsaveisAtivosEntre(
+		banco,
+		informados.map((campo) => String(dados?.[campo])),
+	);
+	return informados
+		.filter((campo) => !ativos.includes(String(dados?.[campo])))
+		.map((campo) => `${campo}: cadastro não encontrado ou inativo.`);
 }
 type Endereco = Partial<Pick<Imovel, "logradouro" | "bairro" | "cidade" | "estado" | "cep">>;
 
