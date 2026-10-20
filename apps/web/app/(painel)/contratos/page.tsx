@@ -1,5 +1,5 @@
 import Link from "next/link";
-import ContratosTabela from "@/app/components/ContratosTabela";
+import ContratosPainel from "@/app/components/ContratosPainel";
 import DownloadContratoBase from "@/app/components/DownloadContratoBase";
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import type { ParametrosBusca } from "@/lib/tipos";
@@ -70,7 +70,7 @@ export default async function Contratos({
 				</div>
 			</div>
 			{lista && mod ? (
-				<ContratosTabela dados={lista.dados} modalidade={mod} gestor={gestor} />
+				<ContratosPainel dados={lista.dados} modalidade={mod} gestor={gestor} />
 			) : (
 				<div className="crm-management-grid">
 					{Object.entries(MODALIDADES).map(([v, n]) => (

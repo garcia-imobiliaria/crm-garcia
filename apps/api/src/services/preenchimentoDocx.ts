@@ -1,3 +1,4 @@
+import { ajustarCabecalhos } from "./layoutDocx";
 // Preenche os modelos Word originais preservando estilos, cabeçalho, rodapé e o bloco de
 // assinaturas. Cada parágrafo substituído mantém a formatação do trecho que muda; valores, datas,
 // nomes e papéis ficam em negrito; o modelo base pinta os campos [ASSIM] de vermelho.
@@ -283,7 +284,8 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 					{ inicio, fim: inicio + c.enderecoImovel.length, tipo: "negrito" },
 				);
 		}
-		if (titulo) trechos.push({ inicio: 0, fim: texto.length, tipo: "negrito" });
+		if (titulo || (modelo !== "venda" && texto === c.local))
+			trechos.push({ inicio: 0, fim: texto.length, tipo: "negrito" });
 		const negritoFixo = qualificacao || endereco || aluguel || prazo || titulo;
 		let offset = 0;
 		for (const run of filhos(p, "r").filter((r) => filhos(r, "t").length)) {
@@ -354,7 +356,15 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 		}
 	}
 
+	const locacao = modelo !== "venda";
 	const paras = filhos(body, "p");
+	// O modelo contém formas minúsculas residuais sobre o texto da administradora.
+	if (locacao)
+		for (const p of paras)
+			if (textoDe(p).includes("II – ADMINISTRADORA")) {
+				for (const r of filhos(p, "r"))
+					if (todos(r, "drawing").length || todos(r, "pict").length) remover(r);
+			}
 	const paragrafo = (i: number) => {
 		const p = paras[i];
 		if (!p) throw new Error(`Modelo Word sem o parágrafo ${String(i)}.`);
@@ -364,6 +374,16 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 	trocarTexto(paragrafo(c.dataIndice), c.local);
 	trocarTexto(paragrafo(0), c.titulo);
 
+	// Uma seção contínua por página evita a perda de margem na conversão pelo LibreOffice.
+	if (locacao) {
+		const secoes = todos(body, "sectPr");
+		const primeira = secoes[0];
+		if (primeira) {
+			const unica = clonar(primeira);
+			secoes.forEach(remover);
+			body.appendChild(unica);
+		}
+	}
 	// Remove quebras de seção forçadas, preservando cabeçalhos e margens.
 	for (const secao of todos(body, "sectPr")) {
 		atributo(filho(secao, "type"), "val", "continuous");
@@ -377,9 +397,10 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 		propriedade(p, "pageBreakBefore", "0");
 		propriedade(p, "keepNext", "0");
 		propriedade(p, "keepLines", "0");
+		if (locacao) propriedade(p, "contextualSpacing", "0");
 		const espaco = filho(pPr(p), "spacing");
 		atributo(espaco, "before", /^CL[ÁA]USULA/i.test(texto) ? "160" : "0");
-		atributo(espaco, "after", "120");
+		atributo(espaco, "after", locacao ? "240" : "120");
 		formatar(p);
 	}
 	// Parágrafos vazios antes da data saem, salvo os que guardam imagens ou a seção.
@@ -408,10 +429,26 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 		ancora = administradora;
 	}
 	for (const par of c.pares) {
+		if (locacao && par.some((p) => p.papel === "Testemunha")) {
+			const rotulo = criar("p");
+			trocarTexto(rotulo, "Testemunhas:");
+			propriedade(rotulo, "keepNext", "1");
+			atributo(filho(pPr(rotulo), "spacing"), "before", "240");
+			atributo(filho(pPr(rotulo), "spacing"), "after", "240");
+			for (const r of filhos(rotulo, "r")) {
+				const pr = filho(r, "rPr", true);
+				atributo(filho(pr, "sz"), "val", "26");
+				atributo(filho(pr, "b"), "val", "1");
+			}
+			inserirDepois(rotulo, ancora);
+			ancora = rotulo;
+		}
 		const tabela = clonar(modeloTabela);
 		filhos(tabela, "tr").forEach(remover);
 		for (const l of blocoPar) tabela.appendChild(clonar(l));
 		const [linhaRegua, linhaNomes] = filhos(tabela, "tr");
+		if (locacao && linhaRegua)
+			for (const p of todos(linhaRegua, "p")) atributo(filho(pPr(p), "spacing"), "before", "240");
 		const celulas = linhaNomes ? filhos(linhaNomes, "tc") : [];
 		for (const [lado, idx] of [
 			[0, 0],
@@ -434,11 +471,11 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 	for (const tabela of filhos(body, "tbl")) {
 		const trs = filhos(tabela, "tr");
 		for (const tr of trs) atributo(filho(filho(tr, "trPr", true), "cantSplit"), "val", "1");
-		for (const p of trs[0] ? todos(trs[0], "p") : []) {
-			const k = criar("keepNext");
-			atributo(k, "val", "1");
-			pPr(p).appendChild(k);
-		}
+		for (const [idx, tr] of trs.entries())
+			for (const p of todos(tr, "p")) {
+				propriedade(p, "keepNext", idx < trs.length - 1 ? "1" : "0");
+				propriedade(p, "keepLines", "1");
+			}
 		// As réguas VML de largura automática extrapolam a célula no Word: vira borda inferior.
 		for (const p of todos(tabela, "p")) {
 			const picts = filhos(p, "r").flatMap((r) => filhos(r, "pict"));
@@ -456,7 +493,7 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 	if (!c.semAdministradora) {
 		const [linha] = filhos(administradora, "tr");
 		for (const p of linha ? todos(linha, "p") : [])
-			atributo(filho(pPr(p), "spacing"), "before", "720");
+			atributo(filho(pPr(p), "spacing"), "before", locacao ? "960" : "720");
 	}
 	for (const tabela of filhos(body, "tbl"))
 		for (const p of todos(tabela, "p")) {
@@ -481,6 +518,10 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 		const [tamanho] = filhos(secao, "pgSz"),
 			[margens] = filhos(secao, "pgMar");
 		if (!tamanho || !margens) continue;
+		if (locacao) {
+			atributo(margens, "header", "0");
+			atributo(margens, "top", String(Math.max(1700, Number(margens.getAttributeNS(W, "top")))));
+		}
 		const margem = Math.round((Number(tamanho.getAttributeNS(W, "w")) - 10800) / 2);
 		if (margem > 0) {
 			atributo(margens, "left", String(margem));
@@ -495,6 +536,7 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 		for (const a of ["beforeLines", "afterLines", "beforeAutospacing", "afterAutospacing"])
 			espaco.removeAttributeNS(W, a);
 		if (p.parentNode !== body) continue;
+		if (locacao && texto === c.local) propriedade(p, "jc", "right");
 		const recuo = filho(pPr(p), "ind");
 		for (const a of [
 			"hanging",
@@ -519,11 +561,29 @@ export async function renderizar(c: ConteudoDocumento, modelo: ArquivoModelo): P
 			atributo(
 				espaco,
 				"after",
-				/^(CONTRATO|CL[ÁA]USULA PRIMEIRA)\b/i.test(texto.trimStart()) ? "600" : "300",
+				clausula && locacao
+					? "240"
+					: /^(CONTRATO|CL[ÁA]USULA PRIMEIRA)\b/i.test(texto.trimStart())
+						? "600"
+						: "300",
 			);
 			// O espaço vem do parágrafo, não de quebras de linha herdadas.
 			todos(p, "br").forEach(remover);
 		}
+	}
+	if (locacao) {
+		let aposClausula = false;
+		for (const p of filhos(body, "p")) {
+			if (aposClausula) {
+				for (const run of filhos(p, "r")) {
+					if (textoDe(run).trim()) break;
+					todos(run, "br").forEach(remover);
+				}
+				atributo(filho(pPr(p), "spacing"), "before", "0");
+			}
+			aposClausula = /^CL[ÁA]USULA/.test(textoDe(p));
+		}
+		await ajustarCabecalhos(zip, doc);
 	}
 	if (c.modeloBase) for (const tabela of filhos(body, "tbl")) todos(tabela, "p").forEach(formatar);
 	zip.file("word/document.xml", new XMLSerializer().serializeToString(doc));

@@ -248,6 +248,20 @@ function validarLocacao(b: Record<string, unknown>): LeaseData {
 		datas[k] = texto(b[k], 10);
 		if (datas[k] && !dataValida(datas[k])) campos[k] = "Informe uma data válida.";
 	}
+
+	const dia = b.dia_pagamento;
+	if (dia !== undefined) {
+		if (typeof dia !== "number" || !Number.isInteger(dia) || dia < 1 || dia > 31)
+			campos.dia_pagamento = "Informe um dia de pagamento entre 1 e 31.";
+		else if (dataValida(datas.inicio)) {
+			const ano = Number(datas.inicio.slice(0, 4)),
+				mes = Number(datas.inicio.slice(5, 7));
+			const ultimo = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+			datas.vencimento = new Date(Date.UTC(ano, mes, Math.min(dia, ultimo)))
+				.toISOString()
+				.slice(0, 10);
+		}
+	}
 	if (datas.inicio && datas.fim && datas.fim <= datas.inicio)
 		campos.fim = "O término deve ser posterior ao início.";
 	if (datas.vencimento && datas.inicio && datas.vencimento < datas.inicio)
@@ -302,6 +316,7 @@ function validarLocacao(b: Record<string, unknown>): LeaseData {
 		clausulas: texto(b.clausulas, 20000),
 		cidade_assinatura: texto(b.cidade_assinatura),
 		...datas,
+		...(typeof dia === "number" ? { dia_pagamento: dia } : {}),
 		aluguel: valores.aluguel,
 		condominio: valores.condominio,
 		...inclusoes,
@@ -468,6 +483,38 @@ function validarVenda(b: Record<string, unknown>): SaleData {
  *
  * @returns Os dados normalizados da versão.
  */
+function financeiroVenda(b: Record<string, unknown>) {
+	const r = objeto(b.financeiro) ? b.financeiro : {};
+	const campos: Record<string, string> = {};
+	const preco = Number(b.aluguel);
+	const anterior = objeto(b.venda) ? b.venda.comissao : undefined;
+	const percentual = texto(
+		r.comissao_percentual ??
+			(anterior !== undefined && preco > 0 ? String((Number(anterior) / preco) * 100) : "5"),
+		30,
+	);
+	const valor = texto(
+		r.comissao_valor ?? anterior ?? ((preco * Number(percentual)) / 100).toFixed(2),
+		30,
+	);
+	if (!/^\d+(\.\d+)?$/.test(percentual) || Number(percentual) > 100)
+		campos["financeiro.comissao_percentual"] = "Informe uma comissão entre 0% e 100%.";
+	if (!VALOR.test(valor) || Number(valor) > preco)
+		campos["financeiro.comissao_valor"] = "Informe um valor válido para a comissão.";
+	if (Math.abs(Math.round(preco * Number(percentual)) - Math.round(Number(valor) * 100)) > 1)
+		campos["financeiro.comissao_valor"] = "Valor e percentual da comissão não correspondem.";
+	const pagamento = texto(r.pagamento, 10),
+		finalizacao = texto(r.finalizacao ?? b.fim, 10);
+	if (pagamento && !dataValida(pagamento))
+		campos["financeiro.pagamento"] = "Informe uma data de pagamento válida.";
+	if (finalizacao && (!dataValida(finalizacao) || finalizacao < String(b.inicio)))
+		campos["financeiro.finalizacao"] =
+			"Finalização deve ser válida e não pode anteceder o fechamento.";
+	recusar(campos);
+	return { comissao_percentual: percentual, comissao_valor: valor, pagamento, finalizacao };
+}
+
+/** Validate and normalize one agreement version without accepting imported metadata from clients. */
 export function validarContrato(b: unknown): AgreementData {
 	if (!objeto(b)) throw new ErroContrato("Dados do contrato inválidos.");
 	if (b.com_administracao !== undefined && typeof b.com_administracao !== "boolean")
@@ -478,9 +525,17 @@ export function validarContrato(b: unknown): AgreementData {
 		throw new ErroContrato("Administração automática disponível apenas em locação.", 400, {
 			com_administracao: "Disponível apenas em locação.",
 		});
+	const financeiro = b.modalidade === "venda" ? financeiroVenda(b) : undefined;
+	const entrada =
+		financeiro && b.externo !== true
+			? {
+					...b,
+					venda: { ...(objeto(b.venda) ? b.venda : {}), comissao: financeiro.comissao_valor },
+				}
+			: b;
 	let dados: AgreementData;
 	if (b.externo === true) dados = validarExterno(b);
-	else if (b.modalidade === "venda") dados = validarVenda(b);
+	else if (b.modalidade === "venda") dados = validarVenda(entrada);
 	else if (b.modalidade === "locacao") dados = validarLocacao(b);
 	else
 		throw new ErroContrato("Temporada usa somente contratos externos.", 400, {
@@ -488,6 +543,20 @@ export function validarContrato(b: unknown): AgreementData {
 		});
 	// Never accept a client-supplied snapshot: the server captures it after access checks.
 	if (b.com_administracao !== undefined) dados.com_administracao = b.com_administracao;
+
+	if (financeiro) dados.financeiro = financeiro;
+	if (dados.externo && dados.modalidade !== "venda" && b.dia_pagamento !== undefined) {
+		if (
+			typeof b.dia_pagamento !== "number" ||
+			!Number.isInteger(b.dia_pagamento) ||
+			b.dia_pagamento < 1 ||
+			b.dia_pagamento > 31
+		)
+			throw new ErroContrato("Informe um dia de pagamento entre 1 e 31.", 400, {
+				dia_pagamento: "Dia inválido.",
+			});
+		dados.dia_pagamento = b.dia_pagamento;
+	}
 	return dados;
 }
 

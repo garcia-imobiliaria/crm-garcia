@@ -12,6 +12,7 @@ import {
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
+import MetodoRepasse from "./MetodoRepasse";
 import bancos from "@/lib/bancos.json";
 import {
 	ajustarAgencia,
@@ -49,7 +50,7 @@ export type ContatoInicial = Partial<ContactDetail>;
 
 /** Bank account and Pix key as the form edits them. */
 type DadosBancarios = Record<
-	"banco" | "agencia" | "conta" | "tipo" | "pix_tipo" | "pix",
+	"banco" | "agencia" | "conta" | "tipo" | "pix_tipo" | "pix" | "repasse_metodo",
 	string | undefined
 >;
 
@@ -492,6 +493,10 @@ export default function ContatoEditor({
 					</details>
 					{gerenciar && (
 						<>
+							<MetodoRepasse
+								value={d.dados_bancarios.repasse_metodo ?? "transferencia"}
+								onChange={(v) => mudarBanco("repasse_metodo", v)}
+							/>
 							<details className="crm-contact-section">
 								<summary>Conta bancária</summary>
 								<div className="crm-form-grid">

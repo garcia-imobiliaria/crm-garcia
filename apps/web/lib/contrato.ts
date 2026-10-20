@@ -28,6 +28,7 @@ export interface FormularioLocacao {
 	inicio: string;
 	fim: string;
 	vencimento: string;
+	dia_pagamento?: number;
 	assinatura: string;
 	aluguel: string;
 	condominio: string;
@@ -282,6 +283,11 @@ export function pessoaDoContato(
  */
 export function validarLocacao(d: FormularioLocacao): Record<string, string> {
 	const e: Record<string, string> = {};
+	if (
+		d.dia_pagamento !== undefined &&
+		(!Number.isInteger(d.dia_pagamento) || d.dia_pagamento < 1 || d.dia_pagamento > 31)
+	)
+		e.dia_pagamento = "Informe um dia de pagamento entre 1 e 31.";
 	for (const [k, n] of [
 		["imovel_id", "Imóvel"],
 		["garantia", "Garantia"],

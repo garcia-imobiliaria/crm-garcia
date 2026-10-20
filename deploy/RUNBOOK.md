@@ -423,3 +423,8 @@ CRM_BACKUP_CONFIG=/tmp/crm-local-backup.env deploy/backup.sh
 ```
 
 Restaure numa segunda pilha (outro `-p`, outras portas e outro `CRM_BACKUP_CONFIG` com `CRM_PROJETO` e `CRM_ENV_FILE` dela) com `deploy/restore.sh ultimo`, sem `db:init`.
+
+
+### Cache de contratos PDF
+
+O compose mantém `contratos_pdf:/dados/contratos-pdf` como volume privado da API. Não publique essa pasta pelo Caddy ou pelo painel. O cache é descartável, limitado a 256 MiB e expira após sete dias; os originais e dados dos contratos permanecem no banco. Não precisa incluir esse volume nos backups. A primeira conversão usa LibreOffice; pedidos repetidos reaproveitam o conteúdo mesmo após reiniciar a API. Ao atualizar fontes ou LibreOffice, esvazie apenas esse cache para refazer os PDFs.

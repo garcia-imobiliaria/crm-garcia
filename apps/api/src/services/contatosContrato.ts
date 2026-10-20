@@ -175,3 +175,21 @@ export async function sincronizarContatos(db: Executor, usuario: Usuario, d: Agr
 			);
 	}
 }
+
+/** A registered spouse participates beside the seller, never as a separate share. */
+export async function conferirCasaisVendedores(db: Executor, d: AgreementData) {
+	if (d.modalidade !== "venda") return;
+	const ids = d.locadores.flatMap((p) => (p.contato_id ? [p.contato_id] : [])).sort();
+	if (!ids.length) return;
+	await db.query("SELECT id FROM contatos WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE", [ids]);
+	const r = await db.query(
+		"SELECT contato_id FROM contato_conjuges WHERE contato_id=ANY($1::uuid[]) AND parceiro_id=ANY($1::uuid[])",
+		[ids],
+	);
+	if (r.rowCount)
+		throw new ErroContrato(
+			"Selecione apenas um integrante de cada casal como vendedor. O cônjuge participa junto, na mesma participação.",
+			400,
+			{ locadores: "Casal repetido entre os vendedores." },
+		);
+}

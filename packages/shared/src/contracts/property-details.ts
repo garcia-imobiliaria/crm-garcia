@@ -16,6 +16,8 @@ export const propertyDetailsSchema = z
 		captador_contato_id: z.uuid().nullable().optional(),
 		captador_id: z.uuid().nullable().optional(),
 		corretor_id: z.uuid().nullable().optional(),
+		lavabos: z.number().int().min(0).max(50).nullable().optional(),
+		quintais: z.number().int().min(0).max(50).nullable().optional(),
 		salas: z.number().int().nonnegative().nullable().optional(),
 		cozinhas: z.number().int().nonnegative().nullable().optional(),
 		varandas: z.number().int().nonnegative().nullable().optional(),

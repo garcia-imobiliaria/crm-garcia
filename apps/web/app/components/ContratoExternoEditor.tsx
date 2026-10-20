@@ -7,6 +7,7 @@ import {
 	agreementFileResponse,
 	agreementWriteResponse,
 	contactDetailResponse,
+	contactSpouseResponse,
 	type AgreementDetail,
 	type AgreementKind,
 	type FormOptions,
@@ -87,7 +88,9 @@ export default function ContratoExternoEditor({
 		[locatarios, setLocatarios] = useState<(Parte | PessoaForm)[]>(dados?.locatarios ?? []),
 		[aluguel, setAluguel] = useState(dados?.aluguel ?? ""),
 		[inicio, setInicio] = useState(dados?.inicio ?? ""),
-		[fim, setFim] = useState(dados && "fim" in dados ? dados.fim : ""),
+		[fim, setFim] = useState(
+			dados?.financeiro?.finalizacao ?? (dados && "fim" in dados ? dados.fim : ""),
+		),
 		[vendaCampos, setVendaCampos] = useState<Record<string, string>>(
 			dados && "venda" in dados ? dados.venda : {},
 		),
@@ -95,9 +98,32 @@ export default function ContratoExternoEditor({
 		[arquivo, setArquivo] = useState<File | null>(null),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
+	const valorInicial =
+		dados?.financeiro?.comissao_valor ?? (dados && "venda" in dados ? dados.venda.comissao : "");
+	const [percentual, setPercentual] = useState(
+		dados?.financeiro?.comissao_percentual ??
+			(valorInicial && Number(dados?.aluguel) > 0
+				? String((Number(valorInicial) / Number(dados?.aluguel)) * 100)
+				: "5"),
+	);
+	const [comissao, setComissao] = useState(
+		valorInicial || (Number(dados?.aluguel ?? 0) * 0.05).toFixed(2),
+	);
+	const [pagamento, setPagamento] = useState(dados?.financeiro?.pagamento ?? "");
+	const [diaPagamento, setDiaPagamento] = useState(
+		dados?.dia_pagamento ??
+			Number(dados?.gestao?.vencimento?.slice(-2) ?? dados?.inicio.slice(-2) ?? 1),
+	);
+	const [conjugesBloqueados, setConjugesBloqueados] = useState<Record<string, string>>({});
 	const voltar = `/contratos?modalidade=${modalidade}`;
 	const usados = new Set(
-		[...locadores, ...locatarios].map((p) => p.contato_id).filter((x): x is string => !!x),
+		[...locadores, ...locatarios]
+			.flatMap((p) => [
+				p.contato_id,
+				"conjuge" in p ? p.conjuge?.contato_id : null,
+				p.contato_id ? conjugesBloqueados[p.contato_id] : null,
+			])
+			.filter((x): x is string => !!x),
 	);
 	const rotulos =
 		modalidade === "venda" ? ["Vendedores", "Compradores"] : ["Proprietários", "Inquilinos"];
@@ -106,8 +132,27 @@ export default function ContratoExternoEditor({
 		try {
 			const c = await enviarApi(`/contatos/${id}`, contactDetailResponse, { method: "GET" });
 			if (!c) return;
+			const vinculo =
+				modalidade === "venda"
+					? await enviarApi(`/contatos/${id}/conjuges`, contactSpouseResponse, { method: "GET" })
+					: null;
+			const parceiro = vinculo?.dados.conjuge_id;
+			if (parceiro && usados.has(parceiro)) {
+				setErro(
+					"O cônjuge desta pessoa já participa do contrato. Selecione apenas um integrante do casal.",
+				);
+				return;
+			}
+			const pessoaConjuge =
+				parceiro && venda
+					? await enviarApi(`/contatos/${parceiro}`, contactDetailResponse, { method: "GET" })
+					: null;
+			if (parceiro) setConjugesBloqueados((a) => ({ ...a, [id]: parceiro }));
 			const novo = venda
-				? pessoaDoContato(c.dados)
+				? {
+						...pessoaDoContato(c.dados),
+						...(pessoaConjuge ? { conjuge: pessoaDoContato(pessoaConjuge.dados) } : {}),
+					}
 				: { contato_id: id, nome: c.dados.nome, tipo_pessoa: c.dados.tipo_pessoa ?? "fisica" };
 			(grupo === 0 ? setLocadores : setLocatarios)((a) => [...a, novo]);
 		} catch (e) {
@@ -115,6 +160,11 @@ export default function ContratoExternoEditor({
 		}
 	}
 	async function salvar() {
+		if (Object.values(datas).some((v) => v && !dataISO(v))) {
+			setErro("Revise as datas: use uma data válida no padrão DD/MM/AAAA.");
+			return;
+		}
+
 		if (!venda && !arquivo && !inicial) {
 			setErro("Selecione o arquivo do contrato.");
 			return;
@@ -132,11 +182,27 @@ export default function ContratoExternoEditor({
 						aluguel,
 						inicio,
 						cidade_assinatura: "João Pessoa",
-						venda: vendaCampos,
+						venda: { ...vendaCampos, comissao },
+						financeiro: {
+							comissao_percentual: percentual,
+							comissao_valor: comissao,
+							pagamento,
+							finalizacao: fim,
+						},
 					}
 				: {
 						externo: true,
 						com_administracao: modalidade === "locacao" && comAdministracao,
+						...(modalidade === "venda"
+							? {
+									financeiro: {
+										comissao_percentual: percentual,
+										comissao_valor: comissao,
+										pagamento,
+										finalizacao: fim,
+									},
+								}
+							: { dia_pagamento: diaPagamento }),
 						modalidade,
 						titulo,
 						imovel_id: imovelId,
@@ -163,18 +229,18 @@ export default function ContratoExternoEditor({
 			setBusy(false);
 		}
 	}
-	const campoData = (k: "inicio" | "fim", n: string) => (
+	const campoData = (k: "inicio" | "fim" | "pagamento", n: string) => (
 		<label key={k} className="crm-field">
 			{n}
 			<input
 				placeholder="DD/MM/AAAA"
 				inputMode="numeric"
 				maxLength={10}
-				value={datas[k] ?? dataBR(k === "inicio" ? inicio : fim)}
+				value={datas[k] ?? dataBR(k === "inicio" ? inicio : k === "pagamento" ? pagamento : fim)}
 				onChange={(e) => {
 					const v = mascaraData(e.target.value);
 					setDatas((a) => ({ ...a, [k]: v }));
-					(k === "inicio" ? setInicio : setFim)(dataISO(v));
+					(k === "inicio" ? setInicio : k === "pagamento" ? setPagamento : setFim)(dataISO(v));
 				}}
 			/>
 		</label>
@@ -309,15 +375,62 @@ export default function ContratoExternoEditor({
 								<input
 									inputMode="numeric"
 									value={moeda(aluguel)}
-									onChange={(e) => setAluguel(valorMoeda(e.target.value))}
+									onChange={(e) => {
+										const valor = valorMoeda(e.target.value);
+										setAluguel(valor);
+										setComissao(((Number(valor) * Number(percentual)) / 100).toFixed(2));
+									}}
 								/>
 							</label>
 							{modalidade === "venda" ? (
-								campoData("inicio", "Data de fechamento")
+								<>
+									{campoData("inicio", "Data de fechamento")}
+									{campoData("fim", "Data de finalização")}
+									{campoData("pagamento", "Data de pagamento")}
+									<label className="crm-field">
+										Comissão (%)
+										<input
+											type="number"
+											min="0"
+											max="100"
+											step="any"
+											value={percentual}
+											onChange={(e) => {
+												setPercentual(e.target.value);
+												setComissao(((Number(aluguel) * Number(e.target.value)) / 100).toFixed(2));
+											}}
+										/>
+									</label>
+									<label className="crm-field">
+										Comissão (R$)
+										<input
+											inputMode="numeric"
+											value={moeda(comissao)}
+											onChange={(e) => {
+												const v = valorMoeda(e.target.value);
+												setComissao(v);
+												setPercentual(
+													Number(aluguel) > 0 ? String((Number(v) / Number(aluguel)) * 100) : "0",
+												);
+											}}
+										/>
+									</label>
+								</>
 							) : (
 								<>
 									{campoData("inicio", "Data de início")}
 									{campoData("fim", "Data de fim")}
+									<label className="crm-field">
+										Dia de pagamento
+										<input
+											type="number"
+											min="1"
+											max="31"
+											step="1"
+											value={diaPagamento || ""}
+											onChange={(e) => setDiaPagamento(Number(e.target.value))}
+										/>
+									</label>
 								</>
 							)}
 						</div>
@@ -325,7 +438,7 @@ export default function ContratoExternoEditor({
 							<section>
 								<h3>Dados da compra e venda de herdeiros</h3>
 								<div className="crm-form-grid">
-									{SALE_FIELDS.map((k) => (
+									{SALE_FIELDS.filter((k) => k !== "comissao").map((k) => (
 										<label className="crm-field" key={k}>
 											{CAMPOS_VENDA[k]}
 											<textarea

@@ -114,3 +114,35 @@ test("administração é opcional apenas para locação", () => {
 	expect(campos({ ...venda(), com_administracao: true })).toHaveProperty("com_administracao");
 	expect(campos({ ...d, com_administracao: "sim" })).toHaveProperty("com_administracao");
 });
+
+test("venda preserva comissão e datas operacionais, recusando finalização anterior", () => {
+	const d = venda();
+	expect(
+		validarContrato({
+			...d,
+			financeiro: {
+				comissao_percentual: "5",
+				comissao_valor: (Number(d.aluguel) * 0.05).toFixed(2),
+				pagamento: "2027-01-02",
+				finalizacao: "2027-02-03",
+			},
+		}),
+	).toHaveProperty("financeiro.finalizacao", "2027-02-03");
+	expect(
+		campos({
+			...d,
+			financeiro: {
+				comissao_percentual: "101",
+				comissao_valor: "5",
+				pagamento: "2026-02-30",
+				finalizacao: "2020-01-01",
+			},
+		}),
+	).toHaveProperty("financeiro.finalizacao");
+});
+
+test("contrato não sobrescreve a preferência de repasse do contato", () => {
+	const d = { ...locacao(), com_administracao: true, pagamento: "boleto" };
+	expect(validarContrato({ ...d, repasse_metodo: "pix" })).not.toHaveProperty("repasse_metodo");
+	expect(validarContrato(d)).toHaveProperty("pagamento", "boleto");
+});

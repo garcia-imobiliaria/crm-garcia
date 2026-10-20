@@ -1,5 +1,7 @@
 import {
 	agreementDetailResponse,
+	ownedPropertyResponse,
+	PERFIS,
 	agreementFileResponse,
 	agreementListResponse,
 	agreementSettingsResponse,
@@ -15,7 +17,7 @@ import {
 import { checked, parsed, type Session } from "@crm/testing";
 import JSZip from "jszip";
 import { expect, test } from "vitest";
-import { como, novoImovel, stack } from "../support/stack";
+import { como, novoImovel, stack, db } from "../support/stack";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const inexistente = "00000000-0000-4000-8000-000000000000";
@@ -560,6 +562,7 @@ test("configuração padrão: perfis, validação e alteração concorrente", as
 	const gerente = como("gerente");
 	const atual = await configuracao();
 	expect(atual.dados.clausula_seguro).toContain("LOFT");
+	expect(atual.dados.indice_reajuste).toBe("Todos");
 	expect(
 		checked(
 			await como("corretor").get("/api/contratos/configuracao"),
@@ -622,6 +625,8 @@ test("administração: snapshot, download, validação e concorrência", async (
 			nome: contatos[0].nome,
 			dados_bancarios: {
 				banco: "Banco QA",
+				repasse_metodo: "pix",
+				pix: "repasse@example.com",
 				agencia: "0001",
 				conta: "123-4",
 				tipo: "corrente",
@@ -632,13 +637,27 @@ test("administração: snapshot, download, validação e concorrência", async (
 		200,
 		contactWriteResponse,
 	);
-	const payload = { ...dados, com_administracao: true };
+	await db.query(
+		"INSERT INTO imovel_proprietarios (imovel_id, contato_id, percentual) VALUES ($1,$2,60) ON CONFLICT (imovel_id,contato_id) DO UPDATE SET percentual=60",
+		[dados.imovel_id, contatos[0].id],
+	);
+	const payload = { ...dados, com_administracao: true, repasse_metodo: "pix" };
 	const c = checked(
 		await gerente.post("/api/contratos", { dados: payload }),
 		201,
 		agreementWriteResponse,
 	).dados;
 	expect(c.dados.administracao?.locadores[0]?.banco.banco).toBe("Banco QA");
+	expect(c.dados.administracao?.locadores[0]?.banco.repasse_metodo).toBe("pix");
+	expect(c.dados.administracao?.locadores[0]?.percentual).toBe("60.00");
+	checked(
+		await gerente.put(`/api/contatos/${contatos[0].id}`, {
+			nome: contatos[0].nome,
+			dados_bancarios: { repasse_metodo: "invalido" },
+		}),
+		400,
+		failureEnvelope,
+	);
 	expect((await gerente.get(`/api/contratos/${c.id}/baixar/docx?tipo=administracao`)).status).toBe(
 		200,
 	);
@@ -737,4 +756,346 @@ test("administração de locação externa mantém dados históricos de repasse"
 	expect(
 		(await gerente.get(`/api/contratos/${c.id}/baixar/docx?tipo=administracao&versao=1`)).status,
 	).toBe(200);
+});
+
+test("painel de contratos inclui imóvel e vencimento, sem dados bancários", async () => {
+	const gerente = como("gerente");
+	const { dados, imovel } = await locacao(gerente, "Painel QA");
+	const salvo = checked(
+		await gerente.post("/api/contratos", { dados }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	const r = await gerente.get("/api/contratos?modalidade=locacao");
+	expect(r.status).toBe(200);
+	const body = JSON.parse(r.text) as {
+		dados: { id: string; imovel: { id: string }; gestao: { vencimento: string } }[];
+	};
+	const linha = body.dados.find((x) => x.id === salvo.id);
+	expect(linha?.imovel?.id).toBe(imovel.id);
+	expect(linha?.gestao?.vencimento).toBe(dados.vencimento);
+	expect(r.text).not.toContain("dados_bancarios");
+});
+
+test("modelo base ADM: gestão baixa sem dados e corretor não acessa", async () => {
+	for (const perfil of ["administrador", "gerente"] as const) {
+		const r = await como(perfil).get(
+			"/api/contratos/modelo-base?modalidade=locacao&tipo=administracao",
+		);
+		expect(r.status).toBe(200);
+		const xml = await (await JSZip.loadAsync(r.bytes)).file("word/document.xml")!.async("string");
+		expect(xml).toContain("[BANCO]");
+	}
+	expect(
+		(await como("corretor").get("/api/contratos/modelo-base?modalidade=locacao&tipo=administracao"))
+			.status,
+	).toBe(403);
+	expect(
+		(await como("gerente").get("/api/contratos/modelo-base?modalidade=venda&tipo=administracao"))
+			.status,
+	).toBe(400);
+});
+
+test("dia de pagamento persiste de 1 a 31 e recusa valores inválidos", async () => {
+	const sessao = como("gerente");
+	const { dados } = await locacao(sessao, "Dia mensal QA");
+	for (const dia of [0, 32, 1.5, "31"]) {
+		checked(
+			await sessao.post("/api/contratos", { dados: { ...dados, dia_pagamento: dia } }),
+			400,
+			failureEnvelope,
+		);
+	}
+	const criado = checked(
+		await sessao.post("/api/contratos", { dados: { ...dados, dia_pagamento: 31 } }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	const detalhe = checked(
+		await sessao.get(`/api/contratos/${criado.id}`),
+		200,
+		agreementDetailResponse,
+	).dados;
+	expect(detalhe.dados).toMatchObject({ dia_pagamento: 31 });
+});
+
+test("imóveis próprios: configuração, permissões, validação e concorrência", async () => {
+	const gerente = como("gerente"),
+		url = "/api/contratos/proprios";
+	for (const perfil of PERFIS) {
+		const r = await como(perfil).get(url);
+		if (perfil === "administrador" || perfil === "gerente") checked(r, 200, ownedPropertyResponse);
+		else {
+			checked(r, 403, failureEnvelope);
+			expect(r.text).not.toContain("proprietarios");
+			checked(await como(perfil).put(url, { versao: 1, regras: [] }), 403, failureEnvelope);
+		}
+	}
+	const dono = await contato(gerente, "Nivaldo Garcia Neto");
+	const imovel = await novoImovel(gerente, { proprietarios: [{ id: dono.id, percentual: 100 }] });
+	const outro = await novoImovel(gerente);
+	const comprador = await contato(gerente, "Locatário imóvel próprio QA");
+	const contrato = checked(
+		await gerente.post("/api/contratos", {
+			dados: {
+				externo: true,
+				modalidade: "locacao",
+				titulo: "Próprio QA",
+				imovel_id: imovel.id,
+				locadores: [{ contato_id: dono.id, nome: dono.nome, tipo_pessoa: "fisica" }],
+				locatarios: [{ contato_id: comprador.id, nome: comprador.nome, tipo_pessoa: "fisica" }],
+				aluguel: "1800.00",
+				inicio: "2026-01-01",
+				fim: "2027-01-01",
+				dia_pagamento: 31,
+			},
+		}),
+		201,
+		agreementWriteResponse,
+	).dados;
+	expect(
+		checked(
+			await gerente.get("/api/contratos?modalidade=locacao"),
+			200,
+			agreementListResponse,
+		).dados.find((c) => c.id === contrato.id),
+	).toMatchObject({ proprio: true, gestao: { dia_pagamento: 31 } });
+	const cfg = checked(await gerente.get(url), 200, ownedPropertyResponse).dados;
+	expect(cfg.proprietarios.find((p) => p.id === dono.id)).toMatchObject({
+		padrao: true,
+		imoveis: [{ id: imovel.id, foto: null, inquilinos: [comprador.nome] }],
+	});
+	checked(
+		await gerente.put(url, {
+			versao: cfg.versao,
+			regras: [{ contato_id: inexistente, todos: true, imoveis: [] }],
+		}),
+		404,
+		failureEnvelope,
+	);
+	checked(
+		await gerente.put(url, {
+			versao: cfg.versao,
+			regras: [{ contato_id: dono.id, todos: false, imoveis: [outro.id] }],
+		}),
+		400,
+		failureEnvelope,
+	);
+	checked(
+		await gerente.put(url, {
+			versao: cfg.versao,
+			regras: [{ contato_id: dono.id, todos: "sim", imoveis: [] }],
+		}),
+		400,
+		failureEnvelope,
+	);
+	checked(
+		await gerente.put(url, {
+			versao: cfg.versao,
+			regras: [{ contato_id: dono.id, adicionado: false, todos: true, imoveis: [] }],
+		}),
+		400,
+		failureEnvelope,
+	);
+	const regra = { contato_id: dono.id, todos: false, imoveis: [imovel.id] };
+	const rs = await Promise.all([
+		gerente.put(url, { versao: cfg.versao, regras: [regra] }),
+		como("administrador").put(url, { versao: cfg.versao, regras: [regra] }),
+	]);
+	expect(rs.map((r) => r.status).sort()).toEqual([200, 409]);
+	for (const r of rs)
+		if (r.status === 200) checked(r, 200, ownedPropertyResponse);
+		else checked(r, 409, failureEnvelope);
+	const novo = checked(await gerente.get(url), 200, ownedPropertyResponse).dados;
+	expect(novo.regras).toEqual([regra]);
+	// Explicit empty selection disables the default rather than re-enabling it.
+	checked(
+		await gerente.put(url, {
+			versao: novo.versao,
+			regras: [{ ...regra, adicionado: false, imoveis: [] }],
+		}),
+		200,
+		ownedPropertyResponse,
+	);
+	expect(checked(await gerente.get(url), 200, ownedPropertyResponse).dados.regras).toEqual([
+		{ ...regra, adicionado: false, imoveis: [] },
+	]);
+	checked(await gerente.get(`/api/contatos/${dono.id}`), 200, contactDetailResponse);
+	expect(
+		checked(
+			await gerente.get("/api/contratos?modalidade=locacao"),
+			200,
+			agreementListResponse,
+		).dados.find((c) => c.id === contrato.id)?.proprio,
+	).toBe(false);
+});
+
+test("venda externa: comissão, datas, cônjuges e versões preservadas", async () => {
+	const gerente = como("gerente");
+	const a = await contato(gerente, "Vendedor casado QA"),
+		b = await contato(gerente, "Cônjuge vendedor QA"),
+		comprador = await contato(gerente, "Comprador QA");
+	expect(
+		(await gerente.post(`/api/contatos/${a.id}/relacoes`, { tipo: "conjuge", contato_id: b.id }))
+			.status,
+	).toBe(200);
+	const imovel = await novoImovel(gerente);
+	const parte = (c: { id: string; nome: string }) => ({
+		contato_id: c.id,
+		nome: c.nome,
+		tipo_pessoa: "fisica",
+	});
+	const dados = {
+		externo: true,
+		modalidade: "venda",
+		titulo: "Venda operacional QA",
+		imovel_id: imovel.id,
+		aluguel: "200000.00",
+		inicio: "2026-10-17",
+		fim: "",
+		locadores: [parte(a)],
+		locatarios: [parte(comprador)],
+	};
+	checked(
+		await gerente.post("/api/contratos", { dados: { ...dados, locadores: [parte(a), parte(b)] } }),
+		400,
+		failureEnvelope,
+	);
+	const criado = checked(
+		await gerente.post("/api/contratos", { dados }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	expect(criado.dados).toHaveProperty("financeiro.comissao_valor", "10000.00");
+	const financeiro = {
+		comissao_percentual: "6",
+		comissao_valor: "12000.00",
+		pagamento: "2026-11-17",
+		finalizacao: "2026-12-17",
+	};
+	checked(
+		await gerente.put(`/api/contratos/${criado.id}`, {
+			versao: 1,
+			dados: { ...dados, financeiro: { ...financeiro, finalizacao: "2020-01-01" } },
+		}),
+		400,
+		failureEnvelope,
+	);
+	const atualizado = checked(
+		await gerente.put(`/api/contratos/${criado.id}`, {
+			versao: 1,
+			dados: { ...dados, financeiro },
+		}),
+		200,
+		agreementWriteResponse,
+	).dados;
+	expect(atualizado.dados).toHaveProperty("financeiro", financeiro);
+	const lista = checked(
+		await gerente.get("/api/contratos?modalidade=venda"),
+		200,
+		agreementListResponse,
+	).dados;
+	expect(lista.find((c) => c.id === criado.id)?.fim).toBe("2026-12-17");
+	const antiga = (
+		await db.query("SELECT dados FROM contrato_versoes WHERE contrato_id=$1 AND versao=1", [
+			criado.id,
+		])
+	).rows[0];
+	expect(antiga.dados.financeiro.comissao_valor).toBe("10000.00");
+});
+
+test("minuta ADM sem banco baixa Word e PDF válidos, inclusive na visualização", async () => {
+	const gerente = como("gerente");
+	const { dados } = await locacao(gerente, "ADM minuta campos pendentes QA");
+	const c = checked(
+		await gerente.post("/api/contratos", { dados: { ...dados, com_administracao: true } }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	const word = await gerente.get(`/api/contratos/${c.id}/baixar/docx?tipo=administracao`);
+	expect(word.status).toBe(200);
+	const zip = await JSZip.loadAsync(word.bytes);
+	expect(await zip.file("word/document.xml")!.async("string")).toContain("[AGÊNCIA]");
+	for (const visualizar of ["", "&visualizar=1"]) {
+		const pdf = await gerente.get(
+			`/api/contratos/${c.id}/baixar/pdf?tipo=administracao${visualizar}`,
+		);
+		expect(pdf.status).toBe(200);
+		expect(Buffer.from(pdf.bytes).subarray(0, 5).toString()).toBe("%PDF-");
+	}
+});
+
+test("ADM captura percentuais do imóvel e preferências individuais de quatro proprietários", async () => {
+	const gerente = como("gerente");
+	const { dados, contatos } = await locacao(gerente, "Quatro proprietários QA");
+	const owners = [contatos[0]];
+	for (const n of [2, 3, 4])
+		owners.push(await contato(gerente, `Proprietário repasse QA ${String(n)}`));
+	for (const [i, c] of owners.entries())
+		checked(
+			await gerente.put(`/api/contatos/${c.id}`, {
+				nome: c.nome,
+				dados_bancarios: {
+					repasse_metodo: i === 0 ? "pix" : "dinheiro",
+					pix: i === 0 ? "dono@example.com" : "",
+				},
+			}),
+			200,
+			contactWriteResponse,
+		);
+	await gerente.put(`/api/imoveis/${dados.imovel_id}`, {
+		proprietarios: owners.map((c) => ({ id: c.id, percentual: 25 })),
+	});
+	const c = checked(
+		await gerente.post("/api/contratos", {
+			dados: {
+				...dados,
+				externo: true,
+				com_administracao: true,
+				repasse_metodo: "transferencia",
+				locadores: owners.map((c) => ({ contato_id: c.id, nome: c.nome, tipo_pessoa: "fisica" })),
+			},
+		}),
+		201,
+		agreementWriteResponse,
+	).dados;
+	expect(c.dados.administracao?.locadores.map((c) => c.percentual)).toEqual([
+		"25.00",
+		"25.00",
+		"25.00",
+		"25.00",
+	]);
+	expect(c.dados.administracao?.locadores.map((c) => c.banco.repasse_metodo)).toEqual([
+		"pix",
+		"dinheiro",
+		"dinheiro",
+		"dinheiro",
+	]);
+	expect(c.dados.administracao?.repasse_metodo).toBeUndefined();
+});
+
+test("vistoria: downloads concorrentes, validação, ausência e perfis", async () => {
+	const g = como("gerente"),
+		{ dados } = await locacao(g, "Vistoria QA");
+	const c = checked(await g.post("/api/contratos", { dados }), 201, agreementWriteResponse).dados;
+	const url = `/api/contratos/${c.id}/vistoria/xlsx`;
+	const preview = await g.get(`/api/contratos/${c.id}/vistoria/pdf?visualizar=1`);
+	expect(preview.status).toBe(200);
+	expect(preview.headers.get("content-type")).toBe("application/pdf");
+	expect(preview.headers.get("content-disposition")).toMatch(/^inline/);
+	expect(new TextDecoder().decode(preview.bytes.subarray(0, 5))).toBe("%PDF-");
+
+	for (const perfil of PERFIS) {
+		const r = await como(perfil).get(url);
+		if (["administrador", "gerente"].includes(perfil)) {
+			expect(r.status).toBe(200);
+			expect(r.headers.get("content-type")).toContain("spreadsheetml.sheet");
+			const z = await JSZip.loadAsync(r.bytes);
+			expect(z.file("xl/workbook.xml")).not.toBeNull();
+		} else checked(r, 403, failureEnvelope);
+	}
+	checked(await g.get(`/api/contratos/${c.id}/vistoria/txt`), 400, failureEnvelope);
+	checked(await g.get(`/api/contratos/${inexistente}/vistoria/xlsx`), 404, failureEnvelope);
+	const rs = await Promise.all([g.get(url), g.get(url)]);
+	expect(rs.map((r) => r.status)).toEqual([200, 200]);
 });

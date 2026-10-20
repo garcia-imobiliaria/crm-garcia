@@ -1,4 +1,12 @@
-import { capturarAdministracao, wordAdministracao } from "../services/administracaoContrato";
+import { planejarVistoria, planilhaVistoria } from "../services/vistoria";
+import { buscarCaracteristicas } from "../services/caracteristicas";
+import type { Imovel } from "../tipos";
+import { carregarProprios, idsProprios } from "../services/imoveisProprios";
+import {
+	capturarAdministracao,
+	wordAdministracao,
+	wordAdministracaoBase,
+} from "../services/administracaoContrato";
 import type { NextFunction, Request, Response } from "express";
 import {
 	AGREEMENT_FILE_TYPES,
@@ -11,8 +19,12 @@ import transacao from "../db/transacao";
 import { gestao } from "../services/acessoImoveis";
 import { arquivoValido, nomeArquivo } from "../services/arquivosContrato";
 import { validarConfiguracao } from "../services/configuracaoContrato";
-import { pdfDeWord } from "../services/conversaoPdf";
-import { conferirAcesso, sincronizarContatos } from "../services/contatosContrato";
+import { pdfDeWord, pdfDePlanilha } from "../services/conversaoPdf";
+import {
+	conferirAcesso,
+	sincronizarContatos,
+	conferirCasaisVendedores,
+} from "../services/contatosContrato";
 import * as documentos from "../services/documentoContrato";
 import { prepararModeloBase } from "../services/modeloBaseContrato";
 import { renderizar } from "../services/preenchimentoDocx";
@@ -120,7 +132,10 @@ async function persistir(usuario: Usuario, entrada: unknown, id?: string, versao
 		const atual = id ? await obter(db, usuario, id, true) : undefined;
 		if (atual && versao !== atual.versao)
 			throw new ErroContrato("Este contrato foi atualizado. Reabra a versão mais recente.", 409);
+		// Operational source metadata is immutable from this form; do not trust a client snapshot.
+		if (atual?.dados.gestao) d.gestao = atual.dados.gestao;
 		await sincronizarContatos(db, usuario, d);
+		await conferirCasaisVendedores(db, d);
 		if (d.com_administracao) {
 			d.administracao = await capturarAdministracao(db, d);
 			await conferirAcesso(db, usuario, d);
@@ -195,6 +210,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 				gestao(usuario) ? [mod ?? null] : [mod ?? null, usuario.id],
 			)
 		).rows;
+		const proprios = idsProprios(await carregarProprios(pool));
 		const dados = [];
 		for (const r of rows) {
 			try {
@@ -211,7 +227,24 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 					)
 				).rows[0] ?? null;
 			const d = r.dados;
+			const imovel = (
+				await pool.query<{ id: string; endereco: string; foto: string | null; uso: string | null }>(
+					`SELECT i.id,concat_ws(', ',nullif(i.logradouro,''),nullif(i.numero,''),nullif(i.complemento,''),nullif(i.bairro,''),nullif(i.cidade,''),nullif(i.estado,'')) endereco,(SELECT f.url FROM imovel_fotos f WHERE f.imovel_id=i.id ORDER BY f.is_capa DESC,f.ordem LIMIT 1) foto,i.tipo_imovel uso FROM imoveis i WHERE i.id=$1`,
+					[r.imovel_id],
+				)
+			).rows[0];
+			const gestao = {
+				...d.gestao,
+				...(d.dia_pagamento ? { dia_pagamento: d.dia_pagamento } : {}),
+				...(!d.externo && d.modalidade === "locacao"
+					? { vencimento: d.vencimento, dia_pagamento: d.dia_pagamento, uso: d.uso }
+					: {}),
+				...(!d.gestao && d.com_administracao ? { administracao_percentual: "10" } : {}),
+			};
 			dados.push({
+				proprio: proprios.has(r.imovel_id),
+				imovel,
+				gestao,
 				id: r.id,
 				titulo: r.titulo,
 				versao: r.versao,
@@ -221,7 +254,12 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 				locatarios: d.locatarios.map((p) => p.nome),
 				valor: d.aluguel,
 				inicio: d.inicio,
-				fim: "fim" in d ? d.fim : "",
+				fim:
+					d.modalidade === "venda"
+						? (d.financeiro?.finalizacao ?? ("fim" in d ? d.fim : ""))
+						: "fim" in d
+							? d.fim
+							: "",
 				externo: d.externo,
 				com_administracao: !!d.com_administracao,
 				arquivo,
@@ -361,7 +399,7 @@ async function baixar(req: Request, res: Response, next: NextFunction) {
 		if (req.query.tipo === "administracao") {
 			if (d.modalidade !== "locacao" || !d.com_administracao || !d.administracao)
 				throw new ErroContrato("Esta versão não possui contrato de administração.", 404);
-			const word = await wordAdministracao(d.administracao);
+			const word = await wordAdministracao(d.administracao, { minuta: true });
 			enviar(
 				res,
 				formato === "pdf" ? await pdfDeWord(word) : word,
@@ -522,6 +560,13 @@ async function excluir(req: Request, res: Response, next: NextFunction) {
  */
 async function modeloBase(req: Request, res: Response, next: NextFunction) {
 	try {
+		if (req.query.tipo === "administracao") {
+			if (req.query.modalidade !== "locacao")
+				throw new ErroContrato("Administração disponível apenas para locação.");
+			enviar(res, await wordAdministracaoBase(), DOCX, "Contrato base - Administração.docx");
+			return;
+		}
+		if (req.query.tipo !== undefined) throw new ErroContrato("Tipo de modelo inválido.");
 		const m = prepararModeloBase(req.query.modalidade, req.query.garantia);
 		enviar(res, await renderizar(m.conteudo, m.modelo), DOCX, m.nome);
 	} catch (e) {
@@ -530,3 +575,43 @@ async function modeloBase(req: Request, res: Response, next: NextFunction) {
 }
 
 export { anexar, arquivo, baixar, configuracao, detalhe, excluir, listar, modeloBase, salvar };
+
+/** Generates the same blank visit checklist for entry and exit from current property data. */
+export async function vistoria(req: Request, res: Response, next: NextFunction) {
+	try {
+		const formato = parametro(req, "formato");
+		if (formato !== "xlsx" && formato !== "pdf") throw new ErroContrato("Formato inválido.");
+		const r = await obter(pool, usuarioDe(req), parametro(req, "id"));
+		if (r.dados.modalidade === "venda")
+			throw new ErroContrato("Vistoria disponível para locação e temporada.", 400);
+		const p = (
+			await pool.query<Imovel & { mobiliado: boolean | null }>(
+				"SELECT * FROM imoveis WHERE id=$1",
+				[r.imovel_id],
+			)
+		).rows[0];
+		if (!p) throw new ErroContrato("Imóvel não encontrado.", 404);
+		const plano = planejarVistoria({
+			...p,
+			caracteristicas: await buscarCaracteristicas(pool, p.id),
+		});
+		const xlsx = await planilhaVistoria(plano, {
+			endereco: [p.logradouro, p.numero, p.complemento, p.bairro, p.cidade, p.estado, p.cep]
+				.filter(Boolean)
+				.join(", "),
+			locadores: r.dados.locadores.map((x) => x.nome).join("; "),
+			locatarios: r.dados.locatarios.map((x) => x.nome).join("; "),
+		});
+		enviar(
+			res,
+			formato === "pdf" ? await pdfDePlanilha(xlsx) : xlsx,
+			formato === "pdf"
+				? "application/pdf"
+				: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+			`Vistoria.${formato}`,
+			req.query.visualizar === "1",
+		);
+	} catch (e) {
+		tratar(e, res, next);
+	}
+}

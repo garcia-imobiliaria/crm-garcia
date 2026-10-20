@@ -1,5 +1,6 @@
 // app/imovel/[id]/editar/page.js
 import Link from "next/link";
+import VistoriaEditor from "@/app/components/VistoriaEditor";
 import ImovelForm from "@/app/components/ImovelForm";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import { notFound } from "next/navigation";
@@ -18,8 +19,15 @@ async function buscarImovel(id: string) {
  *
  * @returns The page.
  */
-export default async function PaginaEditarImovel({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaEditarImovel({
+	params,
+	searchParams,
+}: {
+	params: Promise<{ id: string }>;
+	searchParams: Promise<{ vistoria?: string; contrato?: string; modalidade?: string }>;
+}) {
 	const { id } = await params;
+	const query = await searchParams;
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 	const [imovel, catalogo, opcoes] = await Promise.all([
@@ -33,6 +41,24 @@ export default async function PaginaEditarImovel({ params }: { params: Promise<{
 		return (
 			<main className="min-h-screen bg-gray-50 p-8">
 				<p className="text-gray-600">Imóvel não encontrado.</p>
+			</main>
+		);
+	}
+
+	if (query.vistoria === "1") {
+		const retorno =
+			query.contrato && /^[0-9a-f-]{36}$/i.test(query.contrato)
+				? `/contratos?modalidade=${query.modalidade === "temporada" ? "temporada" : "locacao"}`
+				: `/imovel/${id}`;
+		return (
+			<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
+				<Link href={retorno} className="crm-back-link">
+					← Voltar
+				</Link>
+				<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">
+					Características para vistoria
+				</h1>
+				<VistoriaEditor imovel={imovel} catalogo={catalogo} retorno={retorno} />
 			</main>
 		);
 	}

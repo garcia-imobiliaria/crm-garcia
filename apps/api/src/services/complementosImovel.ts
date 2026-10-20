@@ -25,6 +25,8 @@ const BOOLEANOS: string[] = [
 	"contrato_exclusividade",
 ];
 const NUMEROS: string[] = [
+	"lavabos",
+	"quintais",
 	"salas",
 	"cozinhas",
 	"varandas",
@@ -77,7 +79,7 @@ function validarComplementos(d: unknown): string[] {
 				(typeof v !== "number" ||
 					!Number.isFinite(v) ||
 					v < 0 ||
-					v > 999999999 ||
+					v > (["lavabos", "quintais"].includes(k) ? 50 : 999999999) ||
 					(!["area_construida", "taxas_extras"].includes(k) && !Number.isInteger(v)))
 			)
 				erros.push(`${k}: número inválido.`);

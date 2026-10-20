@@ -107,26 +107,30 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 
 	await page.getByRole("textbox", { name: /^Início/ }).fill("10/10/2026");
 	await expect(page.getByRole("textbox", { name: /^Término/ })).toHaveValue("10/10/2027");
+	const indice = page.getByRole("combobox", { name: /^Índice de reajuste/ });
+	await expect(indice).toHaveValue("Todos");
+	await indice.selectOption("IPCA");
+	await expect(indice).toHaveValue("IPCA");
+	await indice.selectOption("Todos");
 	await page.getByRole("textbox", { name: /^Aluguel mensal/ }).fill("150000");
 	await page.getByLabel("Condomínio incluso").check();
-	await page.getByRole("textbox", { name: /^Primeiro vencimento/ }).fill("10/11/2026");
+	await page.getByRole("spinbutton", { name: /^Dia de pagamento/ }).fill("10");
 	await page.getByRole("combobox", { name: /^Forma de pagamento/ }).selectOption("pix");
 	await page.getByRole("textbox", { name: /^Valor da caução/ }).fill("300000");
 	await expectAccessible(page);
 	await page.getByRole("button", { name: "Salvar contrato" }).click();
 
 	await expect(page.getByRole("heading", { name: "Contratos · Locação" })).toBeVisible();
-	const linha = page.getByRole("row").filter({ hasText: proprietaria.nome });
+	await page.getByLabel("Visualizar fora do mês").check();
+	await page.getByRole("button").filter({ hasText: inquilino.nome }).click();
+	const linha = page.locator(".crm-agreement-detail");
 	await expect(linha).toContainText("R$ 1.500,00");
 	await expect(linha).toContainText("10/10/2027");
+	await expect(linha).toContainText(proprietaria.nome);
+	await expect(page.getByRole("heading", { name: "Vigência", exact: true })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Documentos", exact: true })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Contrato ADM", exact: true })).toBeVisible();
 	await expectAccessible(page);
-
-	await expect(page.getByRole("columnheader", { name: "Datas", exact: true })).toBeVisible();
-	await expect(
-		page.getByRole("columnheader", { name: "Arquivos Contrato", exact: true }),
-	).toBeVisible();
-	await expect(page.getByRole("columnheader", { name: "Contrato ADM", exact: true })).toBeVisible();
-	await expect(page.getByRole("columnheader").last()).toHaveText("Contrato");
 	// O Word e o PDF saem da versão salva.
 	const word = await gerente.get(
 		`/api/contratos/${await idDoContrato(gerente, imovel.id)}/baixar/docx`,
@@ -146,12 +150,14 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 	await expect(page.getByText("Versão 1 · Preenchimento e documentos")).toBeVisible();
 	await expectAccessible(page);
 	await page.goto("/contratos?modalidade=locacao");
+	await page.getByLabel("Visualizar fora do mês").check();
+	await page.getByRole("button").filter({ hasText: inquilino.nome }).click();
 	page.once("dialog", (d) => void d.accept());
 	await page
 		.getByRole("button", { name: /^Excluir / })
 		.first()
 		.click();
-	await expect(page.getByText("Nenhum contrato nesta modalidade.")).toBeVisible();
+	await expect(page.getByText("Nenhum contrato neste período.")).toBeVisible();
 });
 
 /**
@@ -254,14 +260,15 @@ test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF pa
 	await page.getByRole("button", { name: "Salvar contrato" }).click();
 
 	await expect(page.getByRole("heading", { name: "Contratos · Temporada" })).toBeVisible();
-	const linha = page.getByRole("row").filter({ hasText: "Temporada de verão E2E" });
+	await page.getByRole("button").filter({ hasText: hospede.nome }).click();
+	const linha = page.locator(".crm-agreement-detail");
 	await expect(linha).toContainText("Externo");
 	await expect(linha).toContainText("R$ 900,00");
 	await expect(linha.getByRole("link", { name: /^Visualizar PDF/ })).toBeVisible();
 	await expectAccessible(page);
 });
 
-test("administração de locação aparece na tabela em desktop e celular", async ({
+test("administração de locação aparece no painel em desktop e celular", async ({
 	page,
 	api,
 }, testInfo) => {
@@ -306,13 +313,23 @@ test("administração de locação aparece na tabela em desktop e celular", asyn
 	).dados;
 	await entrar(page, "gerente");
 	await page.goto("/contratos?modalidade=locacao");
-	const linha = page.getByRole("row").filter({ hasText: "Administração visual QA" });
+	await page.getByLabel("Visualizar fora do mês").check();
+	await page.getByRole("button").filter({ hasText: inquilino.nome }).click();
+	const linha = page.locator(".crm-agreement-detail");
 	await expect(
 		linha.getByRole("link", { name: "Visualizar administração de Administração visual QA" }),
 	).toHaveAttribute("href", `/contratos/${c.id}/visualizar?tipo=administracao`);
 	await expect(
 		linha.getByRole("link", { name: "Baixar Word da administração de Administração visual QA" }),
 	).toBeVisible();
+	const cabecalho = linha.locator(".crm-agreement-hero");
+	await expect(cabecalho.getByRole("link", { name: "Editar Administração visual QA" })).toHaveText(
+		"Editar ✎",
+	);
+	await expect(
+		cabecalho.getByRole("button", { name: "Excluir Administração visual QA" }),
+	).toBeVisible();
+	await expect(linha.getByText("Dias restantes", { exact: true })).toBeVisible();
 	for (const width of [1280, 390]) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.screenshot({

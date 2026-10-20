@@ -59,13 +59,9 @@ test("locação preenchida: qualificação, valores em negrito, assinaturas e na
 	expect(paragrafos).toContain("CPF: 992.222.333-44");
 	expect(paragrafos).toContain("Pessoa C (Fiadora)");
 	expect(paragrafos.filter((p) => p === " (Testemunha)")).toHaveLength(2);
-	expect(paragrafos).toContain(
-		"João Pessoa, 20/05/2026 (vinte de maio de dois mil e vinte e seis)",
-	);
+	expect(paragrafos).toContain("João Pessoa, 20 de maio de 2026.");
 	// A cidade e a data vêm depois das cláusulas e antes das assinaturas.
-	const local = paragrafos.indexOf(
-		"João Pessoa, 20/05/2026 (vinte de maio de dois mil e vinte e seis)",
-	);
+	const local = paragrafos.indexOf("João Pessoa, 20 de maio de 2026.");
 	expect(paragrafos.indexOf("Cláusula adicional de teste.")).toBeLessThan(local);
 	expect(paragrafos.indexOf("Pessoa B (Locatária)")).toBeGreaterThan(local);
 	expect(runsCom(doc, "R$ 1.000,00 (mil reais)").every((r) => r.negrito === "1")).toBe(true);
@@ -101,4 +97,55 @@ test("modelo base: campos em vermelho e negrito, metadados de autoria limpos", a
 	expect(runsCom(doc, "CLÁUSULA PRIMEIRA")).toContainEqual({ negrito: "1", cor: "000000" });
 	const core = (await zip.file("docProps/core.xml")?.async("string")) ?? "";
 	expect(core).not.toMatch(/<dc:creator>[^<]+</);
+});
+
+test("locação separa parágrafos, destaca data e identifica testemunhas", async () => {
+	const { doc, texto } = await ler(await documento.word(locacao("fiador")));
+	expect(texto).toContain("Testemunhas:");
+	expect(runsCom(doc, "João Pessoa, 20 de maio de 2026.")).toContainEqual({
+		negrito: "1",
+		cor: "000000",
+	});
+	const ps = Array.from(doc.getElementsByTagNameNS(W, "p"));
+	const p = ps.find((p) => p.textContent?.includes("Representados por sua administradora:"));
+	expect(p?.getElementsByTagNameNS(W, "spacing")[0]?.getAttributeNS(W, "after")).toBe("240");
+});
+
+test("administradora não herda desenho residual e cabeçalho tem margem", async () => {
+	const { doc } = await ler(await documento.word(locacao("fiador")));
+	const ps = Array.from(doc.getElementsByTagNameNS(W, "p"));
+	const adm = ps.find((p) => p.textContent?.includes("II – ADMINISTRADORA"));
+	expect(adm?.getElementsByTagNameNS(W, "drawing")).toHaveLength(0);
+	for (const m of Array.from(doc.getElementsByTagNameNS(W, "pgMar")))
+		expect(Number(m.getAttributeNS(W, "header"))).toBe(0);
+});
+
+test("locação usa uma seção para repetir cabeçalho sem cortar páginas intermediárias", async () => {
+	const { doc } = await ler(await documento.word(locacao("fiador")));
+	expect(doc.getElementsByTagNameNS(W, "sectPr")).toHaveLength(1);
+});
+
+test("cabeçalho sem corte, data à direita e assinaturas indivisíveis", async () => {
+	const { doc, zip } = await ler(await documento.word(locacao("fiador")));
+	const ps = Array.from(doc.getElementsByTagNameNS(W, "p"));
+	const data = ps.find((p) => p.textContent?.includes("João Pessoa, 20 de maio de 2026."))!;
+	expect(data.getElementsByTagNameNS(W, "jc")[0]?.getAttributeNS(W, "val")).toBe("right");
+	const titulo = ps.find((p) => p.textContent?.includes("CLÁUSULA SEGUNDA"))!;
+	expect(titulo.getElementsByTagNameNS(W, "spacing")[0]?.getAttributeNS(W, "after")).toBe("240");
+	const testemunhas = ps.find((p) => p.textContent === "Testemunhas:")!;
+	expect(testemunhas.getElementsByTagNameNS(W, "sz")[0]?.getAttributeNS(W, "val")).toBe("26");
+	expect(testemunhas.getElementsByTagNameNS(W, "b")[0]?.getAttributeNS(W, "val")).toBe("1");
+	expect(
+		Number(testemunhas.getElementsByTagNameNS(W, "spacing")[0]?.getAttributeNS(W, "after")),
+	).toBeGreaterThanOrEqual(240);
+	for (const table of Array.from(doc.getElementsByTagNameNS(W, "tbl"))) {
+		const rows = Array.from(table.getElementsByTagNameNS(W, "tr"));
+		for (const p of Array.from(rows[0]!.getElementsByTagNameNS(W, "p")))
+			expect(p.getElementsByTagNameNS(W, "keepNext")).toHaveLength(1);
+	}
+	const header = new DOMParser().parseFromString(
+		await zip.file("word/header1.xml")!.async("string"),
+		"text/xml",
+	);
+	expect(header.getElementsByTagNameNS(W, "spacing")[0]?.getAttributeNS(W, "line")).toBe("240");
 });

@@ -14,10 +14,12 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 	]),
 	["GET", /^contatos-acessos$/],
 	["GET", /^contratos\/modelo-base$/],
+	...["GET", "PUT"].map((m): [string, RegExp] => [m, /^contratos\/proprios$/]),
 	...["GET", "PUT"].map((m): [string, RegExp] => [m, /^contratos\/configuracao$/]),
 	...["GET", "POST"].map((m): [string, RegExp] => [m, /^contratos$/]),
 	...["GET", "PUT", "DELETE"].map((m): [string, RegExp] => [m, new RegExp(`^contratos/${uuid}$`)]),
 	["GET", new RegExp(`^contratos/${uuid}/baixar/(pdf|docx)$`)],
+	["GET", new RegExp(`^contratos/${uuid}/vistoria/[^/]+$`)],
 	["POST", new RegExp(`^contratos/${uuid}/documentos$`)],
 	["GET", new RegExp(`^contratos/${uuid}/documentos/${uuid}$`)],
 	["GET", new RegExp(`^contatos/${uuid}/conjuges$`)],
@@ -73,7 +75,9 @@ export function arquivoBinario(caminho: string): boolean {
 		caminho.startsWith("arquivos/") ||
 		caminho.startsWith("documentos/") ||
 		caminho === "contratos/modelo-base" ||
-		new RegExp(`^contratos/${uuid}/(baixar/(pdf|docx)|documentos/${uuid})$`).test(caminho) ||
+		new RegExp(
+			`^contratos/${uuid}/(baixar/(pdf|docx)|vistoria/(pdf|xlsx)|documentos/${uuid})$`,
+		).test(caminho) ||
 		new RegExp(`^contatos/${uuid}/(foto|documentos/${uuid})$`).test(caminho)
 	);
 }
@@ -89,7 +93,7 @@ export function arquivoBinario(caminho: string): boolean {
  */
 export function pdfDeContrato(caminho: string, formato: string | null): boolean {
 	return (
-		new RegExp(`^contratos/${uuid}/baixar/pdf$`).test(caminho) ||
+		new RegExp(`^contratos/${uuid}/(baixar|vistoria)/pdf$`).test(caminho) ||
 		(new RegExp(`^contratos/${uuid}/documentos/${uuid}$`).test(caminho) && formato === "pdf")
 	);
 }

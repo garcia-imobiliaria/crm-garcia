@@ -61,6 +61,7 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 		["/imovel/novo", "Novo imóvel"],
 		[`/imovel/${imovel.id}`, imovel.titulo ?? ""],
 		[`/imovel/${imovel.id}/editar`, "Editar imóvel"],
+		[`/imovel/${imovel.id}/editar?vistoria=1`, "Características para vistoria"],
 		[`/imovel/${imovel.id}/midia`, "Editar mídia"],
 		["/contatos", "Contatos"],
 		[`/contatos/${contato.id}`, contato.nome],
@@ -95,6 +96,7 @@ test("painel do gerente: contratos", async ({ page }) => {
 	await entrar(page, "gerente");
 	const paginas: [string, string][] = [
 		["/contratos", "Contratos"],
+		["/administracao/imoveis-proprios", "Imóveis próprios"],
 		["/contratos?modalidade=venda", "Contratos · Venda"],
 		["/contratos/configuracao", "Configuração padrão"],
 		["/contratos/novo?modalidade=venda", "Adicionar contrato de compra e venda · Venda"],

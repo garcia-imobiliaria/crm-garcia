@@ -8,6 +8,8 @@ import {
 	agreementFileResponse,
 	agreementWriteResponse,
 	propertyDetailResponse,
+	contactDetailResponse,
+	contactSpouseResponse,
 	type AgreementDetail,
 	type AgreementSettingsData,
 	type FormOptions,
@@ -21,11 +23,13 @@ import {
 	mascaraData,
 	moeda,
 	pessoaVazia,
+	pessoaDoContato,
 	somarMeses,
 	validarLocacao,
 	valorMoeda,
 	type PessoaForm,
 } from "@/lib/contrato";
+import { pagamentoNoMes } from "@/lib/contratos-painel";
 import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
@@ -69,6 +73,7 @@ interface Estado {
 	fim: string;
 	assinatura: string;
 	vencimento: string;
+	dia_pagamento?: number;
 	aluguel: string;
 	condominio: string;
 	condominio_incluso: boolean;
@@ -112,6 +117,7 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 	if (salvo)
 		return {
 			...salvo,
+			dia_pagamento: salvo.dia_pagamento ?? Number(salvo.vencimento.slice(-2)),
 			com_administracao: !!salvo.com_administracao,
 			descricao_imovel: salvo.descricao_imovel,
 		};
@@ -128,7 +134,7 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 		descricao_imovel: "",
 		uso: "Residencial",
 		encargos: "",
-		pagamento: "",
+		pagamento: "boleto",
 		indice_reajuste: config.indice_reajuste,
 		garantia_descricao: "",
 		garantia_valor: "",
@@ -188,7 +194,8 @@ export default function ContratoEditor({
 		[datas, setDatas] = useState<Partial<Record<CampoData, string>>>({}),
 		[arquivo, setArquivo] = useState<File | null>(null);
 	const fimManual = useRef(!!inicial),
-		seqImovel = useRef(0);
+		seqImovel = useRef(0),
+		vencimentoManual = useRef(!!inicial);
 	const usados = new Set(
 		[...d.locadores, ...d.locatarios, ...d.fiadores].flatMap((p) =>
 			[p.contato_id, p.conjuge?.contato_id].filter((x): x is string => !!x),
@@ -217,8 +224,48 @@ export default function ContratoEditor({
 			const r = await enviarApi(`/imoveis/${id}`, propertyDetailResponse, { method: "GET" });
 			if (!r || seq !== seqImovel.current) return;
 			const i = r.dados;
+			const proprietarios = await Promise.all(
+				(i.proprietarios ?? []).map(async (owner) => {
+					const c = await enviarApi(`/contatos/${owner.id}`, contactDetailResponse, {
+						method: "GET",
+					});
+					if (!c) throw new Error("Não foi possível carregar o proprietário.");
+					const pessoa = pessoaDoContato(c.dados);
+					const vinculo = await enviarApi(`/contatos/${owner.id}/conjuges`, contactSpouseResponse, {
+						method: "GET",
+					});
+					if (vinculo?.dados.sem_acesso)
+						throw new Error(
+							"Solicite acesso ao cônjuge do proprietário para completar o contrato.",
+						);
+					if (vinculo?.dados.conjuge_id) {
+						const conjuge = await enviarApi(
+							`/contatos/${vinculo.dados.conjuge_id}`,
+							contactDetailResponse,
+							{ method: "GET" },
+						);
+						if (conjuge) pessoa.conjuge = pessoaDoContato(conjuge.dados);
+					}
+					return pessoa;
+				}),
+			);
+			if (seq !== seqImovel.current) return;
+			const ocupados = new Set(
+				[...d.locatarios, ...d.fiadores]
+					.flatMap((p) => [p.contato_id, p.conjuge?.contato_id])
+					.filter(Boolean),
+			);
+			if (
+				proprietarios.some(
+					(p) => ocupados.has(p.contato_id) || (p.conjuge && ocupados.has(p.conjuge.contato_id)),
+				)
+			)
+				throw new Error(
+					"O proprietário ou cônjuge já está selecionado em outro papel. Revise os participantes.",
+				);
 			setD((a) => ({
 				...a,
+				...(proprietarios.length ? { locadores: proprietarios } : {}),
 				endereco_imovel: [
 					i.logradouro,
 					i.numero,
@@ -234,7 +281,9 @@ export default function ContratoEditor({
 				aluguel: i.valor_aluguel ? String(i.valor_aluguel) : a.aluguel,
 				condominio: i.valor_condominio ? String(i.valor_condominio) : a.condominio,
 			}));
-			setMensagem("Endereço e valores preenchidos. Confira os dados e selecione os participantes.");
+			setMensagem(
+				"Endereço, valores e proprietários disponíveis preenchidos. Confira os participantes.",
+			);
 		} catch (e) {
 			setErro(mensagemDeErro(e));
 		} finally {
@@ -246,15 +295,29 @@ export default function ContratoEditor({
 			iso = dataISO(v);
 		setDatas((a) => ({ ...a, [k]: v }));
 		if (k === "fim") fimManual.current = true;
+		if (k === "vencimento") vencimentoManual.current = true;
 		setD((a) => ({
 			...a,
 			[k]: iso,
+			...(k === "inicio" && iso
+				? {
+						vencimento: pagamentoNoMes(
+							vencimentoManual.current
+								? (a.dia_pagamento ?? Number(iso.slice(-2)))
+								: Number(iso.slice(-2)),
+							somarMeses(iso, 1).slice(0, 7),
+						),
+						dia_pagamento: vencimentoManual.current ? a.dia_pagamento : Number(iso.slice(-2)),
+					}
+				: {}),
 			...(k === "inicio" && iso && !fimManual.current
 				? { fim: somarMeses(iso, config.dados.prazo_meses) }
 				: {}),
 		}));
 		if (k === "inicio" && iso && !fimManual.current)
 			setDatas((a) => ({ ...a, fim: dataBR(somarMeses(iso, config.dados.prazo_meses)) }));
+		if (k === "inicio" && iso && !vencimentoManual.current)
+			setDatas((a) => ({ ...a, vencimento: dataBR(somarMeses(iso, 1)) }));
 		setMensagem("");
 	}
 	function trocarGarantia(v: string) {
@@ -329,11 +392,24 @@ export default function ContratoEditor({
 		}
 	}
 	const campoData = (k: CampoData, n: string) => (
-		<label className="crm-field" key={k}>
+		<div className="crm-field" key={k}>
 			<span>
-				{n} {aviso(k)}
+				<label htmlFor={`contrato-data-${k}`}>
+					{n} {aviso(k)}
+				</label>
+				{k === "inicio" && (
+					<button
+						type="button"
+						className="crm-text-button"
+						onClick={() => mudarData("inicio", dataBR(hoje()))}
+					>
+						Hoje
+					</button>
+				)}
 			</span>
 			<input
+				id={`contrato-data-${k}`}
+				aria-label={n}
 				aria-invalid={!!invalidos[k]}
 				inputMode="numeric"
 				placeholder="DD/MM/AAAA"
@@ -341,7 +417,7 @@ export default function ContratoEditor({
 				value={datas[k] ?? dataBR(d[k])}
 				onChange={(e) => mudarData(k, e.target.value)}
 			/>
-		</label>
+		</div>
 	);
 	const campoValor = (k: CampoValor, n: string) => (
 		<label className="crm-field" key={k}>
@@ -402,14 +478,6 @@ export default function ContratoEditor({
 							<header>
 								<span>01</span>
 								<h2>Garantia do contrato</h2>
-								<label className="crm-check">
-									<input
-										type="checkbox"
-										checked={d.com_administracao}
-										onChange={(e) => setD((a) => ({ ...a, com_administracao: e.target.checked }))}
-									/>
-									Com administração
-								</label>
 							</header>
 							<label className="crm-field">
 								<span>Garantia {aviso("garantia")}</span>
@@ -565,7 +633,29 @@ export default function ContratoEditor({
 								{campoData("fim", "Término")}
 								{campoValor("aluguel", "Aluguel mensal")}
 								{!d.condominio_incluso && campoValor("condominio", "Condomínio")}
-								{campoData("vencimento", "Primeiro vencimento")}
+								<label>
+									Dia de pagamento
+									<input
+										type="number"
+										min={1}
+										max={31}
+										step={1}
+										value={d.dia_pagamento ?? ""}
+										aria-invalid={!!invalidos.dia_pagamento}
+										onChange={(e) => {
+											vencimentoManual.current = true;
+											const dia = e.target.value === "" ? 0 : Number(e.target.value);
+											setD((a) => ({
+												...a,
+												dia_pagamento: dia,
+												vencimento: pagamentoNoMes(dia, somarMeses(a.inicio, 1).slice(0, 7)),
+											}));
+										}}
+									/>
+									{invalidos.dia_pagamento && (
+										<small className="crm-field-error">! {invalidos.dia_pagamento}</small>
+									)}
+								</label>
 								<label className="crm-field">
 									<span>Índice de reajuste {aviso("indice_reajuste")}</span>
 									<select
@@ -603,6 +693,14 @@ export default function ContratoEditor({
 								<span>05</span>
 								<h2>Condições e assinatura</h2>
 							</header>
+							<label className="crm-private-switch">
+								<input
+									type="checkbox"
+									checked={d.com_administracao}
+									onChange={(e) => setD((a) => ({ ...a, com_administracao: e.target.checked }))}
+								/>
+								Com administração
+							</label>
 							{texto("clausulas", "Cláusulas e condições adicionais")}
 							<div className="crm-form-grid">
 								<label className="crm-field">

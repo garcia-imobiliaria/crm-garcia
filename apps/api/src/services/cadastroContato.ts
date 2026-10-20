@@ -1,4 +1,5 @@
 import {
+	ADMINISTRATION_PAYMENTS,
 	CONTACT_ADDRESS_FIELDS,
 	CONTACT_BANK_FIELDS,
 	CONTACT_FIELD_MAX,
@@ -155,6 +156,12 @@ export function validarExtras(b: Record<string, unknown>): ValidacaoExtras {
 		if (b[k] === undefined) continue;
 		const r = grupo(k, b[k], campos);
 		if (!r.ok) return r;
+		if (
+			k === "dados_bancarios" &&
+			r.dados.repasse_metodo &&
+			!ADMINISTRATION_PAYMENTS.some((m) => m === r.dados.repasse_metodo)
+		)
+			return { ok: false, mensagem: "Método de repasse inválido." };
 		d[k] = JSON.stringify(r.dados);
 	}
 	if (b.telefones !== undefined) {
