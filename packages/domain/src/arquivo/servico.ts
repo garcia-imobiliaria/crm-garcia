@@ -6,7 +6,6 @@ import { gestao, podeVer } from "../acesso/acessoImoveis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import { campoDe } from "../comum/registro";
-import { unico } from "../comum/unico";
 import { salvarCaracteristicas, validarCaracteristicas } from "../imoveis/caracteristicas";
 import * as complementosImovel from "../imoveis/complementosImovel";
 import * as contatosVinculados from "../imoveis/contatosVinculados";
@@ -229,14 +228,7 @@ export async function reabrir(usuario: Usuario, eventoId: string, entrada: unkno
 			criado_por: usuario.id,
 			codigo_referencia: `IMV-${randomBytes(8).toString("hex").toUpperCase()}`,
 		});
-		// O cadastro do imóvel ainda é feito no `pg` cru; passa ao Drizzle com o módulo de imóveis.
-		const colunas = Object.keys(campos);
-		const criado = unico(
-			await executor.query<{ id: string }>(
-				`INSERT INTO imoveis(${colunas.join(",")}) VALUES(${colunas.map((_, posicao) => `$${posicao + 1}`).join(",")}) RETURNING id`,
-				Object.values(campos),
-			),
-		);
+		const criado = await imoveisRepositorio.inserirImovel(executor, campos);
 		await imoveisRepositorio.inserirFotos(banco, criado.id, fotos);
 		await salvarCaracteristicas(banco, criado.id, caracteristicas);
 		await contatosVinculados.salvarProprietarios(banco, criado.id, proprietarios);

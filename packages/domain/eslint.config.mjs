@@ -5,7 +5,12 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 import { jsdocConfig, jsdocRules, jsdocRulesOff } from "../../eslint.jsdoc.mjs";
-import { qualityLinterOptions, qualityPlugins, qualityRules } from "../../eslint.quality.mjs";
+import {
+	qualityLinterOptions,
+	qualityPlugins,
+	qualityRestrictedSyntax,
+	qualityRules,
+} from "../../eslint.quality.mjs";
 
 export default defineConfig([
 	{ linterOptions: qualityLinterOptions },
@@ -76,6 +81,28 @@ export default defineConfig([
 						},
 						{ group: ["**/apps/**"], message: "@crm/domain must not import from an app." },
 					],
+				},
+			],
+		},
+	},
+	{
+		// SQL stays in the repositories: services and helpers call them. Raw `pg` (`query`) and
+		// Drizzle builders on `banco` are both queries.
+		files: ["src/**/*.ts"],
+		ignores: ["src/**/repositorio.ts", "src/comum/transacao.ts"],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				...qualityRestrictedSyntax,
+				{
+					selector: "CallExpression[callee.property.name='query']",
+					message: "SQL fica no repositório do módulo (repositorio.ts); chame uma função dele.",
+				},
+				{
+					selector:
+						"CallExpression[callee.object.name='banco'][callee.property.name=/^(select|selectDistinct|insert|update|delete|execute)$/]",
+					message:
+						"Consultas ficam no repositório do módulo (repositorio.ts); chame uma função dele.",
 				},
 			],
 		},

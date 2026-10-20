@@ -25,8 +25,11 @@ const ALLOWED_ABBREVIATIONS = {
 	args: true,
 };
 
-/** Restricted syntax: each entry names the modern or safe alternative. */
-const RESTRICTED_SYNTAX = [
+/**
+ * Restricted syntax: each entry names the modern or safe alternative. Exported so a workspace
+ * that adds its own entries keeps these (setting the rule replaces the whole list).
+ */
+export const qualityRestrictedSyntax = [
 	{
 		selector: "CallExpression[callee.property.name=/^(then|catch|finally)$/]",
 		message:
@@ -76,7 +79,7 @@ export const qualityRules = {
 	"unicorn/catch-error-name": ["error", { name: "erro", ignore: ["^falha$"] }],
 
 	// Modern syntax.
-	"no-restricted-syntax": ["error", ...RESTRICTED_SYNTAX],
+	"no-restricted-syntax": ["error", ...qualityRestrictedSyntax],
 	"no-var": "error",
 	"prefer-const": "error",
 	"prefer-template": "error",
