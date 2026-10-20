@@ -32,7 +32,15 @@ export async function exemplo(executor: Executor, banco: Banco) {
  * @returns As mensagens de `no-restricted-syntax` sobre SQL.
  */
 async function mensagensDeSql(arquivo: string) {
-	const eslint = new ESLint({ cwd: raiz });
+	// Só a regra testada, sem tipos: o programa do TypeScript leria o arquivo do disco, não o
+	// texto de exemplo.
+	const eslint = new ESLint({
+		cwd: raiz,
+		ruleFilter: ({ ruleId }) => ruleId === "no-restricted-syntax",
+		overrideConfig: {
+			languageOptions: { parserOptions: { project: null, projectService: false } },
+		},
+	});
 	const [resultado] = await eslint.lintText(CODIGO, { filePath: path.join(raiz, arquivo) });
 	return (resultado?.messages ?? []).filter(
 		(mensagem) =>

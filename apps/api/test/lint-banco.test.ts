@@ -20,7 +20,15 @@ export const consultas = [pool, criarBanco];
  * @returns As mensagens da regra.
  */
 async function importacoesProibidas(arquivo: string) {
-	const eslint = new ESLint({ cwd: raiz });
+	// Só a regra testada, sem tipos: o programa do TypeScript leria o arquivo do disco, não o
+	// texto de exemplo.
+	const eslint = new ESLint({
+		cwd: raiz,
+		ruleFilter: ({ ruleId }) => ruleId === "no-restricted-imports",
+		overrideConfig: {
+			languageOptions: { parserOptions: { project: null, projectService: false } },
+		},
+	});
 	const [resultado] = await eslint.lintText(CODIGO, { filePath: path.join(raiz, arquivo) });
 	return (resultado?.messages ?? []).filter(
 		(mensagem) => mensagem.ruleId === "no-restricted-imports",
