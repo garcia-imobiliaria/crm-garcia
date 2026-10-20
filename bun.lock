@@ -90,6 +90,7 @@
       "name": "@crm/database",
       "version": "1.0.0",
       "dependencies": {
+        "@crm/shared": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "pg": "^8",
       },
