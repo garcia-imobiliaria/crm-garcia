@@ -4,6 +4,8 @@ import path from "node:path";
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import JSZip from "jszip";
 
+import { AGREEMENT_SIGNING_CITY } from "@crm/shared";
+
 import { data, dinheiro } from "./extensoContrato";
 import { concordancia } from "./participantesContrato";
 import { documento } from "./qualificacaoContrato";
@@ -91,7 +93,7 @@ export async function capturarAdministracao(
 		assinatura: new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(
 			new Date(),
 		),
-		cidade_assinatura: "João Pessoa",
+		cidade_assinatura: AGREEMENT_SIGNING_CITY,
 		testemunhas: [],
 	};
 }

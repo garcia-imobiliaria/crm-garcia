@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 
+import { AGREEMENT_SIGNING_CITY } from "@crm/shared";
+
 import { ErroContrato, pendencias, validarContrato } from "../../src/contratos/validacaoContrato";
 import { locacao, pessoa, venda } from "../apoio/contratos";
 
@@ -119,4 +121,14 @@ test("administração é opcional apenas para locação", () => {
 	);
 	expect(campos({ ...venda(), com_administracao: true })).toHaveProperty("com_administracao");
 	expect(campos({ ...dados, com_administracao: "sim" })).toHaveProperty("com_administracao");
+});
+
+test("venda sem cidade de assinatura usa a cidade da imobiliária", () => {
+	const cidade = (cidadeAssinatura: string) => {
+		const validado = validarContrato({ ...venda(), cidade_assinatura: cidadeAssinatura });
+		if (validado.modalidade !== "venda" || validado.externo) throw new Error("Tipo inesperado.");
+		return validado.cidade_assinatura;
+	};
+	expect(cidade("")).toBe(AGREEMENT_SIGNING_CITY);
+	expect(cidade("Recife")).toBe("Recife");
 });

@@ -1,6 +1,7 @@
 import {
 	AGREEMENT_KINDS,
 	AGREEMENT_PARTIES_MAX,
+	AGREEMENT_SIGNING_CITY,
 	LEASE_GUARANTEES,
 	LEASE_INDEXES,
 	LEASE_PAYMENTS,
@@ -493,7 +494,7 @@ function validarVenda(corpo: Record<string, unknown>): SaleData {
 		aluguel: base.aluguel,
 		inicio: base.inicio,
 		assinatura: base.inicio,
-		cidade_assinatura: texto(corpo.cidade_assinatura) || "João Pessoa",
+		cidade_assinatura: texto(corpo.cidade_assinatura) || AGREEMENT_SIGNING_CITY,
 		venda,
 	};
 }
