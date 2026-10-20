@@ -18,6 +18,7 @@ import { configLogin } from "@crm/domain/usuarios/configLogin";
 import { OPCOES_SENHA } from "@crm/domain/usuarios/senhas";
 import {
 	contactWriteResponse,
+	failureEnvelope,
 	PERFIS,
 	propertyCreatedResponse,
 	propertyDetailResponse,
@@ -255,6 +256,20 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 		propertyWriteResponse,
 	);
 	expect((await publico(`/publico/imoveis/${imovel.id}`)).status).toBe(404);
+});
+
+test("vitrine pública: filtros inválidos respondem com o envelope de erro", async () => {
+	for (const consulta of [
+		"page=-1",
+		"finalidade=invalido",
+		"quartos=12",
+		"max=100",
+		"regiao=norte",
+		`busca=${"x".repeat(151)}`,
+	]) {
+		const resposta = await publico(`/publico/imoveis?${consulta}`);
+		expect(checked(resposta, 400, failureEnvelope).mensagem, consulta).not.toBe("");
+	}
 });
 
 test("retenção: documento de contato sem vínculo por 45 dias é excluído, com histórico", async () => {
