@@ -1,9 +1,13 @@
+import { pessoaDoContato } from "@/lib/contrato";
 import { notFound } from "next/navigation";
 import ContratoEditor from "@/app/components/ContratoEditor";
 import ContratoExternoEditor from "@/app/components/ContratoExternoEditor";
 import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import {
 	agreementDetailResponse,
+	contactDetailResponse,
+	contactSpouseResponse,
+	propertyDetailResponse,
 	agreementSettingsResponse,
 	formOptionsResponse,
 } from "@crm/shared";
@@ -28,9 +32,35 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
 	if (!r) notFound();
 	const d = r.dados.dados;
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
+	if (d.externo && d.modalidade === "locacao" && !("garantia" in d)) {
+		const completar = async (p: (typeof d.locadores)[number]) => {
+			const [contato, vinculo] = await Promise.all([
+				buscarApi(`/contatos/${p.contato_id}`, contactDetailResponse),
+				buscarApi(`/contatos/${p.contato_id}/conjuges`, contactSpouseResponse),
+			]);
+			if (!contato) return p;
+			const parceiro = vinculo?.dados.conjuge_id;
+			const conjuge = parceiro
+				? await buscarApi(`/contatos/${parceiro}`, contactDetailResponse)
+				: null;
+			return {
+				...pessoaDoContato(contato.dados),
+				contato_id: contato.dados.id,
+				conjuge: conjuge ? pessoaDoContato(conjuge.dados) : null,
+			};
+		};
+		[d.locadores, d.locatarios] = await Promise.all([
+			Promise.all(d.locadores.map(completar)),
+			Promise.all(d.locatarios.map(completar)),
+		]);
+	}
+	const imovel =
+		d.externo && d.modalidade === "locacao"
+			? await buscarApi(`/imoveis/${d.imovel_id}`, propertyDetailResponse)
+			: null;
 	return (
 		<main>
-			{d.externo || d.modalidade === "venda" ? (
+			{d.modalidade !== "locacao" ? (
 				<ContratoExternoEditor
 					modalidade={d.modalidade}
 					externo={d.externo}
@@ -38,7 +68,25 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
 					inicial={r.dados}
 				/>
 			) : (
-				<ContratoEditor config={config.dados} opcoes={opcoes} gestor={gestor} inicial={r.dados} />
+				<ContratoEditor
+					config={config.dados}
+					opcoes={opcoes}
+					gestor={gestor}
+					inicial={r.dados}
+					enderecoInicial={
+						imovel
+							? [
+									imovel.dados.logradouro,
+									imovel.dados.numero,
+									imovel.dados.bairro,
+									imovel.dados.cidade,
+									imovel.dados.estado,
+								]
+									.filter(Boolean)
+									.join(", ")
+							: undefined
+					}
+				/>
 			)}
 		</main>
 	);

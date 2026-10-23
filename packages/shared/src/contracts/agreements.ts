@@ -238,7 +238,7 @@ export const externalParty = z.object({
 });
 
 /** Agreement made outside the CRM: metadata for the lists, the file is attached. */
-export const externalData = z.object({
+const externalBasicData = z.object({
 	...administrationFields,
 	modalidade: agreementKindSchema,
 	externo: z.literal(true),
@@ -251,6 +251,10 @@ export const externalData = z.object({
 	fim: z.string(),
 });
 
+/** Rentals edited in the same form, while their signed document remains external. */
+export const externalLeaseData = leaseData.extend({ externo: z.literal(true) });
+export const externalData = z.union([externalLeaseData, externalBasicData]);
+
 /** Type of an external agreement. */
 export type ExternalData = z.infer<typeof externalData>;
 
@@ -260,8 +264,21 @@ export const agreementData = z.union([leaseData, saleData, externalData]);
 /** Type of the data of one agreement version. */
 export type AgreementData = z.infer<typeof agreementData>;
 
+/** Independent current documents, each with its own attachment history. */
+export const AGREEMENT_DOCUMENT_CATEGORIES = [
+	"contrato",
+	"administracao",
+	"vistoria_entrada",
+	"vistoria_saida",
+] as const;
+export const agreementDocumentCategory = z.enum(AGREEMENT_DOCUMENT_CATEGORIES);
+
+/** Category of an independent attached document. */
+export type AgreementDocumentCategory = z.infer<typeof agreementDocumentCategory>;
+
 /** Attached file (metadata); the content only comes from the download endpoint. */
 export const agreementFile = z.object({
+	categoria: agreementDocumentCategory,
 	id: z.uuid(),
 	nome: z.string(),
 	mime: z.enum(AGREEMENT_FILE_TYPES),

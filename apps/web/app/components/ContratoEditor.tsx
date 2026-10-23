@@ -113,6 +113,37 @@ const CHAVE_CLAUSULA = {
  */
 function iniciar(config: AgreementSettingsData, versao: number, inicial?: AgreementDetail): Estado {
 	const d = inicial?.dados;
+	if (d?.externo && d.modalidade === "locacao") {
+		const base = iniciar(config, versao);
+		const completo = "garantia" in d;
+		const garantia = completo
+			? d.garantia
+			: ((["fiador", "seguro", "caucao"] as const).find((g) => g === d.gestao?.garantia) ?? "");
+		return {
+			...base,
+			...(completo ? d : {}),
+			titulo: d.titulo,
+			imovel_id: d.imovel_id,
+			locadores: d.locadores.map((p) => ({ ...pessoaVazia(), ...p })),
+			locatarios: d.locatarios.map((p) => ({ ...pessoaVazia(), ...p })),
+			aluguel: d.aluguel,
+			inicio: d.inicio,
+			fim: d.fim,
+			garantia,
+			uso: completo ? d.uso : d.gestao?.uso || base.uso,
+			dia_pagamento:
+				d.dia_pagamento ??
+				d.gestao?.dia_pagamento ??
+				Number((d.gestao?.vencimento || d.inicio).slice(-2)),
+			vencimento: completo ? d.vencimento : d.gestao?.vencimento || somarMeses(d.inicio, 1),
+			com_administracao: !!d.com_administracao,
+			clausula_garantia: completo
+				? d.clausula_garantia
+				: garantia
+					? config[CHAVE_CLAUSULA[garantia]]
+					: "",
+		};
+	}
 	const salvo = d && !d.externo && d.modalidade === "locacao" ? d : undefined;
 	if (salvo)
 		return {
@@ -178,14 +209,21 @@ export default function ContratoEditor({
 	opcoes,
 	gestor,
 	inicial,
+	externo = inicial?.dados.externo ?? false,
+	enderecoInicial,
 }: {
 	config: { dados: AgreementSettingsData; versao: number };
 	opcoes: FormOptions;
 	gestor: boolean;
+	externo?: boolean;
+	enderecoInicial?: string;
 	inicial?: AgreementDetail;
 }) {
 	const router = useRouter();
-	const [d, setD] = useState<Estado>(() => iniciar(config.dados, config.versao, inicial)),
+	const [d, setD] = useState<Estado>(() => {
+			const estado = iniciar(config.dados, config.versao, inicial);
+			return { ...estado, endereco_imovel: estado.endereco_imovel || enderecoInicial || "" };
+		}),
 		[registro, setRegistro] = useState(inicial),
 		[erro, setErro] = useState(""),
 		[mensagem, setMensagem] = useState(""),
@@ -342,7 +380,8 @@ export default function ContratoEditor({
 		setMensagem("");
 	}
 	async function salvar() {
-		const campos = validarLocacao({ ...d, condominio: d.condominio });
+		const campos = validarLocacao({ ...d, condominio: d.condominio }, externo);
+		if (externo && !registro && !arquivo) campos.arquivo = "Selecione o arquivo do contrato.";
 		setInvalidos(campos);
 		if (Object.keys(campos).length) {
 			setErro(Object.values(campos).join(" "));
@@ -358,12 +397,21 @@ export default function ContratoEditor({
 				{
 					method: registro ? "PUT" : "POST",
 					body: {
-						dados: { ...d, modalidade: "locacao", externo: false },
+						dados: { ...d, modalidade: "locacao", externo },
 						versao: registro?.versao,
 					},
 				},
 			);
 			if (!r) return;
+			// Keep the created version when upload fails, so retry cannot create a duplicate contract.
+			const salvo = await enviarApi(`/contratos/${r.dados.id}`, agreementDetailResponse, {
+				method: "GET",
+			});
+			if (salvo) setRegistro(salvo.dados);
+			if (externo && arquivo) {
+				await enviarArquivo(`/contratos/${r.dados.id}/documentos`, agreementFileResponse, arquivo);
+				setArquivo(null);
+			}
 			router.push("/contratos?modalidade=locacao");
 			router.refresh();
 		} catch (e) {
@@ -778,7 +826,7 @@ export default function ContratoEditor({
 								Configuração padrão →
 							</Link>
 						)}
-						{registro && gestor ? (
+						{registro && gestor && !externo ? (
 							pendencias.length ? (
 								<details open>
 									<summary>Pendências para gerar</summary>
@@ -810,7 +858,9 @@ export default function ContratoEditor({
 						) : (
 							<p className="crm-muted">
 								{gestor
-									? "Salve o contrato para gerar o Word e o PDF."
+									? externo
+										? "O arquivo externo será preservado junto aos dados do contrato."
+										: "Salve o contrato para gerar o Word e o PDF."
 									: "Downloads disponíveis para Administrador/Gerente."}
 							</p>
 						)}
@@ -821,11 +871,11 @@ export default function ContratoEditor({
 							Anexe uma versão concluída fora do CRM. PDF ou Word, até 10 MB.
 						</p>
 						<label className="crm-secondary crm-file-button">
-							Selecionar arquivo
+							{externo ? "Selecionar contrato (PDF ou Word)" : "Selecionar arquivo"}
 							<input
 								type="file"
 								accept=".pdf,.docx"
-								disabled={!registro || busy}
+								disabled={(!registro && !externo) || busy}
 								onChange={(e) => {
 									const f = e.target.files?.[0];
 									if (f && (f.size > 10485760 || !/\.(pdf|docx)$/i.test(f.name))) {
@@ -836,7 +886,7 @@ export default function ContratoEditor({
 								}}
 							/>
 						</label>
-						{!registro && <p className="crm-muted">Salve o contrato para anexar.</p>}
+						{!registro && !externo && <p className="crm-muted">Salve o contrato para anexar.</p>}
 						{arquivo && <p>{arquivo.name}</p>}
 						<button
 							type="button"

@@ -24,14 +24,19 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<P
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
 	return (
 		<main>
-			{q.externo === "1" || modalidade !== "locacao" ? (
+			{modalidade !== "locacao" ? (
 				<ContratoExternoEditor
 					modalidade={modalidade}
 					externo={q.externo === "1" || modalidade === "temporada"}
 					opcoes={opcoes}
 				/>
 			) : (
-				<ContratoEditor config={config.dados} opcoes={opcoes} gestor={gestor} />
+				<ContratoEditor
+					config={config.dados}
+					opcoes={opcoes}
+					gestor={gestor}
+					externo={q.externo === "1"}
+				/>
 			)}
 		</main>
 	);

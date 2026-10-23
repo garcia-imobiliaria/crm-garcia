@@ -1,9 +1,16 @@
 import Link from "next/link";
 import ContratosPainel from "@/app/components/ContratosPainel";
 import DownloadContratoBase from "@/app/components/DownloadContratoBase";
-import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import type { ParametrosBusca } from "@/lib/tipos";
-import { agreementListResponse, type AgreementKind } from "@crm/shared";
+import {
+	agreementListResponse,
+	agreementDetailResponse,
+	propertyDetailResponse,
+	contactSpouseResponse,
+	contactDetailResponse,
+	type AgreementKind,
+} from "@crm/shared";
 
 const MODALIDADES: Record<AgreementKind, string> = {
 	venda: "Venda",
@@ -31,6 +38,30 @@ export default async function Contratos({
 	const lista = mod
 		? await buscarApiObrigatoria(`/contratos?modalidade=${mod}`, agreementListResponse)
 		: null;
+	const selecionado =
+		typeof q.contrato === "string" && lista?.dados.some((c) => c.id === q.contrato)
+			? q.contrato
+			: null;
+	const inicial = selecionado
+		? await buscarApi(`/contratos/${selecionado}`, agreementDetailResponse)
+		: null;
+	const propriedade = inicial
+		? await buscarApi(`/imoveis/${inicial.dados.imovel_id}`, propertyDetailResponse)
+		: null;
+	const conjuges: Record<string, string> = {},
+		pares: Record<string, string> = {};
+	if (inicial?.dados.dados.externo)
+		await Promise.all(
+			[...inicial.dados.dados.locadores, ...inicial.dados.dados.locatarios].map(async (c) => {
+				if (!c.contato_id) return;
+				const v = await buscarApi(`/contatos/${c.contato_id}/conjuges`, contactSpouseResponse);
+				if (v?.dados.conjuge_id) {
+					pares[c.contato_id] = v.dados.conjuge_id;
+					const pessoa = await buscarApi(`/contatos/${v.dados.conjuge_id}`, contactDetailResponse);
+					if (pessoa) conjuges[c.contato_id] = pessoa.dados.nome;
+				} else if (v?.dados.sem_acesso) conjuges[c.contato_id] = "Acesso restrito";
+			}),
+		);
 	return (
 		<main>
 			{mod && (
@@ -70,7 +101,16 @@ export default async function Contratos({
 				</div>
 			</div>
 			{lista && mod ? (
-				<ContratosPainel dados={lista.dados} modalidade={mod} gestor={gestor} />
+				<ContratosPainel
+					key={`${mod}:${selecionado ?? ""}`}
+					dados={lista.dados}
+					modalidade={mod}
+					gestor={gestor}
+					inicial={inicial?.dados}
+					imovelInicial={propriedade?.dados}
+					conjugesIniciais={conjuges}
+					paresIniciais={pares}
+				/>
 			) : (
 				<div className="crm-management-grid">
 					{Object.entries(MODALIDADES).map(([v, n]) => (

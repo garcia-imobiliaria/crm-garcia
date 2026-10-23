@@ -10,6 +10,7 @@ import {
 import type { NextFunction, Request, Response } from "express";
 import {
 	AGREEMENT_FILE_TYPES,
+	agreementDocumentCategory,
 	AGREEMENT_FILES_MAX,
 	AGREEMENT_KINDS,
 	type AgreementData,
@@ -222,7 +223,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 			const arquivo =
 				(
 					await pool.query<ArquivoMeta>(
-						"SELECT id,nome,mime,versao,criado_em FROM contrato_arquivos WHERE contrato_id=$1 AND (versao=$2 OR ($3 AND versao<=$2)) ORDER BY criado_em DESC,id DESC LIMIT 1",
+						"SELECT id,nome,mime,versao,criado_em,categoria FROM contrato_arquivos WHERE contrato_id=$1 AND categoria='contrato' AND (versao=$2 OR ($3 AND versao<=$2)) ORDER BY criado_em DESC,id DESC LIMIT 1",
 						[r.id, r.versao, r.dados.externo],
 					)
 				).rows[0] ?? null;
@@ -236,7 +237,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 			const gestao = {
 				...d.gestao,
 				...(d.dia_pagamento ? { dia_pagamento: d.dia_pagamento } : {}),
-				...(!d.externo && d.modalidade === "locacao"
+				...("garantia" in d && d.modalidade === "locacao"
 					? { vencimento: d.vencimento, dia_pagamento: d.dia_pagamento, uso: d.uso }
 					: {}),
 				...(!d.gestao && d.com_administracao ? { administracao_percentual: "10" } : {}),
@@ -286,7 +287,7 @@ async function detalhe(req: Request, res: Response, next: NextFunction) {
 		const r = await obter(pool, usuario, parametro(req, "id"));
 		const arquivos = (
 			await pool.query<ArquivoMeta>(
-				"SELECT id,nome,mime,versao,criado_em FROM contrato_arquivos WHERE contrato_id=$1 ORDER BY criado_em DESC,id DESC",
+				"SELECT id,nome,mime,versao,criado_em,categoria FROM contrato_arquivos WHERE contrato_id=$1 ORDER BY criado_em DESC,id DESC",
 				[r.id],
 			)
 		).rows;
@@ -436,6 +437,8 @@ async function baixar(req: Request, res: Response, next: NextFunction) {
 async function anexar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	try {
+		const categoria = agreementDocumentCategory.safeParse(req.query.categoria ?? "contrato");
+		if (!categoria.success) throw new ErroContrato("Selecione um tipo de documento válido.");
 		const mime = req.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
 		if (!AGREEMENT_FILE_TYPES.some((t) => t === mime))
 			return res.status(415).json({ sucesso: false, mensagem: "Envie PDF ou DOCX." });
@@ -451,6 +454,8 @@ async function anexar(req: Request, res: Response, next: NextFunction) {
 		nome = nome.replace(/[\\/\p{Cc}]/gu, "_").slice(0, 180) || "Contrato";
 		const r = await transacao(async (db) => {
 			const c = await obter(db, usuario, parametro(req, "id"), true);
+			if (c.dados.modalidade === "venda" && categoria.data !== "contrato")
+				throw new ErroContrato("Venda permite somente arquivo de contrato.");
 			const n = await db.query<{ n: number }>(
 				"SELECT count(*)::int n FROM contrato_arquivos WHERE contrato_id=$1",
 				[c.id],
@@ -462,8 +467,8 @@ async function anexar(req: Request, res: Response, next: NextFunction) {
 				);
 			return (
 				await db.query(
-					"INSERT INTO contrato_arquivos(contrato_id,versao,nome,mime,conteudo,criado_por) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,nome,versao",
-					[c.id, c.versao, nome, mime, corpo, usuario.id],
+					"INSERT INTO contrato_arquivos(contrato_id,versao,nome,mime,conteudo,criado_por,categoria) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,nome,versao",
+					[c.id, c.versao, nome, mime, corpo, usuario.id, categoria.data],
 				)
 			).rows[0];
 		});

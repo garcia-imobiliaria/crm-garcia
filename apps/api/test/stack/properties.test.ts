@@ -1,5 +1,7 @@
 import {
 	contactWriteResponse,
+	PERFIS,
+	failureEnvelope,
 	galleryResponse,
 	propertyCreatedResponse,
 	propertyDetailResponse,
@@ -656,4 +658,57 @@ describe("finalidades", () => {
 			db.query("UPDATE imoveis SET finalidade = $1 WHERE id = $2", ["temporada_venda", criado.id]),
 		).rejects.toMatchObject({ code: "23514" });
 	});
+});
+
+test("mobília da vistoria é persistida e rejeita distribuição malformada", async () => {
+	const g = como("gerente");
+	const p = await novoImovel("corretor", { visivel_corretores: true });
+	const id = p.id;
+	const data = { "quartos:1": ["cama_casal"], "cozinhas:1": ["microondas"] };
+	checked(
+		await g.put(`/api/imoveis/${id}`, { dados_complementares: { vistoria_mobilia: data } }),
+		200,
+		propertyWriteResponse,
+	);
+	expect(
+		checked(await g.get(`/api/imoveis/${id}`), 200, propertyDetailResponse).dados
+			.dados_complementares?.vistoria_mobilia,
+	).toEqual(data);
+	expect(
+		(
+			await g.put(`/api/imoveis/${id}`, {
+				dados_complementares: { vistoria_mobilia: { "quartos:1": "cama" } },
+			})
+		).status,
+	).toBe(400);
+	expect(
+		(
+			await g.put(`/api/imoveis/${id}`, {
+				dados_complementares: { vistoria_mobilia: { "sala inválida": [] } },
+			})
+		).status,
+	).toBe(400);
+	checked(
+		await g.put("/api/imoveis/00000000-0000-4000-8000-000000000000", {
+			dados_complementares: { vistoria_mobilia: data },
+		}),
+		404,
+		failureEnvelope,
+	);
+	for (const perfil of PERFIS) {
+		const r = await como(perfil).put(`/api/imoveis/${id}`, {
+			dados_complementares: { vistoria_mobilia: data },
+		});
+		if (["administrador", "gerente", "corretor"].includes(perfil))
+			checked(r, 200, propertyWriteResponse);
+		else checked(r, 403, failureEnvelope);
+	}
+	const updates = await Promise.all([
+		g.put(`/api/imoveis/${id}`, { dados_complementares: { vistoria_mobilia: data } }),
+		g.put(`/api/imoveis/${id}`, { dados_complementares: { quintais: 1 } }),
+	]);
+	updates.forEach((r) => checked(r, 200, propertyWriteResponse));
+	const final = checked(await g.get(`/api/imoveis/${id}`), 200, propertyDetailResponse).dados;
+	expect(final.dados_complementares?.vistoria_mobilia).toEqual(data);
+	expect(final.dados_complementares?.quintais).toBe(1);
 });

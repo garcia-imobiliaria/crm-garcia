@@ -278,10 +278,11 @@ export function pessoaDoContato(
  * Confere a locação antes de enviar, para marcar cada campo errado. A API repete as regras.
  *
  * @param d - Dados do formulário.
+ * @param externo - Permite qualificação parcial para documentos anexados.
  *
  * @returns Mensagem por campo (`locadores.0.profissao`, ...); vazio quando válido.
  */
-export function validarLocacao(d: FormularioLocacao): Record<string, string> {
+export function validarLocacao(d: FormularioLocacao, externo = false): Record<string, string> {
 	const e: Record<string, string> = {};
 	if (
 		d.dia_pagamento !== undefined &&
@@ -339,7 +340,7 @@ export function validarLocacao(d: FormularioLocacao): Record<string, string> {
 								"estado_civil",
 								"profissao",
 							];
-				for (const k of obrigatorios)
+				for (const k of externo ? ["nome"] : obrigatorios)
 					if (!(q as unknown as Partial<Record<string, string>>)[k]?.trim())
 						e[`${prefixo}.${k}`] =
 							`Complete ${k.replaceAll("_", " ")} de ${q.nome || "participante"}.`;

@@ -1,7 +1,14 @@
 "use client";
 import { useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
-import { propertyWriteResponse } from "@crm/shared";
+import {
+	ambientesDaVistoria,
+	caracteristicaDaVistoria,
+	distribuirMobilia,
+	itensDaVistoria,
+	itemDaCozinha,
+	propertyWriteResponse,
+} from "@crm/shared";
 import { enviarApi } from "@/lib/api-client";
 import type { ImovelCompleto, CatalogoCaracteristicas } from "./tipos";
 const principais = [
@@ -14,7 +21,8 @@ const complementares = [
 	["salas", "Salas"],
 	["cozinhas", "Cozinhas"],
 	["areas_servico", "Áreas de serviço"],
-	["varandas", "Varandas / terraços"],
+	["varandas", "Varandas"],
+	["terracos", "Terraços"],
 	["dependencias", "Dependências"],
 	["lavabos", "Lavabos"],
 	["quintais", "Quintais"],
@@ -48,9 +56,42 @@ export default function VistoriaEditor({
 	const [mobiliado, setMobiliado] = useState(imovel.mobiliado ?? false),
 		[caracteristicas, setCaracteristicas] = useState(imovel.caracteristicas);
 	const itens = catalogo.dados.filter(
-		(x) => x.categoria !== "condominio" && (x.ativo || caracteristicas.includes(x.codigo)),
+		(x) => caracteristicaDaVistoria(x) && (x.ativo || caracteristicas.includes(x.codigo)),
 	);
 	const grupos = [...new Set(itens.map((x) => x.grupo || "Outras características"))];
+	const [mobilia, setMobilia] = useState<Record<string, string[]>>(
+		imovel.dados_complementares?.vistoria_mobilia ?? {},
+	);
+	const marcados = itens.filter((f) => caracteristicas.includes(f.codigo));
+	const ambientes = ambientesDaVistoria({
+		...imovel,
+		quartos: Number(contagens.quartos) || 0,
+		suites: Number(contagens.suites) || 0,
+		banheiros: Number(contagens.banheiros) || 0,
+		vagas_garagem: Number(contagens.vagas_garagem) || 0,
+		dados_complementares: {
+			...imovel.dados_complementares,
+			...Object.fromEntries(
+				complementares.map(([k]) => [k, contagens[k] === "" ? null : Number(contagens[k])]),
+			),
+		},
+		caracteristicas: marcados,
+	});
+	const distribuicao = distribuirMobilia(ambientes, marcados, mobilia);
+	const pendentes = itensDaVistoria(marcados).filter(
+		(f) => !Object.values(distribuicao).some((codes) => codes.includes(f.codigo)),
+	);
+	function alterarMobilia(ambiente: string, codigo: string, checked: boolean) {
+		if (checked && !caracteristicas.includes(codigo))
+			setCaracteristicas([...caracteristicas, codigo]);
+		setMobilia({
+			...mobilia,
+			[ambiente]: checked
+				? [...(distribuicao[ambiente] ?? []), codigo]
+				: (distribuicao[ambiente] ?? []).filter((c) => c !== codigo),
+		});
+	}
+
 	async function salvar(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
 		setErro("");
@@ -64,11 +105,12 @@ export default function VistoriaEditor({
 				throw new Error(
 					"Revise os totais: quartos incluem suítes e banheiros incluem suítes e lavabos.",
 				);
-			const extras = Object.fromEntries(
+			const extras: Record<string, unknown> = Object.fromEntries(
 				complementares
 					.filter(([k]) => n(k) !== (imovel.dados_complementares?.[k] ?? null))
 					.map(([k]) => [k, n(k)]),
 			);
+			if (mobiliado) extras.vistoria_mobilia = distribuicao;
 			const body = {
 				...Object.fromEntries(
 					principais.filter(([k]) => n(k) !== imovel[k]).map(([k]) => [k, n(k)]),
@@ -165,6 +207,42 @@ export default function VistoriaEditor({
 					</fieldset>
 				))}
 			</section>
+			{mobiliado && (
+				<section className="crm-form-card">
+					<header>
+						<span>03</span>
+						<h2>Mobília por ambiente</h2>
+					</header>
+					{pendentes.length > 0 && (
+						<p role="status">
+							Itens cadastrados sem ambiente: {pendentes.map((f) => f.nome).join(", ")}. Selecione
+							onde estão para incluí-los na vistoria.
+						</p>
+					)}
+					{ambientes.map((a) => (
+						<details key={a.id} className="crm-inspection-room">
+							<summary>{a.nome}</summary>
+							<fieldset className="crm-inspection-features">
+								<legend className="sr-only">{a.nome}</legend>
+								<div>
+									{itensDaVistoria(itens)
+										.filter((f) => !itemDaCozinha(f) || a.tipo === "cozinhas")
+										.map((f) => (
+											<label key={f.codigo}>
+												<input
+													type="checkbox"
+													checked={(distribuicao[a.id] ?? []).includes(f.codigo)}
+													onChange={(e) => alterarMobilia(a.id, f.codigo, e.target.checked)}
+												/>
+												{f.nome}
+											</label>
+										))}
+								</div>
+							</fieldset>
+						</details>
+					))}
+				</section>
+			)}
 			<div className="crm-inspection-save">
 				<button type="button" className="crm-secondary" onClick={() => router.push(retorno)}>
 					Cancelar

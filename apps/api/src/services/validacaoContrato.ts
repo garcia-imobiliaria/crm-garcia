@@ -534,8 +534,11 @@ export function validarContrato(b: unknown): AgreementData {
 				}
 			: b;
 	let dados: AgreementData;
-	if (b.externo === true) dados = validarExterno(b);
-	else if (b.modalidade === "venda") dados = validarVenda(entrada);
+	if (b.externo === true) {
+		dados = validarExterno(b);
+		if (b.modalidade === "locacao" && b.garantia !== undefined)
+			dados = { ...validarLocacao(b), externo: true };
+	} else if (b.modalidade === "venda") dados = validarVenda(entrada);
 	else if (b.modalidade === "locacao") dados = validarLocacao(b);
 	else
 		throw new ErroContrato("Temporada usa somente contratos externos.", 400, {

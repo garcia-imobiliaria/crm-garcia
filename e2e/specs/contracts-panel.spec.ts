@@ -1,7 +1,9 @@
 import {
 	contactWriteResponse,
 	propertyCreatedResponse,
+	propertyDetailResponse,
 	agreementWriteResponse,
+	agreementDetailResponse,
 	createdIdResponse,
 } from "@crm/shared";
 import { buildContact, buildProperty, checked, buildDocumentPdf } from "@crm/testing";
@@ -423,9 +425,42 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	await expect(page.getByLabel("Logradouro e número")).toHaveCount(0);
 	await page.getByLabel("Salas", { exact: true }).fill("2");
 	await page.getByLabel("Quintais", { exact: true }).fill("1");
+	await page.getByLabel("Terraços", { exact: true }).fill("1");
+	await page.getByLabel("Varandas", { exact: true }).fill("1");
 	await page.getByLabel("Lavabos", { exact: true }).fill("1");
 	await expectAccessible(page);
 	await page.getByRole("checkbox", { name: "Micro-ondas", exact: true }).check();
+	await expect(page.getByRole("group", { name: "Infraestrutura", exact: true })).toHaveCount(0);
+	await expect(page.getByRole("group", { name: "Áreas Comuns", exact: true })).toHaveCount(0);
+	await page.getByRole("checkbox", { name: "Mobiliado", exact: true }).check();
+	await page
+		.locator("summary")
+		.filter({ hasText: /^Quarto 1$/ })
+		.click();
+	await page
+		.getByRole("group", { name: "Quarto 1", exact: true })
+		.getByRole("checkbox", { name: "Cama de casal", exact: true })
+		.check();
+	await page
+		.locator("summary")
+		.filter({ hasText: /^Quarto 2$/ })
+		.click();
+	await expect(
+		page
+			.getByRole("group", { name: "Quarto 2", exact: true })
+			.getByRole("checkbox", { name: "Cama de casal", exact: true }),
+	).not.toBeChecked();
+	await page.getByLabel("Cozinhas", { exact: true }).fill("1");
+	await page
+		.locator("summary")
+		.filter({ hasText: /^Cozinha$/ })
+		.click();
+	await expect(
+		page
+			.getByRole("group", { name: "Cozinha", exact: true })
+			.getByRole("checkbox", { name: "Micro-ondas", exact: true }),
+	).toBeChecked();
+
 	for (const width of [1280, 390]) {
 		await page.setViewportSize({ width, height: 900 });
 		await page.screenshot({
@@ -442,6 +477,19 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	await expect(page.getByLabel("Salas", { exact: true })).toHaveValue("2");
 	await expect(page.getByRole("checkbox", { name: "Micro-ondas", exact: true })).toBeChecked();
 	await expect(page.getByLabel("Quintais", { exact: true })).toHaveValue("1");
+	await expect(page.getByLabel("Terraços", { exact: true })).toHaveValue("1");
+	await page
+		.locator("summary")
+		.filter({ hasText: /^Quarto 1$/ })
+		.click();
+	await expect(
+		page
+			.getByRole("group", { name: "Quarto 1", exact: true })
+			.getByRole("checkbox", { name: "Cama de casal", exact: true }),
+	).toBeChecked();
+	const salvo = checked(await g.get(`/api/imoveis/${p.id}`), 200, propertyDetailResponse).dados;
+	expect(salvo.dados_complementares?.vistoria_mobilia?.["quartos:1"]).toContain("cama_casal");
+
 	const partes = [];
 	for (const nome of ["Locador da vistoria QA", "Inquilino da vistoria QA"]) {
 		const c = checked(
@@ -476,14 +524,105 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	await expect(
 		ficha.getByRole("link", { name: "Adicionar características", exact: true }),
 	).toHaveAttribute("href", new RegExp(`/imovel/${p.id}/editar`));
-	const download = page.waitForEvent("download");
-	await ficha.getByRole("button", { name: "Baixar Excel", exact: true }).click();
-	expect((await download).suggestedFilename()).toBe("Vistoria.xlsx");
-	await expect(
-		ficha.locator(`a[href="/api/contratos/${contrato.id}/vistoria/pdf?visualizar=1"]`),
-	).toHaveAttribute("target", "_blank");
 	await ficha.getByRole("link", { name: "Adicionar características", exact: true }).click();
 	await expect(
 		page.getByRole("heading", { name: "Características para vistoria", exact: true }),
 	).toBeVisible();
+	await expect(page.getByLabel("Terraços", { exact: true })).toHaveValue("1");
+	await page.getByRole("link", { name: "← Voltar", exact: true }).click();
+	await expect(
+		page.getByRole("button").filter({ hasText: "Inquilino da vistoria QA" }),
+	).toHaveAttribute("aria-pressed", "true");
+	await expect(
+		ficha.getByRole("heading", { name: "Vistoria de entrada", exact: true }),
+	).toBeVisible();
+	await expect(
+		ficha.getByRole("heading", { name: "Vistoria de saída", exact: true }),
+	).toBeVisible();
+	await expect(ficha.getByRole("combobox", { name: "Tipo de documento" })).toBeVisible();
+	await expect(
+		ficha.getByRole("link", { name: "Visualizar Vistoria de entrada", exact: true }),
+	).toHaveCount(0);
+	await expect(
+		ficha.getByRole("link", { name: "Visualizar Vistoria de saída", exact: true }),
+	).toHaveCount(0);
+	await expect(
+		ficha.getByRole("link", { name: "Visualizar Vistoria base", exact: true }),
+	).toBeVisible();
+
+	const download = page.waitForEvent("download");
+	await ficha.getByRole("button", { name: "Download Excel", exact: true }).first().click();
+	expect((await download).suggestedFilename()).toBe("Vistoria base.xlsx");
+	await expect(
+		ficha.locator(`a[href="/api/contratos/${contrato.id}/vistoria/pdf?visualizar=1"]`).first(),
+	).toHaveAttribute("target", "_blank");
+	for (const [nome, categoria] of [
+		["Entrada original.pdf", "vistoria_entrada"],
+		["Entrada atualizada.pdf", "vistoria_entrada"],
+		["Saída.pdf", "vistoria_saida"],
+	] as const) {
+		await ficha.getByRole("combobox", { name: "Tipo de documento" }).selectOption(categoria);
+		await ficha.locator('input[type="file"]').setInputFiles({
+			name: nome,
+			mimeType: "application/pdf",
+			buffer: Buffer.from(buildDocumentPdf()),
+		});
+		await ficha.getByRole("button", { name: "Adicionar documento", exact: true }).click();
+		await expect(ficha.getByRole("status")).toContainText("Documento atualizado");
+		await expect(
+			ficha.getByRole("link", { name: new RegExp(nome.replace(".", "\\.")) }),
+		).toBeVisible();
+	}
+	await expectAccessible(page);
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.screenshot({
+			path: info.outputPath(`documentos-${String(width)}.png`),
+			fullPage: true,
+		});
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+			true,
+		);
+	}
+	await ficha.getByRole("link", { name: "Adicionar características", exact: true }).click();
+	await expect(
+		page.getByRole("heading", { name: "Características para vistoria", exact: true }),
+	).toBeVisible();
+	await page.goto(`/contratos/${contrato.id}`);
+	await expect(page.locator("summary").filter({ hasText: "Locador da vistoria QA" })).toBeVisible();
+	await page.getByRole("combobox", { name: /Garantia/ }).selectOption("seguro");
+	await page.getByLabel("Condomínio", { exact: true }).fill("0");
+	await page.getByRole("button", { name: "Salvar contrato", exact: true }).click();
+	await expect(page).toHaveURL(/\/contratos\?modalidade=locacao$/);
+	const atualizado = checked(
+		await g.get(`/api/contratos/${contrato.id}`),
+		200,
+		agreementDetailResponse,
+	).dados;
+	expect(atualizado.dados.externo).toBe(true);
+	expect("garantia" in atualizado.dados && atualizado.dados.garantia).toBe("seguro");
+	expect(atualizado.arquivos).toHaveLength(3);
+	await page.goto(
+		`/imovel/00000000-0000-4000-8000-000000000000/editar?vistoria=1&contrato=${contrato.id}&modalidade=locacao`,
+	);
+	await expect(
+		page.getByRole("heading", { name: "Características para vistoria", exact: true }),
+	).toBeVisible();
+	await expect(page.getByLabel("Salas", { exact: true })).toHaveValue("2");
+});
+
+test("locação externa usa condições e apresentação do editor de locação", async ({ page }) => {
+	await entrar(page, "gerente");
+	await page.goto("/contratos/novo?modalidade=locacao&externo=1");
+	await expect(page.getByRole("combobox", { name: /Garantia/ })).toBeVisible();
+	await expect(page.getByRole("combobox", { name: /Forma de pagamento/ })).toHaveValue("boleto");
+	await page.getByRole("textbox", { name: "Início", exact: true }).fill("31/01/2028");
+	await expect(page.getByRole("textbox", { name: "Término", exact: true })).toHaveValue(
+		"31/01/2029",
+	);
+	await expect(page.getByRole("spinbutton", { name: "Dia de pagamento", exact: true })).toHaveValue(
+		"31",
+	);
+	await expect(page.getByRole("checkbox", { name: "Com administração" })).toBeChecked();
+	await expect(page.getByText("Selecionar contrato (PDF ou Word)", { exact: true })).toBeVisible();
 });

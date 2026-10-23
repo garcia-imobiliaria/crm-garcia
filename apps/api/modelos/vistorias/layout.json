@@ -1,0 +1,2116 @@
+{
+    "apartamento_mobiliado": {
+        "origem": "Vistoria (Apartamento mobiliado).xlsx",
+        "estilos": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><fonts count=\"10\"><font><sz val=\"10.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"13.0\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"14.0\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"13.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"12.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"13.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"12.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font/><font><color theme=\"1\"/><name val=\"Arial\"/></font><font><sz val=\"13.0\"/><color theme=\"1\"/><name val=\"Arial\"/></font></fonts><fills count=\"5\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"lightGray\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF3AAA35\"/><bgColor rgb=\"FF3AAA35\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFD9D9D9\"/><bgColor rgb=\"FFD9D9D9\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFFFFFF\"/><bgColor rgb=\"FFFFFFFF\"/></patternFill></fill></fills><borders count=\"5\"><border/><border><left style=\"thin\"><color rgb=\"FF000000\"/></left></border><border><left style=\"thin\"><color rgb=\"FF000000\"/></left><bottom style=\"thin\"><color rgb=\"FF000000\"/></bottom></border><border><bottom style=\"thin\"><color rgb=\"FF000000\"/></bottom></border><border><right style=\"thin\"><color rgb=\"FF000000\"/></right></border></borders><cellStyleXfs count=\"1\"><xf borderId=\"0\" fillId=\"0\" fontId=\"0\" numFmtId=\"0\" applyAlignment=\"1\" applyFont=\"1\"/></cellStyleXfs><cellXfs count=\"24\"><xf borderId=\"0\" fillId=\"0\" fontId=\"0\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" shrinkToFit=\"0\" vertical=\"bottom\" wrapText=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"1\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"2\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"3\" numFmtId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"3\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf borderId=\"0\" fillId=\"3\" fontId=\"5\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"3\" fontId=\"6\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"1\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyBorder=\"1\" applyFont=\"1\"/><xf borderId=\"2\" fillId=\"4\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"3\" fillId=\"0\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyBorder=\"1\" applyFont=\"1\"/><xf borderId=\"1\" fillId=\"4\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"4\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"4\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"4\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"1\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"1\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf><xf borderId=\"4\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf></cellXfs><cellStyles count=\"1\"><cellStyle xfId=\"0\" name=\"Normal\" builtinId=\"0\"/></cellStyles><dxfs count=\"0\"/></styleSheet>",
+        "colunas": "<cols xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\"><col customWidth=\"1\" min=\"1\" max=\"1\" width=\"4.5\"/><col customWidth=\"1\" min=\"4\" max=\"4\" width=\"2.38\"/><col customWidth=\"1\" min=\"5\" max=\"5\" width=\"9.75\"/><col customWidth=\"1\" min=\"6\" max=\"7\" width=\"5.5\"/><col customWidth=\"1\" min=\"11\" max=\"11\" width=\"35.75\"/></cols>",
+        "formato": "<sheetFormatPr xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" customHeight=\"1\" defaultColWidth=\"12.63\" defaultRowHeight=\"15.75\"/>",
+        "margens": "<pageMargins xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" bottom=\"0.75\" footer=\"0.0\" header=\"0.0\" left=\"0.25\" right=\"0.25\" top=\"0.75\"/>",
+        "cabecalho": [
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 1,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 2,
+                        "texto": "Vistoria (Casa)"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "C",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "D",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 4,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Endereço: _________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Locador: __________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 5,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Locatário: _________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 3.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 5,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Vistoriado por: _____________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 5,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Data: _____________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 6,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 7,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 7,
+                        "texto": "Item vistoriado"
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 8,
+                        "texto": "Excelente"
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 8,
+                        "texto": "Bom"
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 8,
+                        "texto": "Ruim"
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 8,
+                        "texto": "Observação"
+                    }
+                ]
+            }
+        ],
+        "mesclasCabecalho": [
+            "B1:K1",
+            "E3:K3",
+            "E4:K4",
+            "E5:K5",
+            "E7:K7",
+            "E9:K9",
+            "E11:K11",
+            "B3:D12",
+            "B13:D13",
+            "H13:K13"
+        ],
+        "ambiente": {
+            "altura": 15.75,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 1,
+                    "texto": ""
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 2,
+                    "texto": "Sala"
+                }
+            ]
+        },
+        "item": {
+            "altura": 15.75,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 5,
+                    "texto": "Pintura Parede"
+                },
+                {
+                    "coluna": "E",
+                    "estilo": 4,
+                    "texto": ""
+                },
+                {
+                    "coluna": "F",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "G",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "H",
+                    "estilo": 10,
+                    "texto": ""
+                },
+                {
+                    "coluna": "I",
+                    "estilo": 11,
+                    "texto": ""
+                },
+                {
+                    "coluna": "J",
+                    "estilo": 11,
+                    "texto": ""
+                },
+                {
+                    "coluna": "K",
+                    "estilo": 11,
+                    "texto": ""
+                }
+            ]
+        },
+        "espaco": {
+            "altura": 1.5,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "C",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "D",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "E",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "F",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "G",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "H",
+                    "estilo": 9,
+                    "texto": ""
+                },
+                {
+                    "coluna": "I",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "J",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "K",
+                    "estilo": 6,
+                    "texto": ""
+                }
+            ]
+        }
+    },
+    "apartamento_nao_mobiliado": {
+        "origem": "Vistoria (Apartamento NÃO mobiliado).xlsx",
+        "estilos": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><fonts count=\"10\"><font><sz val=\"10.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"13.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"12.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"13.0\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><color theme=\"1\"/><name val=\"Arial\"/></font><font><sz val=\"13.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"14.0\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"12.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font/><font><sz val=\"13.0\"/><color theme=\"1\"/><name val=\"Arial\"/></font></fonts><fills count=\"5\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"lightGray\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFD9D9D9\"/><bgColor rgb=\"FFD9D9D9\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF3AAA35\"/><bgColor rgb=\"FF3AAA35\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFFFFFF\"/><bgColor rgb=\"FFFFFFFF\"/></patternFill></fill></fills><borders count=\"5\"><border/><border><right style=\"thin\"><color rgb=\"FF000000\"/></right></border><border><left style=\"thin\"><color rgb=\"FF000000\"/></left><bottom style=\"thin\"><color rgb=\"FF000000\"/></bottom></border><border><left style=\"thin\"><color rgb=\"FF000000\"/></left></border><border><bottom style=\"thin\"><color rgb=\"FF000000\"/></bottom></border></borders><cellStyleXfs count=\"1\"><xf borderId=\"0\" fillId=\"0\" fontId=\"0\" numFmtId=\"0\" applyAlignment=\"1\" applyFont=\"1\"/></cellStyleXfs><cellXfs count=\"24\"><xf borderId=\"0\" fillId=\"0\" fontId=\"0\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" shrinkToFit=\"0\" vertical=\"bottom\" wrapText=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"1\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"2\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"3\" fontId=\"3\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf><xf borderId=\"1\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"5\" numFmtId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf borderId=\"0\" fillId=\"0\" fontId=\"5\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"3\" fontId=\"6\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf borderId=\"2\" fillId=\"4\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"4\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyBorder=\"1\" applyFont=\"1\"/><xf borderId=\"3\" fillId=\"0\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyBorder=\"1\" applyFont=\"1\"/><xf borderId=\"1\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"3\" fillId=\"4\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"4\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"1\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"3\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"3\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf></cellXfs><cellStyles count=\"1\"><cellStyle xfId=\"0\" name=\"Normal\" builtinId=\"0\"/></cellStyles><dxfs count=\"0\"/></styleSheet>",
+        "colunas": "<cols xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\"><col customWidth=\"1\" min=\"1\" max=\"1\" width=\"4.5\"/><col customWidth=\"1\" min=\"4\" max=\"4\" width=\"2.38\"/><col customWidth=\"1\" min=\"5\" max=\"5\" width=\"9.75\"/><col customWidth=\"1\" min=\"6\" max=\"7\" width=\"5.5\"/><col customWidth=\"1\" min=\"11\" max=\"11\" width=\"35.75\"/></cols>",
+        "formato": "<sheetFormatPr xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" customHeight=\"1\" defaultColWidth=\"12.63\" defaultRowHeight=\"15.75\"/>",
+        "margens": "<pageMargins xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" bottom=\"0.75\" footer=\"0.0\" header=\"0.0\" left=\"0.25\" right=\"0.25\" top=\"0.75\"/>",
+        "cabecalho": [
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 10,
+                        "texto": "Vistoria (Casa)"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "C",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "D",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 11,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 9,
+                        "texto": "Endereço: _________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 9,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 9,
+                        "texto": "Locador: __________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 9,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 9,
+                        "texto": "Locatário: _________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 3.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 9,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 9,
+                        "texto": "Vistoriado por: _____________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 9,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 9,
+                        "texto": "Data: _____________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 8,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 12,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 1,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 1,
+                        "texto": "Item vistoriado"
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 2,
+                        "texto": "Excelente"
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 2,
+                        "texto": "Bom"
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 2,
+                        "texto": "Ruim"
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 2,
+                        "texto": "Observação"
+                    }
+                ]
+            }
+        ],
+        "mesclasCabecalho": [
+            "B1:K1",
+            "E3:K3",
+            "E4:K4",
+            "E5:K5",
+            "E7:K7",
+            "E9:K9",
+            "E11:K11",
+            "B3:D12",
+            "B13:D13",
+            "H13:K13"
+        ],
+        "ambiente": {
+            "altura": 15.75,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 10,
+                    "texto": "Sala"
+                }
+            ]
+        },
+        "item": {
+            "altura": 15.75,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 8,
+                    "texto": ""
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 9,
+                    "texto": "Pintura Parede"
+                },
+                {
+                    "coluna": "E",
+                    "estilo": 11,
+                    "texto": ""
+                },
+                {
+                    "coluna": "F",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "G",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "H",
+                    "estilo": 13,
+                    "texto": ""
+                },
+                {
+                    "coluna": "I",
+                    "estilo": 14,
+                    "texto": ""
+                },
+                {
+                    "coluna": "J",
+                    "estilo": 14,
+                    "texto": ""
+                },
+                {
+                    "coluna": "K",
+                    "estilo": 14,
+                    "texto": ""
+                }
+            ]
+        },
+        "espaco": {
+            "altura": 1.5,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 8,
+                    "texto": ""
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 8,
+                    "texto": ""
+                },
+                {
+                    "coluna": "C",
+                    "estilo": 8,
+                    "texto": ""
+                },
+                {
+                    "coluna": "D",
+                    "estilo": 8,
+                    "texto": ""
+                },
+                {
+                    "coluna": "E",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "F",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "G",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "H",
+                    "estilo": 15,
+                    "texto": ""
+                },
+                {
+                    "coluna": "I",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "J",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "K",
+                    "estilo": 12,
+                    "texto": ""
+                }
+            ]
+        }
+    },
+    "casa_mobiliado": {
+        "origem": "Vistoria (Casa mobiliada).xlsx",
+        "estilos": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><fonts count=\"11\"><font><sz val=\"10.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"13.0\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"14.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"13.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"12.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"13.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"12.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"14.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font/><font><color theme=\"1\"/><name val=\"Arial\"/></font><font><sz val=\"13.0\"/><color theme=\"1\"/><name val=\"Arial\"/></font></fonts><fills count=\"5\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"lightGray\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF3AAA35\"/><bgColor rgb=\"FF3AAA35\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFD9D9D9\"/><bgColor rgb=\"FFD9D9D9\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFFFFFF\"/><bgColor rgb=\"FFFFFFFF\"/></patternFill></fill></fills><borders count=\"5\"><border/><border><left style=\"thin\"><color rgb=\"FF000000\"/></left><bottom style=\"thin\"><color rgb=\"FF000000\"/></bottom></border><border><bottom style=\"thin\"><color rgb=\"FF000000\"/></bottom></border><border><left style=\"thin\"><color rgb=\"FF000000\"/></left></border><border><right style=\"thin\"><color rgb=\"FF000000\"/></right></border></borders><cellStyleXfs count=\"1\"><xf borderId=\"0\" fillId=\"0\" fontId=\"0\" numFmtId=\"0\" applyAlignment=\"1\" applyFont=\"1\"/></cellStyleXfs><cellXfs count=\"29\"><xf borderId=\"0\" fillId=\"0\" fontId=\"0\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" shrinkToFit=\"0\" vertical=\"bottom\" wrapText=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"1\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"2\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"3\" numFmtId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"3\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf borderId=\"0\" fillId=\"3\" fontId=\"5\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"3\" fontId=\"6\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"4\" fontId=\"3\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"left\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"4\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\" shrinkToFit=\"0\" wrapText=\"0\"/></xf><xf borderId=\"1\" fillId=\"4\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"2\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyBorder=\"1\" applyFont=\"1\"/><xf borderId=\"3\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyBorder=\"1\" applyFont=\"1\"/><xf borderId=\"3\" fillId=\"4\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"4\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"4\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"4\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"3\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"10\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"3\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"3\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf><xf borderId=\"4\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"10\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf></cellXfs><cellStyles count=\"1\"><cellStyle xfId=\"0\" name=\"Normal\" builtinId=\"0\"/></cellStyles><dxfs count=\"0\"/></styleSheet>",
+        "colunas": "<cols xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\"><col customWidth=\"1\" min=\"1\" max=\"1\" width=\"4.5\"/><col customWidth=\"1\" min=\"4\" max=\"4\" width=\"2.38\"/><col customWidth=\"1\" min=\"5\" max=\"5\" width=\"9.75\"/><col customWidth=\"1\" min=\"6\" max=\"7\" width=\"5.5\"/><col customWidth=\"1\" min=\"11\" max=\"11\" width=\"35.75\"/></cols>",
+        "formato": "<sheetFormatPr xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" customHeight=\"1\" defaultColWidth=\"12.63\" defaultRowHeight=\"15.75\"/>",
+        "margens": "<pageMargins xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" bottom=\"0.75\" footer=\"0.0\" header=\"0.0\" left=\"0.25\" right=\"0.25\" top=\"0.75\"/>",
+        "cabecalho": [
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 1,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 2,
+                        "texto": "Vistoria (Casa)"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "C",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "D",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 4,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 4,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Endereço: _________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Locador: __________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 5,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Locatário: _________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 3.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 5,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Vistoriado por: _____________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 5,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 5,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 5,
+                        "texto": "Data: _____________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 6,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 6,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 7,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 7,
+                        "texto": "Item vistoriado"
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 8,
+                        "texto": "Excelente"
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 8,
+                        "texto": "Bom"
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 8,
+                        "texto": "Ruim"
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 8,
+                        "texto": "Observação"
+                    }
+                ]
+            }
+        ],
+        "mesclasCabecalho": [
+            "B3:D12",
+            "B13:D13",
+            "B1:K1",
+            "E3:K3",
+            "E4:K4",
+            "E5:K5",
+            "E7:K7",
+            "E9:K9",
+            "E11:K11",
+            "H13:K13"
+        ],
+        "ambiente": {
+            "altura": 15.75,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 9,
+                    "texto": "Fachada"
+                }
+            ]
+        },
+        "item": {
+            "altura": 15.75,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 5,
+                    "texto": "2."
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 5,
+                    "texto": "Pintura Parede"
+                },
+                {
+                    "coluna": "E",
+                    "estilo": 11,
+                    "texto": ""
+                },
+                {
+                    "coluna": "F",
+                    "estilo": 11,
+                    "texto": ""
+                },
+                {
+                    "coluna": "G",
+                    "estilo": 11,
+                    "texto": ""
+                },
+                {
+                    "coluna": "H",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "I",
+                    "estilo": 13,
+                    "texto": ""
+                },
+                {
+                    "coluna": "J",
+                    "estilo": 13,
+                    "texto": ""
+                },
+                {
+                    "coluna": "K",
+                    "estilo": 13,
+                    "texto": ""
+                }
+            ]
+        },
+        "espaco": {
+            "altura": 1.5,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "C",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "D",
+                    "estilo": 3,
+                    "texto": ""
+                },
+                {
+                    "coluna": "E",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "F",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "G",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "H",
+                    "estilo": 14,
+                    "texto": ""
+                },
+                {
+                    "coluna": "I",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "J",
+                    "estilo": 6,
+                    "texto": ""
+                },
+                {
+                    "coluna": "K",
+                    "estilo": 6,
+                    "texto": ""
+                }
+            ]
+        }
+    },
+    "casa_nao_mobiliado": {
+        "origem": "Vistoria (Casa Não mobiliada).xlsx",
+        "estilos": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><fonts count=\"11\"><font><sz val=\"10.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"13.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><b/><sz val=\"12.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"13.0\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><color theme=\"1\"/><name val=\"Arial\"/></font><font><sz val=\"14.0\"/><color rgb=\"FFFFFFFF\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"13.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font><sz val=\"12.0\"/><color rgb=\"FF000000\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font><font/><font><sz val=\"13.0\"/><color theme=\"1\"/><name val=\"Arial\"/></font><font><color theme=\"1\"/><name val=\"Arial\"/><scheme val=\"minor\"/></font></fonts><fills count=\"5\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"lightGray\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFD9D9D9\"/><bgColor rgb=\"FFD9D9D9\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF3AAA35\"/><bgColor rgb=\"FF3AAA35\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFFFFFF\"/><bgColor rgb=\"FFFFFFFF\"/></patternFill></fill></fills><borders count=\"5\"><border/><border><right style=\"thin\"><color rgb=\"FF000000\"/></right></border><border><left style=\"thin\"><color rgb=\"FF000000\"/></left><bottom style=\"thin\"><color rgb=\"FF000000\"/></bottom></border><border><bottom style=\"thin\"><color rgb=\"FF000000\"/></bottom></border><border><left style=\"thin\"><color rgb=\"FF000000\"/></left></border></borders><cellStyleXfs count=\"1\"><xf borderId=\"0\" fillId=\"0\" fontId=\"0\" numFmtId=\"0\" applyAlignment=\"1\" applyFont=\"1\"/></cellStyleXfs><cellXfs count=\"26\"><xf borderId=\"0\" fillId=\"0\" fontId=\"0\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" shrinkToFit=\"0\" vertical=\"bottom\" wrapText=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"1\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"2\" fontId=\"2\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"3\" fontId=\"3\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf><xf borderId=\"1\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\" vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"3\" fontId=\"5\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"6\" numFmtId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf borderId=\"0\" fillId=\"0\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"6\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf borderId=\"0\" fillId=\"4\" fontId=\"6\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"left\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"4\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\" shrinkToFit=\"0\" wrapText=\"0\"/></xf><xf borderId=\"2\" fillId=\"4\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"3\" fillId=\"0\" fontId=\"8\" numFmtId=\"0\" xfId=\"0\" applyBorder=\"1\" applyFont=\"1\"/><xf borderId=\"4\" fillId=\"0\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyBorder=\"1\" applyFont=\"1\"/><xf borderId=\"4\" fillId=\"4\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"0\" fillId=\"4\" fontId=\"7\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFill=\"1\" applyFont=\"1\"><alignment horizontal=\"center\" readingOrder=\"0\"/></xf><xf borderId=\"1\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"1\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"4\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"9\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf><xf borderId=\"0\" fillId=\"0\" fontId=\"10\" numFmtId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf borderId=\"4\" fillId=\"0\" fontId=\"4\" numFmtId=\"0\" xfId=\"0\" applyAlignment=\"1\" applyBorder=\"1\" applyFont=\"1\"><alignment vertical=\"bottom\"/></xf></cellXfs><cellStyles count=\"1\"><cellStyle xfId=\"0\" name=\"Normal\" builtinId=\"0\"/></cellStyles><dxfs count=\"0\"/></styleSheet>",
+        "colunas": "<cols xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\"><col customWidth=\"1\" min=\"1\" max=\"1\" width=\"4.5\"/><col customWidth=\"1\" min=\"4\" max=\"4\" width=\"2.38\"/><col customWidth=\"1\" min=\"5\" max=\"5\" width=\"9.75\"/><col customWidth=\"1\" min=\"6\" max=\"7\" width=\"5.5\"/><col customWidth=\"1\" min=\"11\" max=\"11\" width=\"35.75\"/></cols>",
+        "formato": "<sheetFormatPr xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" customHeight=\"1\" defaultColWidth=\"12.63\" defaultRowHeight=\"15.75\"/>",
+        "margens": "<pageMargins xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mx=\"http://schemas.microsoft.com/office/mac/excel/2008/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:x15=\"http://schemas.microsoft.com/office/spreadsheetml/2010/11/main\" xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" bottom=\"0.75\" footer=\"0.0\" header=\"0.0\" left=\"0.25\" right=\"0.25\" top=\"0.75\"/>",
+        "cabecalho": [
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 3,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 8,
+                        "texto": "Vistoria (Casa)"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "C",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "D",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 10,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 10,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 10,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 10,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 10,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 10,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 10,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": "Endereço: _________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": "Locador: __________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 11,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": "Locatário: _________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 3.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 11,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": "Vistoriado por: _____________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 11,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 11,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 11,
+                        "texto": "Data: _____________________________________________________________________________________"
+                    }
+                ]
+            },
+            {
+                "altura": 1.5,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 9,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "I",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "J",
+                        "estilo": 12,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "K",
+                        "estilo": 12,
+                        "texto": ""
+                    }
+                ]
+            },
+            {
+                "altura": 15.75,
+                "celulas": [
+                    {
+                        "coluna": "A",
+                        "estilo": 1,
+                        "texto": ""
+                    },
+                    {
+                        "coluna": "B",
+                        "estilo": 1,
+                        "texto": "Item vistoriado"
+                    },
+                    {
+                        "coluna": "E",
+                        "estilo": 2,
+                        "texto": "Excelente"
+                    },
+                    {
+                        "coluna": "F",
+                        "estilo": 2,
+                        "texto": "Bom"
+                    },
+                    {
+                        "coluna": "G",
+                        "estilo": 2,
+                        "texto": "Ruim"
+                    },
+                    {
+                        "coluna": "H",
+                        "estilo": 2,
+                        "texto": "Observação"
+                    }
+                ]
+            }
+        ],
+        "mesclasCabecalho": [
+            "B3:D12",
+            "B13:D13",
+            "B1:K1",
+            "E3:K3",
+            "E4:K4",
+            "E5:K5",
+            "E7:K7",
+            "E9:K9",
+            "E11:K11",
+            "H13:K13"
+        ],
+        "ambiente": {
+            "altura": 15.75,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 8,
+                    "texto": "Fachada"
+                }
+            ]
+        },
+        "item": {
+            "altura": 15.75,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 11,
+                    "texto": "2."
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 11,
+                    "texto": "Pintura Parede"
+                },
+                {
+                    "coluna": "E",
+                    "estilo": 14,
+                    "texto": ""
+                },
+                {
+                    "coluna": "F",
+                    "estilo": 14,
+                    "texto": ""
+                },
+                {
+                    "coluna": "G",
+                    "estilo": 14,
+                    "texto": ""
+                },
+                {
+                    "coluna": "H",
+                    "estilo": 15,
+                    "texto": ""
+                },
+                {
+                    "coluna": "I",
+                    "estilo": 16,
+                    "texto": ""
+                },
+                {
+                    "coluna": "J",
+                    "estilo": 16,
+                    "texto": ""
+                },
+                {
+                    "coluna": "K",
+                    "estilo": 16,
+                    "texto": ""
+                }
+            ]
+        },
+        "espaco": {
+            "altura": 1.5,
+            "celulas": [
+                {
+                    "coluna": "A",
+                    "estilo": 9,
+                    "texto": ""
+                },
+                {
+                    "coluna": "B",
+                    "estilo": 9,
+                    "texto": ""
+                },
+                {
+                    "coluna": "C",
+                    "estilo": 9,
+                    "texto": ""
+                },
+                {
+                    "coluna": "D",
+                    "estilo": 9,
+                    "texto": ""
+                },
+                {
+                    "coluna": "E",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "F",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "G",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "H",
+                    "estilo": 17,
+                    "texto": ""
+                },
+                {
+                    "coluna": "I",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "J",
+                    "estilo": 12,
+                    "texto": ""
+                },
+                {
+                    "coluna": "K",
+                    "estilo": 12,
+                    "texto": ""
+                }
+            ]
+        }
+    }
+}

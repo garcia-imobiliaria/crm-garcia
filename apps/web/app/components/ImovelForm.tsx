@@ -112,6 +112,7 @@ const numeroExtra = [
 	"salas",
 	"cozinhas",
 	"varandas",
+	"terracos",
 	"areas_servico",
 	"dependencias",
 	"area_construida",
@@ -612,6 +613,7 @@ export default function ImovelForm({
 								{campo("banheiros", "Banheiros", "number", false, { step: 1 })}
 								{campo("vagas_garagem", "Vagas", "number", false, { step: 1 })}
 								{campo("varandas", "Varandas", "number", true, { step: 1 })}
+								{campo("terracos", "Terraços", "number", true, { step: 1 })}
 								{[
 									["salas", "Salas"],
 									["cozinhas", "Cozinhas"],

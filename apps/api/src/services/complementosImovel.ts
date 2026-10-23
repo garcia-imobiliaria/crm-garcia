@@ -1,3 +1,4 @@
+import { inspectionFurnitureSchema } from "@crm/shared";
 import type { DadosComplementares, Executor, Imovel } from "../tipos";
 import * as contatosVinculados from "./contatosVinculados";
 const ENUMS: Record<string, string[]> = {
@@ -30,6 +31,7 @@ const NUMEROS: string[] = [
 	"salas",
 	"cozinhas",
 	"varandas",
+	"terracos",
 	"areas_servico",
 	"dependencias",
 	"area_construida",
@@ -66,7 +68,10 @@ function validarComplementos(d: unknown): string[] {
 	const erros: string[] = [];
 	if (!d || typeof d !== "object" || Array.isArray(d)) return ["Dados complementares inválidos."];
 	for (const [k, v] of Object.entries(d)) {
-		if (contatosVinculados.campos.includes(k)) {
+		if (k === "vistoria_mobilia") {
+			if (!inspectionFurnitureSchema.safeParse(v).success)
+				erros.push("Mobília por ambiente inválida.");
+		} else if (contatosVinculados.campos.includes(k)) {
 			if (!contatosVinculados.validarCampo(k, v))
 				erros.push(`${k}: contatos inválidos ou percentuais diferentes de 100%.`);
 		} else if (k in ENUMS) {

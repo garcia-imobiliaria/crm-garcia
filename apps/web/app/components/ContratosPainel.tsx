@@ -17,7 +17,7 @@ import {
 import { enviarApi } from "@/lib/api-client";
 import { hoje, moeda, dataBR } from "@/lib/contrato";
 import { diasRestantes, pagamentoNoMes, resumoMensal, previstoNoMes } from "@/lib/contratos-painel";
-import DownloadDocumento from "./DownloadDocumento";
+import DocumentosContrato from "./DocumentosContrato";
 import LocalizacaoImovel from "./LocalizacaoImovel";
 import { mensagemDeErro } from "./tipos";
 
@@ -26,26 +26,36 @@ export default function ContratosPainel({
 	dados,
 	modalidade,
 	gestor,
+	inicial,
+	imovelInicial,
+	conjugesIniciais = {},
+	paresIniciais = {},
 }: {
 	dados: AgreementListItem[];
 	modalidade: AgreementKind;
 	gestor: boolean;
+	inicial?: AgreementDetail;
+	imovelInicial?: PropertyFile;
+	conjugesIniciais?: Record<string, string>;
+	paresIniciais?: Record<string, string>;
 }) {
 	const router = useRouter();
 	const [mes, setMes] = useState(() => hoje().slice(0, 7)),
 		[ordem, setOrdem] = useState("fim"),
 		[todos, setTodos] = useState(false),
-		[selecionado, setSelecionado] = useState(""),
-		[detalhe, setDetalhe] = useState<AgreementDetail | null>(null),
-		[imovel, setImovel] = useState<PropertyFile | null>(null),
+		[selecionado, setSelecionado] = useState(inicial?.id ?? ""),
+		[detalhe, setDetalhe] = useState<AgreementDetail | null>(inicial ?? null),
+		[imovel, setImovel] = useState<PropertyFile | null>(imovelInicial ?? null),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
-	const [conjuges, setConjuges] = useState<Record<string, string>>({});
-	const [pares, setPares] = useState<Record<string, string>>({});
+	const [conjuges, setConjuges] = useState<Record<string, string>>(conjugesIniciais);
+	const [pares, setPares] = useState<Record<string, string>>(paresIniciais);
 	const seq = useRef(0);
 	const referencia = hoje();
 	const lista = dados
-		.filter((c) => todos || modalidade !== "locacao" || previstoNoMes(c, mes))
+		.filter(
+			(c) => c.id === selecionado || todos || modalidade !== "locacao" || previstoNoMes(c, mes),
+		)
 		.sort((a, b) =>
 			ordem === "valor"
 				? Number(b.valor) - Number(a.valor)
@@ -388,19 +398,16 @@ export default function ContratosPainel({
 							</section>
 							<section className="crm-sheet">
 								<h2>Documentos</h2>
+								<DocumentosContrato
+									key={detalhe.id}
+									contrato={detalhe}
+									gestor={gestor}
+									onChange={(novo) => {
+										setDetalhe(novo);
+										router.refresh();
+									}}
+								/>
 								<div className="crm-agreement-minicards">
-									<article>
-										<h3>Contrato</h3>
-										{gestor ? (
-											atual.externo && !atual.arquivo ? (
-												<p>Anexo pendente</p>
-											) : (
-												<Arquivos contrato={atual} />
-											)
-										) : (
-											<p>Downloads disponíveis para a gestão.</p>
-										)}
-									</article>
 									{modalidade === "venda" &&
 										imovel?.acesso_documentos &&
 										imovel.documentos
@@ -414,57 +421,6 @@ export default function ContratosPainel({
 													</a>
 												</article>
 											))}
-									{modalidade !== "venda" && (
-										<>
-											<article>
-												<h3>Contrato ADM</h3>
-												{gestor && atual.com_administracao ? (
-													<Arquivos contrato={atual} administracao />
-												) : (
-													<p>Documento não disponível.</p>
-												)}
-											</article>
-											<article>
-												{gestor && atual.imovel && (
-													<Link
-														href={`/imovel/${atual.imovel.id}/editar?vistoria=1&contrato=${atual.id}&modalidade=${modalidade}`}
-														className="crm-link"
-													>
-														Adicionar características
-													</Link>
-												)}
-												<h3>Vistoria</h3>
-												<p>Ficha de entrada e saída</p>
-												{gestor ? (
-													<div className="crm-inspection-actions">
-														<a
-															href={`/api/contratos/${atual.id}/vistoria/pdf?visualizar=1`}
-															target="_blank"
-															rel="noopener noreferrer"
-														>
-															Visualizar ↗
-														</a>
-														<DownloadDocumento
-															href={`/api/contratos/${atual.id}/vistoria/xlsx`}
-															nome="Vistoria"
-															formato="xlsx"
-														>
-															Baixar Excel
-														</DownloadDocumento>
-														<DownloadDocumento
-															href={`/api/contratos/${atual.id}/vistoria/pdf`}
-															nome="Vistoria"
-															formato="pdf"
-														>
-															Baixar PDF
-														</DownloadDocumento>
-													</div>
-												) : (
-													<p>Downloads disponíveis para a gestão.</p>
-												)}
-											</article>
-										</>
-									)}
 								</div>
 							</section>
 							{modalidade !== "venda" && (
@@ -535,56 +491,5 @@ export default function ContratosPainel({
 				</div>
 			</div>
 		</>
-	);
-}
-
-/** Downloads preserve the original external file format and immutable history. */
-function Arquivos({
-	contrato: c,
-	administracao = false,
-}: {
-	contrato: AgreementListItem;
-	administracao?: boolean;
-}) {
-	const q = administracao ? "?tipo=administracao" : "";
-	const arquivo = administracao ? null : c.arquivo;
-	const pdf = arquivo?.mime === "application/pdf";
-	return (
-		<div className="crm-contract-files">
-			<Link
-				target="_blank"
-				href={`/contratos/${c.id}/visualizar${q}`}
-				aria-label={`Visualizar ${administracao ? "administração" : "PDF"} de ${c.titulo}`}
-			>
-				◉ Visualizar
-			</Link>
-			{pdf ? (
-				<span>Word indisponível</span>
-			) : (
-				<DownloadDocumento
-					nome={`${c.titulo}${administracao ? " - Administração" : ""}`}
-					formato="docx"
-					rotulo={`Baixar Word ${administracao ? "da administração de" : "de"} ${c.titulo}`}
-					href={
-						arquivo
-							? `/api/contratos/${c.id}/documentos/${arquivo.id}`
-							: `/api/contratos/${c.id}/baixar/docx${q}`
-					}
-				>
-					Download Word
-				</DownloadDocumento>
-			)}
-			<DownloadDocumento
-				nome={`${c.titulo}${administracao ? " - Administração" : ""}`}
-				formato="pdf"
-				href={
-					arquivo
-						? `/api/contratos/${c.id}/documentos/${arquivo.id}${pdf ? "" : "?formato=pdf"}`
-						: `/api/contratos/${c.id}/baixar/pdf${q}`
-				}
-			>
-				Download PDF
-			</DownloadDocumento>
-		</div>
 	);
 }

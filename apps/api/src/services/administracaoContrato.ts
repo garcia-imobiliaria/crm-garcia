@@ -23,7 +23,7 @@ export async function capturarAdministracao(
 			.rows[0];
 		if (!c) throw new ErroContrato("Proprietário não encontrado.", 404);
 		let pessoa: AgreementParty;
-		if (!d.externo) pessoa = { ...(p as AgreementParty) };
+		if (!d.externo || "garantia" in d) pessoa = { ...(p as AgreementParty) };
 		else {
 			pessoa = pessoaDoContato(c);
 			const vinculo = (
@@ -69,17 +69,19 @@ export async function capturarAdministracao(
 	return {
 		locadores,
 		aluguel: d.aluguel,
-		endereco_imovel: !d.externo
-			? d.endereco_imovel
-			: [imovel?.endereco, imovel?.bairro, imovel?.cidade, imovel?.estado, imovel?.cep]
-					.filter(Boolean)
-					.join(", "),
-		uso: !d.externo ? d.uso : "",
-		assinatura: !d.externo
-			? d.assinatura
-			: new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date()),
-		cidade_assinatura: !d.externo ? d.cidade_assinatura : "João Pessoa",
-		testemunhas: !d.externo ? d.testemunhas : [],
+		endereco_imovel:
+			!d.externo || "garantia" in d
+				? d.endereco_imovel
+				: [imovel?.endereco, imovel?.bairro, imovel?.cidade, imovel?.estado, imovel?.cep]
+						.filter(Boolean)
+						.join(", "),
+		uso: !d.externo || "garantia" in d ? d.uso : "",
+		assinatura:
+			!d.externo || "garantia" in d
+				? d.assinatura
+				: new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date()),
+		cidade_assinatura: !d.externo || "garantia" in d ? d.cidade_assinatura : "João Pessoa",
+		testemunhas: !d.externo || "garantia" in d ? d.testemunhas : [],
 	};
 }
 

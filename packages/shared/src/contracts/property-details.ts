@@ -6,8 +6,19 @@ import * as z from "zod";
  * `area_terreno` and `situacao` columns and in `imovel_proprietarios`, and the database rejects
  * the old keys.
  */
+export const inspectionFurnitureSchema = z
+	.record(
+		z
+			.string()
+			.regex(/^(?:[a-z_]+:[1-9][0-9]?|extra:[a-zA-Z0-9_-]+)$/)
+			.max(120),
+		z.array(z.string().min(1).max(160)).max(150),
+	)
+	.refine((v) => Object.keys(v).length <= 120, "Máximo de 120 ambientes.");
+
 export const propertyDetailsSchema = z
 	.object({
+		vistoria_mobilia: inspectionFurnitureSchema.optional(),
 		uso: z
 			.enum(["residencial", "comercial", "residencial_comercial", "rural"])
 			.nullable()
@@ -21,6 +32,7 @@ export const propertyDetailsSchema = z
 		salas: z.number().int().nonnegative().nullable().optional(),
 		cozinhas: z.number().int().nonnegative().nullable().optional(),
 		varandas: z.number().int().nonnegative().nullable().optional(),
+		terracos: z.number().int().nonnegative().nullable().optional(),
 		areas_servico: z.number().int().nonnegative().nullable().optional(),
 		dependencias: z.number().int().nonnegative().nullable().optional(),
 		area_construida: z.number().nonnegative().nullable().optional(),

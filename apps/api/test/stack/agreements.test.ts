@@ -100,7 +100,12 @@ async function configuracao(): Promise<AgreementSettings> {
  */
 async function locacao(sessao: Session, nome: string) {
 	const cfg = await configuracao();
-	const imovel = await novoImovel(sessao);
+	const imovel = await novoImovel(sessao, {
+		tipo_imovel: "apartamento",
+		quartos: 3,
+		suites: 1,
+		banheiros: 2,
+	});
 	const [a, b] = [
 		await contato(sessao, `${nome} locadora`),
 		await contato(sessao, `${nome} locatária`),
@@ -1098,4 +1103,91 @@ test("vistoria: downloads concorrentes, validação, ausência e perfis", async 
 	checked(await g.get(`/api/contratos/${inexistente}/vistoria/xlsx`), 404, failureEnvelope);
 	const rs = await Promise.all([g.get(url), g.get(url)]);
 	expect(rs.map((r) => r.status)).toEqual([200, 200]);
+	for (const tipo of ["Flat", "Kitnet"]) {
+		await db.query("UPDATE imoveis SET tipo_imovel=$1 WHERE id=$2", [tipo, dados.imovel_id]);
+		const arquivo = await g.get(url);
+		expect(arquivo.status).toBe(200);
+		const zip = await JSZip.loadAsync(arquivo.bytes);
+		expect(await zip.file("xl/worksheets/sheet1.xml")!.async("string")).toContain(
+			`Vistoria (${tipo}`,
+		);
+		const pdf = await g.get(`/api/contratos/${c.id}/vistoria/pdf?visualizar=1`);
+		expect(pdf.status).toBe(200);
+		expect(pdf.headers.get("content-type")).toBe("application/pdf");
+	}
+}, 120_000);
+
+test("documentos por categoria preservam histórico e isolam contrato, ADM e vistorias", async () => {
+	const g = como("gerente");
+	const { dados } = await locacao(g, "Categorias QA");
+	const c = checked(await g.post("/api/contratos", { dados }), 201, agreementWriteResponse).dados;
+	const upload = (sessao: Session, id: string, categoria: string) =>
+		sessao.request("POST", `/api/contratos/${id}/documentos?categoria=${categoria}`, {
+			body: pdf(),
+			contentType: "application/pdf",
+			headers: { "X-File-Name": "Documento.pdf" },
+		});
+	expect((await upload(g, c.id, "invalido")).status).toBe(400);
+	expect((await upload(g, inexistente, "contrato")).status).toBe(404);
+	for (const perfil of PERFIS) {
+		const r = await upload(como(perfil), c.id, "vistoria_entrada");
+		expect(r.status).toBe(
+			["administrador", "gerente"].includes(perfil) ? 201 : perfil === "corretor" ? 404 : 403,
+		);
+	}
+	const resultados = await Promise.all([
+		upload(g, c.id, "administracao"),
+		upload(g, c.id, "vistoria_saida"),
+		upload(g, c.id, "contrato"),
+		upload(g, c.id, "contrato"),
+	]);
+	resultados.forEach((r) => checked(r, 201, agreementFileResponse));
+	const detalhe = checked(
+		await g.get(`/api/contratos/${c.id}`),
+		200,
+		agreementDetailResponse,
+	).dados;
+	expect(detalhe.arquivos.filter((a) => a.categoria === "contrato")).toHaveLength(2);
+	expect(detalhe.arquivos.some((a) => a.categoria === "administracao")).toBe(true);
+	expect(detalhe.arquivos.some((a) => a.categoria === "vistoria_saida")).toBe(true);
+	const lista = checked(
+		await g.get("/api/contratos?modalidade=locacao"),
+		200,
+		agreementListResponse,
+	).dados;
+	expect(lista.find((a) => a.id === c.id)?.arquivo?.categoria).toBe("contrato");
+	for (const a of detalhe.arquivos)
+		expect((await g.get(`/api/contratos/${c.id}/documentos/${a.id}`)).status).toBe(200);
+});
+
+test("locação externa preserva condições, fiadores e gestão após editar", async () => {
+	const g = como("gerente");
+	const { dados } = await locacao(g, "Externo completo QA");
+	const c = checked(
+		await g.post("/api/contratos", { dados: { ...dados, externo: true } }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	expect("garantia" in c.dados && c.dados.garantia).toBe("caucao");
+	expect("pagamento" in c.dados && c.dados.pagamento).toBe("pix");
+	const editado = checked(
+		await g.put(`/api/contratos/${c.id}`, {
+			versao: c.versao,
+			dados: { ...c.dados, condominio: "350.00", dia_pagamento: 15 },
+		}),
+		200,
+		agreementWriteResponse,
+	).dados;
+	expect("condominio" in editado.dados && editado.dados.condominio).toBe("350.00");
+	expect(
+		(
+			await g.put(`/api/contratos/${c.id}`, {
+				versao: editado.versao,
+				dados: { ...editado.dados, dia_pagamento: 32 },
+			})
+		).status,
+	).toBe(400);
+	expect((await g.put(`/api/contratos/${c.id}`, { versao: c.versao, dados: c.dados })).status).toBe(
+		409,
+	);
 });

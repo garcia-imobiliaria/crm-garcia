@@ -5288,3 +5288,83 @@ button:disabled {
 	flex-shrink: 0;
 	white-space: nowrap;
 }
+
+.crm-document-grid {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+	align-items: start;
+}
+.crm-document-grid article {
+	padding: 10px;
+}
+.crm-document-grid h3 {
+	margin-bottom: 6px;
+}
+.crm-document-grid .crm-contract-files {
+	gap: 6px;
+	margin: 0;
+}
+.crm-inspection-document {
+	grid-column: 1 / -1;
+	min-width: 0;
+}
+.crm-inspection-document-toolbar {
+	text-align: right;
+	margin: 4px 0 7px;
+}
+.crm-inspection-halves {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+.crm-inspection-halves > div + div {
+	border-left: 1px solid #dce5de;
+	padding-left: 12px;
+}
+.crm-document-upload {
+	display: flex;
+	align-items: end;
+	flex-wrap: wrap;
+	gap: 8px;
+	border: 0;
+	border-top: 1px solid #dce5de;
+	margin-top: 14px;
+	padding: 12px 0 0;
+}
+.crm-document-upload legend {
+	font-weight: 600;
+	padding-top: 12px;
+}
+.crm-document-upload .crm-field {
+	flex: 1;
+	min-width: 150px;
+}
+.crm-document-upload p {
+	flex-basis: 100%;
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+	.crm-document-grid article {
+		padding: 8px;
+	}
+	.crm-inspection-halves {
+		gap: 8px;
+	}
+	.crm-inspection-halves > div + div {
+		padding-left: 8px;
+	}
+}
+
+.crm-inspection-room {
+	border: 1px solid #d9e4df;
+	border-radius: 10px;
+	margin-top: 10px;
+	padding: 10px 14px;
+}
+.crm-inspection-room > summary {
+	cursor: pointer;
+	width: fit-content;
+	color: #235b43;
+	font-weight: 600;
+}

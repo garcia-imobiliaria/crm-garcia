@@ -79,7 +79,7 @@ export async function conferirAcesso(db: Executor, usuario: Usuario, d: Agreemen
  * @param d - Dados da versão.
  */
 export async function sincronizarContatos(db: Executor, usuario: Usuario, d: AgreementData) {
-	if (d.externo) return;
+	if (d.externo && !("garantia" in d)) return;
 	const titulares = [
 		...d.locadores,
 		...d.locatarios,

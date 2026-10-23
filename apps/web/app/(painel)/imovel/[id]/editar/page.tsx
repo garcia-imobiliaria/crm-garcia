@@ -3,8 +3,13 @@ import Link from "next/link";
 import VistoriaEditor from "@/app/components/VistoriaEditor";
 import ImovelForm from "@/app/components/ImovelForm";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
-import { notFound } from "next/navigation";
-import { featureCatalogResponse, formOptionsResponse, propertyDetailResponse } from "@crm/shared";
+import { notFound, redirect } from "next/navigation";
+import {
+	agreementDetailResponse,
+	featureCatalogResponse,
+	formOptionsResponse,
+	propertyDetailResponse,
+} from "@crm/shared";
 
 async function buscarImovel(id: string) {
 	const dados = await buscarApi(`/imoveis/${id}`, propertyDetailResponse);
@@ -30,6 +35,15 @@ export default async function PaginaEditarImovel({
 	const query = await searchParams;
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+	if (query.vistoria === "1" && query.contrato) {
+		if (!/^[0-9a-f-]{36}$/i.test(query.contrato)) notFound();
+		const contrato = await buscarApi(`/contratos/${query.contrato}`, agreementDetailResponse);
+		if (!contrato || contrato.dados.dados.modalidade === "venda") notFound();
+		if (contrato.dados.imovel_id !== id)
+			redirect(
+				`/imovel/${contrato.dados.imovel_id}/editar?vistoria=1&contrato=${contrato.dados.id}&modalidade=${contrato.dados.dados.modalidade}`,
+			);
+	}
 	const [imovel, catalogo, opcoes] = await Promise.all([
 		buscarImovel(id),
 		buscarApi("/caracteristicas", featureCatalogResponse),
@@ -48,7 +62,7 @@ export default async function PaginaEditarImovel({
 	if (query.vistoria === "1") {
 		const retorno =
 			query.contrato && /^[0-9a-f-]{36}$/i.test(query.contrato)
-				? `/contratos?modalidade=${query.modalidade === "temporada" ? "temporada" : "locacao"}`
+				? `/contratos?modalidade=${query.modalidade === "temporada" ? "temporada" : "locacao"}&contrato=${query.contrato}`
 				: `/imovel/${id}`;
 		return (
 			<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
