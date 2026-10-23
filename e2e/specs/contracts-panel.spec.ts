@@ -1,3 +1,5 @@
+import JSZip from "jszip";
+import { readFile } from "node:fs/promises";
 import {
 	contactWriteResponse,
 	propertyCreatedResponse,
@@ -412,7 +414,15 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	const p = checked(
 		await g.post(
 			"/api/imoveis",
-			buildProperty({ tipo_imovel: "apartamento", quartos: 3, suites: 1, banheiros: 2 }),
+			buildProperty({
+				tipo_imovel: "apartamento",
+				quartos: 3,
+				suites: 1,
+				banheiros: 2,
+				vagas_garagem: 2,
+				mobiliado: true,
+				caracteristicas: ["microondas", "fogao", "geladeira", "cama_casal", "sofa"],
+			}),
 		),
 		201,
 		propertyCreatedResponse,
@@ -429,32 +439,35 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	await page.getByLabel("Varandas", { exact: true }).fill("1");
 	await page.getByLabel("Lavabos", { exact: true }).fill("1");
 	await expectAccessible(page);
-	await page.getByRole("checkbox", { name: "Micro-ondas", exact: true }).check();
+	await expect(page.getByRole("heading", { name: "Mobília por ambiente" })).toBeVisible();
+	await expect(
+		page
+			.getByRole("group", { name: "Cozinha", exact: true })
+			.getByRole("checkbox", { name: "Geladeira", exact: true }),
+	).toBeChecked();
 	await expect(page.getByRole("group", { name: "Infraestrutura", exact: true })).toHaveCount(0);
 	await expect(page.getByRole("group", { name: "Áreas Comuns", exact: true })).toHaveCount(0);
-	await page.getByRole("checkbox", { name: "Mobiliado", exact: true }).check();
-	await page
-		.locator("summary")
-		.filter({ hasText: /^Quarto 1$/ })
-		.click();
+
 	await page
 		.getByRole("group", { name: "Quarto 1", exact: true })
 		.getByRole("checkbox", { name: "Cama de casal", exact: true })
 		.check();
-	await page
-		.locator("summary")
-		.filter({ hasText: /^Quarto 2$/ })
-		.click();
 	await expect(
 		page
 			.getByRole("group", { name: "Quarto 2", exact: true })
 			.getByRole("checkbox", { name: "Cama de casal", exact: true }),
 	).not.toBeChecked();
-	await page.getByLabel("Cozinhas", { exact: true }).fill("1");
 	await page
-		.locator("summary")
-		.filter({ hasText: /^Cozinha$/ })
-		.click();
+		.getByRole("group", { name: "Sala 1", exact: true })
+		.getByRole("checkbox", { name: "Sofá", exact: true })
+		.check();
+	await expect(
+		page
+			.getByRole("group", { name: "Cozinha", exact: true })
+			.getByRole("checkbox", { name: "Cama de casal", exact: true }),
+	).toHaveCount(0);
+
+	await page.getByLabel("Cozinhas", { exact: true }).fill("1");
 	await expect(
 		page
 			.getByRole("group", { name: "Cozinha", exact: true })
@@ -475,13 +488,13 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	await expect(page).toHaveURL(new RegExp(`/imovel/${p.id}$`));
 	await page.goto(`/imovel/${p.id}/editar?vistoria=1`);
 	await expect(page.getByLabel("Salas", { exact: true })).toHaveValue("2");
-	await expect(page.getByRole("checkbox", { name: "Micro-ondas", exact: true })).toBeChecked();
+	await expect(
+		page
+			.getByRole("group", { name: "Cozinha", exact: true })
+			.getByRole("checkbox", { name: "Micro-ondas", exact: true }),
+	).toBeChecked();
 	await expect(page.getByLabel("Quintais", { exact: true })).toHaveValue("1");
 	await expect(page.getByLabel("Terraços", { exact: true })).toHaveValue("1");
-	await page
-		.locator("summary")
-		.filter({ hasText: /^Quarto 1$/ })
-		.click();
 	await expect(
 		page
 			.getByRole("group", { name: "Quarto 1", exact: true })
@@ -523,13 +536,14 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	const ficha = page.locator(".crm-agreement-detail");
 	await expect(
 		ficha.getByRole("link", { name: "Adicionar características", exact: true }),
-	).toHaveAttribute("href", new RegExp(`/imovel/${p.id}/editar`));
+	).toHaveAttribute("href", `/contratos?modalidade=locacao&contrato=${contrato.id}&vistoria=1`);
 	await ficha.getByRole("link", { name: "Adicionar características", exact: true }).click();
 	await expect(
 		page.getByRole("heading", { name: "Características para vistoria", exact: true }),
 	).toBeVisible();
 	await expect(page.getByLabel("Terraços", { exact: true })).toHaveValue("1");
-	await page.getByRole("link", { name: "← Voltar", exact: true }).click();
+	await expectAccessible(page);
+	await page.getByRole("link", { name: "← Voltar ao contrato", exact: true }).click();
 	await expect(
 		page.getByRole("button").filter({ hasText: "Inquilino da vistoria QA" }),
 	).toHaveAttribute("aria-pressed", "true");
@@ -550,9 +564,18 @@ test("características da vistoria editam só o inventário e preservam o imóve
 		ficha.getByRole("link", { name: "Visualizar Vistoria base", exact: true }),
 	).toBeVisible();
 
+	await expect(ficha.getByText("Anexe documento", { exact: true })).toHaveCount(2);
 	const download = page.waitForEvent("download");
 	await ficha.getByRole("button", { name: "Download Excel", exact: true }).first().click();
-	expect((await download).suggestedFilename()).toBe("Vistoria base.xlsx");
+	const baixado = await download;
+	expect(baixado.suggestedFilename()).toBe("Vistoria base.xlsx");
+	const zip = await JSZip.loadAsync(await readFile(await baixado.path()));
+	const worksheet = zip.file("xl/worksheets/sheet1.xml");
+	if (!worksheet) throw new Error("A planilha baixada não contém a vistoria.");
+	const sheet = await worksheet.async("string");
+	for (const item of ["Cama de casal", "Sofá", "Fogão", "Geladeira", "Micro-ondas"])
+		expect(sheet).toContain(item);
+	expect(sheet).not.toContain("Vaga de garagem");
 	await expect(
 		ficha.locator(`a[href="/api/contratos/${contrato.id}/vistoria/pdf?visualizar=1"]`).first(),
 	).toHaveAttribute("target", "_blank");
@@ -576,6 +599,13 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	await expectAccessible(page);
 	for (const width of [1280, 390]) {
 		await page.setViewportSize({ width, height: 900 });
+		const titulos = await ficha.locator(".crm-inspection-columns h3").all();
+		expect(titulos).toHaveLength(3);
+		const boxes = await Promise.all(titulos.map((t) => t.boundingBox()));
+		expect(
+			Math.max(...boxes.map((b) => b?.y ?? Number.NaN)) -
+				Math.min(...boxes.map((b) => b?.y ?? Number.NaN)),
+		).toBeLessThan(2);
 		await page.screenshot({
 			path: info.outputPath(`documentos-${String(width)}.png`),
 			fullPage: true,
@@ -588,6 +618,10 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	await expect(
 		page.getByRole("heading", { name: "Características para vistoria", exact: true }),
 	).toBeVisible();
+	await page.getByRole("button", { name: "Salvar características", exact: true }).click();
+	await expect(
+		page.getByRole("button").filter({ hasText: "Inquilino da vistoria QA" }),
+	).toHaveAttribute("aria-pressed", "true");
 	await page.goto(`/contratos/${contrato.id}`);
 	await expect(page.locator("summary").filter({ hasText: "Locador da vistoria QA" })).toBeVisible();
 	await page.getByRole("combobox", { name: /Garantia/ }).selectOption("seguro");

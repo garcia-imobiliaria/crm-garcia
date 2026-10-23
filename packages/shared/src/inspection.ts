@@ -55,6 +55,37 @@ export function itemDaCozinha(f: CaracteristicaVistoria): boolean {
 		normal(`${f.codigo.replaceAll("_", " ")} ${f.nome}`),
 	);
 }
+
+/**
+ * Identifies imported furnished flags without depending on an Imobzi code.
+ *
+ * @param f - Catalog feature.
+ *
+ * @returns Whether the feature is a furnished status flag.
+ */
+export function marcaDeMobilia(f: CaracteristicaVistoria): boolean {
+	return (
+		caracteristicaDaVistoria(f) &&
+		/^(?:(?:semi[ -]?)?mobiliad[oa]|quarto mobiliado)$/.test(normal(f.nome).trim())
+	);
+}
+
+/**
+ * Recognizes imported furnished status as well as the canonical property field.
+ *
+ * @param p - Property status and selected features.
+ * @param p.mobiliado - Canonical status.
+ * @param p.caracteristicas - Selected catalog features.
+ *
+ * @returns Whether furniture belongs in its inspection inventory.
+ */
+export function mobiliadoNaVistoria(p: {
+	mobiliado?: boolean | null;
+	caracteristicas: CaracteristicaVistoria[];
+}): boolean {
+	return p.mobiliado === true || p.caracteristicas.some(marcaDeMobilia);
+}
+
 export const aliasesVistoria: Record<string, string[]> = {
 	salas: ["sala_estar", "sala_tv", "sala_tv_integrada"],
 	cozinhas: ["cozinha", "cozinha_integrada_area_servico"],
@@ -81,7 +112,13 @@ export function ambientesDaVistoria(p: InventarioVistoria): AmbienteInventario[]
 			0,
 			Math.min(
 				50,
-				Number(d[k] ?? (fs.some((f) => aliasesVistoria[k]?.includes(f.codigo)) ? 1 : 0)) || 0,
+				Number(
+					d[k] ??
+						(fs.some((f) => aliasesVistoria[k]?.includes(f.codigo)) ||
+						(k === "cozinhas" && fs.some(itemDaCozinha))
+							? 1
+							: 0),
+				) || 0,
 			),
 		);
 	const rooms: AmbienteInventario[] = [];
@@ -145,13 +182,17 @@ export function ambientesDaVistoria(p: InventarioVistoria): AmbienteInventario[]
 	for (const [key, n, label] of [
 		["banheiros", Math.max(0, (p.banheiros ?? 0) - suites - count("lavabos")), "Banheiro social"],
 		["lavabos", count("lavabos"), "Lavabo"],
-		["vagas", p.vagas_garagem ?? 0, "Vaga de garagem"],
 	] as const) {
 		for (let i = 1; i <= Math.min(n, 50); i++)
 			add(`${key}:${String(i)}`, `${label}${n > 1 ? ` ${String(i)}` : ""}`, key);
 	}
 	const used = new Set([...Object.values(aliasesVistoria).flat(), "quarto", "suite_master"]);
-	for (const f of fs.filter((f) => !used.has(f.codigo) && /ambientes/i.test(f.grupo ?? "")))
+	for (const f of fs.filter(
+		(f) =>
+			!used.has(f.codigo) &&
+			!/garagem|estacionamento/.test(normal(`${f.codigo} ${f.nome}`)) &&
+			/ambientes/i.test(f.grupo ?? ""),
+	))
 		add(`extra:${f.codigo}`, f.nome, "extra");
 	return rooms;
 }
@@ -175,6 +216,7 @@ export function itensDaVistoria(fs: CaracteristicaVistoria[]): CaracteristicaVis
 		(f) =>
 			caracteristicaDaVistoria(f) &&
 			!rooms.has(f.codigo) &&
+			!marcaDeMobilia(f) &&
 			!/ambientes/i.test(f.grupo ?? "") &&
 			(/mobilia|eletrodomestico/.test(normal(f.grupo ?? "")) ||
 				itemDaCozinha(f) ||
@@ -185,7 +227,27 @@ export function itensDaVistoria(fs: CaracteristicaVistoria[]): CaracteristicaVis
 }
 
 /**
- * Defaults only unambiguous kitchen items; explicit empty arrays suppress defaults.
+ * Limits room-specific furniture while keeping generic fixtures selectable.
+ *
+ * @param f - Catalog item.
+ * @param room - Target room.
+ *
+ * @returns Whether the item can be selected in this room.
+ */
+export function itemNoAmbiente(f: CaracteristicaVistoria, room: AmbienteInventario): boolean {
+	if (itemDaCozinha(f)) return room.tipo === "cozinhas";
+	const name = normal(f.nome);
+	if ((name.includes("cama") && !name.includes("sofa")) || /armario.*quarto/.test(name))
+		return ["quartos", "dependencias"].includes(room.tipo);
+	if (/sofa|rack|\btv\b|televis|escrivaninha|mesa de jantar/.test(name))
+		return !["banheiros", "lavabos", "cozinhas", "areas_servico", "fachada", "loja"].includes(
+			room.tipo,
+		);
+	return true;
+}
+
+/**
+ * Defaults unambiguous rooms only; explicit empty arrays suppress defaults.
  *
  * @param rooms - Current rooms.
  * @param fs - Selected property features.
@@ -198,18 +260,23 @@ export function distribuirMobilia(
 	fs: CaracteristicaVistoria[],
 	salvo: Record<string, string[]>,
 ): Record<string, string[]> {
-	const candidates = itensDaVistoria(fs),
-		kitchen = rooms.filter((r) => r.tipo === "cozinhas");
+	const candidates = itensDaVistoria(fs);
+	const defaults = (f: CaracteristicaVistoria, room: AmbienteInventario) => {
+		const name = normal(`${f.codigo.replaceAll("_", " ")} ${f.nome}`);
+		const tipo = itemDaCozinha(f)
+			? "cozinhas"
+			: /cama|armario.*quarto/.test(name)
+				? "quartos"
+				: /sofa|rack/.test(name)
+					? "salas"
+					: null;
+		return tipo === room.tipo && rooms.filter((r) => r.tipo === tipo).length === 1;
+	};
 	return Object.fromEntries(
 		rooms.map((r) => [
 			r.id,
-			(
-				salvo[r.id] ??
-				(r.tipo === "cozinhas" && kitchen.length === 1
-					? candidates.filter(itemDaCozinha).map((f) => f.codigo)
-					: [])
-			).filter((code) =>
-				candidates.some((f) => f.codigo === code && (!itemDaCozinha(f) || r.tipo === "cozinhas")),
+			(salvo[r.id] ?? candidates.filter((f) => defaults(f, r)).map((f) => f.codigo)).filter(
+				(code) => candidates.some((f) => f.codigo === code && itemNoAmbiente(f, r)),
 			),
 		]),
 	);

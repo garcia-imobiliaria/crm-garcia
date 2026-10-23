@@ -33,8 +33,7 @@ function Arquivos({
 }) {
 	const vistoria = categoria.startsWith("vistoria_");
 	const nome = baseVistoria ? "Vistoria base" : nomes[categoria];
-	if (vistoria && !baseVistoria && !arquivo)
-		return <p>Vistoria realizada: anexe o documento para visualizar e baixar.</p>;
+	if (vistoria && !baseVistoria && !arquivo) return <p>Anexe documento</p>;
 	const q = categoria === "administracao" ? "?tipo=administracao" : "";
 	const base = `/api/contratos/${c.id}`;
 	const pdf = arquivo?.mime === "application/pdf";
@@ -164,21 +163,21 @@ export default function DocumentosContrato({
 							<div className="crm-inspection-document-toolbar">
 								<Link
 									className="crm-link"
-									href={`/imovel/${contrato.imovel_id}/editar?vistoria=1&contrato=${contrato.id}&modalidade=${contrato.dados.modalidade}`}
+									href={`/contratos?modalidade=${contrato.dados.modalidade}&contrato=${contrato.id}&vistoria=1`}
 								>
 									Adicionar características
 								</Link>
 							</div>
 						)}
-						<article>
-							<h3>Vistoria base</h3>
-							{gestor ? (
-								<Arquivos c={contrato} categoria="vistoria_entrada" baseVistoria />
-							) : (
-								<p>Downloads disponíveis para a gestão.</p>
-							)}
-						</article>
-						<article className="crm-inspection-halves">
+						<article className="crm-inspection-columns">
+							<div>
+								<h3>Vistoria base</h3>
+								{gestor ? (
+									<Arquivos c={contrato} categoria="vistoria_entrada" baseVistoria />
+								) : (
+									<p>Downloads disponíveis para a gestão.</p>
+								)}
+							</div>
 							{(["vistoria_entrada", "vistoria_saida"] as const).map((k) => (
 								<div key={k}>
 									<h3>{nomes[k]}</h3>

@@ -3,10 +3,12 @@ import { useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
 	ambientesDaVistoria,
+	marcaDeMobilia,
+	mobiliadoNaVistoria,
 	caracteristicaDaVistoria,
 	distribuirMobilia,
 	itensDaVistoria,
-	itemDaCozinha,
+	itemNoAmbiente,
 	propertyWriteResponse,
 } from "@crm/shared";
 import { enviarApi } from "@/lib/api-client";
@@ -15,7 +17,6 @@ const principais = [
 	["quartos", "Quartos (incluindo suítes)"],
 	["suites", "Suítes"],
 	["banheiros", "Banheiros (incluindo suítes e lavabos)"],
-	["vagas_garagem", "Vagas de garagem"],
 ] as const;
 const complementares = [
 	["salas", "Salas"],
@@ -41,6 +42,13 @@ export default function VistoriaEditor({
 	const router = useRouter(),
 		[erro, setErro] = useState(""),
 		[salvando, setSalvando] = useState(false);
+	const caracteristicasIniciais = catalogo.dados.filter((f) =>
+		imovel.caracteristicas.includes(f.codigo),
+	);
+	const ambientesIniciais = ambientesDaVistoria({
+		...imovel,
+		caracteristicas: caracteristicasIniciais,
+	});
 	const [contagens, setContagens] = useState<Record<string, string>>(() =>
 		Object.fromEntries(
 			[...principais, ...complementares].map(([key]) => [
@@ -48,17 +56,27 @@ export default function VistoriaEditor({
 				String(
 					(key in imovel
 						? imovel[key as keyof ImovelCompleto]
-						: imovel.dados_complementares?.[key as keyof typeof imovel.dados_complementares]) ?? "",
+						: imovel.dados_complementares?.[key as keyof typeof imovel.dados_complementares]) ??
+						(ambientesIniciais.filter((a) => a.id.startsWith(`${key}:`)).length || ""),
 				),
 			]),
 		),
 	);
-	const [mobiliado, setMobiliado] = useState(imovel.mobiliado ?? false),
+	const [mobiliado, setMobiliado] = useState(
+			mobiliadoNaVistoria({ ...imovel, caracteristicas: caracteristicasIniciais }),
+		),
 		[caracteristicas, setCaracteristicas] = useState(imovel.caracteristicas);
 	const itens = catalogo.dados.filter(
 		(x) => caracteristicaDaVistoria(x) && (x.ativo || caracteristicas.includes(x.codigo)),
 	);
-	const grupos = [...new Set(itens.map((x) => x.grupo || "Outras características"))];
+	const moveis = itensDaVistoria(itens);
+	const gerais = itens.filter(
+		(x) =>
+			!moveis.some((f) => f.codigo === x.codigo) &&
+			!marcaDeMobilia(x) &&
+			!/garagem|vaga|estacionamento/i.test(x.nome),
+	);
+	const grupos = [...new Set(gerais.map((x) => x.grupo || "Outras características"))];
 	const [mobilia, setMobilia] = useState<Record<string, string[]>>(
 		imovel.dados_complementares?.vistoria_mobilia ?? {},
 	);
@@ -68,7 +86,6 @@ export default function VistoriaEditor({
 		quartos: Number(contagens.quartos) || 0,
 		suites: Number(contagens.suites) || 0,
 		banheiros: Number(contagens.banheiros) || 0,
-		vagas_garagem: Number(contagens.vagas_garagem) || 0,
 		dados_complementares: {
 			...imovel.dados_complementares,
 			...Object.fromEntries(
@@ -127,7 +144,7 @@ export default function VistoriaEditor({
 					body,
 				});
 				if (r && "pendente" in r) {
-					router.push("/solicitacoes-edicao?enviado=1");
+					router.push(`${retorno}${retorno.includes("?") ? "&" : "?"}vistoriaPendente=1`);
 					return;
 				}
 			}
@@ -171,7 +188,15 @@ export default function VistoriaEditor({
 					<input
 						type="checkbox"
 						checked={mobiliado}
-						onChange={(e) => setMobiliado(e.target.checked)}
+						onChange={(e) => {
+							setMobiliado(e.target.checked);
+							if (!e.target.checked)
+								setCaracteristicas(
+									caracteristicas.filter(
+										(code) => !catalogo.dados.some((f) => f.codigo === code && marcaDeMobilia(f)),
+									),
+								);
+						}}
 					/>
 					<span>Mobiliado</span>
 				</label>
@@ -179,13 +204,13 @@ export default function VistoriaEditor({
 			<section className="crm-form-card">
 				<header>
 					<span>02</span>
-					<h2>Itens para vistoria</h2>
+					<h2>Características dos ambientes</h2>
 				</header>
 				{grupos.map((grupo) => (
 					<fieldset key={grupo} className="crm-inspection-features">
 						<legend>{grupo}</legend>
 						<div>
-							{itens
+							{gerais
 								.filter((x) => (x.grupo || "Outras características") === grupo)
 								.map((x) => (
 									<label key={x.codigo}>
@@ -219,14 +244,17 @@ export default function VistoriaEditor({
 							onde estão para incluí-los na vistoria.
 						</p>
 					)}
+					{ambientes.length === 0 && (
+						<p>Informe acima a quantidade de ambientes para distribuir a mobília.</p>
+					)}
 					{ambientes.map((a) => (
-						<details key={a.id} className="crm-inspection-room">
+						<details key={a.id} className="crm-inspection-room" open>
 							<summary>{a.nome}</summary>
 							<fieldset className="crm-inspection-features">
 								<legend className="sr-only">{a.nome}</legend>
 								<div>
-									{itensDaVistoria(itens)
-										.filter((f) => !itemDaCozinha(f) || a.tipo === "cozinhas")
+									{moveis
+										.filter((f) => itemNoAmbiente(f, a))
 										.map((f) => (
 											<label key={f.codigo}>
 												<input

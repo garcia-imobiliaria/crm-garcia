@@ -1,4 +1,9 @@
-import { caracteristicaDaVistoria, ambientesDaVistoria, distribuirMobilia } from "@crm/shared";
+import {
+	caracteristicaDaVistoria,
+	ambientesDaVistoria,
+	distribuirMobilia,
+	itemNoAmbiente,
+} from "@crm/shared";
 import { expect, test } from "vitest";
 import JSZip from "jszip";
 import { planejarVistoria, planilhaVistoria } from "../src/services/vistoria";
@@ -329,4 +334,98 @@ test("grupos comuns são excluídos e múltiplas cozinhas não recebem itens por
 		"cozinhas:2": ["microondas"],
 	});
 	expect(explicito["cozinhas:2"]).toEqual(["microondas"]);
+});
+
+test("garagem não integra os ambientes nem a planilha de vistoria", async () => {
+	const plano = planejarVistoria({ ...imovel, vagas_garagem: 3 });
+	expect(plano.ambientes.some((a) => /garagem/i.test(a.nome))).toBe(false);
+	const zip = await JSZip.loadAsync(
+		await planilhaVistoria(plano, { endereco: "Rua QA", locadores: "A", locatarios: "B" }),
+	);
+	expect(await zip.file("xl/worksheets/sheet1.xml")!.async("string")).not.toContain(
+		"Vaga de garagem",
+	);
+});
+
+test("cozinha sem contagem importada é inferida dos eletrodomésticos selecionados", () => {
+	const plano = planejarVistoria({ ...imovel, dados_complementares: { salas: 1 } });
+	expect(plano.ambientes.find((a) => a.nome === "Cozinha")?.itens).toContain("Micro-ondas");
+	expect(plano.ambientes.find((a) => a.nome === "Cozinha")?.itens).toContain("Air fryer");
+});
+
+test("mobília de localização única é distribuída, mas não camas entre quartos distintos", () => {
+	const features = [
+		{ codigo: "sofa", nome: "Sofá", categoria: "imovel" },
+		{ codigo: "cama_casal", nome: "Cama de casal", categoria: "imovel" },
+	];
+	const rooms = ambientesDaVistoria({ ...imovel, quartos: 1, suites: 0 });
+	const auto = distribuirMobilia(rooms, features, {});
+	expect(auto["salas:1"]).toContain("sofa");
+	expect(auto["quartos:1"]).toContain("cama_casal");
+	expect(distribuirMobilia(ambientesDaVistoria(imovel), features, {})["quartos:1"]).not.toContain(
+		"cama_casal",
+	);
+	expect(distribuirMobilia(rooms, features, { "salas:1": [] })["salas:1"]).toEqual([]);
+});
+
+test("mobiliado importado com código Imobzi habilita mobília no Excel", async () => {
+	const plano = planejarVistoria({
+		...imovel,
+		mobiliado: false,
+		dados_complementares: {
+			salas: 1,
+			cozinhas: 1,
+			vistoria_mobilia: { "quartos:1": ["cama_casal"] },
+		},
+		caracteristicas: [
+			...imovel.caracteristicas,
+			{ codigo: "imobzi_marca", nome: "Mobiliado", categoria: "imovel", grupo: "Imóvel" },
+			{ codigo: "cama_casal", nome: "Cama de casal", categoria: "imovel" },
+			{ codigo: "sofa", nome: "Sofá", categoria: "imovel" },
+			{ codigo: "fogao", nome: "Fogão", categoria: "imovel" },
+			{ codigo: "geladeira", nome: "Geladeira", categoria: "imovel" },
+		],
+	});
+	expect(plano.modelo).toBe("Apartamento mobiliado");
+	const zip = await JSZip.loadAsync(
+		await planilhaVistoria(plano, { endereco: "Rua QA", locadores: "A", locatarios: "B" }),
+	);
+	const sheet = await zip.file("xl/worksheets/sheet1.xml")!.async("string");
+	for (const item of ["Cama de casal", "Sofá", "Fogão", "Geladeira"]) expect(sheet).toContain(item);
+});
+
+test("seleção por ambiente não oferece camas na cozinha ou nos banheiros", () => {
+	const rooms = ambientesDaVistoria(imovel);
+	const cama = { codigo: "cama_casal", nome: "Cama de casal", categoria: "imovel" };
+	const fogao = { codigo: "fogao", nome: "Fogão", categoria: "imovel" };
+	expect(
+		itemNoAmbiente(
+			cama,
+			rooms.find((r) => r.tipo === "quartos")!,
+		),
+	).toBe(true);
+	expect(
+		itemNoAmbiente(
+			cama,
+			rooms.find((r) => r.tipo === "cozinhas")!,
+		),
+	).toBe(false);
+	expect(
+		itemNoAmbiente(
+			cama,
+			rooms.find((r) => r.tipo === "banheiros")!,
+		),
+	).toBe(false);
+	expect(
+		itemNoAmbiente(
+			fogao,
+			rooms.find((r) => r.tipo === "cozinhas")!,
+		),
+	).toBe(true);
+	expect(
+		itemNoAmbiente(
+			fogao,
+			rooms.find((r) => r.tipo === "quartos")!,
+		),
+	).toBe(false);
 });

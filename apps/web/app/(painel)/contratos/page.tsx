@@ -1,9 +1,11 @@
 import Link from "next/link";
+import VistoriaEditor from "@/app/components/VistoriaEditor";
 import ContratosPainel from "@/app/components/ContratosPainel";
 import DownloadContratoBase from "@/app/components/DownloadContratoBase";
 import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import type { ParametrosBusca } from "@/lib/tipos";
 import {
+	featureCatalogResponse,
 	agreementListResponse,
 	agreementDetailResponse,
 	propertyDetailResponse,
@@ -48,6 +50,37 @@ export default async function Contratos({
 	const propriedade = inicial
 		? await buscarApi(`/imoveis/${inicial.dados.imovel_id}`, propertyDetailResponse)
 		: null;
+	if (q.vistoria === "1") {
+		const retorno = mod
+			? `/contratos?modalidade=${mod}${selecionado ? `&contrato=${selecionado}` : ""}`
+			: "/contratos";
+		const catalogo =
+			inicial && propriedade && mod !== "venda"
+				? await buscarApiObrigatoria("/caracteristicas", featureCatalogResponse)
+				: null;
+		return (
+			<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
+				<Link href={retorno} className="crm-back-link">
+					← Voltar ao contrato
+				</Link>
+				<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">
+					Características para vistoria
+				</h1>
+				{catalogo && propriedade ? (
+					<VistoriaEditor
+						key={propriedade.dados.id}
+						imovel={propriedade.dados}
+						catalogo={catalogo}
+						retorno={retorno}
+					/>
+				) : (
+					<p role="alert">
+						Não foi possível encontrar o imóvel deste contrato para editar a vistoria.
+					</p>
+				)}
+			</main>
+		);
+	}
 	const conjuges: Record<string, string> = {},
 		pares: Record<string, string> = {};
 	if (inicial?.dados.dados.externo)
@@ -64,6 +97,11 @@ export default async function Contratos({
 		);
 	return (
 		<main>
+			{q.vistoriaPendente === "1" && (
+				<p role="status">
+					Características enviadas para aprovação. O contrato continua selecionado.
+				</p>
+			)}
 			{mod && (
 				<Link href="/contratos" className="crm-secondary crm-back-button">
 					← Voltar às modalidades

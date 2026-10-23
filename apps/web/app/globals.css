@@ -5368,3 +5368,39 @@ button:disabled {
 	color: #235b43;
 	font-weight: 600;
 }
+
+.crm-inspection-columns {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+}
+.crm-inspection-columns > div {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.crm-inspection-columns > div + div {
+	border-left: 1px solid #dce5de;
+	padding-left: 10px;
+}
+.crm-inspection-columns .crm-contract-files {
+	flex-direction: column;
+	align-items: flex-start;
+}
+@media (max-width: 480px) {
+	.crm-inspection-columns {
+		gap: 6px;
+		font-size: 12px;
+	}
+	.crm-inspection-columns h3 {
+		font-size: 13px;
+	}
+	.crm-inspection-columns > div + div {
+		padding-left: 6px;
+	}
+	.crm-inspection-columns button {
+		padding: 4px 0;
+		min-width: 0;
+		white-space: normal;
+		text-align: left;
+	}
+}

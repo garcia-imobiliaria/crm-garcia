@@ -1,5 +1,6 @@
 import {
 	ambientesDaVistoria,
+	mobiliadoNaVistoria,
 	caracteristicaDaVistoria,
 	distribuirMobilia,
 	inspectionFurnitureSchema,
@@ -67,12 +68,13 @@ export function planejarVistoria(p: ImovelVistoria): PlanoVistoria {
 			"Ainda não há modelo de vistoria para este tipo de imóvel. Use casa, apartamento, flat, kitnet ou loja.",
 			422,
 		);
+	const mobiliado = mobiliadoNaVistoria(p);
 	const comercial = loja || uso.includes("comercial"),
 		modelo = loja
 			? "Loja comercial"
 			: casa && comercial
 				? "Casa comercial"
-				: `${casa ? "Casa" : flat ? "Flat" : kitnet ? "Kitnet" : "Apartamento"} ${p.mobiliado ? "" : "não "}mobiliad${casa ? "a" : "o"}`;
+				: `${casa ? "Casa" : flat ? "Flat" : kitnet ? "Kitnet" : "Apartamento"} ${mobiliado ? "" : "não "}mobiliad${casa ? "a" : "o"}`;
 	const bases = referencias[`${casa ? "casa" : "apartamento"}_nao_mobiliado`] as Record<
 		string,
 		string[]
@@ -129,7 +131,6 @@ export function planejarVistoria(p: ImovelVistoria): PlanoVistoria {
 		quartos: bases.Quarto!,
 		banheiros: bases.Banheiro!,
 		lavabos: bases.Lavabo!,
-		vagas: ["Piso e demarcação", "Pintura", "Iluminação", "Acesso", "Portão/controle"],
 	};
 	for (const [campo, codigos] of Object.entries(aliases))
 		if (quantidade(campo) === 0 && features.some((f) => codigos.includes(f.codigo)))
@@ -151,7 +152,7 @@ export function planejarVistoria(p: ImovelVistoria): PlanoVistoria {
 		itens: [
 			...new Set([
 				...(catalogo[room.tipo] ?? basic),
-				...(p.mobiliado
+				...(mobiliado
 					? (distribuicao[room.id] ?? []).flatMap(
 							(code) => features.find((f) => f.codigo === code)?.nome ?? [],
 						)
