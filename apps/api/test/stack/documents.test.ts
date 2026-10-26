@@ -33,7 +33,12 @@ function anexar(sessao: Session, imovelId: string, tipo: string, conteudo: Uint8
 }
 
 test("documentos PDF: anexar, consultar, baixar e remover respeita autorização", async () => {
-	const imovel = await novoImovel("corretor");
+	// Casa à venda e disponível: ficha, inteiro teor e termo de venda se aplicam (1 de 3 = 33%).
+	const imovel = await novoImovel("corretor", {
+		tipo_imovel: "casa",
+		finalidade: "venda",
+		status: "disponivel",
+	});
 	const pdf = buildDocumentPdf();
 	const corretor = como("corretor");
 	const { id } = checked(

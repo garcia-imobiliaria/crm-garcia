@@ -95,7 +95,11 @@ test("o menu lateral permanece montado ao abrir a edição de um contato e de um
 }) => {
 	const gerente = await api.como("gerente");
 	const contato = checked(
-		await gerente.post("/api/contatos", buildContact({ tipo_pessoa: "fisica" })),
+		await gerente.post(
+			"/api/contatos",
+			// Nome único: um nome sorteado pode coincidir com um contato da semente.
+			buildContact({ tipo_pessoa: "fisica", nome: `Menu lateral ${faker.string.alphanumeric(6)}` }),
+		),
 		201,
 		contactWriteResponse,
 	).dados;
