@@ -1,0 +1,131 @@
+===== word/document.xml
+
+
+
+CONTRATO DE ADMINISTRAÇÃO DE IMÓVEIS
+
+
+I – ADMINISTRADORA:
+
+Nome: GARCIA NEGÓCIOS IMOBILIÁRIOS LTDA
+CRECI: 0007-J
+C.N.P.J. nº:  09.193.509/0001-72 
+WhatsApp: (83)99896-5113
+Telefone: (83)3226-4442 
+Endereço: Av. Ruy Carneiro, 692 – Sala 101  Térreo Tambaú -  João Pessoa-PB CEP: 58.039-180
+
+II – LOCADORA:
+
+Nome: Golden locadora; Cônjuge: Golden cônjuge
+Nacionalidade: brasileira; brasileira
+CPF: 710.000.000-01; CPF: 710.000.000-02
+
+III - IMÓVEL OBJETO DA LOCAÇÃO:
+
+Rua Golden, 100, Apto 201, Tambaú, João Pessoa/PB
+
+IV – VALOR DO IMOVEL:
+
+ALUGUEL: R$ 2.345,67 (dois mil trezentos e quarenta e cinco reais e sessenta e sete centavos).
+
+REPASSE:
+Agência: 0001
+Conta corrente: 12345-6
+Banco Golden
+Golden locadora
+CPF/CNPJ: 71000000001
+
+
+Uso ou Finalidade: Residencial
+
+
+Os signatários deste instrumento devidamente qualificados têm entre si justo e acordado o presente Contrato de Locação mediante as cláusulas e condições a seguir estipuladas e aceitas, que se obrigam a cumprir por si e por seus sucessores:
+
+
+CLÁUSULA PRIMEIRA: DA ADMINISTRADORA
+A ADMINISTRADORA assume a obrigação de prestar os serviços profissionais pelo prazo estabelecido, contado a partir da data do CONTRATO DE LOCAÇÃO, para promover a administração do imóvel descrito no preâmbulo.
+
+CLÁUSULA SEGUNDA – OBRIGAÇÕES DO PROPRIETÁRIO
+O PROPRIETÁRIO obriga-se a não reajustar diretamente, ou por intermédio de terceiros, qualquer transação relativa ao imóvel durante a vigência deste contrato, sob pena de pagar à ADMINISTRADORA a quantia equivalente a 02 (dois) aluguéis vigentes, a título de cláusula penal pela desistência.
+
+CLÁUSULA TERCEIRA– REMUNERAÇÃO PELA INTERMEDIAÇÃO
+Pela intermediação e formalização do Contrato de Locação, o PROPRIETÁRIO pagará à ADMINISTRADORA o equivalente a 50% (cinquenta por cento) do valor do primeiro aluguel mensal integral, fixado em R$ 2.345,67 (dois mil trezentos e quarenta e cinco reais e sessenta e sete centavos), valor que será retido pela ADMINISTRADORA na ocasião do primeiro repasse.
+
+CLÁUSULA QUARTA – COMISSÃO DE ADMINISTRAÇÃO
+Pela administração mensal do imóvel, incluindo o recebimento de aluguéis e encargos, o PROPRIETÁRIO pagará à ADMINISTRADORA uma comissão de 10% (dez por cento) sobre o valor bruto do aluguel mensal devido, sendo tal valor descontado do montante repassado ao PROPRIETÁRIO.
+
+CLÁUSULA QUINTA – AUTORIZAÇÕES À ADMINISTRADORA
+Fica a ADMINISTRADORA autorizada a receber quantias em dinheiro, cheques, emitir quitações, assinar recibos, firmar contratos de locação mediante acordo com o LOCATÁRIO, pagar contas de luz, água, condomínio, bem como impostos e taxas incidentes sobre o imóvel, apresentando posteriormente os comprovantes dessas despesas.
+
+CLÁUSULA SEXTA – DESPESAS JUDICIAIS
+Fica expressamente ajustado que, havendo necessidade de cobrança judicial, despejo ou qualquer medida necessária para a proteção dos direitos decorrentes do Contrato de Locação, todos os custos judiciais e extrajudiciais, custas, emolumentos e honorários advocatícios correrão por conta exclusiva do PROPRIETÁRIO, mediante prévia comunicação e autorização da despesa.
+
+CLÁUSULA SÉTIMA – MULTA RESCISÓRIA
+Em caso de rescisão antecipada do contrato de locação de prédio urbano, será devida à ADMINISTRADORA a quantia correspondente a 10% (dez por cento) do valor da multa rescisória prevista no contrato.
+
+CLÁUSULA OITAVA – LIMITAÇÃO DE RESPONSABILIDADE
+A ADMINISTRADORA não assume responsabilidade por danos que venham a ser causados ao imóvel ou seus acessórios por terceiros ou pelo(a) LOCATÁRIO(a), tampouco pelos pagamentos de aluguéis e demais encargos locatícios em razão de inadimplemento ou atraso do(a)LOCATÁRIO(a). Contudo, fica autorizada a proceder aos reparos necessários e a adotar as medidas previstas na Cláusula Quinta.
+
+CLÁUSULA NONA – PRORROGAÇÃO CONTRATUAL
+Findo o prazo do contrato de locação, caso não haja manifestação expressa das partes em sentido contrário, o contrato será automaticamente prorrogado por igual período, sucessivamente. Em qualquer hipótese, a data da rescisão deverá coincidir com o término do contrato de locação firmado pela ADMINISTRADORA.
+
+CLÁUSULA DÉCIMA – FORO
+As partes elegem o foro da Comarca de João Pessoa, Estado da Paraíba, como competente para dirimir quaisquer questões relacionadas ao presente contrato, renunciando a qualquer outro, por mais especial que seja, inclusive nos casos de mudança de domicílio.
+
+CLÁUSULA DÉCIMA PRIMEIRA – DISPOSIÇÕES FINAIS
+Para todos os efeitos legais, as partes, após conhecerem e concordarem com todas as cláusulas e condições aqui pactuadas, assinam o presente contrato em 02 (duas) vias de igual teor e forma, juntamente com 02 (duas) testemunhas, para um único efeito jurídico.
+
+João Pessoa, <DATA DA ASSINATURA>.
+
+				
+
+
+
+
+
+
+
+
+
+
+Garcia Negócios Imobiliários (Administradora)
+CNPJ: 09.193.509/0001-72
+
+
+
+
+
+
+
+Golden locadora (locadora)
+CPF: 710.000.000-01
+
+
+Golden cônjuge (Cônjuge)
+CPF: 710.000.000-02
+
+
+
+Testemunhas:
+
+
+
+
+
+
+
+Golden testemunha um
+CPF: 71000000005
+
+
+Golden testemunha dois
+CPF: 71000000006
+
+
+===== word/footer1.xml
+ 
+    		085725Av. Sen. Ruy Carneiro, 692 - Manaíra, João Pessoa - PB, 58039-180 / Fone: (83) 3226-4440 / WhatsApp: (83) 99896-5113 / Site: www.garciaimoveis.com.br 
+085725
+
+===== word/header1.xml
+

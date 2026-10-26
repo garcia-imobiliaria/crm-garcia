@@ -1,0 +1,60 @@
+===== word/document.xml
+
+CONTRATO PARTICULAR DE PROMESSA DE COMPRA E VENDA DE IMÓVEL RESIDENCIAL URBANO
+Pelo presente instrumento particular, de um lado:
+PROMITENTES VENDEDORES:
+[NOME COMPLETO DO VENDEDOR], [NACIONALIDADE DO VENDEDOR], [ESTADO CIVIL DO VENDEDOR], [PROFISSÃO DO VENDEDOR], RG nº [RG DO VENDEDOR — SE HOUVER] [ÓRGÃO EXPEDIDOR — SE HOUVER], CPF/CNPJ nº [CPF OU CNPJ DO VENDEDOR], [QUALIFICAÇÃO DO CÔNJUGE OU REPRESENTANTE — SE APLICÁVEL], residente(s) à [ENDEREÇO COMPLETO DO VENDEDOR], telefone [TELEFONE DO VENDEDOR], e-mail [E-MAIL DO VENDEDOR]. [ADICIONAR DEMAIS VENDEDORES E RESPECTIVOS CÔNJUGES, SE HOUVER]
+E de outro lado:
+[NOME COMPLETO DO COMPRADOR], [NACIONALIDADE DO COMPRADOR], [ESTADO CIVIL DO COMPRADOR], [PROFISSÃO DO COMPRADOR], RG nº [RG DO COMPRADOR — SE HOUVER] [ÓRGÃO EXPEDIDOR — SE HOUVER], CPF/CNPJ nº [CPF OU CNPJ DO COMPRADOR], [QUALIFICAÇÃO DO CÔNJUGE OU REPRESENTANTE — SE APLICÁVEL], residente(s) à [ENDEREÇO COMPLETO DO COMPRADOR], telefone [TELEFONE DO COMPRADOR], e-mail [E-MAIL DO COMPRADOR]
+Por este instrumento e na melhor forma de direito, as partes supra qualificadas têm entre si justo e acertado o presente Contrato Particular com Promessa de Compra e Venda de Imóvel, o qual reger-se-á pelas seguintes cláusulas e condições:
+CLÁUSULA PRIMEIRA – Os PROMITENTES VENDEDORES, os herdeiros de [NOMES COMPLETOS E CPF DOS FALECIDOS — ESPÓLIO], que à título de propriedade e aquisição legal são senhores e legítimos proprietários, em plena posse, do imóvel objeto deste Instrumento a seguir descrito e caracterizado:
+IMÓVEL: [ENDEREÇO COMPLETO E DADOS DA CERTIDÃO DO IMÓVEL]
+CLÁUSULA SEGUNDA – Pelo presente instrumento e na melhor forma de direito, os PROMITENTES VENDEDORES prometem vender e o PROMITENTE COMPRADOR, por sua vez, promete comprar o imóvel acima descrito e caracterizado pelo preço certo e ajustado de R$ [VALOR TOTAL DA VENDA] ([VALOR TOTAL DA VENDA POR EXTENSO]), a ser pago da seguinte forma:
+a) A título de sinal e princípio de pagamento, os PROMITENTES COMPRADORES se comprometem a pagar, neste ato, a importância de R$ [VALOR DO SINAL] ([VALOR DO SINAL POR EXTENSO]), assim distribuída:
+(i) R$ [VALOR LÍQUIDO DO SINAL AOS VENDEDORES] ([VALOR LÍQUIDO DO SINAL AOS VENDEDORES POR EXTENSO]) destinados aos PROMITENTES VENDEDORES, conforme a divisão estabelecida abaixo; e (ii) R$ [VALOR TOTAL DA COMISSÃO] ([VALOR TOTAL DA COMISSÃO POR EXTENSO]) correspondentes à totalidade da comissão de corretagem devida à GARCIA NEGÓCIOS IMOBILIÁRIOS LTDA – CRECI 007-J, sendo R$ [COMISSÃO DOS VENDEDORES] ([COMISSÃO DOS VENDEDORES POR EXTENSO]) de responsabilidade dos PROMITENTES VENDEDORES:
+[NOMES, PERCENTUAIS E VALORES NUMÉRICOS E POR EXTENSO DA DIVISÃO DO SINAL]
+b) Por mera liberalidade e em razão de celeridade na presente transação, o valor integral da comissão de corretagem R$ [VALOR TOTAL DA COMISSÃO] ([VALOR TOTAL DA COMISSÃO POR EXTENSO])  será pago, neste ato, exclusivamente pelo PROMITENTE VENDEDOR diretamente à GARCIA NEGÓCIOS IMOBILIÁRIOS LTDA, permanecendo inalterada a responsabilidade de cada parte pela sua respectiva quota-parte, nada mais podendo ser exigido a esse título.
+c) Os pagamentos destinados aos herdeiros serão realizados mediante espécie, depósito ou transferência bancária nas respectivas contas informadas pelas partes:
+[TITULARES, BANCOS, AGÊNCIAS, CONTAS E CHAVES PIX DOS VENDEDORES]
+e) O valor de R$ [VALOR DO SALDO] ([VALOR DO SALDO POR EXTENSO])  será pago pelo PROMITENTE COMPRADOR no ato da assinatura da escritura definitiva de venda e compra, em moeda corrente nacional, cuja escritura dependerá da conclusão do inventário do espólio de [NOMES COMPLETOS DOS FALECIDOS — ESPÓLIO], que irá se processar por via extrajudicial.
+f) O processamento e a concretização do referido inventário ficarão a cargo e sob responsabilidade dos PROMITENTES VENDEDORES, inclusive pelo pagamento de todas as despesas referentes aos emolumentos da escritura de inventário, registro imobiliário, recolhimento de ITCD, impostos, taxas, certidões negativas e demais despesas correlatas. O prazo convencionado para a finalização deste inventário é de 180 (cento e oitenta) dias.
+g) O valor remanescente (determinado na CLÁUSULA SEGUNDA, alínea e), a ser pago na assinatura da Escritura definitiva,  segue a seguinte discriminação:
+   
+[NOMES, PERCENTUAIS E VALORES NUMÉRICOS E POR EXTENSO DA DIVISÃO DO SALDO]
+Parágrafo único – As partes concordam que o valor acordado para a venda do imóvel, estipulado em R$ [VALOR TOTAL DA VENDA] ([VALOR TOTAL DA VENDA POR EXTENSO]), bem como as parcelas determinadas, permanecerão inalterados independentemente do prazo de conclusão do inventário necessário para a venda do imóvel. Frisa-se, assim, que o valor permanecerá válido e inalterável, não estando sujeito a qualquer reajuste, correção monetária ou modificação.
+CLÁUSULA TERCEIRA – Pela intermediação do negócio, é devida à GARCIA NEGÓCIOS IMOBILIÁRIOS LTDA – CRECI 007-J, a título de comissão de corretagem, a importância total de R$ [VALOR TOTAL DA COMISSÃO] ([VALOR TOTAL DA COMISSÃO POR EXTENSO]), sendo esse valor de responsabilidade dos PROMITENTES VENDEDORES. O pagamento será realizado em espécie, como parte integrante da primeira parcela (valores discriminados na CLÁUSULA SEGUNDA, alínea a).
+Parágrafo primeiro – A comissão de corretagem será devida no ato da assinatura deste contrato, em razão da intermediação e aproximação das partes, nos termos do art. 725 do Código Civil.
+Parágrafo segundo – O não pagamento da respectiva parcela da comissão implicará a cobrança do valor devido, acrescido de correção monetária, juros de mora e honorários advocatícios, sem prejuízo das demais medidas legais cabíveis.
+CLÁUSULA QUARTA – Ao PROMITENTE COMPRADOR se imitirá a posse do imóvel objeto desta promessa, no prazo de [PRAZO DA POSSE EM DIAS] ([PRAZO DA POSSE POR EXTENSO])  dias a contar da ocasião da assinatura deste contrato, recebendo todas as chaves do mesmo e nas condições em que se encontra e, quanto a esta, nada podendo exigir ou reclamar a qualquer título e em tempo algum, estando o imóvel completamente livre e desembaraçado.
+CLÁUSULA QUINTA – Todas as despesas relacionadas aos emolumentos da escritura definitiva em favor do PROMITENTE COMPRADOR, bem como do registro da mesma junto ao Cartório competente, recolhimento de ITBI e demais despesas corretas, correrão por conta exclusiva dele PROMITENTE COMPRADOR.
+CLÁUSULA SEXTA – O presente contrato é obrigatório para as partes contratantes, seus herdeiros e sucessores, não podendo haver arrependimento nos termos do art. 463 do Código Civil, sendo irrevogável e irretratável.
+CLÁUSULA SÉTIMA – Os PROMITENTES VENDEDORES declaram que não têm contra si nenhuma ação, protesto ou procedimento judicial que prejudiquem a perfeição jurídica deste instrumento, declarando ainda que o imóvel ora transacionado se encontra livre e desembaraçado de quaisquer ônus judiciais ou extrajudiciais, legais, fiscais ou convencionais, estando em dia com os devidos encargos tributários a ele referente, inclusive como usuários de energia elétrica e consumo de água.
+Parágrafo único – Os PROMITENTES VENDEDORES, na hipótese, de quaisquer pendências nas repartições fiscais competentes, sejam elas municipais, estaduais ou federais, até o momento desconhecidas, ficam obrigados a solucioná-las, se essas forem de sua responsabilidade, no menor espaço de tempo possível.
+CLÁUSULA OITAVA – É vedado ao PROMITENTE COMPRADOR ceder a terceiros, total ou parcialmente, os direitos oriundos deste contrato, sem a prévia e expressa anuência dos PROMITENTES VENDEDORES, manifestada por escrito, enquanto não pago o restante do pagamento.
+CLÁUSULA NONA – O PROMITENTE COMPRADOR ficará na posse do imóvel ora transacionado, a partir de [PRAZO DA POSSE EM DIAS] ([PRAZO DA POSSE POR EXTENSO]) dias a contar da data de assinatura deste instrumento, e, os PROMITENTES VENDEDORES comprometem-se a entregar o referido imóvel totalmente livre e desembaraçado de quaisquer ônus, impostos, taxas, condomínio e demais tributações, inclusive livre e desocupado de inquilinos ou moradores.
+E assim, por estarem justos e contratados, firmam o presente instrumento em 02 (duas) vias de igual teor e forma, para que surta seus jurídicos e legais efeitos, obrigando-se as partes por si, seus herdeiros e/ou sucessores a bem e fielmente cumprir tudo quanto aqui se contém, elegendo desde já, o Foro Central da Comarca de João Pessoa, Capital do Estado da Paraíba, com exclusão de quaisquer outros por mais privilegiados que forem, para dirimir quaisquer dúvidas emanadas do presente contrato.
+[CIDADE DE ASSINATURA], [DATA DE ASSINATURA] ([DATA DE ASSINATURA POR EXTENSO])
+
+
+
+[NOME COMPLETO DO VENDEDOR] (VENDEDOR)
+CPF/CNPJ: [CPF OU CNPJ DO VENDEDOR]
+
+[NOME DO CÔNJUGE — SE HOUVER] (Cônjuge)
+CPF: [CPF DO CÔNJUGE — SE HOUVER]
+
+
+
+[NOME COMPLETO DO COMPRADOR] (COMPRADOR)
+CPF/CNPJ: [CPF OU CNPJ DO COMPRADOR]
+
+[NOME DO CÔNJUGE — SE HOUVER] (Cônjuge)
+CPF: [CPF DO CÔNJUGE — SE HOUVER]
+
+
+
+[NOME COMPLETO DA TESTEMUNHA 1] (Testemunha)
+CPF: [CPF DA TESTEMUNHA 1]
+
+[NOME COMPLETO DA TESTEMUNHA 2] (Testemunha)
+CPF: [CPF DA TESTEMUNHA 2]
