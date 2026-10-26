@@ -1,6 +1,11 @@
 import { expect, test } from "vitest";
 
-import { archiveListResponse, closingResponse, propertyWriteResponse } from "@crm/shared";
+import {
+	archiveListResponse,
+	closingResponse,
+	failureEnvelope,
+	propertyWriteResponse,
+} from "@crm/shared";
 import { checked, faker, item, png, presente } from "@crm/testing";
 
 import { como, db, ficha, novoImovel } from "../support/stack";
@@ -150,4 +155,23 @@ test("o Arquivo lista o fechamento de um imóvel que tinha fotos", async () => {
 		"evento do fechamento",
 	);
 	expect(evento.fotos).toHaveLength(1);
+});
+
+test("fechamento: imóvel inexistente e versão antiga respondem sem campos internos", async () => {
+	const imovel = await novoImovel("gerente", { finalidade: "venda" });
+	const dados = {
+		modalidade: "venda",
+		data_evento: "2026-01-20",
+		valor: 250000,
+		atualizado_em: "2020-01-01T00:00:00Z",
+	};
+	const gerente = como("gerente");
+	checked(
+		await gerente.post(`/api/imoveis/${faker.string.uuid()}/fechamento`, dados),
+		404,
+		failureEnvelope,
+	);
+	const antiga = await gerente.post(`/api/imoveis/${imovel.id}/fechamento`, dados);
+	checked(antiga, 409, failureEnvelope);
+	expect(Object.keys(JSON.parse(antiga.text) as object).sort()).toEqual(["mensagem", "sucesso"]);
 });

@@ -18,7 +18,7 @@ export const archiveEventRecord = z.object({
 	id: z.uuid(),
 	imovel_id: z.uuid().nullable(),
 	dados: archiveSnapshot,
-	data_evento: z.string(),
+	data_evento: z.iso.date(),
 	origem: archiveOriginSchema,
 	criado_por: z.uuid().nullable(),
 	comissao: numericText,

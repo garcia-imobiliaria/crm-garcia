@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import {
+	AGREEMENT_SIGNING_CITY,
 	agreementDetailResponse,
 	agreementFileResponse,
 	agreementWriteResponse,
@@ -138,7 +139,7 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 		garantia_valor: "",
 		clausula_garantia: "",
 		clausulas: "",
-		cidade_assinatura: "João Pessoa",
+		cidade_assinatura: AGREEMENT_SIGNING_CITY,
 		inicio: "",
 		fim: "",
 		assinatura: hoje(),

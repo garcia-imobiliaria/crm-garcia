@@ -24,7 +24,7 @@ export const marketComparison = z.object({
 /** Closing shown on the property file (a sale or rental registered in the archive). */
 export const propertyClosing = z.object({
 	id: z.uuid(),
-	data_evento: z.string(),
+	data_evento: z.iso.date(),
 	comissao: numericText,
 	modalidade: z.string().nullable(),
 	valor_venda: numericText,

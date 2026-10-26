@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
+import email from "@crm/domain/comum/email";
+import { configLogin } from "@crm/domain/usuarios/configLogin";
 import {
 	archiveWriteResponse,
 	closingResponse,
@@ -20,8 +22,6 @@ import {
 } from "@crm/shared";
 import { checked, item, readResponse, SENHA_TESTE } from "@crm/testing";
 
-import { configLogin } from "../../src/services/configLogin";
-import email from "../../src/services/email";
 import { subirAmbiente } from "../support/ambiente";
 
 import type { Perfil } from "@crm/shared";

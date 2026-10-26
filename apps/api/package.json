@@ -18,6 +18,7 @@
 	},
 	"dependencies": {
 		"@crm/database": "workspace:*",
+		"@crm/domain": "workspace:*",
 		"@crm/shared": "workspace:*",
 		"@xmldom/xmldom": "^0.8.15",
 		"cors": "^2.8.5",

@@ -10,6 +10,7 @@ RUN test "$(bun --version)" = "$(cat .bun-version)" || { echo "Atualize a imagem
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/database/package.json packages/database/
+COPY packages/domain/package.json packages/domain/
 COPY packages/shared/package.json packages/shared/
 COPY packages/testing/package.json packages/testing/
 COPY tools/ci/package.json tools/ci/
@@ -27,7 +28,8 @@ COPY packages/database/src packages/database/src
 COPY packages/database/migrations packages/database/migrations
 COPY apps/api/src apps/api/src
 COPY apps/api/scripts apps/api/scripts
-COPY apps/api/modelos apps/api/modelos
+COPY packages/domain/src packages/domain/src
+COPY packages/domain/modelos packages/domain/modelos
 # LibreOffice converte os contratos em PDF (`soffice`, ver conversaoPdf.ts); as fontes são as dos modelos.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation \

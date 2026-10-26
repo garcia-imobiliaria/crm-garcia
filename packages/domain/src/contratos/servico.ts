@@ -1,0 +1,412 @@
+// Operações dos contratos de locação, venda e temporada: quem pode o quê, versões, anexos e
+// documentos. A camada HTTP só lê a requisição e escreve a resposta.
+import { AGREEMENT_FILES_MAX, AGREEMENT_KINDS } from "@crm/shared";
+
+import { gestao } from "../acesso/acessoImoveis";
+import { conexaoPadrao, emTransacao } from "../comum/conexao";
+import { restricaoUnicaViolada } from "../comum/erros";
+
+import { capturarAdministracao, wordAdministracao } from "./administracaoContrato";
+import { arquivoValido, nomeArquivo } from "./arquivosContrato";
+import { validarConfiguracao } from "./configuracaoContrato";
+import { conferirAcesso, sincronizarContatos } from "./contatosContrato";
+import { pdfDeWord } from "./conversaoPdf";
+import * as documentos from "./documentoContrato";
+import { prepararModeloBase } from "./modeloBaseContrato";
+import { renderizar } from "./preenchimentoDocx";
+import * as repositorio from "./repositorio";
+import { ErroContrato, pendencias, validarContrato } from "./validacaoContrato";
+
+import type { AgreementData } from "@crm/shared";
+
+import type { Conexao } from "../comum/conexao";
+import type { Usuario } from "../comum/tipos";
+
+import type { Contrato } from "./repositorio";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Tipo MIME do Word (`.docx`). */
+export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** Arquivo pronto para enviar: bytes, tipo e nome do download. */
+export interface Documento {
+	conteudo: Buffer;
+	mime: string;
+	nome: string;
+}
+
+/**
+ * Esconde o retrato da administração (dados bancários de repasse) de quem não é da gestão.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param dados - Dados de uma versão.
+ *
+ * @returns Os dados que o usuário pode ver.
+ */
+function dadosVisiveis(usuario: Usuario, dados: AgreementData): AgreementData {
+	return gestao(usuario) ? dados : { ...dados, administracao: null };
+}
+
+/**
+ * Contrato ativo que o usuário pode ver: a gestão vê todos, o corretor os que criou, e todos
+ * precisam acessar o imóvel e os contatos citados.
+ *
+ * @param conexao - Conexão ou transação.
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contrato.
+ * @param travar - Trava a linha até o fim da transação.
+ *
+ * @returns O contrato.
+ */
+async function obter(
+	conexao: Conexao,
+	usuario: Usuario,
+	id: string,
+	travar = false,
+): Promise<Contrato> {
+	const contrato = await repositorio.buscarContrato(conexao.banco, id, travar);
+	if (!contrato || (!gestao(usuario) && contrato.criado_por !== usuario.id))
+		throw new ErroContrato("Contrato não encontrado.", 404);
+	await conferirAcesso(conexao.banco, usuario, contrato.dados);
+	return contrato;
+}
+
+/**
+ * Traduz as restrições de unicidade que a gravação pode violar em mensagens para a pessoa.
+ *
+ * @param erro - Erro capturado.
+ *
+ * @returns O erro de contrato correspondente, ou o erro original.
+ */
+function erroDeGravacao(erro: unknown): unknown {
+	const restricao = restricaoUnicaViolada(erro);
+	if (restricao === "contratos_imovel_ativo")
+		return new ErroContrato(
+			"Este imóvel já possui um contrato. Edite ou exclua o contrato existente antes de criar outro.",
+			409,
+			{ campos: { imovel_id: "Imóvel já possui contrato." }, cause: erro },
+		);
+	if (restricao === "contato_conjuges_pkey")
+		return new ErroContrato("Uma das pessoas já possui cônjuge.", 409, { cause: erro });
+	return erro;
+}
+
+/**
+ * Grava uma versão nova: valida, completa os contatos, captura a administração e guarda a cópia
+ * da versão.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param entrada - Dados recebidos.
+ * @param id - Contrato a editar; sem ele, cria.
+ * @param versao - Versão que o editor viu, obrigatória ao editar.
+ *
+ * @returns O contrato gravado, com o que o usuário pode ver e as pendências.
+ */
+export async function salvarContrato(
+	usuario: Usuario,
+	entrada: unknown,
+	id?: string,
+	versao?: unknown,
+) {
+	if (id && !Number.isInteger(versao)) throw new ErroContrato("Informe a versão do contrato.");
+	const validado = validarContrato(entrada);
+	try {
+		const gravado = await emTransacao(async (conexao) => {
+			await conferirAcesso(conexao.banco, usuario, validado);
+			const atual = id ? await obter(conexao, usuario, id, true) : undefined;
+			if (atual && versao !== atual.versao)
+				throw new ErroContrato("Este contrato foi atualizado. Reabra a versão mais recente.", 409);
+			await sincronizarContatos(conexao.banco, usuario, validado);
+			if (validado.com_administracao) {
+				validado.administracao = await capturarAdministracao(conexao.banco, validado);
+				await conferirAcesso(conexao.banco, usuario, validado);
+			}
+			const campos = { imovel_id: validado.imovel_id, titulo: validado.titulo, dados: validado };
+			const contrato =
+				atual ?
+					await repositorio.atualizarContrato(conexao.banco, atual.id, campos)
+				:	await repositorio.inserirContrato(conexao.banco, { ...campos, criado_por: usuario.id });
+			await repositorio.inserirVersao(conexao.banco, {
+				contrato_id: contrato.id,
+				versao: contrato.versao,
+				dados: validado,
+				criado_por: usuario.id,
+			});
+			return contrato;
+		});
+		return {
+			...gravado,
+			dados: dadosVisiveis(usuario, gravado.dados),
+			pendencias: pendencias(gravado.dados),
+		};
+	} catch (erro) {
+		throw erroDeGravacao(erro);
+	}
+}
+
+/**
+ * Contratos de uma modalidade que o usuário pode ver, com o arquivo atual de cada um.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param modalidade - Filtro opcional (`locacao`, `venda`, `temporada`).
+ *
+ * @returns As linhas da lista.
+ */
+export async function listarContratos(usuario: Usuario, modalidade?: string) {
+	if (modalidade && !AGREEMENT_KINDS.some((tipo) => tipo === modalidade))
+		throw new ErroContrato("Modalidade inválida.");
+	const conexao = conexaoPadrao();
+	const contratos = await repositorio.listarContratos(conexao.banco, {
+		...(modalidade ? { modalidade } : {}),
+		...(gestao(usuario) ? {} : { criadoPor: usuario.id }),
+	});
+	const linhas = [];
+	for (const contrato of contratos) {
+		try {
+			await conferirAcesso(conexao.banco, usuario, contrato.dados);
+		} catch (erro) {
+			if (erro instanceof ErroContrato && erro.status === 404) continue;
+			throw erro;
+		}
+		const conteudo = contrato.dados;
+		linhas.push({
+			id: contrato.id,
+			titulo: contrato.titulo,
+			versao: contrato.versao,
+			atualizado_em: contrato.atualizado_em,
+			modalidade: conteudo.modalidade,
+			locadores: conteudo.locadores.map((parte) => parte.nome),
+			locatarios: conteudo.locatarios.map((parte) => parte.nome),
+			valor: conteudo.aluguel,
+			inicio: conteudo.inicio,
+			fim: "fim" in conteudo ? conteudo.fim : "",
+			externo: conteudo.externo,
+			com_administracao: !!conteudo.com_administracao,
+			arquivo: await repositorio.arquivoAtual(conexao.banco, contrato, conteudo.externo),
+		});
+	}
+	return linhas;
+}
+
+/**
+ * Contrato com arquivos, histórico de versões e pendências.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contrato.
+ *
+ * @returns O detalhe.
+ */
+export async function detalharContrato(usuario: Usuario, id: string) {
+	const conexao = conexaoPadrao();
+	const contrato = await obter(conexao, usuario, id);
+	return {
+		...contrato,
+		dados: dadosVisiveis(usuario, contrato.dados),
+		arquivos: await repositorio.listarArquivos(conexao.banco, contrato.id),
+		versoes: await repositorio.listarVersoes(conexao.banco, contrato.id),
+		pendencias: pendencias(contrato.dados),
+		pode_baixar: gestao(usuario),
+	};
+}
+
+/**
+ * Configuração padrão dos novos contratos de locação.
+ *
+ * @returns A configuração.
+ */
+export function lerConfiguracao() {
+	return repositorio.lerConfiguracao(conexaoPadrao().banco);
+}
+
+/**
+ * Grava a configuração padrão, recusando a versão desatualizada.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param entrada - Corpo recebido (`dados` e `versao`).
+ *
+ * @returns A configuração gravada.
+ */
+export async function gravarConfiguracao(usuario: Usuario, entrada: unknown) {
+	const corpo: Record<string, unknown> =
+		typeof entrada === "object" && entrada !== null ? { ...entrada } : {};
+	const versao = corpo.versao;
+	if (typeof versao !== "number" || !Number.isInteger(versao))
+		throw new ErroContrato("Informe a versão da configuração.");
+	const dados = validarConfiguracao(corpo.dados);
+	const gravada = await repositorio.gravarConfiguracao(
+		conexaoPadrao().banco,
+		dados,
+		usuario.id,
+		versao,
+	);
+	if (!gravada)
+		throw new ErroContrato("Configuração alterada por outra pessoa. Reabra a tela.", 409);
+	return gravada;
+}
+
+/**
+ * Word ou PDF de uma versão gerada (a atual, ou a pedida), ou o contrato de administração dela.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contrato.
+ * @param pedido - O que baixar.
+ * @param pedido.formato - `docx` ou `pdf`.
+ * @param pedido.versao - Número da versão; sem ele, a atual.
+ * @param pedido.tipo - `administracao` para o contrato de administração.
+ *
+ * @returns O documento.
+ */
+export async function documentoDaVersao(
+	usuario: Usuario,
+	id: string,
+	pedido: { formato: string; versao?: string; tipo?: unknown },
+): Promise<Documento> {
+	const conexao = conexaoPadrao();
+	const contrato = await obter(conexao, usuario, id);
+	const versao = pedido.versao === undefined ? contrato.versao : Number(pedido.versao);
+	if (!Number.isInteger(versao) || versao < 1) throw new ErroContrato("Versão inválida.");
+	const { formato } = pedido;
+	if (formato !== "pdf" && formato !== "docx") throw new ErroContrato("Formato inválido.");
+	const conteudo = await repositorio.dadosDaVersao(conexao.banco, contrato.id, versao);
+	if (!conteudo) throw new ErroContrato("Versão não encontrada.", 404);
+	await conferirAcesso(conexao.banco, usuario, conteudo);
+	if (pedido.tipo && pedido.tipo !== "administracao")
+		throw new ErroContrato("Tipo de documento inválido.");
+	if (pedido.tipo === "administracao") {
+		if (conteudo.modalidade !== "locacao" || !conteudo.com_administracao || !conteudo.administracao)
+			throw new ErroContrato("Esta versão não possui contrato de administração.", 404);
+		const word = await wordAdministracao(conteudo.administracao);
+		return {
+			conteudo: formato === "pdf" ? await pdfDeWord(word) : word,
+			mime: formato === "pdf" ? "application/pdf" : DOCX,
+			nome: nomeArquivo(`Administração - ${contrato.titulo}`, formato),
+		};
+	}
+	if (conteudo.externo)
+		throw new ErroContrato("Esta versão é externa. Use o arquivo anexado.", 422);
+	const faltas = pendencias(conteudo);
+	if (faltas.length) throw new ErroContrato(faltas.join(" "), 422);
+	const nome = nomeArquivo(contrato.titulo, formato);
+	return formato === "pdf" ?
+			{ conteudo: await documentos.pdf(conteudo), mime: "application/pdf", nome }
+		:	{ conteudo: await documentos.word(conteudo), mime: DOCX, nome };
+}
+
+/**
+ * Anexa um PDF ou Word (até 10 MB, 20 por contrato) à versão atual.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contrato.
+ * @param arquivo - Arquivo recebido.
+ * @param arquivo.mime - Tipo informado (já conferido contra os aceitos).
+ * @param arquivo.conteudo - Bytes recebidos.
+ * @param arquivo.nome - Nome informado, ainda codificado para URL.
+ *
+ * @returns Id, nome e versão do anexo.
+ */
+export async function anexarArquivo(
+	usuario: Usuario,
+	id: string,
+	arquivo: { mime: string; conteudo: unknown; nome: string | undefined },
+) {
+	const { mime, conteudo } = arquivo;
+	if (!Buffer.isBuffer(conteudo) || !(await arquivoValido(conteudo, mime)))
+		throw new ErroContrato("Arquivo inválido: envie um PDF ou DOCX íntegro de até 10 MB.");
+	let nome: string;
+	try {
+		nome = decodeURIComponent(arquivo.nome ?? "Contrato");
+	} catch {
+		throw new ErroContrato("Nome de arquivo inválido.");
+	}
+	nome = nome.replaceAll(/[\\/\p{Cc}]/gu, "_").slice(0, 180) || "Contrato";
+	return emTransacao(async (conexao) => {
+		const contrato = await obter(conexao, usuario, id, true);
+		if ((await repositorio.contarArquivos(conexao.banco, contrato.id)) >= AGREEMENT_FILES_MAX)
+			throw new ErroContrato(
+				`Limite de ${String(AGREEMENT_FILES_MAX)} arquivos por contrato.`,
+				409,
+			);
+		return repositorio.inserirArquivo(conexao.banco, {
+			contrato_id: contrato.id,
+			versao: contrato.versao,
+			nome,
+			mime,
+			conteudo,
+			criado_por: usuario.id,
+		});
+	});
+}
+
+/**
+ * Arquivo anexado ao contrato, ou o PDF dele quando é Word e `formato` pede PDF.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contrato.
+ * @param arquivoId - Id do arquivo.
+ * @param formato - `pdf` para converter um Word.
+ *
+ * @returns O documento.
+ */
+export async function arquivoDoContrato(
+	usuario: Usuario,
+	id: string,
+	arquivoId: string,
+	formato?: unknown,
+): Promise<Documento> {
+	const conexao = conexaoPadrao();
+	const contrato = await obter(conexao, usuario, id);
+	if (!UUID.test(arquivoId)) throw new ErroContrato("Arquivo não encontrado.", 404);
+	const arquivo = await repositorio.lerArquivo(conexao.banco, contrato.id, arquivoId);
+	if (!arquivo) throw new ErroContrato("Arquivo não encontrado.", 404);
+	if (formato === "pdf" && arquivo.mime !== "application/pdf")
+		return {
+			conteudo: await pdfDeWord(arquivo.conteudo),
+			mime: "application/pdf",
+			nome: nomeArquivo(contrato.titulo, "pdf"),
+		};
+	return {
+		conteudo: arquivo.conteudo,
+		mime: arquivo.mime,
+		nome: nomeArquivo(contrato.titulo, arquivo.mime === "application/pdf" ? "pdf" : "docx"),
+	};
+}
+
+/**
+ * Exclui o contrato e libera o imóvel; versões e anexos ficam.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contrato.
+ * @param versao - Versão que a pessoa viu, para confirmar a exclusão.
+ */
+export async function excluirContrato(usuario: Usuario, id: string, versao: unknown) {
+	const numero = Number(versao);
+	if (!Number.isInteger(numero))
+		throw new ErroContrato("Informe a versão do contrato para confirmar a exclusão.");
+	await emTransacao(async (conexao) => {
+		const contrato = await obter(conexao, usuario, id, true);
+		if (contrato.versao !== numero)
+			throw new ErroContrato("O contrato foi alterado. Atualize a lista antes de excluir.", 409);
+		await repositorio.marcarExcluido(conexao.banco, contrato.id, usuario.id);
+	});
+}
+
+/**
+ * Modelo Word editável, sem dados de cadastros.
+ *
+ * @param modalidade - Modalidade pedida.
+ * @param garantia - Garantia pedida (locação).
+ *
+ * @returns O documento.
+ */
+export async function documentoModeloBase(
+	modalidade: unknown,
+	garantia: unknown,
+): Promise<Documento> {
+	const modelo = prepararModeloBase(modalidade, garantia);
+	return {
+		conteudo: await renderizar(modelo.conteudo, modelo.modelo),
+		mime: DOCX,
+		nome: modelo.nome,
+	};
+}

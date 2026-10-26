@@ -11,8 +11,14 @@ import express from "express";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
 import { criarBancoDescartavel, migrar, opcoesPool } from "@crm/database";
+import email from "@crm/domain/comum/email";
+import pool from "@crm/domain/comum/pool";
+import { excluirVencidos } from "@crm/domain/contatos/retencaoDocumentosContatos";
+import { configLogin } from "@crm/domain/usuarios/configLogin";
+import { OPCOES_SENHA } from "@crm/domain/usuarios/senhas";
 import {
 	contactWriteResponse,
+	failureEnvelope,
 	PERFIS,
 	propertyCreatedResponse,
 	propertyDetailResponse,
@@ -24,11 +30,6 @@ import { checked, item, presente, rawItems, readResponse } from "@crm/testing";
 import { gravarImovel } from "../../scripts/imobzi/importar-imoveis";
 import app from "../../src/app";
 import * as imovelController from "../../src/controllers/imovelController";
-import pool from "../../src/db/pool";
-import { configLogin } from "../../src/services/configLogin";
-import email from "../../src/services/email";
-import { excluirVencidos } from "../../src/services/retencaoDocumentosContatos";
-import { OPCOES_SENHA } from "../../src/services/senhas";
 
 import type { Server } from "node:http";
 
@@ -255,6 +256,20 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 		propertyWriteResponse,
 	);
 	expect((await publico(`/publico/imoveis/${imovel.id}`)).status).toBe(404);
+});
+
+test("vitrine pública: filtros inválidos respondem com o envelope de erro", async () => {
+	for (const consulta of [
+		"page=-1",
+		"finalidade=invalido",
+		"quartos=12",
+		"max=100",
+		"regiao=norte",
+		`busca=${"x".repeat(151)}`,
+	]) {
+		const resposta = await publico(`/publico/imoveis?${consulta}`);
+		expect(checked(resposta, 400, failureEnvelope).mensagem, consulta).not.toBe("");
+	}
 });
 
 test("retenção: documento de contato sem vínculo por 45 dias é excluído, com histórico", async () => {

@@ -574,3 +574,41 @@ test("ficha do imóvel não mostra ao corretor o proprietário que ele não aces
 		(await ficha("gerente", imovel.id)).proprietarios?.map((proprietario) => proprietario.id),
 	).toEqual([dono.id]);
 });
+
+test("papéis vêm dos vínculos com imóveis e conflitos de identidade aparecem na ficha", async () => {
+	const dono = await criarContato("gerente", { nome: "Dono com papéis QA" });
+	const possuido = await novoImovel("gerente", {
+		proprietarios: [{ id: dono.id, percentual: 100 }],
+	});
+	const captado = await novoImovel("gerente", {
+		dados_complementares: { captador_contato_id: dono.id },
+	});
+	const detalhe = checked(
+		await como("gerente").get(`/api/contatos/${dono.id}`),
+		200,
+		contactDetailResponse,
+	).dados;
+	expect(detalhe.papeis_efetivos).toEqual(["captador", "proprietario"]);
+	expect(detalhe.imoveis.find((imovel) => imovel.id === possuido.id)?.papeis).toEqual([
+		"proprietario",
+	]);
+	expect(detalhe.imoveis.find((imovel) => imovel.id === captado.id)?.papeis).toEqual(["captador"]);
+	expect(detalhe.conflitos).toEqual([]);
+
+	// Os gatilhos impedem identificadores repetidos; dados antigos podem tê-los.
+	const email = `conflito.${dono.id}@example.com`;
+	const outro = await criarContato("gerente", { nome: "Outro com o mesmo e-mail QA" });
+	await db.query("ALTER TABLE contatos DISABLE TRIGGER USER");
+	try {
+		await db.query("UPDATE contatos SET email = $1 WHERE id = ANY($2)", [
+			email,
+			[dono.id, outro.id],
+		]);
+	} finally {
+		await db.query("ALTER TABLE contatos ENABLE TRIGGER USER");
+	}
+	expect(
+		checked(await como("gerente").get(`/api/contatos/${dono.id}`), 200, contactDetailResponse).dados
+			.conflitos,
+	).toEqual(["email"]);
+});

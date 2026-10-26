@@ -1,7 +1,13 @@
 import { expect, test } from "vitest";
 
-import { createdIdResponse, messageResponse } from "@crm/shared";
-import { buildDocumentPdf, checked, presente } from "@crm/testing";
+import {
+	contactWriteResponse,
+	createdIdResponse,
+	failureEnvelope,
+	formOptionsResponse,
+	messageResponse,
+} from "@crm/shared";
+import { buildDocumentPdf, checked, faker, presente } from "@crm/testing";
 
 import { como, ficha, novoImovel } from "../support/stack";
 
@@ -71,4 +77,64 @@ test("download de contrato continua reservado a administrador e gerente", async 
 	).dados;
 	expect((await como("corretor").get(`/api/documentos/${id}`)).status).toBe(403);
 	expect((await como("gerente").get(`/api/documentos/${id}`)).status).toBe(200);
+});
+
+test("documentos: tipo e nome inválidos, documento alheio ou inexistente", async () => {
+	const imovel = await novoImovel("corretor");
+	const corretor = como("corretor");
+	checked(
+		await anexar(corretor, imovel.id, "inexistente", buildDocumentPdf()),
+		400,
+		failureEnvelope,
+	);
+	// Nome que não decodifica como componente de URL.
+	const nomeQuebrado = await corretor.request(
+		"POST",
+		`/api/imoveis/${imovel.id}/documentos?tipo=ficha_cadastral`,
+		{
+			body: buildDocumentPdf(),
+			contentType: "application/pdf",
+			headers: { "X-File-Name": "%E0%A4%A" },
+		},
+	);
+	checked(nomeQuebrado, 400, failureEnvelope);
+	const alheio = await novoImovel("gerente", { visivel_corretores: true });
+	const { id } = checked(
+		await anexar(como("gerente"), alheio.id, "ficha_cadastral", buildDocumentPdf()),
+		201,
+		createdIdResponse,
+	).dados;
+	checked(await corretor.delete(`/api/documentos/${id}`), 404, failureEnvelope);
+	checked(await corretor.get(`/api/documentos/${faker.string.uuid()}`), 404, failureEnvelope);
+	checked(
+		await anexar(corretor, faker.string.uuid(), "ficha_cadastral", buildDocumentPdf()),
+		404,
+		failureEnvelope,
+	);
+});
+
+test("opções do cadastro: o corretor vê só os imóveis acessíveis, com e sem contrato", async () => {
+	const proprio = await novoImovel("corretor");
+	const oculto = await novoImovel("gerente", { visivel_corretores: false });
+	const sozinho = checked(
+		await como("corretor").post("/api/contatos", { nome: "Sem cônjuge QA" }),
+		201,
+		contactWriteResponse,
+	).dados;
+	const opcoes = checked(
+		await como("corretor").get("/api/opcoes-cadastro"),
+		200,
+		formOptionsResponse,
+	);
+	expect(opcoes.imoveis.find((item) => item.id === proprio.id)?.possui_contrato).toBe(false);
+	expect(opcoes.imoveis.some((item) => item.id === oculto.id)).toBe(false);
+	expect(opcoes.contatos.find((item) => item.id === sozinho.id)?.possui_conjuge).toBe(false);
+	expect(opcoes.usuarios.length).toBeGreaterThan(0);
+	expect(opcoes.cota_destaque).toBeNull();
+	const gestao = checked(
+		await como("gerente").get("/api/opcoes-cadastro"),
+		200,
+		formOptionsResponse,
+	);
+	expect(gestao.imoveis.some((item) => item.id === oculto.id)).toBe(true);
 });

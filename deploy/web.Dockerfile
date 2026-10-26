@@ -10,6 +10,7 @@ RUN test "$(bun --version)" = "$(cat .bun-version)" || { echo "Atualize a imagem
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/database/package.json packages/database/
+COPY packages/domain/package.json packages/domain/
 COPY packages/shared/package.json packages/shared/
 COPY packages/testing/package.json packages/testing/
 COPY tools/ci/package.json tools/ci/

@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import express from "express";
 import { test } from "vitest";
 
+import { grupoTipo } from "@crm/domain/imoveis/caracteristicas";
+import { validarDadosImovel, validarValoresFinalidade } from "@crm/domain/imoveis/validacaoImovel";
+import { validarCredenciais } from "@crm/domain/usuarios/validacaoUsuario";
+
 import criarLimitador from "../src/middlewares/limitarLogin";
-import { grupoTipo } from "../src/services/caracteristicas";
-import { validarDadosImovel, validarValoresFinalidade } from "../src/validacoes/imovel";
-import { validarCredenciais } from "../src/validacoes/usuario";
 
 import { comServidor } from "./support/servidorExpress";
 

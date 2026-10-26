@@ -21,6 +21,8 @@ import { imoveis } from "./imoveis";
 import { bytea } from "./tipos";
 import { usuarios } from "./usuarios";
 
+import type { ContactRecord } from "@crm/shared";
+
 export const contatos = pgTable(
 	"contatos",
 	{
@@ -41,10 +43,10 @@ export const contatos = pgTable(
 			.array()
 			.default(sql`'{}'`)
 			.notNull(),
-		sexo: text(),
-		telefones: jsonb().default([]).notNull(),
-		endereco: jsonb().default({}).notNull(),
-		dados_bancarios: jsonb().default({}).notNull(),
+		sexo: text().$type<NonNullable<ContactRecord["sexo"]>>(),
+		telefones: jsonb().$type<ContactRecord["telefones"]>().default([]).notNull(),
+		endereco: jsonb().$type<ContactRecord["endereco"]>().default({}).notNull(),
+		dados_bancarios: jsonb().$type<ContactRecord["dados_bancarios"]>().default({}).notNull(),
 		privado: boolean().default(true).notNull(),
 		acesso_usuarios: uuid()
 			.array()
@@ -114,7 +116,6 @@ export const contato_documentos = pgTable(
 		nome: varchar({ length: 160 }).notNull(),
 		tipo: text().notNull(),
 		mime: text().notNull(),
-		// TODO: failed to parse database type 'bytea'
 		conteudo: bytea("conteudo").notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
@@ -184,7 +185,6 @@ export const contato_fotos = pgTable(
 	{
 		contato_id: uuid().primaryKey().notNull(),
 		mime: text().notNull(),
-		// TODO: failed to parse database type 'bytea'
 		conteudo: bytea("conteudo").notNull(),
 		atualizado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 	},

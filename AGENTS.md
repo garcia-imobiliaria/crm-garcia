@@ -12,6 +12,7 @@ apps/web            # Next.js 16 (App Router); see apps/web/AGENTS.md
 packages/shared     # zod contracts shared by the API, the panel and the tests
 packages/testing    # builders, seed and stack client for tests
 packages/database   # Drizzle schema, generated migrations, db:migrate
+packages/domain     # business rules by module (contratos, imoveis, contatos, ...); no HTTP or UI
 e2e                 # Playwright specs
 tools/ci            # CI guards and workflow tests
 deploy              # Dockerfiles and runbook

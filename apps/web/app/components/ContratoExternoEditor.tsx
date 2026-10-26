@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
+	AGREEMENT_SIGNING_CITY,
 	agreementFileResponse,
 	agreementWriteResponse,
 	contactDetailResponse,
@@ -136,7 +137,7 @@ export default function ContratoExternoEditor({
 						locatarios,
 						aluguel,
 						inicio,
-						cidade_assinatura: "João Pessoa",
+						cidade_assinatura: AGREEMENT_SIGNING_CITY,
 						venda: vendaCampos,
 					}
 				:	{

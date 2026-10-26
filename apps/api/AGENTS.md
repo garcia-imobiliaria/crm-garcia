@@ -6,14 +6,16 @@ Read this before adding or changing an endpoint.
 
 - `src/app.ts` wires middleware, the public routes (`/publico/*`, `/integracoes/grupo-olx.xml`), `/health` and the routers under `/api`; `src/server.ts` checks the configuration (`configuracao.ts`) before importing the app.
 - `src/routes/`: `usuarioRoutes.ts` (login, password reset, users) and `imovelRoutes.ts` (every other domain), with the role middleware (`autorizar`) on each route.
-- `src/controllers/`: parse the request, call services, shape the response. `src/services/`: business rules, document generation, e-mail, integrations. `src/validacoes/`: request validation.
-- `src/db/`: `pool.ts`, `transacao.ts` (one transaction, an `Executor` passed down), `unico.ts`.
-- The schema and migrations live in `@crm/database` (`packages/database`, Drizzle); the API connects through `opcoesPool` (`src/db/pool.ts`). Queries are still raw `pg` until the domain package (F-14) moves them to Drizzle.
-- Contract templates (`.docx`) live in `modelos/contratos/`; the image ships them.
+- `src/controllers/`: parse the request, call the domain, shape the response. `src/validacoes/parametros.ts`: route parameters.
+- Business rules live in `@crm/domain` (`packages/domain/src/<modulo>/`): contratos, imoveis, contatos, arquivo, solicitacoes, usuarios, vitrine, portais, enderecos, armazenamento, acesso, and `comum` (`conexao`, `erros`, `registro`, `tipos`, `email`). Import them as `@crm/domain/<modulo>/<arquivo>`. The domain may not import Express, Next, React or anything under `apps/` (lint).
+- **Module pattern** (every module): `servico.ts` holds the operations (user + input in, data or a `Documento` out, `ErroDominio` with its status), `repositorio.ts` holds the queries, and the controller only reads the request and writes the response (`tratarErroDominio` in `controllers/erros.ts` answers domain errors). `comum/conexao.ts` gives the Drizzle client (`banco`) and the raw `pg` executor over the same connection, so both share a transaction. Queries are Drizzle; a repository keeps SQL where Drizzle does not fit (the catalogue filters, the accent-free showcase search, aggregates, inserts of validated numerics), always parameterized.
+- In a single-table Drizzle `SELECT`, an interpolated column (`${tabela.coluna}`) is written without its table, so a correlated subquery inside a `sql` template must name the outer column by hand (`imoveis.id`); otherwise it binds to the inner table.
+- The schema and migrations live in `@crm/database` (`packages/database`, Drizzle). Row types derive from it (`Imovel`, `ContatoGravado`); JSON columns are typed with `$type` from the shared contracts.
+- Contract templates (`.docx`) live in `packages/domain/modelos/contratos/`; the image ships them.
 
 ## Rules for new code
 
-- **No new SQL in controllers.** Many controllers still query directly; the domain package (F-14 in `docs/plan/F.md`) removes it, and F-15 moves the routes into Next.js. New queries go in a service function that receives an `Executor`, so a transaction can wrap it. A controller you change should end with less SQL, not more.
+- **SQL only in repositories** (lint): in `packages/domain/src`, `.query()` and Drizzle builders on `banco` are allowed only in `repositorio.ts` and `comum/transacao.ts`; `apps/api/src` may not import `pg`, `@crm/database` or the domain's connection modules (only `server.ts` closes the pool, by dynamic import). F-15 moves the routes into Next.js route handlers over the same services.
 - Requests and responses have a zod contract in `packages/shared/src/contracts/`; the panel and the tests parse with it. Fields that depend on the role are optional in the contract, and a test reads the raw body to prove a profile does not get them.
 - Errors answer `{ sucesso: false, mensagem }` in pt-BR, with the field errors when the form needs them. Throw a domain error with its status and let the controller's handler answer; do not catch to log and rethrow.
 - Files: size limits and magic-byte checks stay at the edge (`express.raw` limits on the route, checks in the service).

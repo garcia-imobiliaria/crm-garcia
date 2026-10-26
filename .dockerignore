@@ -12,7 +12,8 @@
 
 !apps/api/src/
 !apps/api/scripts/
-!apps/api/modelos/
+!packages/domain/src/
+!packages/domain/modelos/
 !apps/web/
 !packages/shared/src/
 !packages/database/src/

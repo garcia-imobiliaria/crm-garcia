@@ -68,6 +68,29 @@ export default defineConfig([
 		},
 	},
 	{
+		// The API maps HTTP; the domain owns the database (repositories in @crm/domain).
+		files: ["src/**/*.ts"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: [
+								"pg",
+								"@crm/database",
+								"@crm/domain/comum/pool",
+								"@crm/domain/comum/transacao",
+								"@crm/domain/comum/conexao",
+							],
+							message: "A API não acessa o banco: chame a operação no serviço do domínio.",
+						},
+					],
+				},
+			],
+		},
+	},
+	{
 		files: ["**/*.mjs"],
 		languageOptions: { globals: globals.node },
 		extends: [tseslint.configs.disableTypeChecked],
@@ -78,7 +101,7 @@ export default defineConfig([
 		rules: { ...jsdocRulesOff, "@typescript-eslint/require-await": "off" },
 	},
 	{
-		// Express `req.body` and pg rows are `any`; tests and scripts work with untyped JSON.
+		// Express `req.body` is `any`; tests and scripts work with untyped JSON.
 		files: ["test/**", "scripts/**", "src/controllers/**", "src/middlewares/**"],
 		rules: {
 			"@typescript-eslint/no-unsafe-argument": "off",

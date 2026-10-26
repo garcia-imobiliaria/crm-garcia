@@ -25,6 +25,8 @@ import { contatos } from "./contatos";
 import { bytea } from "./tipos";
 import { usuarios } from "./usuarios";
 
+import type { PropertyDetails } from "@crm/shared";
+
 export const imoveis = pgTable(
 	"imoveis",
 	{
@@ -94,7 +96,7 @@ export const imoveis = pgTable(
 		exclusividade_captacao: boolean().default(false).notNull(),
 		exclusividade_venda: boolean().default(false).notNull(),
 		publicar_portais: boolean().default(false).notNull(),
-		dados_complementares: jsonb().default({}).notNull(),
+		dados_complementares: jsonb().$type<PropertyDetails>().default({}).notNull(),
 	},
 	(table) => [
 		index("idx_imoveis_cidade_bairro").using("btree", table.cidade, table.bairro),
@@ -229,7 +231,6 @@ export const imovel_documentos = pgTable(
 		imovel_id: uuid().notNull(),
 		tipo: varchar({ length: 30 }).notNull(),
 		nome: varchar({ length: 160 }).notNull(),
-		// TODO: failed to parse database type 'bytea'
 		conteudo: bytea("conteudo").notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
