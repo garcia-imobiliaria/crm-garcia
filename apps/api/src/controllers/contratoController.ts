@@ -148,6 +148,7 @@ async function anexar(req: Request, res: Response, next: NextFunction) {
 			mime,
 			conteudo: req.body,
 			nome: req.get("x-file-name"),
+			categoria: req.query.categoria,
 		});
 		res.status(201).json({ sucesso: true, dados: anexo });
 	} catch (erro) {
@@ -202,7 +203,10 @@ async function excluir(req: Request, res: Response, next: NextFunction) {
  */
 async function modeloBase(req: Request, res: Response, next: NextFunction) {
 	try {
-		enviar(res, await contratos.documentoModeloBase(req.query.modalidade, req.query.garantia));
+		enviar(
+			res,
+			await contratos.documentoModeloBase(req.query.modalidade, req.query.garantia, req.query.tipo),
+		);
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
 	}

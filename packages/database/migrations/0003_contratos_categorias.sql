@@ -1,0 +1,3 @@
+ALTER TABLE "contrato_arquivos" ADD COLUMN "categoria" text DEFAULT 'contrato' NOT NULL;--> statement-breakpoint
+CREATE INDEX "contrato_arquivos_categoria" ON "contrato_arquivos" USING btree ("contrato_id","categoria","criado_em" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
+ALTER TABLE "contrato_arquivos" ADD CONSTRAINT "contrato_arquivos_categoria_check" CHECK (categoria IN ('contrato', 'administracao', 'vistoria_entrada', 'vistoria_saida'));

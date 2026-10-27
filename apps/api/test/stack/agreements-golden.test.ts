@@ -309,15 +309,11 @@ test("administração de locação: texto completo do Word", async () => {
 		201,
 		agreementWriteResponse,
 	).dados;
-	const assinatura = contrato.dados.administracao?.assinatura ?? "";
-	expect(assinatura).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-	// A administração é assinada no dia em que é gerada: a data do dia (e por extenso) sai da referência.
-	const [ano, mes, dia] = assinatura.split("-");
-	const texto = (
-		await baixarTexto(gerente, `/api/contratos/${contrato.id}/baixar/docx?tipo=administracao`)
-	).replaceAll(
-		new RegExp(String.raw`${dia ?? ""}/${mes ?? ""}/${ano ?? ""}( \([^)]*\))?`, "g"),
-		"<DATA DA ASSINATURA>",
+	// Locação gerada: a administração é assinada na data da locação, como o contrato principal.
+	expect(contrato.dados.administracao?.assinatura).toBe(dados.assinatura);
+	const texto = await baixarTexto(
+		gerente,
+		`/api/contratos/${contrato.id}/baixar/docx?tipo=administracao`,
 	);
 	await expect(texto).toMatchFileSnapshot(`${PASTA}/administracao.txt`);
 });

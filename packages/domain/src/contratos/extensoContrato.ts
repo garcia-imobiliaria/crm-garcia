@@ -216,6 +216,22 @@ export function data(iso: string): string {
 }
 
 /**
+ * Data por extenso do local e data das assinaturas.
+ *
+ * @param iso - Data `AAAA-MM-DD`.
+ *
+ * @returns Por exemplo "22 de maio de 2025".
+ */
+export function dataLonga(iso: string): string {
+	return new Intl.DateTimeFormat("pt-BR", {
+		day: "numeric",
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	}).format(dataUTC(iso));
+}
+
+/**
  * Quantidade com número, extenso e unidade.
  *
  * @param valor - Quantidade inteira.

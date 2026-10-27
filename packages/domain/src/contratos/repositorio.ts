@@ -7,7 +7,7 @@ import { schema } from "@crm/database";
 import type { Banco } from "@crm/database";
 import type { AgreementSettingsData } from "@crm/shared";
 
-const { contrato_arquivos, contrato_configuracao, contrato_versoes, contratos } = schema;
+const { contrato_arquivos, contrato_configuracao, contrato_versoes, contratos, imoveis } = schema;
 
 /** Colunas de um contrato que as respostas expõem. */
 const colunasContrato = {
@@ -28,6 +28,7 @@ const colunasArquivo = {
 	mime: contrato_arquivos.mime,
 	versao: contrato_arquivos.versao,
 	criado_em: contrato_arquivos.criado_em,
+	categoria: contrato_arquivos.categoria,
 };
 
 /** Contrato ativo, como as respostas o expõem. */
@@ -101,6 +102,7 @@ export async function arquivoAtual(
 		.where(
 			and(
 				eq(contrato_arquivos.contrato_id, contrato.id),
+				eq(contrato_arquivos.categoria, "contrato"),
 				or(
 					eq(contrato_arquivos.versao, contrato.versao),
 					externo ? lte(contrato_arquivos.versao, contrato.versao) : undefined,
@@ -332,4 +334,27 @@ export async function gravarConfiguracao(
 		.where(and(eq(contrato_configuracao.id, 1), eq(contrato_configuracao.versao, versao)))
 		.returning(colunasConfiguracao);
 	return gravada;
+}
+
+/**
+ * Imóvel do contrato como a lista mostra: endereço, foto de capa e tipo.
+ *
+ * @param banco - Conexão.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns O resumo, ou `undefined`.
+ */
+export async function resumoDoImovel(banco: Banco, imovelId: string) {
+	const [imovel] = await banco
+		.select({
+			id: imoveis.id,
+			endereco: sql<string>`concat_ws(', ', nullif(${imoveis.logradouro}, ''), nullif(${imoveis.numero}, ''), nullif(${imoveis.complemento}, ''), nullif(${imoveis.bairro}, ''), nullif(${imoveis.cidade}, ''), nullif(${imoveis.estado}, ''))`,
+			foto: sql<
+				string | null
+			>`(SELECT f.url FROM imovel_fotos f WHERE f.imovel_id = imoveis.id ORDER BY f.is_capa DESC, f.ordem LIMIT 1)`,
+			uso: imoveis.tipo_imovel,
+		})
+		.from(imoveis)
+		.where(eq(imoveis.id, imovelId));
+	return imovel;
 }

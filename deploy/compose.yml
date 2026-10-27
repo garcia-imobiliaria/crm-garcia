@@ -51,6 +51,7 @@ services:
       # Cliente -> Caddy -> painel -> API: a API só recebe conexões do painel (um salto).
       TRUST_PROXY: "1"
       UPLOAD_DIR: /dados/uploads
+      PDF_CACHE_DIR: /dados/contratos-pdf
       LOGIN_TERMOS_URL: ${LOGIN_TERMOS_URL:-}
       LOGIN_PRIVACIDADE_URL: ${LOGIN_PRIVACIDADE_URL:-}
       LOGIN_LEGAL_REVISAO: ${LOGIN_LEGAL_REVISAO:-}
@@ -67,6 +68,7 @@ services:
       OLX_FEED_TOKEN: ${OLX_FEED_TOKEN:-}
     volumes:
       - uploads:/dados/uploads
+      - contratos_pdf:/dados/contratos-pdf
     networks: [interna]
     logging: *logs
 
@@ -120,5 +122,6 @@ networks:
 volumes:
   pgdata:
   uploads:
+  contratos_pdf:
   caddy_data:
   caddy_config:

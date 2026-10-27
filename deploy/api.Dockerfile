@@ -35,7 +35,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 # O volume de fotos e documentos herda este dono na primeira montagem.
-RUN mkdir -p /dados/uploads && chown bun:bun /dados/uploads
+RUN mkdir -p /dados/uploads /dados/contratos-pdf \
+    && chown bun:bun /dados/uploads /dados/contratos-pdf \
+    && chmod 700 /dados/contratos-pdf
 USER bun
 WORKDIR /app/apps/api
 EXPOSE 3000

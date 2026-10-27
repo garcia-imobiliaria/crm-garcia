@@ -29,6 +29,7 @@ export interface FormularioLocacao {
 	inicio: string;
 	fim: string;
 	vencimento: string;
+	dia_pagamento?: number;
 	assinatura: string;
 	aluguel: string;
 	condominio: string;
@@ -294,11 +295,17 @@ export function pessoaDoContato(
  * Confere a locação antes de enviar, para marcar cada campo errado. A API repete as regras.
  *
  * @param dados - Dados do formulário.
+ * @param externo - Permite qualificação parcial para documentos anexados.
  *
  * @returns Mensagem por campo (`locadores.0.profissao`, ...); vazio quando válido.
  */
-export function validarLocacao(dados: FormularioLocacao): Record<string, string> {
+export function validarLocacao(dados: FormularioLocacao, externo = false): Record<string, string> {
 	const erros: Record<string, string> = {};
+	if (
+		dados.dia_pagamento !== undefined &&
+		(!Number.isInteger(dados.dia_pagamento) || dados.dia_pagamento < 1 || dados.dia_pagamento > 31)
+	)
+		erros.dia_pagamento = "Informe um dia de pagamento entre 1 e 31.";
 	for (const [campo, rotulo] of [
 		["imovel_id", "Imóvel"],
 		["garantia", "Garantia"],
@@ -357,7 +364,7 @@ export function validarLocacao(dados: FormularioLocacao): Record<string, string>
 							"estado_civil",
 							"profissao",
 						] as const);
-				for (const campo of obrigatorios)
+				for (const campo of externo ? (["nome"] as const) : obrigatorios)
 					if (!participante[campo].trim())
 						erros[`${prefixo}.${campo}`] =
 							`Complete ${campo.replaceAll("_", " ")} de ${participante.nome || "participante"}.`;

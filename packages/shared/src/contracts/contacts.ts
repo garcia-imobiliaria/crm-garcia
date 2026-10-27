@@ -39,6 +39,7 @@ export const CONTACT_BANK_FIELDS = [
 	"documento",
 	"pix_tipo",
 	"pix",
+	"repasse_metodo",
 ] as const;
 
 /** Longest value of an address or bank field, as the API accepts it. */
@@ -165,6 +166,7 @@ export const contactInput = z
 				documento: inputField,
 				pix_tipo: inputField,
 				pix: inputField,
+				repasse_metodo: z.enum(["transferencia", "pix", "dinheiro", "cheque", "boleto"]).nullish(),
 			})
 			.strict()
 			.optional(),

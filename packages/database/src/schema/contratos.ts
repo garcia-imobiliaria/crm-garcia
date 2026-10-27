@@ -18,7 +18,7 @@ import { imoveis } from "./imoveis";
 import { bytea } from "./tipos";
 import { usuarios } from "./usuarios";
 
-import type { AgreementData, AgreementSettingsData } from "@crm/shared";
+import type { AgreementData, AgreementDocumentCategory, AgreementSettingsData } from "@crm/shared";
 
 export const contratos = pgTable(
 	"contratos",
@@ -92,9 +92,22 @@ export const contrato_arquivos = pgTable(
 		conteudo: bytea("conteudo").notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
+		// Cada categoria guarda o histórico de anexos dela; os antigos são do contrato.
+		categoria: text().$type<AgreementDocumentCategory>().default("contrato").notNull(),
 	},
 	(table) => [
 		index("contrato_arquivos_contrato").using("btree", table.contrato_id),
+		index("contrato_arquivos_categoria").using(
+			"btree",
+			table.contrato_id,
+			table.categoria,
+			table.criado_em.desc(),
+			table.id.desc(),
+		),
+		check(
+			"contrato_arquivos_categoria_check",
+			sql`categoria IN ('contrato', 'administracao', 'vistoria_entrada', 'vistoria_saida')`,
+		),
 		foreignKey({
 			columns: [table.contrato_id],
 			foreignColumns: [contratos.id],

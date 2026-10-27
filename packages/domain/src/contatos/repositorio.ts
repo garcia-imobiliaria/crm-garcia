@@ -707,6 +707,26 @@ export async function travarContatos(banco: Banco, ids: string[]) {
 }
 
 /**
+ * Diz se dois dos contatos dados são cônjuges entre si.
+ *
+ * @param banco - Conexão ou transação.
+ * @param ids - Ids dos contatos.
+ *
+ * @returns `true` quando algum par é casal.
+ */
+export async function haCasalEntre(banco: Banco, ids: string[]) {
+	if (!ids.length) return false;
+	const [casal] = await banco
+		.select({ contato_id: contato_conjuges.contato_id })
+		.from(contato_conjuges)
+		.where(
+			and(inArray(contato_conjuges.contato_id, ids), inArray(contato_conjuges.parceiro_id, ids)),
+		)
+		.limit(1);
+	return casal !== undefined;
+}
+
+/**
  * Contato com as colunas que qualificam uma parte de contrato (documentos, endereço e dados
  * bancários).
  *

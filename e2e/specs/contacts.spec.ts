@@ -112,7 +112,8 @@ test("cadastro completo: foto enquadrada, endereço, banco, Pix, documentos e pr
 	await page.getByLabel("Conta e dígito").blur();
 	await expect(page.getByLabel("Conta e dígito")).toHaveValue("12345-6");
 
-	await page.getByText("Pix", { exact: true }).click();
+	// A seção da chave Pix (o método de repasse também tem a opção "Pix").
+	await page.locator("summary").getByText("Pix", { exact: true }).click();
 	await page.getByLabel("Tipo de chave").selectOption("email");
 	await page.getByLabel("Chave Pix").fill("pix.contato@teste.example");
 

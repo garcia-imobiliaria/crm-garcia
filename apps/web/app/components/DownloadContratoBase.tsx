@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AgreementKind } from "@crm/shared";
 
 const MODELOS = {
+	administracao: "Administração · Locação",
 	fiador: "Locação · Fiador",
 	seguro: "Locação · Seguro-fiança (LOFT)",
 	caucao: "Locação · Caução",
@@ -13,6 +14,7 @@ const MODELOS = {
 
 /** Arquivo de cada modelo, como o painel o baixa. */
 const ARQUIVOS: Record<keyof typeof MODELOS, string> = {
+	administracao: "Contrato base - Administração.docx",
 	fiador: "Contrato base - Locação fiador.docx",
 	seguro: "Contrato base - Locação seguro-fiança.docx",
 	caucao: "Contrato base - Locação caução.docx",
@@ -60,7 +62,9 @@ export default function DownloadContratoBase({
 		setBaixando(true);
 		try {
 			const parametros = new URLSearchParams(
-				modelo === "venda" ? { modalidade: "venda" } : { modalidade: "locacao", garantia: modelo },
+				modelo === "administracao" ? { modalidade: "locacao", tipo: "administracao" }
+				: modelo === "venda" ? { modalidade: "venda" }
+				: { modalidade: "locacao", garantia: modelo },
 			);
 			const resposta = await fetch(`/api/contratos/modelo-base?${parametros.toString()}`);
 			if (!resposta.ok) {

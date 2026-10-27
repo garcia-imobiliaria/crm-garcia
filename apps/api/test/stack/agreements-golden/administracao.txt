@@ -18,6 +18,10 @@ II – LOCADORA:
 
 Nome: Golden locadora; Cônjuge: Golden cônjuge
 Nacionalidade: brasileira; brasileira
+Estado civil: casada
+Profissão: professora
+Endereço: Rua das Referências, 10, Manaíra, João Pessoa/PB
+Telefone: (83) 98001-0001
 CPF: 710.000.000-01; CPF: 710.000.000-02
 
 III - IMÓVEL OBJETO DA LOCAÇÃO:
@@ -29,11 +33,11 @@ IV – VALOR DO IMOVEL:
 ALUGUEL: R$ 2.345,67 (dois mil trezentos e quarenta e cinco reais e sessenta e sete centavos).
 
 REPASSE:
+Golden locadora - [PERCENTUAL DE REPASSE]%
+Forma de repasse: Transferência bancária
+Banco: Banco Golden
 Agência: 0001
 Conta corrente: 12345-6
-Banco Golden
-Golden locadora
-CPF/CNPJ: 71000000001
 
 
 Uso ou Finalidade: Residencial
@@ -75,16 +79,7 @@ As partes elegem o foro da Comarca de João Pessoa, Estado da Paraíba, como com
 CLÁUSULA DÉCIMA PRIMEIRA – DISPOSIÇÕES FINAIS
 Para todos os efeitos legais, as partes, após conhecerem e concordarem com todas as cláusulas e condições aqui pactuadas, assinam o presente contrato em 02 (duas) vias de igual teor e forma, juntamente com 02 (duas) testemunhas, para um único efeito jurídico.
 
-João Pessoa, <DATA DA ASSINATURA>.
-
-				
-
-
-
-
-
-
-
+João Pessoa, 28 de outubro de 2026.
 
 
 
@@ -95,32 +90,20 @@ CNPJ: 09.193.509/0001-72
 
 
 
-
-
 Golden locadora (locadora)
 CPF: 710.000.000-01
 
-
 Golden cônjuge (Cônjuge)
 CPF: 710.000.000-02
-
-
-
 Testemunhas:
 
 
 
-
-
-
-
-Golden testemunha um
+Golden testemunha um (Testemunha)
 CPF: 71000000005
 
-
-Golden testemunha dois
+Golden testemunha dois (Testemunha)
 CPF: 71000000006
-
 
 ===== word/footer1.xml
  
@@ -128,4 +111,5 @@ CPF: 71000000006
 085725
 
 ===== word/header1.xml
+
 

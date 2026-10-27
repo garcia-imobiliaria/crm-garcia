@@ -639,6 +639,28 @@ export async function temProprietario(banco: Banco, imovelId: string) {
 }
 
 /**
+ * Participação de um proprietário no imóvel.
+ *
+ * @param banco - Conexão ou transação.
+ * @param imovelId - Id do imóvel.
+ * @param contatoId - Id do proprietário.
+ *
+ * @returns O percentual, ou `null` quando não está informado.
+ */
+export async function percentualDoProprietario(banco: Banco, imovelId: string, contatoId: string) {
+	const [participacao] = await banco
+		.select({ percentual: imovel_proprietarios.percentual })
+		.from(imovel_proprietarios)
+		.where(
+			and(
+				eq(imovel_proprietarios.imovel_id, imovelId),
+				eq(imovel_proprietarios.contato_id, contatoId),
+			),
+		);
+	return participacao?.percentual ?? null;
+}
+
+/**
  * Fechamentos registrados pela imobiliária para o imóvel, os mais recentes primeiro.
  *
  * @param banco - Conexão.

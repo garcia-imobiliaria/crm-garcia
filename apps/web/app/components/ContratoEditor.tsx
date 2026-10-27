@@ -9,6 +9,8 @@ import {
 	agreementDetailResponse,
 	agreementFileResponse,
 	agreementWriteResponse,
+	contactDetailResponse,
+	contactSpouseResponse,
 	LEASE_PAYMENTS,
 	propertyDetailResponse,
 } from "@crm/shared";
@@ -21,11 +23,13 @@ import {
 	INDICES,
 	mascaraData,
 	moeda,
+	pessoaDoContato,
 	pessoaVazia,
 	somarMeses,
 	validarLocacao,
 	valorMoeda,
 } from "@/lib/contrato";
+import { pagamentoNoMes } from "@/lib/contratos-painel";
 
 import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
@@ -74,6 +78,7 @@ interface Estado {
 	fim: string;
 	assinatura: string;
 	vencimento: string;
+	dia_pagamento?: number;
 	aluguel: string;
 	condominio: string;
 	condominio_incluso: boolean;
@@ -113,10 +118,46 @@ const CHAVE_CLAUSULA = {
  */
 function iniciar(config: AgreementSettingsData, versao: number, inicial?: AgreementDetail): Estado {
 	const dados = inicial?.dados;
+	// Locação externa: os dados completos, quando já gravados, ou o que veio do sistema de origem.
+	if (dados?.externo && dados.modalidade === "locacao") {
+		const base = iniciar(config, versao);
+		const completo = "garantia" in dados;
+		const garantia =
+			completo ?
+				dados.garantia
+			:	((["fiador", "seguro", "caucao"] as const).find(
+					(opcao) => opcao === dados.gestao?.garantia,
+				) ?? "");
+		return {
+			...base,
+			...(completo ? dados : {}),
+			titulo: dados.titulo,
+			imovel_id: dados.imovel_id,
+			locadores: dados.locadores.map((pessoa) => ({ ...pessoaVazia(), ...pessoa })),
+			locatarios: dados.locatarios.map((pessoa) => ({ ...pessoaVazia(), ...pessoa })),
+			aluguel: dados.aluguel,
+			inicio: dados.inicio,
+			fim: dados.fim,
+			garantia,
+			uso: completo ? dados.uso : dados.gestao?.uso || base.uso,
+			dia_pagamento:
+				dados.dia_pagamento ??
+				dados.gestao?.dia_pagamento ??
+				Number((dados.gestao?.vencimento || dados.inicio).slice(-2)),
+			vencimento:
+				completo ? dados.vencimento : dados.gestao?.vencimento || somarMeses(dados.inicio, 1),
+			com_administracao: !!dados.com_administracao,
+			clausula_garantia:
+				completo ? dados.clausula_garantia
+				: garantia ? config[CHAVE_CLAUSULA[garantia]]
+				: "",
+		};
+	}
 	const salvo = dados && !dados.externo && dados.modalidade === "locacao" ? dados : undefined;
 	if (salvo)
 		return {
 			...salvo,
+			dia_pagamento: salvo.dia_pagamento ?? Number(salvo.vencimento.slice(-2)),
 			com_administracao: !!salvo.com_administracao,
 			descricao_imovel: salvo.descricao_imovel,
 		};
@@ -133,7 +174,7 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 		descricao_imovel: "",
 		uso: "Residencial",
 		encargos: "",
-		pagamento: "",
+		pagamento: "boleto",
 		indice_reajuste: config.indice_reajuste,
 		garantia_descricao: "",
 		garantia_valor: "",
@@ -168,6 +209,8 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
  * @param props.config.versao - Version of the settings.
  * @param props.opcoes - Properties and contacts to pick from.
  * @param props.gestor - Management: downloads the Word and PDF.
+ * @param props.externo - Rental signed outside the CRM: the file goes with the data.
+ * @param props.enderecoInicial - Property address when the contract has none yet.
  * @param props.inicial - Contract being edited; empty for a new one.
  *
  * @returns The rendered element.
@@ -177,16 +220,21 @@ export default function ContratoEditor({
 	opcoes,
 	gestor,
 	inicial,
+	externo = inicial?.dados.externo ?? false,
+	enderecoInicial,
 }: {
 	config: { dados: AgreementSettingsData; versao: number };
 	opcoes: FormOptions;
 	gestor: boolean;
+	externo?: boolean;
+	enderecoInicial?: string;
 	inicial?: AgreementDetail;
 }) {
 	const router = useRouter();
-	const [formulario, setFormulario] = useState<Estado>(() =>
-			iniciar(config.dados, config.versao, inicial),
-		),
+	const [formulario, setFormulario] = useState<Estado>(() => {
+			const estado = iniciar(config.dados, config.versao, inicial);
+			return { ...estado, endereco_imovel: estado.endereco_imovel || enderecoInicial || "" };
+		}),
 		[registro, setRegistro] = useState(inicial),
 		[erro, setErro] = useState(""),
 		[mensagem, setMensagem] = useState(""),
@@ -195,7 +243,8 @@ export default function ContratoEditor({
 		[datas, setDatas] = useState<Partial<Record<CampoData, string>>>({}),
 		[arquivo, setArquivo] = useState<File | null>(null);
 	const fimManual = useRef(!!inicial),
-		seqImovel = useRef(0);
+		seqImovel = useRef(0),
+		vencimentoManual = useRef(!!inicial);
 	const usados = new Set(
 		[...formulario.locadores, ...formulario.locatarios, ...formulario.fiadores].flatMap((pessoa) =>
 			[pessoa.contato_id, pessoa.conjuge?.contato_id].filter(
@@ -226,8 +275,53 @@ export default function ContratoEditor({
 			const resposta = await enviarApi(`/imoveis/${id}`, propertyDetailResponse, { method: "GET" });
 			if (!resposta || seq !== seqImovel.current) return;
 			const imovel = resposta.dados;
+			// Os proprietários do imóvel (com cônjuge) entram como locadores.
+			const proprietarios = await Promise.all(
+				(imovel.proprietarios ?? []).map(async (proprietario) => {
+					const contato = await enviarApi(`/contatos/${proprietario.id}`, contactDetailResponse, {
+						method: "GET",
+					});
+					if (!contato) throw new Error("Não foi possível carregar o proprietário.");
+					const pessoa = pessoaDoContato(contato.dados);
+					const vinculo = await enviarApi(
+						`/contatos/${proprietario.id}/conjuges`,
+						contactSpouseResponse,
+						{ method: "GET" },
+					);
+					if (vinculo?.dados.sem_acesso)
+						throw new Error(
+							"Solicite acesso ao cônjuge do proprietário para completar o contrato.",
+						);
+					if (vinculo?.dados.conjuge_id) {
+						const conjuge = await enviarApi(
+							`/contatos/${vinculo.dados.conjuge_id}`,
+							contactDetailResponse,
+							{ method: "GET" },
+						);
+						if (conjuge) pessoa.conjuge = pessoaDoContato(conjuge.dados);
+					}
+					return pessoa;
+				}),
+			);
+			if (seq !== seqImovel.current) return;
+			const ocupados = new Set(
+				[...formulario.locatarios, ...formulario.fiadores]
+					.flatMap((pessoa) => [pessoa.contato_id, pessoa.conjuge?.contato_id])
+					.filter(Boolean),
+			);
+			if (
+				proprietarios.some(
+					(pessoa) =>
+						ocupados.has(pessoa.contato_id) ||
+						(pessoa.conjuge && ocupados.has(pessoa.conjuge.contato_id)),
+				)
+			)
+				throw new Error(
+					"O proprietário ou cônjuge já está selecionado em outro papel. Revise os participantes.",
+				);
 			setFormulario((atual) => ({
 				...atual,
+				...(proprietarios.length ? { locadores: proprietarios } : {}),
 				endereco_imovel: [
 					imovel.logradouro,
 					imovel.numero,
@@ -243,7 +337,9 @@ export default function ContratoEditor({
 				aluguel: imovel.valor_aluguel ? String(imovel.valor_aluguel) : atual.aluguel,
 				condominio: imovel.valor_condominio ? String(imovel.valor_condominio) : atual.condominio,
 			}));
-			setMensagem("Endereço e valores preenchidos. Confira os dados e selecione os participantes.");
+			setMensagem(
+				"Endereço, valores e proprietários disponíveis preenchidos. Confira os participantes.",
+			);
 		} catch (falha) {
 			setErro(mensagemDeErro(falha));
 		} finally {
@@ -255,15 +351,30 @@ export default function ContratoEditor({
 			iso = dataISO(valor);
 		setDatas((atual) => ({ ...atual, [campo]: valor }));
 		if (campo === "fim") fimManual.current = true;
+		if (campo === "vencimento") vencimentoManual.current = true;
 		setFormulario((atual) => ({
 			...atual,
 			[campo]: iso,
+			// O primeiro vencimento cai no mês seguinte ao início, no dia de pagamento.
+			...(campo === "inicio" && iso ?
+				{
+					vencimento: pagamentoNoMes(
+						vencimentoManual.current ?
+							(atual.dia_pagamento ?? Number(iso.slice(-2)))
+						:	Number(iso.slice(-2)),
+						somarMeses(iso, 1).slice(0, 7),
+					),
+					dia_pagamento: vencimentoManual.current ? atual.dia_pagamento : Number(iso.slice(-2)),
+				}
+			:	{}),
 			...(campo === "inicio" && iso && !fimManual.current ?
 				{ fim: somarMeses(iso, config.dados.prazo_meses) }
 			:	{}),
 		}));
 		if (campo === "inicio" && iso && !fimManual.current)
 			setDatas((atual) => ({ ...atual, fim: dataBR(somarMeses(iso, config.dados.prazo_meses)) }));
+		if (campo === "inicio" && iso && !vencimentoManual.current)
+			setDatas((atual) => ({ ...atual, vencimento: dataBR(somarMeses(iso, 1)) }));
 		setMensagem("");
 	}
 	function trocarGarantia(valor: string) {
@@ -293,7 +404,8 @@ export default function ContratoEditor({
 		setMensagem("");
 	}
 	async function salvar() {
-		const campos = validarLocacao({ ...formulario, condominio: formulario.condominio });
+		const campos = validarLocacao({ ...formulario, condominio: formulario.condominio }, externo);
+		if (externo && !registro && !arquivo) campos.arquivo = "Selecione o arquivo do contrato.";
 		setInvalidos(campos);
 		if (Object.keys(campos).length) {
 			setErro(Object.values(campos).join(" "));
@@ -309,12 +421,25 @@ export default function ContratoEditor({
 				{
 					method: registro ? "PUT" : "POST",
 					body: {
-						dados: { ...formulario, modalidade: "locacao", externo: false },
+						dados: { ...formulario, modalidade: "locacao", externo },
 						versao: registro?.versao,
 					},
 				},
 			);
 			if (!resposta) return;
+			// A versão criada fica guardada se o envio do arquivo falhar: tentar de novo não duplica.
+			const salvo = await enviarApi(`/contratos/${resposta.dados.id}`, agreementDetailResponse, {
+				method: "GET",
+			});
+			if (salvo) setRegistro(salvo.dados);
+			if (externo && arquivo) {
+				await enviarArquivo(
+					`/contratos/${resposta.dados.id}/documentos`,
+					agreementFileResponse,
+					arquivo,
+				);
+				setArquivo(null);
+			}
 			router.push("/contratos?modalidade=locacao");
 			router.refresh();
 		} catch (falha) {
@@ -343,11 +468,24 @@ export default function ContratoEditor({
 		}
 	}
 	const campoData = (campo: CampoData, rotulo: string) => (
-		<label className="crm-field" key={campo}>
+		<div className="crm-field" key={campo}>
 			<span>
-				{rotulo} {aviso(campo)}
+				<label htmlFor={`contrato-data-${campo}`}>
+					{rotulo} {aviso(campo)}
+				</label>
+				{campo === "inicio" && (
+					<button
+						type="button"
+						className="crm-text-button"
+						onClick={() => mudarData("inicio", dataBR(hoje()))}
+					>
+						Hoje
+					</button>
+				)}
 			</span>
 			<input
+				id={`contrato-data-${campo}`}
+				aria-label={rotulo}
 				aria-invalid={!!invalidos[campo]}
 				inputMode="numeric"
 				placeholder="DD/MM/AAAA"
@@ -355,7 +493,7 @@ export default function ContratoEditor({
 				value={datas[campo] ?? dataBR(formulario[campo])}
 				onChange={(evento) => mudarData(campo, evento.target.value)}
 			/>
-		</label>
+		</div>
 	);
 	const campoValor = (campo: CampoValor, rotulo: string) => (
 		<label className="crm-field" key={campo}>
@@ -416,19 +554,6 @@ export default function ContratoEditor({
 							<header>
 								<span>01</span>
 								<h2>Garantia do contrato</h2>
-								<label className="crm-check">
-									<input
-										type="checkbox"
-										checked={formulario.com_administracao}
-										onChange={(evento) =>
-											setFormulario((atual) => ({
-												...atual,
-												com_administracao: evento.target.checked,
-											}))
-										}
-									/>
-									Com administração
-								</label>
 							</header>
 							<label className="crm-field">
 								<span>Garantia {aviso("garantia")}</span>
@@ -590,7 +715,29 @@ export default function ContratoEditor({
 								{campoData("fim", "Término")}
 								{campoValor("aluguel", "Aluguel mensal")}
 								{!formulario.condominio_incluso && campoValor("condominio", "Condomínio")}
-								{campoData("vencimento", "Primeiro vencimento")}
+								<label>
+									Dia de pagamento
+									<input
+										type="number"
+										min={1}
+										max={31}
+										step={1}
+										value={formulario.dia_pagamento ?? ""}
+										aria-invalid={!!invalidos.dia_pagamento}
+										onChange={(evento) => {
+											vencimentoManual.current = true;
+											const dia = evento.target.value === "" ? 0 : Number(evento.target.value);
+											setFormulario((atual) => ({
+												...atual,
+												dia_pagamento: dia,
+												vencimento: pagamentoNoMes(dia, somarMeses(atual.inicio, 1).slice(0, 7)),
+											}));
+										}}
+									/>
+									{invalidos.dia_pagamento && (
+										<small className="crm-field-error">! {invalidos.dia_pagamento}</small>
+									)}
+								</label>
 								<label className="crm-field">
 									<span>Índice de reajuste {aviso("indice_reajuste")}</span>
 									<select
@@ -628,6 +775,19 @@ export default function ContratoEditor({
 								<span>05</span>
 								<h2>Condições e assinatura</h2>
 							</header>
+							<label className="crm-private-switch">
+								<input
+									type="checkbox"
+									checked={formulario.com_administracao}
+									onChange={(evento) =>
+										setFormulario((atual) => ({
+											...atual,
+											com_administracao: evento.target.checked,
+										}))
+									}
+								/>
+								Com administração
+							</label>
 							{texto("clausulas", "Cláusulas e condições adicionais")}
 							<div className="crm-form-grid">
 								<label className="crm-field">
@@ -711,7 +871,7 @@ export default function ContratoEditor({
 								Configuração padrão →
 							</Link>
 						)}
-						{registro && gestor ?
+						{registro && gestor && !externo ?
 							pendencias.length ?
 								<details open>
 									<summary>Pendências para gerar</summary>
@@ -741,7 +901,9 @@ export default function ContratoEditor({
 
 						:	<p className="crm-muted">
 								{gestor ?
-									"Salve o contrato para gerar o Word e o PDF."
+									externo ?
+										"O arquivo externo será preservado junto aos dados do contrato."
+									:	"Salve o contrato para gerar o Word e o PDF."
 								:	"Downloads disponíveis para Administrador/Gerente."}
 							</p>
 						}
@@ -752,11 +914,11 @@ export default function ContratoEditor({
 							Anexe uma versão concluída fora do CRM. PDF ou Word, até 10 MB.
 						</p>
 						<label className="crm-secondary crm-file-button">
-							Selecionar arquivo
+							{externo ? "Selecionar contrato (PDF ou Word)" : "Selecionar arquivo"}
 							<input
 								type="file"
 								accept=".pdf,.docx"
-								disabled={!registro || busy}
+								disabled={(!registro && !externo) || busy}
 								onChange={(evento) => {
 									const arquivo = evento.target.files?.[0];
 									if (
@@ -770,7 +932,7 @@ export default function ContratoEditor({
 								}}
 							/>
 						</label>
-						{!registro && <p className="crm-muted">Salve o contrato para anexar.</p>}
+						{!registro && !externo && <p className="crm-muted">Salve o contrato para anexar.</p>}
 						{arquivo && <p>{arquivo.name}</p>}
 						<button
 							type="button"

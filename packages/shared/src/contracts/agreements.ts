@@ -27,8 +27,17 @@ export const leaseGuaranteeSchema = z.enum(LEASE_GUARANTEES);
 /** Ways the rent is paid. */
 export const LEASE_PAYMENTS = ["dinheiro", "pix", "cheque", "boleto", "transferencia"] as const;
 
+/** Methods for transferring the owners' proceeds, independently from rent collection. */
+export const ADMINISTRATION_PAYMENTS = [
+	"transferencia",
+	"pix",
+	"dinheiro",
+	"cheque",
+	"boleto",
+] as const;
+
 /** Rent adjustment indexes. */
-export const LEASE_INDEXES = ["IGP-M", "IPCA", "INPC", "IGP-DI", "Sem reajuste"] as const;
+export const LEASE_INDEXES = ["Todos", "IGP-M", "IPCA", "INPC", "IGP-DI", "Sem reajuste"] as const;
 
 /** Formats accepted for an attached agreement file. */
 export const AGREEMENT_FILE_TYPES = [
@@ -83,7 +92,14 @@ export const agreementWitness = z.object({ nome: z.string(), cpf: z.string() });
 
 /** Immutable administration data captured with the rental agreement version. */
 export const administrationData = z.object({
-	locadores: z.array(z.object({ pessoa: agreementParty, banco: contactBankData })),
+	locadores: z.array(
+		z.object({
+			pessoa: agreementParty,
+			banco: contactBankData,
+			percentual: z.string().nullable().optional(),
+		}),
+	),
+	repasse_metodo: z.enum(ADMINISTRATION_PAYMENTS).optional(),
 	endereco_imovel: z.string(),
 	aluguel: z.string(),
 	uso: z.string(),
@@ -94,8 +110,47 @@ export const administrationData = z.object({
 
 /** Snapshot of an administration agreement. */
 export type AdministrationData = z.infer<typeof administrationData>;
+
+/** Operational metadata imported from the source system; never supplied by contract editors. */
+export const agreementManagement = z.object({
+	origem: z.string().optional(),
+	codigo_origem: z.string().optional(),
+	uso: z.string().optional(),
+	vencimento: z.string().optional(),
+	dia_pagamento: z.number().int().min(1).max(31).optional(),
+	administracao_percentual: z.string().optional(),
+	administracao_valor: z.string().optional(),
+	garantia: z.string().optional(),
+	indeterminado: z.boolean().optional(),
+	status: z.string().optional(),
+	encerramento: z.string().optional(),
+	seguros: z
+		.array(
+			z.object({
+				tipo: z.string(),
+				inicio: z.string().optional(),
+				fim: z.string().optional(),
+				apolice: z.string().optional(),
+				valor: z.string().optional(),
+				mensal: z.string().optional(),
+			}),
+		)
+		.optional(),
+});
+
+/** Editable sale finances, independent from immutable imported metadata. */
+export const agreementFinance = z.object({
+	comissao_percentual: z.string(),
+	comissao_valor: z.string(),
+	pagamento: z.string(),
+	finalizacao: z.string(),
+});
 const administrationFields = {
+	financeiro: agreementFinance.optional(),
+	dia_pagamento: z.number().int().min(1).max(31).optional(),
+	gestao: agreementManagement.optional(),
 	com_administracao: z.boolean().optional(),
+	repasse_metodo: z.enum(ADMINISTRATION_PAYMENTS).optional(),
 	administracao: administrationData.nullable().optional(),
 };
 
@@ -133,6 +188,7 @@ export const leaseData = z.object({
 	fim: z.string(),
 	assinatura: z.string(),
 	vencimento: z.string(),
+	dia_pagamento: z.number().int().min(1).max(31).optional(),
 	aluguel: z.string(),
 	condominio: z.string(),
 	condominio_incluso: z.boolean(),
@@ -186,7 +242,7 @@ export const externalParty = z.object({
 });
 
 /** Agreement made outside the CRM: metadata for the lists, the file is attached. */
-export const externalData = z.object({
+const externalBasicData = z.object({
 	...administrationFields,
 	modalidade: agreementKindSchema,
 	externo: z.literal(true),
@@ -199,6 +255,10 @@ export const externalData = z.object({
 	fim: z.string(),
 });
 
+/** Rentals edited in the same form, while their signed document remains external. */
+export const externalLeaseData = leaseData.extend({ externo: z.literal(true) });
+export const externalData = z.union([externalLeaseData, externalBasicData]);
+
 /** Type of an external agreement. */
 export type ExternalData = z.infer<typeof externalData>;
 
@@ -208,8 +268,21 @@ export const agreementData = z.union([leaseData, saleData, externalData]);
 /** Type of the data of one agreement version. */
 export type AgreementData = z.infer<typeof agreementData>;
 
+/** Independent current documents, each with its own attachment history. */
+export const AGREEMENT_DOCUMENT_CATEGORIES = [
+	"contrato",
+	"administracao",
+	"vistoria_entrada",
+	"vistoria_saida",
+] as const;
+export const agreementDocumentCategory = z.enum(AGREEMENT_DOCUMENT_CATEGORIES);
+
+/** Category of an independent attached document. */
+export type AgreementDocumentCategory = z.infer<typeof agreementDocumentCategory>;
+
 /** Attached file (metadata); the content only comes from the download endpoint. */
 export const agreementFile = z.object({
+	categoria: agreementDocumentCategory,
 	id: z.uuid(),
 	nome: z.string(),
 	mime: z.enum(AGREEMENT_FILE_TYPES),
@@ -260,7 +333,18 @@ export const agreementDetailResponse = successEnvelope(agreementDetail);
 
 /** Row of the agreement list of one kind. `arquivo` is the current attached file, if any. */
 export const agreementListItem = z.object({
+	proprio: z.boolean().optional(),
+	gestao: agreementManagement.optional(),
+	imovel: z
+		.object({
+			id: z.uuid(),
+			endereco: z.string(),
+			foto: z.string().nullable(),
+			uso: z.string().nullable(),
+		})
+		.optional(),
 	com_administracao: z.boolean().optional(),
+	repasse_metodo: z.enum(ADMINISTRATION_PAYMENTS).optional(),
 	id: z.uuid(),
 	titulo: z.string(),
 	versao: z.number().int().positive(),

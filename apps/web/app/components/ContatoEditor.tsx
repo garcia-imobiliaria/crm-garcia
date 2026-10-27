@@ -28,6 +28,7 @@ import {
 import { DocumentosPendentes, FotoContatoCampo } from "./AnexosNovoContato";
 import DocumentosContato from "./DocumentosContato";
 import EnderecoCampos from "./EnderecoCampos";
+import MetodoRepasse from "./MetodoRepasse";
 import RelacoesContato from "./RelacoesContato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
@@ -56,7 +57,7 @@ export type ContatoInicial = Partial<ContactDetail>;
 
 /** Bank account and Pix key as the form edits them. */
 type DadosBancarios = Record<
-	"banco" | "agencia" | "conta" | "tipo" | "pix_tipo" | "pix",
+	"banco" | "agencia" | "conta" | "tipo" | "pix_tipo" | "pix" | "repasse_metodo",
 	string | undefined
 >;
 
@@ -527,6 +528,10 @@ export default function ContatoEditor({
 					</details>
 					{gerenciar && (
 						<>
+							<MetodoRepasse
+								value={formulario.dados_bancarios.repasse_metodo ?? "transferencia"}
+								onChange={(metodo) => mudarBanco("repasse_metodo", metodo)}
+							/>
 							<details className="crm-contact-section">
 								<summary>Conta bancária</summary>
 								<div className="crm-form-grid">
