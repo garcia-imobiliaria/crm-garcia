@@ -69,7 +69,7 @@ export async function conferirAcesso(banco: Banco, usuario: Usuario, dados: Agre
  * @param dados - Dados da versão.
  */
 export async function sincronizarContatos(banco: Banco, usuario: Usuario, dados: AgreementData) {
-	if (dados.externo) return;
+	if (dados.externo && !("garantia" in dados)) return;
 	const titulares = [
 		...dados.locadores,
 		...dados.locatarios,
@@ -153,4 +153,23 @@ export async function sincronizarContatos(banco: Banco, usuario: Usuario, dados:
 			usuario.id,
 		);
 	}
+}
+
+/**
+ * Um cônjuge cadastrado participa junto do vendedor, nunca como outra participação.
+ *
+ * @param banco - Transação em curso.
+ * @param dados - Dados da versão.
+ */
+export async function conferirCasaisVendedores(banco: Banco, dados: AgreementData) {
+	if (dados.modalidade !== "venda") return;
+	const ids = dados.locadores.flatMap((pessoa) => (pessoa.contato_id ? [pessoa.contato_id] : []));
+	if (!ids.length) return;
+	await contatosRepositorio.travarContatos(banco, ids);
+	if (await contatosRepositorio.haCasalEntre(banco, ids))
+		throw new ErroContrato(
+			"Selecione apenas um integrante de cada casal como vendedor. O cônjuge participa junto, na mesma participação.",
+			400,
+			{ campos: { locadores: "Casal repetido entre os vendedores." } },
+		);
 }

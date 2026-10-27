@@ -69,3 +69,15 @@ test("contratos: rotas encaminhadas, arquivos binários e espera longa só para 
 	expect(pdfDeContrato(`contratos/${id}/documentos/${documento}`, null)).toBe(false);
 	expect(pdfDeContrato(`contratos/${id}/baixar/docx`, null)).toBe(false);
 });
+
+test("vistorias passam como Excel/PDF binário e só PDF recebe prazo de conversão", () => {
+	for (const formato of ["xlsx", "pdf"]) {
+		const caminho = `contratos/${id}/vistoria/${formato}`;
+		expect(ROTAS_API.some(([metodo, padrao]) => metodo === "GET" && padrao.test(caminho))).toBe(
+			true,
+		);
+		expect(arquivoBinario(caminho)).toBe(true);
+		expect(pdfDeContrato(caminho, null)).toBe(formato === "pdf");
+	}
+	expect(arquivoBinario(`contratos/${id}/vistoria/txt`)).toBe(false);
+});

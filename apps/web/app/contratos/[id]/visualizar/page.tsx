@@ -33,7 +33,7 @@ export default async function Pdf({
 	const arquivoId = typeof parametros.arquivo === "string" ? parametros.arquivo : "";
 	const versao =
 		typeof parametros.versao === "string" ? parametros.versao : String(contrato.versao);
-	if (parametros.tipo === "administracao") {
+	if (parametros.tipo === "administracao" && !arquivoId) {
 		if (!contrato.versoes.some((registro) => String(registro.versao) === versao)) notFound();
 		return (
 			<ContratoPdfAbrir
@@ -42,8 +42,10 @@ export default async function Pdf({
 		);
 	}
 	// Contrato externo: o arquivo atual; gerado: a versão pedida.
-	const atual = contrato.arquivos.find((anexo) =>
-		contrato.dados.externo ? anexo.versao <= contrato.versao : anexo.versao === contrato.versao,
+	const atual = contrato.arquivos.find(
+		(anexo) =>
+			anexo.categoria === "contrato" &&
+			(contrato.dados.externo ? anexo.versao <= contrato.versao : anexo.versao === contrato.versao),
 	);
 	const arquivo =
 		arquivoId ? contrato.arquivos.find((anexo) => anexo.id === arquivoId)

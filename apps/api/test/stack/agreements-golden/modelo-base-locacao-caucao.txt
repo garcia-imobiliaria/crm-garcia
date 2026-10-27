@@ -4,7 +4,7 @@ CONTRATO DE LOCAÇÃO RESIDENCIAL, COM CAUÇÃO
 CLÁUSULA PRIMEIRA: IDENTIFICAÇÃO DAS PARTES CONTRATANTES
 I – LOCADOR: [NOME COMPLETO DO LOCADOR], [NACIONALIDADE DO LOCADOR], [ESTADO CIVIL DO LOCADOR], [PROFISSÃO DO LOCADOR], RG nº [RG DO LOCADOR — SE HOUVER] [ÓRGÃO EXPEDIDOR — SE HOUVER], CPF/CNPJ nº [CPF OU CNPJ DO LOCADOR], [QUALIFICAÇÃO DO CÔNJUGE OU REPRESENTANTE — SE APLICÁVEL].
 Representados por sua administradora:
-II – ADMINISTRADORA: Garcia Negócios Imobiliários Ltda., inscrita no CNPJ sob nº: 09.193.509/0001-72, e no CRECI/PB: 007-J, telefone de contato (83)3226-4440/(83) 99896-5113 WhatsApp e e-mail: garcia@garciaimoveis.com.br, situada à Av. Sen. Ruy Carneiro, nº 692, bairro Manaíra, cidade de João Pessoa, Estado da Paraíba, CEP: 58039-180.18639145455001863914545500
+II – ADMINISTRADORA: Garcia Negócios Imobiliários Ltda., inscrita no CNPJ sob nº: 09.193.509/0001-72, e no CRECI/PB: 007-J, telefone de contato (83)3226-4440/(83) 99896-5113 WhatsApp e e-mail: garcia@garciaimoveis.com.br, situada à Av. Sen. Ruy Carneiro, nº 692, bairro Manaíra, cidade de João Pessoa, Estado da Paraíba, CEP: 58039-180.
 III – LOCATÁRIO: [NOME COMPLETO DO LOCATÁRIO], [NACIONALIDADE DO LOCATÁRIO], [ESTADO CIVIL DO LOCATÁRIO], [PROFISSÃO DO LOCATÁRIO], RG nº [RG DO LOCATÁRIO — SE HOUVER] [ÓRGÃO EXPEDIDOR — SE HOUVER], CPF/CNPJ nº [CPF OU CNPJ DO LOCATÁRIO], [QUALIFICAÇÃO DO CÔNJUGE OU REPRESENTANTE — SE APLICÁVEL], telefone [TELEFONE DO LOCATÁRIO], e-mail [E-MAIL DO LOCATÁRIO].
 CLÁUSULA SEGUNDA: DO OBJETO DO CONTRATO
 O presente contrato tem como OBJETO o imóvel de propriedade do Locador, situado à:
@@ -67,7 +67,7 @@ CLÁUSULA DÉCIMA SÉTIMA: DA CAUÇÃO
 [TEXTO DA CLÁUSULA DE CAUÇÃO] Valor: R$ [VALOR DA CAUÇÃO] ([VALOR DA CAUÇÃO POR EXTENSO]). [CONDIÇÕES DA CAUÇÃO]
 CLÁUSULA DÉCIMA OITAVA: DISPOSIÇÕES GERAIS
 Os herdeiros, sucessores ou cessionários das partes contratantes se obrigam desde já ao inteiro teor deste contrato.
-CLÁUSULA DÉCIMA NONA : DO FORO
+CLÁUSULA DÉCIMA NONA: DO FORO
 O presente contrato passa a vigorar entre as partes a partir da assinatura do mesmo, as quais elegem o foro da cidade de João Pessoa / PB, onde se situa o imóvel, para dirimirem quaisquer dúvidas provenientes da execução e cumprimento do mesmo;
 Por estarem, assim justos e contratados, firmam o presente instrumento, em 02 (duas) vias de igual teor, juntamente com 02 (duas) testemunhas.
 [CIDADE DE ASSINATURA], [DATA DE ASSINATURA] ([DATA DE ASSINATURA POR EXTENSO])
@@ -91,6 +91,7 @@ CPF/CNPJ: [CPF OU CNPJ DO LOCATÁRIO]
 
 [NOME DO CÔNJUGE — SE HOUVER] (Cônjuge)
 CPF: [CPF DO CÔNJUGE — SE HOUVER]
+Testemunhas:
 
 
 
@@ -106,4 +107,5 @@ CPF: [CPF DA TESTEMUNHA 2]
 49530076200
 
 ===== word/header1.xml
+
 

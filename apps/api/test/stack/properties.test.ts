@@ -4,6 +4,7 @@ import {
 	contactWriteResponse,
 	failureEnvelope,
 	galleryResponse,
+	PERFIS,
 	propertyCreatedResponse,
 	propertyDetailResponse,
 	propertyListResponse,
@@ -697,4 +698,63 @@ test("erros de cadastro, lista e edição de imóvel trazem mensagem e nada inte
 		404,
 		failureEnvelope,
 	);
+});
+
+test("mobília da vistoria é persistida e rejeita distribuição malformada", async () => {
+	const sessaoGerente = como("gerente");
+	const imovel = await novoImovel("corretor", { visivel_corretores: true });
+	const id = imovel.id;
+	const data = { "quartos:1": ["cama_casal"], "cozinhas:1": ["microondas"] };
+	checked(
+		await sessaoGerente.put(`/api/imoveis/${id}`, {
+			dados_complementares: { vistoria_mobilia: data },
+		}),
+		200,
+		propertyWriteResponse,
+	);
+	expect(
+		checked(await sessaoGerente.get(`/api/imoveis/${id}`), 200, propertyDetailResponse).dados
+			.dados_complementares?.vistoria_mobilia,
+	).toEqual(data);
+	expect(
+		(
+			await sessaoGerente.put(`/api/imoveis/${id}`, {
+				dados_complementares: { vistoria_mobilia: { "quartos:1": "cama" } },
+			})
+		).status,
+	).toBe(400);
+	expect(
+		(
+			await sessaoGerente.put(`/api/imoveis/${id}`, {
+				dados_complementares: { vistoria_mobilia: { "sala inválida": [] } },
+			})
+		).status,
+	).toBe(400);
+	checked(
+		await sessaoGerente.put("/api/imoveis/00000000-0000-4000-8000-000000000000", {
+			dados_complementares: { vistoria_mobilia: data },
+		}),
+		404,
+		failureEnvelope,
+	);
+	for (const perfil of PERFIS) {
+		const resposta = await como(perfil).put(`/api/imoveis/${id}`, {
+			dados_complementares: { vistoria_mobilia: data },
+		});
+		if (["administrador", "gerente", "corretor"].includes(perfil))
+			checked(resposta, 200, propertyWriteResponse);
+		else checked(resposta, 403, failureEnvelope);
+	}
+	const updates = await Promise.all([
+		sessaoGerente.put(`/api/imoveis/${id}`, { dados_complementares: { vistoria_mobilia: data } }),
+		sessaoGerente.put(`/api/imoveis/${id}`, { dados_complementares: { quintais: 1 } }),
+	]);
+	updates.forEach((resposta) => checked(resposta, 200, propertyWriteResponse));
+	const final = checked(
+		await sessaoGerente.get(`/api/imoveis/${id}`),
+		200,
+		propertyDetailResponse,
+	).dados;
+	expect(final.dados_complementares?.vistoria_mobilia).toEqual(data);
+	expect(final.dados_complementares?.quintais).toBe(1);
 });

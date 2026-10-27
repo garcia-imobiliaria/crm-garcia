@@ -27,7 +27,7 @@ test("locação preenche os modelos sem variáveis ou exemplos do arquivo origin
 		expect(texto).toContain(extenso.data("2026-05-22"));
 		expect(texto).toContain(extenso.data("2027-05-22"));
 		expect(texto).toContain("do IGP-M,");
-		expect(conteudo.local).toBe(`João Pessoa, ${extenso.data("2026-05-20")}`);
+		expect(conteudo.local).toBe("João Pessoa, 20 de maio de 2026.");
 		expect(conteudo.semAdministradora).toBe(false);
 		if (garantia === "seguro") expect(texto).toContain("25.027.928/0001-90");
 		else expect(texto).not.toContain("LOFT");
@@ -102,12 +102,10 @@ test("inclusões de condomínio, água e gás são descritas conforme as opçõe
 						texto.startsWith("Como aluguel mensal"),
 					) ?? "";
 				expect(texto).toContain("já incluso o condomínio");
-				if (agua && gas)
-					expect(texto).toContain("(estando a água e o gás inclusos no valor do condomínio)");
-				else {
-					expect(texto).toContain(`Água ${agua ? "inclusa" : "não inclusa"}`);
-					expect(texto).toContain(`gás ${gas ? "incluso" : "não incluso"}`);
-				}
+				expect(texto).not.toMatch(/Água não inclusa|gás não incluso/);
+				if (agua) expect(texto).toContain("Água inclusa");
+				if (gas) expect(texto).toMatch(/gás incluso/i);
+				if (agua && !gas) expect(texto).toContain("condomínio (Água inclusa).");
 			}
 });
 
@@ -206,4 +204,44 @@ test("modelo base LOFT preserva os itens romanos da garantia", () => {
 		(item) => item.indice > 98 && item.indice < 130,
 	))
 		expect(substituicoes[paragrafo.indice]).toBe(paragrafo.texto);
+});
+
+test("revisão de redação e índice Todos nos modelos de locação", () => {
+	for (const garantia of ["fiador", "seguro"] as const) {
+		const texto = tudo(
+			gerarLocacao({ ...locacao(garantia), indice_reajuste: "Todos" as const }).substituicoes,
+		);
+		expect(texto).toContain("período anual do (IGPM ou IGP ou IPC, etc.)");
+		expect(texto).toContain("deste contrato, conterão");
+		expect(texto).toContain("CLÁUSULA DÉCIMA SÉTIMA");
+		expect(texto).not.toMatch(
+			/providencias|vigentes a época|por escrito a LOCATÁRIA|LOCATÁRIA findo|responsabilizado por|ULA P$/m,
+		);
+		expect(texto).toContain("responsabilizada por");
+	}
+});
+
+test("concordância das correções segue gênero e quantidade de locatários", () => {
+	for (const tratamento of ["feminino", "masculino"] as const)
+		for (const quantidade of [1, 2]) {
+			const dados = locacao("fiador");
+			dados.locatarios = Array.from({ length: quantidade }, (_, posicao) => ({
+				...pessoa(`Pessoa ${posicao}`, "99222233344"),
+				tratamento,
+			}));
+			const sufixo = (tratamento === "feminino" ? "a" : "o") + (quantidade === 2 ? "s" : "");
+			const texto = tudo(gerarLocacao(dados).substituicoes);
+			expect(texto).toContain(`utilização inadequada praticad${sufixo}`);
+			expect(texto).toContain(`ficando responsabilizad${sufixo} por`);
+			expect(texto).toContain(
+				`por escrito ${
+					tratamento === "feminino" ?
+						quantidade === 2 ?
+							"às"
+						:	"à"
+					: quantidade === 2 ? "aos"
+					: "ao"
+				} LOCAT`,
+			);
+		}
 });

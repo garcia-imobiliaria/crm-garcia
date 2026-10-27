@@ -1,3 +1,5 @@
+import { inspectionFurnitureSchema } from "@crm/shared";
+
 import * as contatosVinculados from "./contatosVinculados";
 import * as repositorio from "./repositorio";
 
@@ -30,9 +32,12 @@ const BOOLEANOS: string[] = [
 	"contrato_exclusividade",
 ];
 const NUMEROS: string[] = [
+	"lavabos",
+	"quintais",
 	"salas",
 	"cozinhas",
 	"varandas",
+	"terracos",
 	"areas_servico",
 	"dependencias",
 	"area_construida",
@@ -70,7 +75,10 @@ function validarComplementos(dados: unknown): string[] {
 	if (!dados || typeof dados !== "object" || Array.isArray(dados))
 		return ["Dados complementares inválidos."];
 	for (const [chave, valor] of Object.entries(dados)) {
-		if (contatosVinculados.campos.includes(chave)) {
+		if (chave === "vistoria_mobilia") {
+			if (!inspectionFurnitureSchema.safeParse(valor).success)
+				erros.push("Mobília por ambiente inválida.");
+		} else if (contatosVinculados.campos.includes(chave)) {
 			if (!contatosVinculados.validarCampo(chave, valor))
 				erros.push(`${chave}: contatos inválidos ou percentuais diferentes de 100%.`);
 		} else if (chave in ENUMS) {
@@ -84,7 +92,7 @@ function validarComplementos(dados: unknown): string[] {
 				(typeof valor !== "number" ||
 					!Number.isFinite(valor) ||
 					valor < 0 ||
-					valor > 999999999 ||
+					valor > (["lavabos", "quintais"].includes(chave) ? 50 : 999999999) ||
 					(!["area_construida", "taxas_extras"].includes(chave) && !Number.isInteger(valor)))
 			)
 				erros.push(`${chave}: número inválido.`);

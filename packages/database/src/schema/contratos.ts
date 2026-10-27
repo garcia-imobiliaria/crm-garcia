@@ -18,7 +18,12 @@ import { imoveis } from "./imoveis";
 import { bytea } from "./tipos";
 import { usuarios } from "./usuarios";
 
-import type { AgreementData, AgreementSettingsData } from "@crm/shared";
+import type {
+	AgreementData,
+	AgreementDocumentCategory,
+	AgreementSettingsData,
+	OwnedPropertyData,
+} from "@crm/shared";
 
 export const contratos = pgTable(
 	"contratos",
@@ -92,9 +97,22 @@ export const contrato_arquivos = pgTable(
 		conteudo: bytea("conteudo").notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
+		// Cada categoria guarda o histórico de anexos dela; os antigos são do contrato.
+		categoria: text().$type<AgreementDocumentCategory>().default("contrato").notNull(),
 	},
 	(table) => [
 		index("contrato_arquivos_contrato").using("btree", table.contrato_id),
+		index("contrato_arquivos_categoria").using(
+			"btree",
+			table.contrato_id,
+			table.categoria,
+			table.criado_em.desc(),
+			table.id.desc(),
+		),
+		check(
+			"contrato_arquivos_categoria_check",
+			sql`categoria IN ('contrato', 'administracao', 'vistoria_entrada', 'vistoria_saida')`,
+		),
 		foreignKey({
 			columns: [table.contrato_id],
 			foreignColumns: [contratos.id],
@@ -132,5 +150,25 @@ export const contrato_configuracao = pgTable(
 			name: "contrato_configuracao_atualizado_por_fkey",
 		}),
 		check("contrato_configuracao_id_check", sql`id = 1`),
+	],
+);
+
+// Imóveis da própria imobiliária: regras por proprietário (linha única, versionada).
+export const imoveis_proprios_config = pgTable(
+	"imoveis_proprios_config",
+	{
+		id: integer().primaryKey().notNull(),
+		versao: integer().default(1).notNull(),
+		regras: jsonb().$type<OwnedPropertyData["regras"]>().default([]).notNull(),
+		atualizado_por: uuid(),
+		atualizado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
+	},
+	(table) => [
+		foreignKey({
+			columns: [table.atualizado_por],
+			foreignColumns: [usuarios.id],
+			name: "imoveis_proprios_config_atualizado_por_fkey",
+		}),
+		check("imoveis_proprios_config_id_check", sql`id = 1`),
 	],
 );

@@ -22,6 +22,34 @@
       "when": 1792249662229,
       "tag": "0002_dados_iniciais",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793117715957,
+      "tag": "0003_contratos_categorias",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793117716780,
+      "tag": "0004_indice_reajuste_todos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793117724782,
+      "tag": "0005_imoveis_proprios",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793117725629,
+      "tag": "0006_imoveis_proprios_inicial",
+      "breakpoints": true
     }
   ]
 }

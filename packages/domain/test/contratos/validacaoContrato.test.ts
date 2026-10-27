@@ -132,3 +132,35 @@ test("venda sem cidade de assinatura usa a cidade da imobiliária", () => {
 	expect(cidade("")).toBe(AGREEMENT_SIGNING_CITY);
 	expect(cidade("Recife")).toBe("Recife");
 });
+
+test("venda preserva comissão e datas operacionais, recusando finalização anterior", () => {
+	const dados = venda();
+	expect(
+		validarContrato({
+			...dados,
+			financeiro: {
+				comissao_percentual: "5",
+				comissao_valor: (Number(dados.aluguel) * 0.05).toFixed(2),
+				pagamento: "2027-01-02",
+				finalizacao: "2027-02-03",
+			},
+		}),
+	).toHaveProperty("financeiro.finalizacao", "2027-02-03");
+	expect(
+		campos({
+			...dados,
+			financeiro: {
+				comissao_percentual: "101",
+				comissao_valor: "5",
+				pagamento: "2026-02-30",
+				finalizacao: "2020-01-01",
+			},
+		}),
+	).toHaveProperty("financeiro.finalizacao");
+});
+
+test("contrato não sobrescreve a preferência de repasse do contato", () => {
+	const dados = { ...locacao(), com_administracao: true, pagamento: "boleto" };
+	expect(validarContrato({ ...dados, repasse_metodo: "pix" })).not.toHaveProperty("repasse_metodo");
+	expect(validarContrato(dados)).toHaveProperty("pagamento", "boleto");
+});

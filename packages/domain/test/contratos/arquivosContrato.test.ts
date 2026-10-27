@@ -71,7 +71,7 @@ test("configuração padrão: índice, prazo, percentuais e as três cláusulas"
 		expect(() => validarConfiguracao(ruim)).toThrow(ErroContrato);
 });
 
-test("conversão em PDF: uma por vez, reaproveitada para o mesmo Word e 503 quando falha", async () => {
+test("conversão em PDF: no máximo duas ao mesmo tempo, reaproveitada para o mesmo Word e 503 quando falha", async () => {
 	let ativas = 0,
 		maximo = 0,
 		chamadas = 0;
@@ -80,22 +80,27 @@ test("conversão em PDF: uma por vez, reaproveitada para o mesmo Word e 503 quan
 		ativas++;
 		maximo = Math.max(maximo, ativas);
 		await new Promise((resolver) => setTimeout(resolver, 10));
-		await writeFile(path.join(pasta, "contrato.pdf"), `%PDF ${path.basename(entrada)}`);
+		await writeFile(path.join(pasta, "contrato.pdf"), `%PDF-1.7 ${path.basename(entrada)}`);
 		ativas--;
 	});
 	const [primeiro, segundo, terceiro] = await Promise.all([
 		pdfDeWord(Buffer.from("a")),
 		pdfDeWord(Buffer.from("b")),
 		pdfDeWord(Buffer.from("a")),
+		pdfDeWord(Buffer.from("c")),
+		pdfDeWord(Buffer.from("d")),
 	]);
-	expect(maximo).toBe(1);
-	expect(chamadas).toBe(2);
-	expect(primeiro.toString()).toBe("%PDF contrato.docx");
+	expect(maximo).toBe(2);
+	expect(chamadas).toBe(4);
+	expect(primeiro.toString()).toBe("%PDF-1.7 contrato.docx");
 	expect(terceiro).toBe(primeiro);
 	expect(segundo.length).toBeGreaterThan(0);
 	usarConversor(() => Promise.reject(new Error("soffice ausente")));
 	await expect(pdfDeWord(Buffer.from("x"))).rejects.toMatchObject({ status: 503 });
+	// Saída que não é PDF também é falha.
+	usarConversor(async (_entrada, pasta) => writeFile(path.join(pasta, "contrato.pdf"), "erro"));
+	await expect(pdfDeWord(Buffer.from("y"))).rejects.toMatchObject({ status: 503 });
 	// A falha não fica no cache nem trava a fila.
-	usarConversor(async (_entrada, pasta) => writeFile(path.join(pasta, "contrato.pdf"), "%PDF"));
-	expect((await pdfDeWord(Buffer.from("x"))).toString()).toBe("%PDF");
+	usarConversor(async (_entrada, pasta) => writeFile(path.join(pasta, "contrato.pdf"), "%PDF-1.7"));
+	expect((await pdfDeWord(Buffer.from("x"))).toString()).toBe("%PDF-1.7");
 });

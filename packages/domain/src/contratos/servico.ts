@@ -1,21 +1,29 @@
 // Operações dos contratos de locação, venda e temporada: quem pode o quê, versões, anexos e
 // documentos. A camada HTTP só lê a requisição e escreve a resposta.
-import { AGREEMENT_FILES_MAX, AGREEMENT_KINDS } from "@crm/shared";
+import { AGREEMENT_FILES_MAX, AGREEMENT_KINDS, agreementDocumentCategory } from "@crm/shared";
 
 import { gestao } from "../acesso/acessoImoveis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { restricaoUnicaViolada } from "../comum/erros";
+import { buscarCaracteristicas } from "../imoveis/caracteristicas";
+import * as imoveisRepositorio from "../imoveis/repositorio";
 
-import { capturarAdministracao, wordAdministracao } from "./administracaoContrato";
+import {
+	capturarAdministracao,
+	wordAdministracao,
+	wordAdministracaoBase,
+} from "./administracaoContrato";
 import { arquivoValido, nomeArquivo } from "./arquivosContrato";
 import { validarConfiguracao } from "./configuracaoContrato";
-import { conferirAcesso, sincronizarContatos } from "./contatosContrato";
-import { pdfDeWord } from "./conversaoPdf";
+import { conferirAcesso, conferirCasaisVendedores, sincronizarContatos } from "./contatosContrato";
+import { pdfDePlanilha, pdfDeWord } from "./conversaoPdf";
 import * as documentos from "./documentoContrato";
+import { carregarProprios, idsProprios } from "./imoveisProprios";
 import { prepararModeloBase } from "./modeloBaseContrato";
 import { renderizar } from "./preenchimentoDocx";
 import * as repositorio from "./repositorio";
 import { ErroContrato, pendencias, validarContrato } from "./validacaoContrato";
+import { planejarVistoria, planilhaVistoria } from "./vistoria";
 
 import type { AgreementData } from "@crm/shared";
 
@@ -28,6 +36,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Tipo MIME do Word (`.docx`). */
 export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** Tipo MIME da planilha do Excel (`.xlsx`). */
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /** Arquivo pronto para enviar: bytes, tipo e nome do download. */
 export interface Documento {
@@ -117,7 +128,10 @@ export async function salvarContrato(
 			const atual = id ? await obter(conexao, usuario, id, true) : undefined;
 			if (atual && versao !== atual.versao)
 				throw new ErroContrato("Este contrato foi atualizado. Reabra a versão mais recente.", 409);
+			// Os dados importados do sistema de origem não mudam por este formulário.
+			if (atual?.dados.gestao) validado.gestao = atual.dados.gestao;
 			await sincronizarContatos(conexao.banco, usuario, validado);
+			await conferirCasaisVendedores(conexao.banco, validado);
 			if (validado.com_administracao) {
 				validado.administracao = await capturarAdministracao(conexao.banco, validado);
 				await conferirAcesso(conexao.banco, usuario, validado);
@@ -161,6 +175,7 @@ export async function listarContratos(usuario: Usuario, modalidade?: string) {
 		...(modalidade ? { modalidade } : {}),
 		...(gestao(usuario) ? {} : { criadoPor: usuario.id }),
 	});
+	const proprios = idsProprios(await carregarProprios(conexao.banco));
 	const linhas = [];
 	for (const contrato of contratos) {
 		try {
@@ -170,7 +185,25 @@ export async function listarContratos(usuario: Usuario, modalidade?: string) {
 			throw erro;
 		}
 		const conteudo = contrato.dados;
+		const locacaoCompleta = "garantia" in conteudo && conteudo.modalidade === "locacao";
+		const gestaoDaLinha = {
+			...conteudo.gestao,
+			...(conteudo.dia_pagamento ? { dia_pagamento: conteudo.dia_pagamento } : {}),
+			...(locacaoCompleta ?
+				{
+					vencimento: conteudo.vencimento,
+					dia_pagamento: conteudo.dia_pagamento,
+					uso: conteudo.uso,
+				}
+			:	{}),
+			// Sem dados importados, a administração usa a taxa padrão da imobiliária.
+			...(!conteudo.gestao && conteudo.com_administracao ? { administracao_percentual: "10" } : {}),
+		};
+		const fimPadrao = "fim" in conteudo ? conteudo.fim : "";
 		linhas.push({
+			proprio: proprios.has(contrato.imovel_id),
+			imovel: await repositorio.resumoDoImovel(conexao.banco, contrato.imovel_id),
+			gestao: gestaoDaLinha,
 			id: contrato.id,
 			titulo: contrato.titulo,
 			versao: contrato.versao,
@@ -180,7 +213,10 @@ export async function listarContratos(usuario: Usuario, modalidade?: string) {
 			locatarios: conteudo.locatarios.map((parte) => parte.nome),
 			valor: conteudo.aluguel,
 			inicio: conteudo.inicio,
-			fim: "fim" in conteudo ? conteudo.fim : "",
+			fim:
+				conteudo.modalidade === "venda" ?
+					(conteudo.financeiro?.finalizacao ?? fimPadrao)
+				:	fimPadrao,
 			externo: conteudo.externo,
 			com_administracao: !!conteudo.com_administracao,
 			arquivo: await repositorio.arquivoAtual(conexao.banco, contrato, conteudo.externo),
@@ -276,7 +312,8 @@ export async function documentoDaVersao(
 	if (pedido.tipo === "administracao") {
 		if (conteudo.modalidade !== "locacao" || !conteudo.com_administracao || !conteudo.administracao)
 			throw new ErroContrato("Esta versão não possui contrato de administração.", 404);
-		const word = await wordAdministracao(conteudo.administracao);
+		// O download é a minuta: dados de repasse que faltam saem como campos em vermelho.
+		const word = await wordAdministracao(conteudo.administracao, { minuta: true });
 		return {
 			conteudo: formato === "pdf" ? await pdfDeWord(word) : word,
 			mime: formato === "pdf" ? "application/pdf" : DOCX,
@@ -302,14 +339,17 @@ export async function documentoDaVersao(
  * @param arquivo.mime - Tipo informado (já conferido contra os aceitos).
  * @param arquivo.conteudo - Bytes recebidos.
  * @param arquivo.nome - Nome informado, ainda codificado para URL.
+ * @param arquivo.categoria - Tipo do documento (`contrato` quando ausente).
  *
  * @returns Id, nome e versão do anexo.
  */
 export async function anexarArquivo(
 	usuario: Usuario,
 	id: string,
-	arquivo: { mime: string; conteudo: unknown; nome: string | undefined },
+	arquivo: { mime: string; conteudo: unknown; nome: string | undefined; categoria?: unknown },
 ) {
+	const categoria = agreementDocumentCategory.safeParse(arquivo.categoria ?? "contrato");
+	if (!categoria.success) throw new ErroContrato("Selecione um tipo de documento válido.");
 	const { mime, conteudo } = arquivo;
 	if (!Buffer.isBuffer(conteudo) || !(await arquivoValido(conteudo, mime)))
 		throw new ErroContrato("Arquivo inválido: envie um PDF ou DOCX íntegro de até 10 MB.");
@@ -322,6 +362,8 @@ export async function anexarArquivo(
 	nome = nome.replaceAll(/[\\/\p{Cc}]/gu, "_").slice(0, 180) || "Contrato";
 	return emTransacao(async (conexao) => {
 		const contrato = await obter(conexao, usuario, id, true);
+		if (contrato.dados.modalidade === "venda" && categoria.data !== "contrato")
+			throw new ErroContrato("Venda permite somente arquivo de contrato.");
 		if ((await repositorio.contarArquivos(conexao.banco, contrato.id)) >= AGREEMENT_FILES_MAX)
 			throw new ErroContrato(
 				`Limite de ${String(AGREEMENT_FILES_MAX)} arquivos por contrato.`,
@@ -334,6 +376,7 @@ export async function anexarArquivo(
 			mime,
 			conteudo,
 			criado_por: usuario.id,
+			categoria: categoria.data,
 		});
 	});
 }
@@ -396,17 +439,75 @@ export async function excluirContrato(usuario: Usuario, id: string, versao: unkn
  *
  * @param modalidade - Modalidade pedida.
  * @param garantia - Garantia pedida (locação).
+ * @param tipo - `administracao` para o contrato de administração da locação.
  *
  * @returns O documento.
  */
 export async function documentoModeloBase(
 	modalidade: unknown,
 	garantia: unknown,
+	tipo?: unknown,
 ): Promise<Documento> {
+	if (tipo === "administracao") {
+		if (modalidade !== "locacao")
+			throw new ErroContrato("Administração disponível apenas para locação.");
+		return {
+			conteudo: await wordAdministracaoBase(),
+			mime: DOCX,
+			nome: "Contrato base - Administração.docx",
+		};
+	}
+	if (tipo !== undefined) throw new ErroContrato("Tipo de modelo inválido.");
 	const modelo = prepararModeloBase(modalidade, garantia);
 	return {
 		conteudo: await renderizar(modelo.conteudo, modelo.modelo),
 		mime: DOCX,
 		nome: modelo.nome,
 	};
+}
+
+/**
+ * Planilha de vistoria em branco, a mesma para entrada e saída, montada com os ambientes e
+ * características atuais do imóvel.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contrato.
+ * @param formato - `xlsx` ou `pdf`.
+ *
+ * @returns O documento.
+ */
+export async function documentoVistoria(
+	usuario: Usuario,
+	id: string,
+	formato: string,
+): Promise<Documento> {
+	if (formato !== "xlsx" && formato !== "pdf") throw new ErroContrato("Formato inválido.");
+	const conexao = conexaoPadrao();
+	const contrato = await obter(conexao, usuario, id);
+	if (contrato.dados.modalidade === "venda")
+		throw new ErroContrato("Vistoria disponível para locação e temporada.");
+	const imovel = await imoveisRepositorio.buscarImovel(conexao.banco, contrato.imovel_id);
+	if (!imovel) throw new ErroContrato("Imóvel não encontrado.", 404);
+	const plano = planejarVistoria({
+		...imovel,
+		caracteristicas: await buscarCaracteristicas(conexao.banco, imovel.id),
+	});
+	const planilha = await planilhaVistoria(plano, {
+		endereco: [
+			imovel.logradouro,
+			imovel.numero,
+			imovel.complemento,
+			imovel.bairro,
+			imovel.cidade,
+			imovel.estado,
+			imovel.cep,
+		]
+			.filter(Boolean)
+			.join(", "),
+		locadores: contrato.dados.locadores.map((parte) => parte.nome).join("; "),
+		locatarios: contrato.dados.locatarios.map((parte) => parte.nome).join("; "),
+	});
+	return formato === "pdf" ?
+			{ conteudo: await pdfDePlanilha(planilha), mime: "application/pdf", nome: "Vistoria.pdf" }
+		:	{ conteudo: planilha, mime: XLSX, nome: "Vistoria.xlsx" };
 }

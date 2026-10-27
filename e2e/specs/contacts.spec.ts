@@ -112,7 +112,8 @@ test("cadastro completo: foto enquadrada, endereço, banco, Pix, documentos e pr
 	await page.getByLabel("Conta e dígito").blur();
 	await expect(page.getByLabel("Conta e dígito")).toHaveValue("12345-6");
 
-	await page.getByText("Pix", { exact: true }).click();
+	// A seção da chave Pix (o método de repasse também tem a opção "Pix").
+	await page.locator("summary").getByText("Pix", { exact: true }).click();
 	await page.getByLabel("Tipo de chave").selectOption("email");
 	await page.getByLabel("Chave Pix").fill("pix.contato@teste.example");
 
@@ -238,9 +239,10 @@ test("corretor vê contatos compartilhados e não vê os privados de outros usu�
 	api,
 }) => {
 	const gerente = await api.como("gerente");
-	const privado = buildContact();
+	// Nomes únicos: a busca é por trecho, e um nome sorteado pode estar contido em outro contato.
+	const privado = buildContact({ nome: `Privado ${faker.string.alphanumeric(8)}` });
 	expect((await gerente.post("/api/contatos", privado)).status).toBe(201);
-	const compartilhado = buildContact();
+	const compartilhado = buildContact({ nome: `Compartilhado ${faker.string.alphanumeric(8)}` });
 	expect((await gerente.post("/api/contatos", { ...compartilhado, privado: false })).status).toBe(
 		201,
 	);

@@ -10,7 +10,7 @@ import path from "node:path";
 import express from "express";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
-import { criarBancoDescartavel, migrar, opcoesPool } from "@crm/database";
+import { criarBancoDescartavel, migrar, opcoesPool, PASTA_MIGRACOES } from "@crm/database";
 import email from "@crm/domain/comum/email";
 import pool from "@crm/domain/comum/pool";
 import { excluirVencidos } from "@crm/domain/contatos/retencaoDocumentosContatos";
@@ -360,8 +360,17 @@ test("retenção: documento de contato sem vínculo por 45 dias é excluído, co
 	);
 });
 
+/** Migrações geradas, pelo diário do `drizzle-kit`: o banco de teste deve ter todas aplicadas. */
+const MIGRACOES = (
+	JSON.parse(fs.readFileSync(path.join(PASTA_MIGRACOES, "meta", "_journal.json"), "utf8")) as {
+		entries: unknown[];
+	}
+).entries.length;
+
 test("migração repetível e índice de e-mail sem distinção de caixa", async () => {
-	expect(await contar("SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations")).toBe(3);
+	expect(await contar("SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations")).toBe(
+		MIGRACOES,
+	);
 	await expect(
 		pool.query(
 			"INSERT INTO usuarios (nome,email,senha_hash) VALUES ('Duplicado','CORRETOR@example.com','hash')",
@@ -373,7 +382,9 @@ test("migração recusa um banco das migrações SQL anteriores sem aplicar nada
 	await pool.query("CREATE TABLE schema_migrations (arquivo TEXT PRIMARY KEY)");
 	try {
 		await expect(migrar(pool)).rejects.toThrow("migrações SQL anteriores");
-		expect(await contar("SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations")).toBe(3);
+		expect(await contar("SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations")).toBe(
+			MIGRACOES,
+		);
 	} finally {
 		await pool.query("DROP TABLE schema_migrations");
 	}

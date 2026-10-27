@@ -76,7 +76,20 @@ export function gerarLocacao(dados: LeaseData): ConteudoDocumento {
 	 */
 	function tratamento(texto: string): string {
 		if (/^(?:I|III|IV)\s*[–-]/.test(texto)) return texto;
-		let resultado = texto;
+		const locatario = concordancia("locatario", dados.locatarios);
+		let resultado = texto
+			.replaceAll("deste contrato conterão", "deste contrato, conterão")
+			.replaceAll("providencias", "providências")
+			.replaceAll("junto as cessionárias", "junto às cessionárias")
+			.replaceAll("debito", "débito")
+			.replaceAll("vigentes a época", "vigentes à época")
+			.replaceAll("por escrito a LOCATÁRIA", "por escrito à LOCATÁRIA")
+			.replaceAll(/(LOCAT[ÁA]RI[OA]S?) findo/g, "$1, findo")
+			.replaceAll(
+				"utilização inadequada praticados",
+				`utilização inadequada praticad${locatario.artigo}`,
+			)
+			.replaceAll("ficando responsabilizado por", `ficando responsabilizad${locatario.artigo} por`);
 		for (const papel of ["locador", "locatario", "fiador"] as const) {
 			const lista = grupos[papel];
 			if (!lista.length) continue;
@@ -169,15 +182,16 @@ export function gerarLocacao(dados: LeaseData): ConteudoDocumento {
 				dados.condominio_incluso ? "já incluso o condomínio" : (
 					`não incluso o condomínio, no valor de ${moeda(dados.condominio)}`
 				);
-			const consumo =
-				dados.condominio_incluso && dados.agua_inclusa && dados.gas_incluso ?
-					" (estando a água e o gás inclusos no valor do condomínio)"
-				:	`. Água ${dados.agua_inclusa ? "inclusa" : "não inclusa"} e gás ${dados.gas_incluso ? "incluso" : "não incluso"}`;
-			conteudo = `Como aluguel mensal, a LOCATÁRIA se obrigará a pagar, no dia ${String(Number(dados.vencimento.slice(-2)))} de todo mês mediante ${PAGAMENTOS[dados.pagamento]}, o valor de ${moeda(dados.aluguel)}, ${condominio}${consumo}. Caso o condomínio sofra algum reajuste, o valor será repassado a LOCATÁRIA.`;
+			const inclusos = [
+				dados.agua_inclusa ? "Água inclusa" : "",
+				dados.gas_incluso ? "gás incluso" : "",
+			].filter(Boolean);
+			const consumo = inclusos.length > 0 ? ` (${inclusos.join(" e ")})` : "";
+			conteudo = `Como aluguel mensal, a LOCATÁRIA se obrigará a pagar, no dia ${String(dados.dia_pagamento ?? Number(dados.vencimento.slice(-2)))} de todo mês mediante ${PAGAMENTOS[dados.pagamento]}, o valor de ${moeda(dados.aluguel)}, ${condominio}${consumo}. Caso o condomínio sofra algum reajuste, o valor será repassado a LOCATÁRIA.`;
 		}
 		// O índice escolhido substitui a lista de exemplos do modelo. "Sem reajuste" mantém o texto
 		// original até a imobiliária definir a redação.
-		if (dados.indice_reajuste !== "Sem reajuste")
+		if (dados.indice_reajuste !== "Sem reajuste" && dados.indice_reajuste !== "Todos")
 			conteudo = conteudo.replace("(IGPM ou IGP ou IPC, etc.)", dados.indice_reajuste);
 		if (dados.padroes.multa_atraso)
 			conteudo = conteudo.replace("2% (dois)", `${dados.padroes.multa_atraso}%`);
@@ -193,7 +207,9 @@ export function gerarLocacao(dados: LeaseData): ConteudoDocumento {
 			conteudo = `A presente locação terá o lapso temporal de validade de ${extenso.prazo(dados.inicio, dados.fim).texto}, com início em ${extenso.data(dados.inicio)} e término em ${extenso.data(dados.fim)}, data a qual o imóvel deverá ser devolvido nas condições previstas no contrato, efetivando-se com a entrega das chaves, independentemente de aviso ou qualquer outra medida judicial ou extrajudicial.`;
 		if (conteudo.includes("CLÁUSULA DÉCIMA SETIMA")) {
 			substituicoes[indice] =
-				dados.garantia === "caucao" ? "CLÁUSULA DÉCIMA SÉTIMA: DA CAUÇÃO" : conteudo;
+				dados.garantia === "caucao" ?
+					"CLÁUSULA DÉCIMA SÉTIMA: DA CAUÇÃO"
+				:	conteudo.replace("SETIMA", "SÉTIMA");
 			pulaGarantia = true;
 			continue;
 		}
@@ -226,7 +242,7 @@ export function gerarLocacao(dados: LeaseData): ConteudoDocumento {
 			dados.garantia === "caucao" ?
 				"CONTRATO DE LOCAÇÃO RESIDENCIAL, COM CAUÇÃO"
 			:	(base[0]?.texto ?? "CONTRATO DE LOCAÇÃO"),
-		local: `${dados.cidade_assinatura}, ${extenso.data(dados.assinatura)}`,
+		local: `${dados.cidade_assinatura}, ${extenso.dataLonga(dados.assinatura)}.`,
 		pares,
 		nomes: [...dados.locadores, ...dados.locatarios, ...dados.fiadores].flatMap((pessoa) =>
 			[pessoa.nome, pessoa.conjuge?.nome ?? ""].filter(Boolean),

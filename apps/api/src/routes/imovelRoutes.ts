@@ -110,6 +110,8 @@ router.post(
 const gestaoContratos = autorizar("administrador", "gerente");
 const equipeContratos = autorizar("administrador", "gerente", "corretor");
 // As rotas fixas vêm antes das de `:id`.
+router.get("/contratos/proprios", gestaoContratos, contratos.proprios);
+router.put("/contratos/proprios", gestaoContratos, contratos.proprios);
 router.get("/contratos/modelo-base", gestaoContratos, contratos.modeloBase);
 router.get("/contratos/configuracao", equipeContratos, contratos.configuracao);
 router.put("/contratos/configuracao", gestaoContratos, contratos.configuracao);
@@ -118,6 +120,7 @@ router.post("/contratos", equipeContratos, contratos.salvar);
 router.get("/contratos/:id", equipeContratos, validarId, contratos.detalhe);
 router.put("/contratos/:id", equipeContratos, validarId, contratos.salvar);
 router.delete("/contratos/:id", gestaoContratos, validarId, contratos.excluir);
+router.get("/contratos/:id/vistoria/:formato", gestaoContratos, validarId, contratos.vistoria);
 router.get("/contratos/:id/baixar/:formato", gestaoContratos, validarId, contratos.baixar);
 router.post(
 	"/contratos/:id/documentos",
