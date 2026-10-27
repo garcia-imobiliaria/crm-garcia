@@ -16,3 +16,5 @@ export * from "./public";
 export * from "./olx";
 export * from "./common";
 export * from "./responses";
+
+export * from "./owned-properties";

@@ -12,6 +12,8 @@ import {
 	contactWriteResponse,
 	failureEnvelope,
 	formOptionsResponse,
+	ownedPropertyResponse,
+	PERFIS,
 } from "@crm/shared";
 import { checked, faker, parsed, presente, rawData } from "@crm/testing";
 
@@ -933,6 +935,120 @@ test("dia de pagamento persiste de 1 a 31 e recusa valores inválidos", async ()
 		agreementDetailResponse,
 	).dados;
 	expect(detalhe.dados).toMatchObject({ dia_pagamento: 31 });
+});
+
+test("imóveis próprios: configuração, permissões, validação e concorrência", async () => {
+	const gerente = como("gerente"),
+		url = "/api/contratos/proprios";
+	for (const perfil of PERFIS) {
+		const resposta = await como(perfil).get(url);
+		if (perfil === "administrador" || perfil === "gerente")
+			checked(resposta, 200, ownedPropertyResponse);
+		else {
+			checked(resposta, 403, failureEnvelope);
+			expect(resposta.text).not.toContain("proprietarios");
+			checked(await como(perfil).put(url, { versao: 1, regras: [] }), 403, failureEnvelope);
+		}
+	}
+	const dono = await contato(gerente, "Nivaldo Garcia Neto");
+	const imovel = await novoImovel(gerente, { proprietarios: [{ id: dono.id, percentual: 100 }] });
+	const outro = await novoImovel(gerente);
+	const comprador = await contato(gerente, "Locatário imóvel próprio QA");
+	const contrato = checked(
+		await gerente.post("/api/contratos", {
+			dados: {
+				externo: true,
+				modalidade: "locacao",
+				titulo: "Próprio QA",
+				imovel_id: imovel.id,
+				locadores: [{ contato_id: dono.id, nome: dono.nome, tipo_pessoa: "fisica" }],
+				locatarios: [{ contato_id: comprador.id, nome: comprador.nome, tipo_pessoa: "fisica" }],
+				aluguel: "1800.00",
+				inicio: "2026-01-01",
+				fim: "2027-01-01",
+				dia_pagamento: 31,
+			},
+		}),
+		201,
+		agreementWriteResponse,
+	).dados;
+	expect(
+		checked(
+			await gerente.get("/api/contratos?modalidade=locacao"),
+			200,
+			agreementListResponse,
+		).dados.find((linha) => linha.id === contrato.id),
+	).toMatchObject({ proprio: true, gestao: { dia_pagamento: 31 } });
+	const configuracaoProprios = checked(await gerente.get(url), 200, ownedPropertyResponse).dados;
+	expect(
+		configuracaoProprios.proprietarios.find((proprietario) => proprietario.id === dono.id),
+	).toMatchObject({
+		padrao: true,
+		imoveis: [{ id: imovel.id, foto: null, inquilinos: [comprador.nome] }],
+	});
+	checked(
+		await gerente.put(url, {
+			versao: configuracaoProprios.versao,
+			regras: [{ contato_id: inexistente, todos: true, imoveis: [] }],
+		}),
+		404,
+		failureEnvelope,
+	);
+	checked(
+		await gerente.put(url, {
+			versao: configuracaoProprios.versao,
+			regras: [{ contato_id: dono.id, todos: false, imoveis: [outro.id] }],
+		}),
+		400,
+		failureEnvelope,
+	);
+	checked(
+		await gerente.put(url, {
+			versao: configuracaoProprios.versao,
+			regras: [{ contato_id: dono.id, todos: "sim", imoveis: [] }],
+		}),
+		400,
+		failureEnvelope,
+	);
+	checked(
+		await gerente.put(url, {
+			versao: configuracaoProprios.versao,
+			regras: [{ contato_id: dono.id, adicionado: false, todos: true, imoveis: [] }],
+		}),
+		400,
+		failureEnvelope,
+	);
+	const regra = { contato_id: dono.id, todos: false, imoveis: [imovel.id] };
+	const respostas = await Promise.all([
+		gerente.put(url, { versao: configuracaoProprios.versao, regras: [regra] }),
+		como("administrador").put(url, { versao: configuracaoProprios.versao, regras: [regra] }),
+	]);
+	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([200, 409]);
+	for (const resposta of respostas)
+		if (resposta.status === 200) checked(resposta, 200, ownedPropertyResponse);
+		else checked(resposta, 409, failureEnvelope);
+	const novo = checked(await gerente.get(url), 200, ownedPropertyResponse).dados;
+	expect(novo.regras).toEqual([regra]);
+	// Explicit empty selection disables the default rather than re-enabling it.
+	checked(
+		await gerente.put(url, {
+			versao: novo.versao,
+			regras: [{ ...regra, adicionado: false, imoveis: [] }],
+		}),
+		200,
+		ownedPropertyResponse,
+	);
+	expect(checked(await gerente.get(url), 200, ownedPropertyResponse).dados.regras).toEqual([
+		{ ...regra, adicionado: false, imoveis: [] },
+	]);
+	checked(await gerente.get(`/api/contatos/${dono.id}`), 200, contactDetailResponse);
+	expect(
+		checked(
+			await gerente.get("/api/contratos?modalidade=locacao"),
+			200,
+			agreementListResponse,
+		).dados.find((linha) => linha.id === contrato.id)?.proprio,
+	).toBe(false);
 });
 
 test("venda externa: comissão, datas, cônjuges e versões preservadas", async () => {

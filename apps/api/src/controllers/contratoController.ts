@@ -1,3 +1,4 @@
+import * as imoveisProprios from "@crm/domain/contratos/imoveisProprios";
 import * as contratos from "@crm/domain/contratos/servico";
 import { AGREEMENT_FILE_TYPES } from "@crm/shared";
 
@@ -212,4 +213,34 @@ async function modeloBase(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-export { anexar, arquivo, baixar, configuracao, detalhe, excluir, listar, modeloBase, salvar };
+/**
+ * GET e PUT /api/contratos/proprios — regras de imóveis próprios (gestão).
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Próximo middleware.
+ */
+async function proprios(req: Request, res: Response, next: NextFunction) {
+	try {
+		const dados =
+			req.method === "GET" ?
+				await imoveisProprios.lerImoveisProprios()
+			:	await imoveisProprios.gravarImoveisProprios(usuarioDe(req), req.body);
+		res.json({ sucesso: true, dados });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+export {
+	anexar,
+	arquivo,
+	baixar,
+	configuracao,
+	detalhe,
+	excluir,
+	listar,
+	modeloBase,
+	proprios,
+	salvar,
+};

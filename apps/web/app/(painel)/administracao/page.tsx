@@ -48,6 +48,12 @@ export default async function Gestao() {
 							"Acompanhar pedidos de exclusão",
 							exclusoes?.total || 0,
 						],
+						[
+							"/administracao/imoveis-proprios",
+							"Imóveis próprios",
+							"Selecionar contatos e imóveis",
+							null,
+						],
 					] as [string, string, string, number | null][]
 				).map(([url, rotulo, desc, total]) => (
 					<Link className="crm-sheet crm-management-card" href={url} key={url}>

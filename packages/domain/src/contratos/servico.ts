@@ -16,6 +16,7 @@ import { validarConfiguracao } from "./configuracaoContrato";
 import { conferirAcesso, conferirCasaisVendedores, sincronizarContatos } from "./contatosContrato";
 import { pdfDeWord } from "./conversaoPdf";
 import * as documentos from "./documentoContrato";
+import { carregarProprios, idsProprios } from "./imoveisProprios";
 import { prepararModeloBase } from "./modeloBaseContrato";
 import { renderizar } from "./preenchimentoDocx";
 import * as repositorio from "./repositorio";
@@ -168,6 +169,7 @@ export async function listarContratos(usuario: Usuario, modalidade?: string) {
 		...(modalidade ? { modalidade } : {}),
 		...(gestao(usuario) ? {} : { criadoPor: usuario.id }),
 	});
+	const proprios = idsProprios(await carregarProprios(conexao.banco));
 	const linhas = [];
 	for (const contrato of contratos) {
 		try {
@@ -193,6 +195,7 @@ export async function listarContratos(usuario: Usuario, modalidade?: string) {
 		};
 		const fimPadrao = "fim" in conteudo ? conteudo.fim : "";
 		linhas.push({
+			proprio: proprios.has(contrato.imovel_id),
 			imovel: await repositorio.resumoDoImovel(conexao.banco, contrato.imovel_id),
 			gestao: gestaoDaLinha,
 			id: contrato.id,

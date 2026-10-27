@@ -100,6 +100,7 @@ test("painel do gerente: contratos", async ({ page }) => {
 	await entrar(page, "gerente");
 	const paginas: [string, string][] = [
 		["/contratos", "Contratos"],
+		["/administracao/imoveis-proprios", "Imóveis próprios"],
 		["/contratos?modalidade=venda", "Contratos · Venda"],
 		["/contratos/configuracao", "Configuração padrão"],
 		["/contratos/novo?modalidade=venda", "Adicionar contrato de compra e venda · Venda"],

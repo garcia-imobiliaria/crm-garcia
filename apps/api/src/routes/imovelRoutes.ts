@@ -110,6 +110,8 @@ router.post(
 const gestaoContratos = autorizar("administrador", "gerente");
 const equipeContratos = autorizar("administrador", "gerente", "corretor");
 // As rotas fixas vêm antes das de `:id`.
+router.get("/contratos/proprios", gestaoContratos, contratos.proprios);
+router.put("/contratos/proprios", gestaoContratos, contratos.proprios);
 router.get("/contratos/modelo-base", gestaoContratos, contratos.modeloBase);
 router.get("/contratos/configuracao", equipeContratos, contratos.configuracao);
 router.put("/contratos/configuracao", gestaoContratos, contratos.configuracao);

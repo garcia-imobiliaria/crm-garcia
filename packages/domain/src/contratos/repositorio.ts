@@ -1,13 +1,21 @@
-// Consultas dos contratos (tabelas `contratos`, `contrato_versoes`, `contrato_arquivos` e
-// `contrato_configuracao`). Só este arquivo conhece as tabelas; o serviço decide o resto.
+// Consultas dos contratos (tabelas `contratos`, `contrato_versoes`, `contrato_arquivos`,
+// `contrato_configuracao` e `imoveis_proprios_config`). Só este arquivo conhece as tabelas; o
+// serviço decide o resto.
 import { and, count, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
 
 import { schema } from "@crm/database";
 
 import type { Banco } from "@crm/database";
-import type { AgreementSettingsData } from "@crm/shared";
+import type { AgreementSettingsData, OwnedPropertyData } from "@crm/shared";
 
-const { contrato_arquivos, contrato_configuracao, contrato_versoes, contratos, imoveis } = schema;
+const {
+	contrato_arquivos,
+	contrato_configuracao,
+	contrato_versoes,
+	contratos,
+	imoveis,
+	imoveis_proprios_config,
+} = schema;
 
 /** Colunas de um contrato que as respostas expõem. */
 const colunasContrato = {
@@ -357,4 +365,77 @@ export async function resumoDoImovel(banco: Banco, imovelId: string) {
 		.from(imoveis)
 		.where(eq(imoveis.id, imovelId));
 	return imovel;
+}
+
+/**
+ * Regras de imóveis próprios (linha única).
+ *
+ * @param banco - Conexão ou transação.
+ * @param travar - Trava a linha até o fim da transação.
+ *
+ * @returns Versão e regras, ou `undefined` num banco sem os dados iniciais.
+ */
+export async function lerRegrasProprios(banco: Banco, travar = false) {
+	const consulta = banco
+		.select({ versao: imoveis_proprios_config.versao, regras: imoveis_proprios_config.regras })
+		.from(imoveis_proprios_config)
+		.where(eq(imoveis_proprios_config.id, 1));
+	const [configuracao] = await (travar ? consulta.for("update") : consulta);
+	return configuracao;
+}
+
+/**
+ * Grava as regras de imóveis próprios numa versão nova.
+ *
+ * @param banco - Transação.
+ * @param regras - Regras validadas.
+ * @param usuarioId - Quem alterou.
+ */
+export async function gravarRegrasProprios(
+	banco: Banco,
+	regras: OwnedPropertyData["regras"],
+	usuarioId: string,
+) {
+	await banco
+		.update(imoveis_proprios_config)
+		.set({
+			regras,
+			versao: sql`${imoveis_proprios_config.versao} + 1`,
+			atualizado_por: usuarioId,
+			atualizado_em: sql`now()`,
+		})
+		.where(eq(imoveis_proprios_config.id, 1));
+}
+
+/**
+ * Contatos com os imóveis de que são proprietários: endereço, foto de capa e os inquilinos dos
+ * contratos de locação e temporada ativos.
+ *
+ * @param banco - Conexão ou transação.
+ *
+ * @returns Os contatos, por nome.
+ */
+export async function proprietariosComImoveis(banco: Banco) {
+	const resultado = await banco.execute<{
+		id: string;
+		nome: string;
+		imoveis: OwnedPropertyData["proprietarios"][number]["imoveis"];
+	}>(sql`
+		SELECT c.id, c.nome, COALESCE(jsonb_agg(jsonb_build_object(
+			'id', i.id,
+			'endereco', concat_ws(', ', nullif(i.logradouro, ''), nullif(i.numero, ''), nullif(i.complemento, ''), nullif(i.bairro, ''), nullif(i.cidade, ''), nullif(i.estado, '')),
+			'foto', (SELECT f.url FROM imovel_fotos f WHERE f.imovel_id = i.id ORDER BY f.is_capa DESC, f.ordem, f.id LIMIT 1),
+			'inquilinos', COALESCE((
+				SELECT jsonb_agg(parte->>'nome')
+				FROM contratos ct CROSS JOIN LATERAL jsonb_array_elements(COALESCE(ct.dados->'locatarios', '[]'::jsonb)) parte
+				WHERE ct.imovel_id = i.id AND ct.excluido_em IS NULL AND ct.dados->>'modalidade' IN ('locacao', 'temporada')
+			), '[]'::jsonb)
+		) ORDER BY i.logradouro) FILTER (WHERE i.id IS NOT NULL), '[]'::jsonb) AS imoveis
+		FROM contatos c
+		LEFT JOIN imovel_proprietarios p ON p.contato_id = c.id
+		LEFT JOIN imoveis i ON i.id = p.imovel_id
+		GROUP BY c.id, c.nome
+		ORDER BY c.nome
+	`);
+	return resultado.rows;
 }

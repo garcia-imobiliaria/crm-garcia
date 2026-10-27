@@ -17,6 +17,7 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 	]),
 	["GET", /^contatos-acessos$/],
 	["GET", /^contratos\/modelo-base$/],
+	...["GET", "PUT"].map((metodo): [string, RegExp] => [metodo, /^contratos\/proprios$/]),
 	...["GET", "PUT"].map((metodo): [string, RegExp] => [metodo, /^contratos\/configuracao$/]),
 	...["GET", "POST"].map((metodo): [string, RegExp] => [metodo, /^contratos$/]),
 	...["GET", "PUT", "DELETE"].map((metodo): [string, RegExp] => [
