@@ -1,6 +1,7 @@
 // Participantes do contrato e o cadastro de contatos: acesso, contatos novos, dados ausentes
 // completados e vínculo de cônjuge. O contrato guarda sua própria cópia dos dados.
 import { podeVer } from "../acesso/acessoImoveis";
+import { restricaoUnicaViolada } from "../comum/erros";
 import { validarExtras } from "../contatos/cadastroContato";
 import * as contatosRepositorio from "../contatos/repositorio";
 import * as imoveisRepositorio from "../imoveis/repositorio";
@@ -24,6 +25,34 @@ const COMPLETAVEIS = [
 	"cnpj",
 	"rg",
 ] as const;
+
+/** Nome de cada identificador único do contato, como aparece na mensagem. */
+const IDENTIFICADORES: Record<string, string> = {
+	telefone: "O telefone",
+	email: "O e-mail",
+	cpf: "O CPF",
+	cnpj: "O CNPJ",
+	rg: "O RG",
+};
+
+/**
+ * Traduz o identificador repetido ao completar um contato numa mensagem com o nome da pessoa.
+ *
+ * @param erro - Erro capturado ao gravar o contato.
+ * @param nome - Nome da pessoa no contrato.
+ *
+ * @returns O erro de contrato, ou o erro original quando é outro.
+ */
+function identidadeDeOutro(erro: unknown, nome: string): unknown {
+	const campo = restricaoUnicaViolada(erro)?.replace("contatos_duplicado_", "");
+	const rotulo = campo ? IDENTIFICADORES[campo] : undefined;
+	if (!rotulo) return erro;
+	return new ErroContrato(
+		`${rotulo} de ${nome} já pertence a outro contato. Selecione esse contato no contrato.`,
+		409,
+		{ cause: erro },
+	);
+}
 
 /**
  * Pessoas de um contrato, com os cônjuges.
@@ -124,7 +153,11 @@ export async function sincronizarContatos(banco: Banco, usuario: Usuario, dados:
 		pessoa.email ||= contato.email ?? "";
 		const chaves = Object.keys(campos);
 		if (!chaves.length) continue;
-		await contatosRepositorio.atualizarContato(banco, contato.id, campos);
+		try {
+			await contatosRepositorio.atualizarContato(banco, contato.id, campos);
+		} catch (erro) {
+			throw identidadeDeOutro(erro, pessoa.nome);
+		}
 		await contatosRepositorio.anotarHistorico(
 			banco,
 			[contato.id],

@@ -14,7 +14,7 @@ Contrato externo existe nas três modalidades. Cada imóvel tem no máximo **um 
 
 ## Regras
 
-- **Participantes** vêm dos contatos. O que o contato já tem é preservado; só os campos **vazios** (nacionalidade, estado civil, profissão, RG, órgão expedidor, CPF/CNPJ, telefone, e-mail, sexo) são completados ao salvar, com registro no histórico do contato. O contrato guarda a sua própria cópia dos dados.
+- **Participantes** vêm dos contatos. O que o contato já tem é preservado; só os campos **vazios** (nacionalidade, estado civil, profissão, RG, órgão expedidor, CPF/CNPJ, telefone, e-mail, sexo) são completados ao salvar, com registro no histórico do contato. Se o CPF, CNPJ, RG, telefone ou e-mail informado já pertence a outro contato, o contrato não é salvo (409) e a mensagem diz de quem é o dado, para selecionar o contato certo. O contrato guarda a sua própria cópia dos dados.
 - **Cônjuge**: cada pessoa tem um único cônjuge (restrição no banco, vale com gravações simultâneas). Incluí-lo no contrato grava o vínculo nos dois contatos. Cônjuge assina ao lado e não tem papel próprio; pessoa jurídica não tem cônjuge (informa-se o representante).
 - **Tratamento** (masculino/feminino) vem do sexo do contato e define a concordância ("locador", "locadora", "locadores", "às locatárias"). Nunca é deduzido do nome. Nacionalidade e estado civil acompanham o tratamento.
 - **Valores e datas** são gerados com número e extenso (centavos inteiros, sem ponto flutuante); o prazo é contado em meses de calendário completos mais dias restantes (29/02/2024 a 01/03/2025 = 12 meses e 1 dia). Valores, datas e durações saem em negrito.

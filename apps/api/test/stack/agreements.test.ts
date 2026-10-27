@@ -8,6 +8,7 @@ import {
 	agreementSettingsResponse,
 	agreementWriteResponse,
 	contactDetailResponse,
+	contactListResponse,
 	contactSpouseResponse,
 	contactWriteResponse,
 	failureEnvelope,
@@ -1341,4 +1342,52 @@ test("locação externa preserva condições, fiadores e gestão após editar", 
 			})
 		).status,
 	).toBe(409);
+});
+
+test("CPF ou e-mail de outro contato na parte responde 409 com o nome, sem gravar nada", async () => {
+	const gerente = como("gerente");
+	const { dados, contatos } = await locacao(gerente, "Identidade QA");
+	const [, locataria] = contatos;
+	const cpf = cpfUnico();
+	const email = `identidade.${faker.string.alphanumeric(8).toLowerCase()}@teste.example`;
+	checked(
+		await gerente.post("/api/contatos", { nome: `Identidade QA dono ${cpf}`, cpf, email }),
+		201,
+		contactWriteResponse,
+	);
+	const contarContratos = async () =>
+		checked(await gerente.get("/api/contratos"), 200, agreementListResponse).dados.length;
+	const antes = await contarContratos();
+	const recusado = async (corpo: unknown) => {
+		const resposta = await gerente.post("/api/contratos", { dados: corpo });
+		expect(resposta.status, resposta.text).toBe(409);
+		return parsed(resposta, failureEnvelope).mensagem;
+	};
+
+	// Contato existente cujo CPF vazio seria completado com o CPF de outro contato.
+	expect(await recusado({ ...dados, locatarios: [parte(locataria, { cpf })] })).toBe(
+		`O CPF de ${locataria.nome} já pertence a outro contato. Selecione esse contato no contrato.`,
+	);
+	// Pessoa nova no contrato com o e-mail de outro contato: o contato novo também não fica.
+	const nova = `Identidade QA nova ${cpf}`;
+	expect(
+		await recusado({
+			...dados,
+			locatarios: [parte({ id: "", nome: nova }, { contato_id: null, email })],
+		}),
+	).toBe(`O e-mail de ${nova} já pertence a outro contato. Selecione esse contato no contrato.`);
+
+	expect(await contarContratos()).toBe(antes);
+	const ficha = checked(
+		await gerente.get(`/api/contatos/${locataria.id}`),
+		200,
+		contactDetailResponse,
+	).dados;
+	expect(ficha.cpf ?? "").toBe("");
+	const busca = checked(
+		await gerente.get(`/api/contatos?busca=${encodeURIComponent(nova)}`),
+		200,
+		contactListResponse,
+	).dados;
+	expect(busca).toEqual([]);
 });
