@@ -239,9 +239,10 @@ test("corretor vê contatos compartilhados e não vê os privados de outros usu�
 	api,
 }) => {
 	const gerente = await api.como("gerente");
-	const privado = buildContact();
+	// Nomes únicos: a busca é por trecho, e um nome sorteado pode estar contido em outro contato.
+	const privado = buildContact({ nome: `Privado ${faker.string.alphanumeric(8)}` });
 	expect((await gerente.post("/api/contatos", privado)).status).toBe(201);
-	const compartilhado = buildContact();
+	const compartilhado = buildContact({ nome: `Compartilhado ${faker.string.alphanumeric(8)}` });
 	expect((await gerente.post("/api/contatos", { ...compartilhado, privado: false })).status).toBe(
 		201,
 	);
