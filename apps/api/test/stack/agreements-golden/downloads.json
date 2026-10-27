@@ -1,0 +1,118 @@
+{
+	"cabecalhos": {
+		"word": {
+			"content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			"content-disposition": "attachment; filename*=UTF-8''Golden%20downloads.docx",
+			"cache-control": "no-store",
+			"x-content-type-options": "nosniff",
+			"content-security-policy": "default-src 'none'; sandbox"
+		},
+		"wordVersao1": {
+			"content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			"content-disposition": "attachment; filename*=UTF-8''Golden%20downloads.docx",
+			"cache-control": "no-store",
+			"x-content-type-options": "nosniff",
+			"content-security-policy": "default-src 'none'; sandbox"
+		},
+		"pdf": {
+			"content-type": "application/pdf",
+			"content-disposition": "attachment; filename*=UTF-8''Golden%20downloads.pdf",
+			"cache-control": "no-store",
+			"x-content-type-options": "nosniff",
+			"content-security-policy": "default-src 'none'; sandbox"
+		},
+		"pdfVisualizar": {
+			"content-type": "application/pdf",
+			"content-disposition": "inline; filename*=UTF-8''Golden%20downloads.pdf",
+			"cache-control": "no-store",
+			"x-content-type-options": "nosniff",
+			"content-security-policy": "default-src 'none'; sandbox"
+		},
+		"administracao": {
+			"content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			"content-disposition": "attachment; filename*=UTF-8''Administra%C3%A7%C3%A3o%20-%20Golden%20downloads.docx",
+			"cache-control": "no-store",
+			"x-content-type-options": "nosniff",
+			"content-security-policy": "default-src 'none'; sandbox"
+		},
+		"anexo": {
+			"content-type": "application/pdf",
+			"content-disposition": "attachment; filename*=UTF-8''Golden%20downloads.pdf",
+			"cache-control": "no-store",
+			"x-content-type-options": "nosniff",
+			"content-security-policy": "default-src 'none'; sandbox"
+		},
+		"anexoVisualizar": {
+			"content-type": "application/pdf",
+			"content-disposition": "inline; filename*=UTF-8''Golden%20downloads.pdf",
+			"cache-control": "no-store",
+			"x-content-type-options": "nosniff",
+			"content-security-policy": "default-src 'none'; sandbox"
+		},
+		"modeloBase": {
+			"content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			"content-disposition": "attachment; filename*=UTF-8''Contrato%20base%20-%20Loca%C3%A7%C3%A3o%20fiador.docx",
+			"cache-control": "no-store",
+			"x-content-type-options": "nosniff",
+			"content-security-policy": "default-src 'none'; sandbox"
+		}
+	},
+	"status": {
+		"word": {
+			"administrador": 200,
+			"gerente": 200,
+			"corretor": 403,
+			"marketing": 403,
+			"financeiro": 403
+		},
+		"wordVersao1": {
+			"administrador": 200,
+			"gerente": 200,
+			"corretor": 403,
+			"marketing": 403,
+			"financeiro": 403
+		},
+		"pdf": {
+			"administrador": 200,
+			"gerente": 200,
+			"corretor": 403,
+			"marketing": 403,
+			"financeiro": 403
+		},
+		"pdfVisualizar": {
+			"administrador": 200,
+			"gerente": 200,
+			"corretor": 403,
+			"marketing": 403,
+			"financeiro": 403
+		},
+		"administracao": {
+			"administrador": 200,
+			"gerente": 200,
+			"corretor": 403,
+			"marketing": 403,
+			"financeiro": 403
+		},
+		"anexo": {
+			"administrador": 200,
+			"gerente": 200,
+			"corretor": 403,
+			"marketing": 403,
+			"financeiro": 403
+		},
+		"anexoVisualizar": {
+			"administrador": 200,
+			"gerente": 200,
+			"corretor": 403,
+			"marketing": 403,
+			"financeiro": 403
+		},
+		"modeloBase": {
+			"administrador": 200,
+			"gerente": 200,
+			"corretor": 403,
+			"marketing": 403,
+			"financeiro": 403
+		}
+	}
+}

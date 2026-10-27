@@ -1,0 +1,52 @@
+===== word/document.xml
+
+CONTRATO PARTICULAR DE PROMESSA DE COMPRA E VENDA DE IMÓVEL RESIDENCIAL URBANO
+Pelo presente instrumento particular, de um lado:
+PROMITENTES VENDEDORES:
+Golden vendedora, brasileira, solteira, professora, inscrita no RG nº 1200007 SSP/PB e CPF nº 710.000.000-07, residente e domiciliada à Rua das Referências, 10, Manaíra, João Pessoa/PB, telefone para contato (83) 98007-0007, e-mail: golden07@example.com
+E de outro lado:
+Golden compradora, brasileira, solteiro, professora, inscrito no RG nº 1200008 SSP/PB e CPF nº 710.000.000-08, residente e domiciliado à Rua das Referências, 10, Manaíra, João Pessoa/PB, telefone para contato (83) 98008-0008, e-mail: golden08@example.com
+Por este instrumento e na melhor forma de direito, as partes supra qualificadas têm entre si justo e acertado o presente Contrato Particular com Promessa de Compra e Venda de Imóvel, o qual reger-se-á pelas seguintes cláusulas e condições:
+CLÁUSULA PRIMEIRA – Os PROMITENTES VENDEDORES, os herdeiros de Golden falecido, CPF 710.000.000-09, que à título de propriedade e aquisição legal são senhores e legítimos proprietários, em plena posse, do imóvel objeto deste Instrumento a seguir descrito e caracterizado:
+IMÓVEL: Rua Golden, 100, Apto 201, matrícula 98765 do 1º Registro
+CLÁUSULA SEGUNDA – Pelo presente instrumento e na melhor forma de direito, os PROMITENTES VENDEDORES prometem vender e o PROMITENTE COMPRADOR, por sua vez, promete comprar o imóvel acima descrito e caracterizado pelo preço certo e ajustado de R$ 350.000,00 (trezentos e cinquenta mil reais), a ser pago da seguinte forma:
+a) A título de sinal e princípio de pagamento, os PROMITENTES COMPRADORES se comprometem a pagar, neste ato, a importância de R$ 70.000,00 (setenta mil reais), assim distribuída:
+(i) R$ 52.500,00 (cinquenta e dois mil e quinhentos reais) destinados aos PROMITENTES VENDEDORES, conforme a divisão estabelecida abaixo; e (ii) R$ 17.500,00 (dezessete mil e quinhentos reais) correspondentes à totalidade da comissão de corretagem devida à GARCIA NEGÓCIOS IMOBILIÁRIOS LTDA – CRECI 007-J, sendo R$ 17.500,00 (dezessete mil e quinhentos reais) de responsabilidade dos PROMITENTES VENDEDORES:
+Golden vendedora — 100% — R$ 52.500,00 (cinquenta e dois mil e quinhentos reais)
+b) Por mera liberalidade e em razão de celeridade na presente transação, o valor integral da comissão de corretagem R$ 17.500,00 (dezessete mil e quinhentos reais)  será pago, neste ato, exclusivamente pelo PROMITENTE VENDEDOR diretamente à GARCIA NEGÓCIOS IMOBILIÁRIOS LTDA, permanecendo inalterada a responsabilidade de cada parte pela sua respectiva quota-parte, nada mais podendo ser exigido a esse título.
+c) Os pagamentos destinados aos herdeiros serão realizados mediante espécie, depósito ou transferência bancária nas respectivas contas informadas pelas partes:
+Golden vendedora — Banco Golden, agência 0001, conta 12345-6
+e) O valor de R$ 280.000,00 (duzentos e oitenta mil reais)  será pago pelo PROMITENTE COMPRADOR no ato da assinatura da escritura definitiva de venda e compra, em moeda corrente nacional, cuja escritura dependerá da conclusão do inventário do espólio de Golden falecido, CPF 710.000.000-09, que irá se processar por via extrajudicial.
+f) O processamento e a concretização do referido inventário ficarão a cargo e sob responsabilidade dos PROMITENTES VENDEDORES, inclusive pelo pagamento de todas as despesas referentes aos emolumentos da escritura de inventário, registro imobiliário, recolhimento de ITCD, impostos, taxas, certidões negativas e demais despesas correlatas. O prazo convencionado para a finalização deste inventário é de 180 (cento e oitenta) dias.
+g) O valor remanescente (determinado na CLÁUSULA SEGUNDA, alínea e), a ser pago na assinatura da Escritura definitiva,  segue a seguinte discriminação:
+   
+Golden vendedora — 100% — R$ 280.000,00 (duzentos e oitenta mil reais)
+Parágrafo único – As partes concordam que o valor acordado para a venda do imóvel, estipulado em R$ 350.000,00 (trezentos e cinquenta mil reais), bem como as parcelas determinadas, permanecerão inalterados independentemente do prazo de conclusão do inventário necessário para a venda do imóvel. Frisa-se, assim, que o valor permanecerá válido e inalterável, não estando sujeito a qualquer reajuste, correção monetária ou modificação.
+CLÁUSULA TERCEIRA – Pela intermediação do negócio, é devida à GARCIA NEGÓCIOS IMOBILIÁRIOS LTDA – CRECI 007-J, a título de comissão de corretagem, a importância total de R$ 17.500,00 (dezessete mil e quinhentos reais), sendo esse valor de responsabilidade dos PROMITENTES VENDEDORES. O pagamento será realizado em espécie, como parte integrante da primeira parcela (valores discriminados na CLÁUSULA SEGUNDA, alínea a).
+Parágrafo primeiro – A comissão de corretagem será devida no ato da assinatura deste contrato, em razão da intermediação e aproximação das partes, nos termos do art. 725 do Código Civil.
+Parágrafo segundo – O não pagamento da respectiva parcela da comissão implicará a cobrança do valor devido, acrescido de correção monetária, juros de mora e honorários advocatícios, sem prejuízo das demais medidas legais cabíveis.
+CLÁUSULA QUARTA – Ao PROMITENTE COMPRADOR se imitirá a posse do imóvel objeto desta promessa, no prazo de 45 (quarenta e cinco) dias a contar da ocasião da assinatura deste contrato, recebendo todas as chaves do mesmo e nas condições em que se encontra e, quanto a esta, nada podendo exigir ou reclamar a qualquer título e em tempo algum, estando o imóvel completamente livre e desembaraçado.
+CLÁUSULA QUINTA – Todas as despesas relacionadas aos emolumentos da escritura definitiva em favor do PROMITENTE COMPRADOR, bem como do registro da mesma junto ao Cartório competente, recolhimento de ITBI e demais despesas corretas, correrão por conta exclusiva dele PROMITENTE COMPRADOR.
+CLÁUSULA SEXTA – O presente contrato é obrigatório para as partes contratantes, seus herdeiros e sucessores, não podendo haver arrependimento nos termos do art. 463 do Código Civil, sendo irrevogável e irretratável.
+CLÁUSULA SÉTIMA – Os PROMITENTES VENDEDORES declaram que não têm contra si nenhuma ação, protesto ou procedimento judicial que prejudiquem a perfeição jurídica deste instrumento, declarando ainda que o imóvel ora transacionado se encontra livre e desembaraçado de quaisquer ônus judiciais ou extrajudiciais, legais, fiscais ou convencionais, estando em dia com os devidos encargos tributários a ele referente, inclusive como usuários de energia elétrica e consumo de água.
+Parágrafo único – Os PROMITENTES VENDEDORES, na hipótese, de quaisquer pendências nas repartições fiscais competentes, sejam elas municipais, estaduais ou federais, até o momento desconhecidas, ficam obrigados a solucioná-las, se essas forem de sua responsabilidade, no menor espaço de tempo possível.
+CLÁUSULA OITAVA – É vedado ao PROMITENTE COMPRADOR ceder a terceiros, total ou parcialmente, os direitos oriundos deste contrato, sem a prévia e expressa anuência dos PROMITENTES VENDEDORES, manifestada por escrito, enquanto não pago o restante do pagamento.
+CLÁUSULA NONA – O PROMITENTE COMPRADOR ficará na posse do imóvel ora transacionado, a partir de 45 (quarenta e cinco) dias a contar da data de assinatura deste instrumento, e, os PROMITENTES VENDEDORES comprometem-se a entregar o referido imóvel totalmente livre e desembaraçado de quaisquer ônus, impostos, taxas, condomínio e demais tributações, inclusive livre e desocupado de inquilinos ou moradores.
+E assim, por estarem justos e contratados, firmam o presente instrumento em 02 (duas) vias de igual teor e forma, para que surta seus jurídicos e legais efeitos, obrigando-se as partes por si, seus herdeiros e/ou sucessores a bem e fielmente cumprir tudo quanto aqui se contém, elegendo desde já, o Foro Central da Comarca de João Pessoa, Capital do Estado da Paraíba, com exclusão de quaisquer outros por mais privilegiados que forem, para dirimir quaisquer dúvidas emanadas do presente contrato.
+João Pessoa, 03/11/2026 (três de novembro de dois mil e vinte e seis)
+
+
+
+Golden vendedora (Vendedora)
+CPF: 710.000.000-07
+
+
+
+
+
+
+Golden compradora (Comprador)
+CPF: 710.000.000-08
+
+
+

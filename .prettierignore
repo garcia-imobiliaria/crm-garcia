@@ -6,3 +6,4 @@ packages/database/migrations/
 docs/
 *.md
 .claude/worktrees/
+apps/api/test/stack/agreements-golden/
