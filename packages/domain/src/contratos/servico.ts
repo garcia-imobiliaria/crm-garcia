@@ -5,6 +5,8 @@ import { AGREEMENT_FILES_MAX, AGREEMENT_KINDS, agreementDocumentCategory } from 
 import { gestao } from "../acesso/acessoImoveis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { restricaoUnicaViolada } from "../comum/erros";
+import { buscarCaracteristicas } from "../imoveis/caracteristicas";
+import * as imoveisRepositorio from "../imoveis/repositorio";
 
 import {
 	capturarAdministracao,
@@ -14,13 +16,14 @@ import {
 import { arquivoValido, nomeArquivo } from "./arquivosContrato";
 import { validarConfiguracao } from "./configuracaoContrato";
 import { conferirAcesso, conferirCasaisVendedores, sincronizarContatos } from "./contatosContrato";
-import { pdfDeWord } from "./conversaoPdf";
+import { pdfDePlanilha, pdfDeWord } from "./conversaoPdf";
 import * as documentos from "./documentoContrato";
 import { carregarProprios, idsProprios } from "./imoveisProprios";
 import { prepararModeloBase } from "./modeloBaseContrato";
 import { renderizar } from "./preenchimentoDocx";
 import * as repositorio from "./repositorio";
 import { ErroContrato, pendencias, validarContrato } from "./validacaoContrato";
+import { planejarVistoria, planilhaVistoria } from "./vistoria";
 
 import type { AgreementData } from "@crm/shared";
 
@@ -33,6 +36,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Tipo MIME do Word (`.docx`). */
 export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** Tipo MIME da planilha do Excel (`.xlsx`). */
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /** Arquivo pronto para enviar: bytes, tipo e nome do download. */
 export interface Documento {
@@ -458,4 +464,50 @@ export async function documentoModeloBase(
 		mime: DOCX,
 		nome: modelo.nome,
 	};
+}
+
+/**
+ * Planilha de vistoria em branco, a mesma para entrada e saída, montada com os ambientes e
+ * características atuais do imóvel.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Id do contrato.
+ * @param formato - `xlsx` ou `pdf`.
+ *
+ * @returns O documento.
+ */
+export async function documentoVistoria(
+	usuario: Usuario,
+	id: string,
+	formato: string,
+): Promise<Documento> {
+	if (formato !== "xlsx" && formato !== "pdf") throw new ErroContrato("Formato inválido.");
+	const conexao = conexaoPadrao();
+	const contrato = await obter(conexao, usuario, id);
+	if (contrato.dados.modalidade === "venda")
+		throw new ErroContrato("Vistoria disponível para locação e temporada.");
+	const imovel = await imoveisRepositorio.buscarImovel(conexao.banco, contrato.imovel_id);
+	if (!imovel) throw new ErroContrato("Imóvel não encontrado.", 404);
+	const plano = planejarVistoria({
+		...imovel,
+		caracteristicas: await buscarCaracteristicas(conexao.banco, imovel.id),
+	});
+	const planilha = await planilhaVistoria(plano, {
+		endereco: [
+			imovel.logradouro,
+			imovel.numero,
+			imovel.complemento,
+			imovel.bairro,
+			imovel.cidade,
+			imovel.estado,
+			imovel.cep,
+		]
+			.filter(Boolean)
+			.join(", "),
+		locadores: contrato.dados.locadores.map((parte) => parte.nome).join("; "),
+		locatarios: contrato.dados.locatarios.map((parte) => parte.nome).join("; "),
+	});
+	return formato === "pdf" ?
+			{ conteudo: await pdfDePlanilha(planilha), mime: "application/pdf", nome: "Vistoria.pdf" }
+		:	{ conteudo: planilha, mime: XLSX, nome: "Vistoria.xlsx" };
 }

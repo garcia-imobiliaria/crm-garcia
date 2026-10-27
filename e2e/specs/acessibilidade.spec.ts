@@ -66,6 +66,7 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 		["/imovel/novo", "Novo imóvel"],
 		[`/imovel/${imovel.id}`, imovel.titulo ?? ""],
 		[`/imovel/${imovel.id}/editar`, "Editar imóvel"],
+		[`/imovel/${imovel.id}/editar?vistoria=1`, "Características para vistoria"],
 		[`/imovel/${imovel.id}/midia`, "Editar mídia"],
 		["/contatos", "Contatos"],
 		[`/contatos/${contato.id}`, contato.nome],

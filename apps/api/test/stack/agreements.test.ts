@@ -1202,6 +1202,110 @@ test("ADM captura percentuais do imóvel e preferências individuais de quatro p
 	expect(contrato.dados.administracao?.repasse_metodo).toBeUndefined();
 });
 
+test("vistoria: downloads concorrentes, validação, ausência e perfis", async () => {
+	const sessaoGerente = como("gerente"),
+		{ dados } = await locacao(sessaoGerente, "Vistoria QA");
+	const contrato = checked(
+		await sessaoGerente.post("/api/contratos", { dados }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	const url = `/api/contratos/${contrato.id}/vistoria/xlsx`;
+	const preview = await sessaoGerente.get(
+		`/api/contratos/${contrato.id}/vistoria/pdf?visualizar=1`,
+	);
+	expect(preview.status).toBe(200);
+	expect(preview.headers.get("content-type")).toBe("application/pdf");
+	expect(preview.headers.get("content-disposition")).toMatch(/^inline/);
+	expect(new TextDecoder().decode(preview.bytes.subarray(0, 5))).toBe("%PDF-");
+
+	for (const perfil of PERFIS) {
+		const resposta = await como(perfil).get(url);
+		if (["administrador", "gerente"].includes(perfil)) {
+			expect(resposta.status).toBe(200);
+			expect(resposta.headers.get("content-type")).toContain("spreadsheetml.sheet");
+			const z = await JSZip.loadAsync(resposta.bytes);
+			expect(z.file("xl/workbook.xml")).not.toBeNull();
+		} else checked(resposta, 403, failureEnvelope);
+	}
+	checked(
+		await sessaoGerente.get(`/api/contratos/${contrato.id}/vistoria/txt`),
+		400,
+		failureEnvelope,
+	);
+	checked(
+		await sessaoGerente.get(`/api/contratos/${inexistente}/vistoria/xlsx`),
+		404,
+		failureEnvelope,
+	);
+	const respostas = await Promise.all([sessaoGerente.get(url), sessaoGerente.get(url)]);
+	expect(respostas.map((resposta) => resposta.status)).toEqual([200, 200]);
+	for (const tipo of ["Flat", "Kitnet"]) {
+		await db.query("UPDATE imoveis SET tipo_imovel=$1 WHERE id=$2", [tipo, dados.imovel_id]);
+		const arquivo = await sessaoGerente.get(url);
+		expect(arquivo.status).toBe(200);
+		const zip = await JSZip.loadAsync(arquivo.bytes);
+		expect(await lerParte(zip, "xl/worksheets/sheet1.xml")).toContain(`Vistoria (${tipo}`);
+		const pdf = await sessaoGerente.get(`/api/contratos/${contrato.id}/vistoria/pdf?visualizar=1`);
+		expect(pdf.status).toBe(200);
+		expect(pdf.headers.get("content-type")).toBe("application/pdf");
+	}
+}, 120_000);
+
+test("documentos por categoria preservam histórico e isolam contrato, ADM e vistorias", async () => {
+	const sessaoGerente = como("gerente");
+	const { dados } = await locacao(sessaoGerente, "Categorias QA");
+	const contratoCriado = checked(
+		await sessaoGerente.post("/api/contratos", { dados }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	const upload = (sessao: Session, id: string, categoria: string) =>
+		sessao.request("POST", `/api/contratos/${id}/documentos?categoria=${categoria}`, {
+			body: pdf(),
+			contentType: "application/pdf",
+			headers: { "X-File-Name": "Documento.pdf" },
+		});
+	expect((await upload(sessaoGerente, contratoCriado.id, "invalido")).status).toBe(400);
+	expect((await upload(sessaoGerente, inexistente, "contrato")).status).toBe(404);
+	for (const perfil of PERFIS) {
+		const resposta = await upload(como(perfil), contratoCriado.id, "vistoria_entrada");
+		expect(resposta.status).toBe(
+			["administrador", "gerente"].includes(perfil) ? 201
+			: perfil === "corretor" ? 404
+			: 403,
+		);
+	}
+	const resultados = await Promise.all([
+		upload(sessaoGerente, contratoCriado.id, "administracao"),
+		upload(sessaoGerente, contratoCriado.id, "vistoria_saida"),
+		upload(sessaoGerente, contratoCriado.id, "contrato"),
+		upload(sessaoGerente, contratoCriado.id, "contrato"),
+	]);
+	resultados.forEach((resposta) => checked(resposta, 201, agreementFileResponse));
+	const detalhe = checked(
+		await sessaoGerente.get(`/api/contratos/${contratoCriado.id}`),
+		200,
+		agreementDetailResponse,
+	).dados;
+	expect(detalhe.arquivos.filter((anexo) => anexo.categoria === "contrato")).toHaveLength(2);
+	expect(detalhe.arquivos.some((anexo) => anexo.categoria === "administracao")).toBe(true);
+	expect(detalhe.arquivos.some((anexo) => anexo.categoria === "vistoria_saida")).toBe(true);
+	const lista = checked(
+		await sessaoGerente.get("/api/contratos?modalidade=locacao"),
+		200,
+		agreementListResponse,
+	).dados;
+	expect(lista.find((anexo) => anexo.id === contratoCriado.id)?.arquivo?.categoria).toBe(
+		"contrato",
+	);
+	for (const anexo of detalhe.arquivos)
+		expect(
+			(await sessaoGerente.get(`/api/contratos/${contratoCriado.id}/documentos/${anexo.id}`))
+				.status,
+		).toBe(200);
+});
+
 test("locação externa preserva condições, fiadores e gestão após editar", async () => {
 	const sessaoGerente = como("gerente");
 	const { dados } = await locacao(sessaoGerente, "Externo completo QA");

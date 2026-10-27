@@ -5,11 +5,13 @@ import {
 	agreementListResponse,
 	contactDetailResponse,
 	contactSpouseResponse,
+	featureCatalogResponse,
 	propertyDetailResponse,
 } from "@crm/shared";
 
 import ContratosPainel from "@/app/components/ContratosPainel";
 import DownloadContratoBase from "@/app/components/DownloadContratoBase";
+import VistoriaEditor from "@/app/components/VistoriaEditor";
 import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 
 import type { AgreementKind } from "@crm/shared";
@@ -24,7 +26,7 @@ const MODALIDADES: Record<AgreementKind, string> = {
 
 /**
  * Contracts: the three modalities, and the panel of the chosen one with the selected contract,
- * its documents and downloads.
+ * its documents and downloads; with `vistoria=1`, the inspection rooms of its property.
  *
  * @param props - Page props.
  * @param props.searchParams - Query string of the request.
@@ -57,6 +59,37 @@ export default async function Contratos({
 		selecionado ? await buscarApi(`/contratos/${selecionado}`, agreementDetailResponse) : null;
 	const propriedade =
 		inicial ? await buscarApi(`/imoveis/${inicial.dados.imovel_id}`, propertyDetailResponse) : null;
+	if (parametros.vistoria === "1") {
+		const retorno =
+			modalidade ?
+				`/contratos?modalidade=${modalidade}${selecionado ? `&contrato=${selecionado}` : ""}`
+			:	"/contratos";
+		const catalogo =
+			inicial && propriedade && modalidade !== "venda" ?
+				await buscarApiObrigatoria("/caracteristicas", featureCatalogResponse)
+			:	null;
+		return (
+			<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
+				<Link href={retorno} className="crm-back-link">
+					← Voltar ao contrato
+				</Link>
+				<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">
+					Características para vistoria
+				</h1>
+				{catalogo && propriedade ?
+					<VistoriaEditor
+						key={propriedade.dados.id}
+						imovel={propriedade.dados}
+						catalogo={catalogo}
+						retorno={retorno}
+					/>
+				:	<p role="alert">
+						Não foi possível encontrar o imóvel deste contrato para editar a vistoria.
+					</p>
+				}
+			</main>
+		);
+	}
 	// Contrato externo: cônjuges dos participantes, como o cadastro os vincula.
 	const conjuges: Record<string, string> = {},
 		pares: Record<string, string> = {};
@@ -80,6 +113,11 @@ export default async function Contratos({
 		);
 	return (
 		<main>
+			{parametros.vistoriaPendente === "1" && (
+				<p role="status">
+					Características enviadas para aprovação. O contrato continua selecionado.
+				</p>
+			)}
 			{modalidade && (
 				<Link href="/contratos" className="crm-secondary crm-back-button">
 					← Voltar às modalidades

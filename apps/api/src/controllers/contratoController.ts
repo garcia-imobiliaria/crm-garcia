@@ -214,6 +214,26 @@ async function modeloBase(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
+ * GET /api/contratos/:id/vistoria/:formato — planilha de vistoria em branco do imóvel.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Próximo middleware.
+ */
+async function vistoria(req: Request, res: Response, next: NextFunction) {
+	try {
+		const documento = await contratos.documentoVistoria(
+			usuarioDe(req),
+			parametro(req, "id"),
+			parametro(req, "formato"),
+		);
+		enviar(res, documento, req.query.visualizar === "1");
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+/**
  * GET e PUT /api/contratos/proprios — regras de imóveis próprios (gestão).
  *
  * @param req - Requisição HTTP.
@@ -243,4 +263,5 @@ export {
 	modeloBase,
 	proprios,
 	salvar,
+	vistoria,
 };
