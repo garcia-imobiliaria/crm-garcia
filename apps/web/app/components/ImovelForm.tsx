@@ -114,9 +114,12 @@ const bools = [
 	"exclusividade_venda",
 ];
 const numeroExtra = [
+	"lavabos",
+	"quintais",
 	"salas",
 	"cozinhas",
 	"varandas",
+	"terracos",
 	"areas_servico",
 	"dependencias",
 	"area_construida",
@@ -653,6 +656,19 @@ export default function ImovelForm({
 								{campo("banheiros", "Banheiros", "number", false, { step: 1 })}
 								{campo("vagas_garagem", "Vagas", "number", false, { step: 1 })}
 								{campo("varandas", "Varandas", "number", true, { step: 1 })}
+								{campo("terracos", "Terraços", "number", true, { step: 1 })}
+								{[
+									["salas", "Salas"],
+									["cozinhas", "Cozinhas"],
+									["areas_servico", "Áreas de serviço"],
+									["dependencias", "Dependências"],
+									["lavabos", "Lavabos (incluídos nos banheiros)"],
+									["quintais", "Quintais"],
+								].map(([chave, rotulo]) => (
+									<span key={chave}>
+										{campo(chave, rotulo, "number", true, { step: 1, min: 0, max: 50 })}
+									</span>
+								))}
 								{campo("area_util", "Área útil (m²)", "number", false, { step: "0.01" })}
 								{campo("area_construida", "Área construída (m²)", "number", true, { step: "0.01" })}
 							</>
