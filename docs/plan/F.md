@@ -54,11 +54,13 @@ Order:
 
 ### F-04 PDF conversion as a service
 
-- **Problem:** LibreOffice inside the API image makes it 801 MB (273 MB without), ties PDF conversion to the API's memory, and CI installs LibreOffice with apt on every integration run.
+- **Problem:** LibreOffice inside the API image makes it 801 MB (273 MB without), ties PDF conversion to the API's memory, and CI installs LibreOffice with apt (cached per runner image since PR #8). The image has Writer only, so the vistoria PDF (an `.xlsx` through `pdfDePlanilha`) fails there with a 503; local runs work because a full LibreOffice has Calc.
 - **Acceptance:**
   - A Gotenberg container (LibreOffice behind HTTP) implements the existing `Conversor` seam (`services/conversaoPdf.ts`, in `packages/domain` after F-14); the local `soffice` converter stays for development without containers.
   - No app image carries LibreOffice. CI runs the real-conversion integration test against a Gotenberg service container.
   - The fonts embedded in the models still render (the existing `contratosPdfLibreOffice` checks pass against Gotenberg).
+  - Both Word (`pdfDeWord`) and spreadsheets (`pdfDePlanilha`, the vistoria checklist) convert through the service, each with a real-conversion test.
+  - The PDF disk cache (`PDF_CACHE_DIR`, a compose volume today) is dropped or kept per instance only: a managed runtime has no durable disk (see F-03), so it must not be required for correctness.
 - **Out of scope:** changing the models; caching PDFs across instances.
 - **Risks / questions:** cold start of the PDF service adds seconds to the first conversion after idle time.
 
