@@ -8,6 +8,7 @@ const text = (relative: string) => readFileSync(join(root, relative), "utf8");
 
 /** A GitHub Actions step, reduced to what the tests look at. */
 interface Step {
+	id?: string;
 	name?: string;
 	uses?: string;
 	run?: string;
@@ -88,6 +89,28 @@ describe("ci.yml stages", () => {
 		const raw = text(".github/workflows/ci.yml");
 		expect(raw).toContain("postgres:16");
 		expect(raw).toContain("axllent/mailpit");
+	});
+
+	test("integration installs LibreOffice from cached packages, keyed on the runner image", () => {
+		const steps = ciWorkflow.jobs.integration?.steps ?? [];
+		const posicao = (busca: (step: Step) => boolean) => steps.findIndex(busca);
+		const restaurar = posicao((step) => step.uses?.startsWith("actions/cache/restore@") ?? false);
+		const instalar = posicao((step) => (step.run ?? "").includes("libreoffice-writer-nogui"));
+		const guardar = posicao((step) => step.uses?.startsWith("actions/cache/save@") ?? false);
+		expect(restaurar).toBeGreaterThanOrEqual(0);
+		expect(instalar).toBeGreaterThan(restaurar);
+		// Saved right after the install, so a failing test run still keeps the packages.
+		expect(guardar).toBe(instalar + 1);
+		const pasta = steps[restaurar]?.with?.path;
+		expect(steps[guardar]?.with?.path).toBe(pasta);
+		const chave = String(steps[restaurar]?.with?.key);
+		const [, origem = ""] = /steps\.([\w-]+)\.outputs/.exec(chave) ?? [];
+		expect(steps.find((step) => step.id === origem)?.run).toContain("$ImageVersion");
+		expect(steps[guardar]?.with?.key).toBe(steps[restaurar]?.with?.key);
+		expect(steps[guardar]?.if).toContain("cache-hit != 'true'");
+		const run = steps[instalar]?.run ?? "";
+		expect(run).toContain("--download-only");
+		expect(run).toContain("Acquire::Retries");
 	});
 
 	test("caches the Bun install cache and the Playwright browsers", () => {

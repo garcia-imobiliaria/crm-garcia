@@ -117,8 +117,36 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
+      # The .deb files are cached per runner image, so a slow Ubuntu mirror only costs the first
+      # run after an image update.
+      - name: Imagem do runner
+        id: imagem
+        run: echo "versao=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Pacotes do LibreOffice em cache
+        id: apt
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/apt-pacotes
+          key: apt-libreoffice-${{ steps.imagem.outputs.versao }}-v1
       - name: LibreOffice e pdftotext (PDF dos contratos)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation poppler-utils
+        run: |
+          pasta="$HOME/apt-pacotes"
+          opcoes=(-o Acquire::Retries=5 -o Acquire::http::Timeout=30)
+          if ! compgen -G "$pasta/*.deb" > /dev/null; then
+            mkdir -p "$pasta/partial"
+            sudo apt-get "${opcoes[@]}" update
+            sudo apt-get "${opcoes[@]}" install -y --no-install-recommends --download-only \
+              -o Dir::Cache::Archives="$pasta" libreoffice-writer-nogui fonts-liberation poppler-utils
+            sudo rm -rf "$pasta/partial" "$pasta/lock"
+            sudo chown -R "$USER" "$pasta"
+          fi
+          sudo apt-get install -y --no-install-recommends "$pasta"/*.deb
+      - name: Guarda os pacotes do LibreOffice
+        if: steps.apt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/apt-pacotes
+          key: apt-libreoffice-${{ steps.imagem.outputs.versao }}-v1
       - run: bun run build
       - run: bun run --filter @crm/api test:stack
       - run: bun run --filter @crm/api test:integration
