@@ -1,7 +1,11 @@
 // Smoke do painel compilado (next start) + API + PostgreSQL num schema descartável.
 // Requer `bun run build` antes. Cobre sessão, cookies, CSRF, páginas e permissões por HTTP.
-import { checked, item, readResponse, SENHA_TESTE } from "@crm/testing";
 import assert from "node:assert/strict";
+
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+
+import email from "@crm/domain/comum/email";
+import { configLogin } from "@crm/domain/usuarios/configLogin";
 import {
 	archiveWriteResponse,
 	closingResponse,
@@ -12,15 +16,17 @@ import {
 	featureCatalogResponse,
 	galleryResponse,
 	olxFeedResponse,
-	type Perfil,
 	propertyCreatedResponse,
 	propertyDetailResponse,
 	propertyWriteResponse,
 } from "@crm/shared";
-import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { configLogin } from "../../src/services/configLogin";
-import email from "../../src/services/email";
-import { subirAmbiente, type Ambiente } from "../support/ambiente";
+import { checked, item, readResponse, SENHA_TESTE } from "@crm/testing";
+
+import { subirAmbiente } from "../support/ambiente";
+
+import type { Perfil } from "@crm/shared";
+
+import type { Ambiente } from "../support/ambiente";
 
 let ambiente: Ambiente;
 let base = "";
@@ -261,7 +267,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	assert.ok(midiaHtml.includes("Adicionar fotos"));
 	assert.match(midiaHtml, /<button[^>]*>Adicionar fotos<\/button>/);
 	assert.match(midiaHtml, /<input[^>]*hidden=""[^>]*aria-label="Selecionar fotos"/);
-	await chamar("/api/imoveis/" + imovel.id, {
+	await chamar(`/api/imoveis/${imovel.id}`, {
 		cookie: cookies.gerente,
 		method: "PUT",
 		body: { publicar_portais: true },
@@ -269,7 +275,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	const olx = await chamar("/api/integracoes/grupo-olx", { cookie: cookies.gerente });
 	assert.ok(
 		checked(await readResponse(olx), 200, olxFeedResponse).dados.imoveis.some(
-			(i) => i.id === imovel.id,
+			(item) => item.id === imovel.id,
 		),
 	);
 	const olxPagina = await (
@@ -288,23 +294,28 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 
 	assert.ok(galeriaHtml.includes(fotoLocal.url));
 	const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF");
-	const doc = await fetch(base + "/api/imoveis/" + imovel.id + "/documentos?tipo=ficha_cadastral", {
-		method: "POST",
-		headers: {
-			"Origin": base,
-			"Cookie": cookies.corretor,
-			"Content-Type": "application/pdf",
-			"X-File-Name": encodeURIComponent("Ficha de teste.pdf"),
+	const envioDocumento = await fetch(
+		`${base}/api/imoveis/${imovel.id}/documentos?tipo=ficha_cadastral`,
+		{
+			method: "POST",
+			headers: {
+				"Origin": base,
+				"Cookie": cookies.corretor,
+				"Content-Type": "application/pdf",
+				"X-File-Name": encodeURIComponent("Ficha de teste.pdf"),
+			},
+			body: pdf,
 		},
-		body: pdf,
+	);
+	const documentoId = checked(await readResponse(envioDocumento), 201, createdIdResponse).dados.id;
+	const documentoBaixado = await chamar(`/api/documentos/${documentoId}`, {
+		cookie: cookies.corretor,
 	});
-	const docId = checked(await readResponse(doc), 201, createdIdResponse).dados.id;
-	const docBaixado = await chamar("/api/documentos/" + docId, { cookie: cookies.corretor });
-	assert.equal(docBaixado.status, 200);
-	assert.ok(docBaixado.headers.get("content-disposition")?.includes("attachment"));
-	assert.deepEqual(Buffer.from(await docBaixado.arrayBuffer()), pdf);
+	assert.equal(documentoBaixado.status, 200);
+	assert.ok(documentoBaixado.headers.get("content-disposition")?.includes("attachment"));
+	assert.deepEqual(Buffer.from(await documentoBaixado.arrayBuffer()), pdf);
 	assert.equal(
-		(await chamar("/api/documentos/" + docId, { cookie: cookies.marketing })).status,
+		(await chamar(`/api/documentos/${documentoId}`, { cookie: cookies.marketing })).status,
 		404,
 	);
 	const evento = await chamar("/api/arquivo", {
@@ -323,7 +334,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		},
 	});
 	const arquivoId = checked(await readResponse(evento), 201, archiveWriteResponse).dados.id;
-	assert.equal((await chamar("/arquivo/" + arquivoId, { cookie: cookies.gerente })).status, 200);
+	assert.equal((await chamar(`/arquivo/${arquivoId}`, { cookie: cookies.gerente })).status, 200);
 	assert.equal((await chamar("/api/opcoes-cadastro", { cookie: cookies.gerente })).status, 200);
 	const novoFechamento = await chamar("/api/imoveis", {
 		cookie: cookies.gerente,
@@ -391,7 +402,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	);
 	assert.equal(
 		(
-			await chamar("/api/contatos/" + contatoId + "/vinculos", {
+			await chamar(`/api/contatos/${contatoId}/vinculos`, {
 				cookie: cookies.gerente,
 				method: "POST",
 				body: { imovel_id: imovelCompartilhado.id, papel: "inquilino" },
@@ -401,7 +412,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	);
 	assert.equal(
 		(
-			await chamar("/api/contatos/" + contatoId + "/historico", {
+			await chamar(`/api/contatos/${contatoId}/historico`, {
 				cookie: cookies.gerente,
 				method: "POST",
 				body: { texto: "Contato de demonstração: visita combinada com a equipe." },
@@ -410,8 +421,8 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		201,
 	);
 	// Documento e foto do contato atravessam o painel como arquivos, sem cache.
-	const docsContato = `/api/contatos/${contatoId}/documentos`;
-	const docContatoEnvio = await fetch(`${base}${docsContato}?tipo=identidade`, {
+	const documentosContato = `/api/contatos/${contatoId}/documentos`;
+	const envioDocumentoContato = await fetch(`${base}${documentosContato}?tipo=identidade`, {
 		method: "POST",
 		headers: {
 			"Origin": base,
@@ -421,9 +432,9 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		},
 		body: pdf,
 	});
-	assert.equal(docContatoEnvio.status, 201);
-	const docContatoId = checked(
-		await readResponse(docContatoEnvio),
+	assert.equal(envioDocumentoContato.status, 201);
+	const documentoContatoId = checked(
+		await readResponse(envioDocumentoContato),
 		201,
 		contactDocumentCreatedResponse,
 	).dados.id;
@@ -443,20 +454,21 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	assert.equal(fotoLida.status, 200);
 	assert.deepEqual(Buffer.from(await fotoLida.arrayBuffer()), fotoContato);
 	assert.equal((await chamar(fotoUrl)).status, 401);
-	const docContatoLido = await chamar(`${docsContato}/${docContatoId}`, {
+	const documentoContatoLido = await chamar(`${documentosContato}/${documentoContatoId}`, {
 		cookie: cookies.gerente,
 	});
-	assert.equal(docContatoLido.status, 200);
-	assert.equal(docContatoLido.headers.get("cache-control"), "no-store");
-	assert.deepEqual(Buffer.from(await docContatoLido.arrayBuffer()), pdf);
+	assert.equal(documentoContatoLido.status, 200);
+	assert.equal(documentoContatoLido.headers.get("cache-control"), "no-store");
+	assert.deepEqual(Buffer.from(await documentoContatoLido.arrayBuffer()), pdf);
 	assert.equal(
-		(await chamar(`${docsContato}/${docContatoId}`, { cookie: cookies.marketing })).status,
+		(await chamar(`${documentosContato}/${documentoContatoId}`, { cookie: cookies.marketing }))
+			.status,
 		403,
 	);
-	assert.equal((await chamar(`${docsContato}/${docContatoId}`)).status, 401);
+	assert.equal((await chamar(`${documentosContato}/${documentoContatoId}`)).status, 401);
 	assert.equal(
 		(
-			await chamar(`${docsContato}/${docContatoId}`, {
+			await chamar(`${documentosContato}/${documentoContatoId}`, {
 				cookie: cookies.gerente,
 				method: "DELETE",
 				origin: "https://outro.example",
@@ -492,7 +504,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	])
 		assert.ok(novoContatoHtml.includes(texto), texto);
 	const contatoHtml = await (
-		await chamar("/contatos/" + contatoId, { cookie: cookies.gerente })
+		await chamar(`/contatos/${contatoId}`, { cookie: cookies.gerente })
 	).text();
 	assert.ok(contatoHtml.includes("Imóveis vinculados"));
 	assert.ok(contatoHtml.includes("Contato de demonstração"));
@@ -513,7 +525,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	).text();
 	assert.match(novoArquivoHtml, /<option value="sim" selected="">Imóvel para arquivo/);
 	const arquivoHtml = await (
-		await chamar("/arquivo/" + arquivoId, { cookie: cookies.gerente })
+		await chamar(`/arquivo/${arquivoId}`, { cookie: cookies.gerente })
 	).text();
 	assert.ok(arquivoHtml.includes("Registro histórico protegido"));
 	assert.ok(!arquivoHtml.includes("Editar evento histórico"));
@@ -528,7 +540,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		200,
 		editRequestListResponse,
 	);
-	if (pendencias.dados.find((p) => p.id === pedidoId)?.status === "pendente") {
+	if (pendencias.dados.find((pedido) => pedido.id === pedidoId)?.status === "pendente") {
 		assert.equal(
 			(
 				await chamar(`/api/solicitacoes-edicao/${pedidoId}/revisao`, {

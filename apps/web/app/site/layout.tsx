@@ -1,8 +1,12 @@
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
+
 import { contato } from "@/lib/vitrine";
+
 import "./vitrine.css";
+
 import MenuEmpresa from "./MenuEmpresa";
+
 export const metadata = {
 	title: {
 		default: "Garcia Imóveis | Encontre seu lugar na Paraíba",

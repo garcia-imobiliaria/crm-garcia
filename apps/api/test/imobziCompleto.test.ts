@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
-import { mapearContato, camposImobzi } from "../scripts/imobzi/dados-completos";
+
+import { camposImobzi, mapearContato } from "../scripts/imobzi/dados-completos";
+
 test("mapeia dados de identificação, endereço, telefones e campos do Imobzi", () => {
-	const c = mapearContato({
+	const contato = mapearContato({
 		db_id: 1,
 		fullname: "Pessoa Teste",
 		private: true,
@@ -18,9 +20,9 @@ test("mapeia dados de identificação, endereço, telefones e campos do Imobzi",
 			],
 		},
 	});
-	expect(c.cpf).toBe("12345678901");
-	expect(c.nacionalidade).toBe("Brasileira");
-	expect(c.endereco.cidade).toBe("João Pessoa");
-	expect(c.privado).toBe(true);
+	expect(contato.cpf).toBe("12345678901");
+	expect(contato.nacionalidade).toBe("Brasileira");
+	expect(contato.endereco.cidade).toBe("João Pessoa");
+	expect(contato.privado).toBe(true);
 	expect(camposImobzi({ x: [[{ field_id: "rg", value: "123" }]] }).rg).toBe("123");
 });

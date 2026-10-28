@@ -1,10 +1,12 @@
 import { expect, test } from "vitest";
+
 import {
-	resumoMensal,
-	mesesRestantes,
 	diasRestantes,
+	mesesRestantes,
 	pagamentoNoMes,
+	resumoMensal,
 } from "../lib/contratos-painel";
+
 test("previsão usa vencimento mensal e taxa real, incluindo 100%", () => {
 	const base = {
 		inicio: "2026-08-10",
@@ -33,31 +35,37 @@ test("previsão usa vencimento mensal e taxa real, incluindo 100%", () => {
 });
 
 test("previsão respeita último vencimento, mês curto, centavos e encerramento", () => {
-	const c = {
+	const contrato = {
 		inicio: "2028-01-31",
 		fim: "2028-03-30",
 		valor: "1234.56",
 		modalidade: "locacao",
 		gestao: { vencimento: "2028-01-31", administracao_percentual: "10" },
 	};
-	expect(resumoMensal([c], "2028-02")).toEqual({
+	expect(resumoMensal([contrato], "2028-02")).toEqual({
 		aluguel: 1234.56,
 		administracao: 123.46,
 		total: 123.46,
 		proprio: 0,
 		quantidade: 1,
 	});
-	expect(resumoMensal([c], "2028-03").quantidade).toBe(0);
+	expect(resumoMensal([contrato], "2028-03").quantidade).toBe(0);
 	expect(
-		resumoMensal([{ ...c, gestao: { ...c.gestao, indeterminado: true } }], "2028-04").quantidade,
+		resumoMensal([{ ...contrato, gestao: { ...contrato.gestao, indeterminado: true } }], "2028-04")
+			.quantidade,
 	).toBe(1);
 	expect(
 		resumoMensal(
-			[{ ...c, gestao: { ...c.gestao, indeterminado: true, encerramento: "2028-03-01" } }],
+			[
+				{
+					...contrato,
+					gestao: { ...contrato.gestao, indeterminado: true, encerramento: "2028-03-01" },
+				},
+			],
 			"2028-04",
 		).quantidade,
 	).toBe(0);
-	expect(resumoMensal([{ ...c, modalidade: "venda" }], "2028-02").quantidade).toBe(0);
+	expect(resumoMensal([{ ...contrato, modalidade: "venda" }], "2028-02").quantidade).toBe(0);
 	expect(mesesRestantes("2028-02-29", "2028-01-31")).toBe(1);
 });
 
@@ -76,7 +84,7 @@ test("dia de pagamento usa mês corrente e limita dias inexistentes", () => {
 });
 
 test("aluguéis próprios não compõem a taxa de administração", () => {
-	const c = {
+	const contrato = {
 		inicio: "2026-01-01",
 		fim: "2027-01-01",
 		modalidade: "locacao",
@@ -86,23 +94,32 @@ test("aluguéis próprios não compõem a taxa de administração", () => {
 	};
 	expect(
 		resumoMensal(
-			[c, { ...c, proprio: false, valor: "2500", gestao: { administracao_percentual: "10" } }],
+			[
+				contrato,
+				{ ...contrato, proprio: false, valor: "2500", gestao: { administracao_percentual: "10" } },
+			],
 			"2026-10",
 		),
 	).toMatchObject({ aluguel: 2500, administracao: 250, proprio: 1800, total: 2050, quantidade: 2 });
 });
 
 test("valor negociado prevalece sem alterar percentual, inclusive isenção", () => {
-	const c = {
+	const contrato = {
 		inicio: "2026-01-01",
 		fim: "2027-01-01",
 		modalidade: "locacao",
 		valor: "2500",
 		gestao: { administracao_percentual: "10", administracao_valor: "200.01" },
 	};
-	expect(resumoMensal([c], "2026-10")).toMatchObject({ administracao: 200.01, total: 200.01 });
+	expect(resumoMensal([contrato], "2026-10")).toMatchObject({
+		administracao: 200.01,
+		total: 200.01,
+	});
 	expect(
-		resumoMensal([{ ...c, gestao: { ...c.gestao, administracao_valor: "0" } }], "2026-10"),
+		resumoMensal(
+			[{ ...contrato, gestao: { ...contrato.gestao, administracao_valor: "0" } }],
+			"2026-10",
+		),
 	).toMatchObject({ administracao: 0, total: 0 });
-	expect(c.gestao.administracao_percentual).toBe("10");
+	expect(contrato.gestao.administracao_percentual).toBe("10");
 });

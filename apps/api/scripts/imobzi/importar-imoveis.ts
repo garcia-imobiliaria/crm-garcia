@@ -4,10 +4,15 @@
 // (usa o imobzi_id para saber se já existe).
 
 import { createHash } from "node:crypto";
-import type { PropertyStage } from "@crm/shared";
+
+import pool from "@crm/domain/comum/pool";
+import { unico } from "@crm/domain/comum/unico";
+
+import { executarScript } from "../executar";
+
 import type { PoolClient } from "pg";
-import pool from "../../src/db/pool";
-import { unico } from "../../src/db/unico";
+
+import type { PropertyStage } from "@crm/shared";
 
 const CHAVE = process.env.IMOBZI_SECRET_KEY;
 const BASE_URL = "https://api.imobzi.app/v1";
@@ -70,8 +75,8 @@ interface ImovelImobzi {
 	cover_photo?: { db_id: string | number };
 }
 
-function pausa(ms: number) {
-	return new Promise((resolve) => setTimeout(resolve, ms));
+function pausa(milissegundos: number) {
+	return new Promise((resolve) => setTimeout(resolve, milissegundos));
 }
 
 async function chamarImobzi<T>(caminho: string, tentativas = 3): Promise<T> {
@@ -105,9 +110,10 @@ async function buscarIdsDeUmaLista(smartList: string) {
 	let pagina = 1;
 
 	while (true) {
-		const caminho = cursor
-			? `/properties?smart_list=${smartList}&cursor=${encodeURIComponent(cursor)}`
-			: `/properties?smart_list=${smartList}`;
+		const caminho =
+			cursor ?
+				`/properties?smart_list=${smartList}&cursor=${encodeURIComponent(cursor)}`
+			:	`/properties?smart_list=${smartList}`;
 
 		const resp: ListaImobzi = await chamarImobzi<ListaImobzi>(caminho);
 		const pagAtual = resp.properties ?? [];
@@ -116,7 +122,7 @@ async function buscarIdsDeUmaLista(smartList: string) {
 			`  [${smartList}] Página ${pagina}: ${pagAtual.length} imóveis (total dessa lista: ${resp.count})`,
 		);
 
-		pagAtual.forEach((p) => ids.push(p.db_id));
+		pagAtual.forEach((imovel) => ids.push(imovel.db_id));
 
 		if (pagAtual.length === 0 || ids.length >= resp.count || !resp.cursor || resp.cursor === cursor)
 			break;
@@ -204,10 +210,10 @@ const MAPA_SITUACAO: Record<string, PropertyStage> = {
 function traduzirSituacao(original?: string): PropertyStage | null {
 	const chave = (original ?? "")
 		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
+		.replaceAll(/[\u0300-\u036f]/g, "")
 		.trim()
 		.toLowerCase()
-		.replace(/[\s-]+/g, "_");
+		.replaceAll(/[\s-]+/g, "_");
 	if (!chave) return null;
 	const traduzida = MAPA_SITUACAO[chave];
 	if (!traduzida)
@@ -215,63 +221,71 @@ function traduzirSituacao(original?: string): PropertyStage | null {
 	return traduzida ?? null;
 }
 
+/**
+ * Coordenadas do Imobzi, só quando as duas existem e cabem no globo.
+ *
+ * @param imovel - Detalhe do imóvel no Imobzi.
+ *
+ * @returns `latitude` e `longitude`, ou nada para manter o imóvel sem ponto no mapa.
+ */
+function coordenadas(imovel: Pick<ImovelImobzi, "latitude" | "longitude">) {
+	const { latitude, longitude } = imovel;
+	if (latitude === undefined || longitude === undefined) return {};
+	if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return {};
+	if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return {};
+	return { latitude, longitude };
+}
+
 // 2) Converte um imóvel do formato Imobzi para o formato da nossa tabela
 
 /**
  * Converte um imóvel da API do Imobzi para as colunas da tabela `imoveis`.
  *
- * @param p - Detalhe do imóvel no Imobzi.
+ * @param imovel - Detalhe do imóvel no Imobzi.
  *
  * @returns As colunas a gravar; área do terreno e situação vão para as próprias colunas.
  */
-function mapearImovel(p: ImovelImobzi) {
+function mapearImovel(imovel: ImovelImobzi) {
 	return {
-		imobzi_id: String(p.db_id),
-		...(Number.isFinite(p.latitude) &&
-		Number.isFinite(p.longitude) &&
-		Math.abs(p.latitude!) <= 90 &&
-		Math.abs(p.longitude!) <= 180
-			? { latitude: p.latitude, longitude: p.longitude }
-			: {}),
-		codigo_referencia: p.code || `IMV-${p.db_id}`,
-		codigo_alternativo: p.alternative_code || null,
-		titulo: p.building_name || `Imóvel ${p.code || p.db_id}`,
-		descricao: p.description || null,
-		tipo_imovel: p.property_type || "apartamento",
+		imobzi_id: String(imovel.db_id),
+		...coordenadas(imovel),
+		codigo_referencia: imovel.code || `IMV-${imovel.db_id}`,
+		codigo_alternativo: imovel.alternative_code || null,
+		titulo: imovel.building_name || `Imóvel ${imovel.code || imovel.db_id}`,
+		descricao: imovel.description || null,
+		tipo_imovel: imovel.property_type || "apartamento",
 		finalidade:
-			(p.rental_value ?? 0) > 0 && (p.sale_value ?? 0) > 0
-				? "venda_aluguel"
-				: (p.rental_value ?? 0) > 0
-					? "aluguel"
-					: "venda",
-		status: traduzirStatus(p.status),
-		situacao: traduzirSituacao(p.property_situation),
-		ativo: p.active !== undefined ? p.active : true,
-		cep: p.zipcode || null,
-		logradouro: p.address || null,
-		complemento: p.address_complement || null,
-		bairro: p.neighborhood || null,
-		cidade: p.city || null,
-		estado: p.state || null,
-		valor_venda: p.sale_value || null,
-		valor_aluguel: p.rental_value || null,
-		area_total: p.area || null,
-		area_util: p.useful_area || null,
-		area_terreno: p.lot_area || null,
-		quartos: p.bedroom || 0,
-		suites: p.suite || 0,
-		banheiros: p.bathroom || 0,
-		vagas_garagem: p.garage || 0,
-		nome_condominio: p.building_name || null,
-		publicado_site: p.site_publish || false,
-		mostrar_valor_site: p.site_publish_price !== undefined ? p.site_publish_price : true,
-		quadra_bloco: p.property_block || null,
-		andares: p.floors || null,
-		elevadores: p.elevators || null,
-		parcelas_iptu: p.iptu_installments || null,
-		titulo_site: p.site_title || null,
-		meta_descricao_site: p.site_meta_description || null,
-		link_anuncio_externo: p.platform_listing_url || null,
+			(imovel.rental_value ?? 0) > 0 && (imovel.sale_value ?? 0) > 0 ? "venda_aluguel"
+			: (imovel.rental_value ?? 0) > 0 ? "aluguel"
+			: "venda",
+		status: traduzirStatus(imovel.status),
+		situacao: traduzirSituacao(imovel.property_situation),
+		ativo: imovel.active !== undefined ? imovel.active : true,
+		cep: imovel.zipcode || null,
+		logradouro: imovel.address || null,
+		complemento: imovel.address_complement || null,
+		bairro: imovel.neighborhood || null,
+		cidade: imovel.city || null,
+		estado: imovel.state || null,
+		valor_venda: imovel.sale_value || null,
+		valor_aluguel: imovel.rental_value || null,
+		area_total: imovel.area || null,
+		area_util: imovel.useful_area || null,
+		area_terreno: imovel.lot_area || null,
+		quartos: imovel.bedroom || 0,
+		suites: imovel.suite || 0,
+		banheiros: imovel.bathroom || 0,
+		vagas_garagem: imovel.garage || 0,
+		nome_condominio: imovel.building_name || null,
+		publicado_site: imovel.site_publish || false,
+		mostrar_valor_site: imovel.site_publish_price !== undefined ? imovel.site_publish_price : true,
+		quadra_bloco: imovel.property_block || null,
+		andares: imovel.floors || null,
+		elevadores: imovel.elevators || null,
+		parcelas_iptu: imovel.iptu_installments || null,
+		titulo_site: imovel.site_title || null,
+		meta_descricao_site: imovel.site_meta_description || null,
+		link_anuncio_externo: imovel.platform_listing_url || null,
 	};
 }
 
@@ -287,16 +301,16 @@ function mapearImovel(p: ImovelImobzi) {
  * @returns O id da linha gravada.
  */
 async function gravarImovel(
-	client: PoolClient,
+	client: Pick<PoolClient, "query">,
 	imovel: Record<string, unknown>,
 	detalhe: Pick<ImovelImobzi, "photos" | "cover_photo" | "features">,
 ) {
 	const colunas = Object.keys(imovel);
 	const valores = Object.values(imovel);
-	const placeholders = colunas.map((_, i) => `$${i + 1}`).join(", ");
+	const placeholders = colunas.map((_, posicao) => `$${posicao + 1}`).join(", ");
 	const atualizacoes = colunas
-		.filter((c) => c !== "imobzi_id")
-		.map((c) => `${c} = EXCLUDED.${c}`)
+		.filter((coluna) => coluna !== "imobzi_id")
+		.map((coluna) => `${coluna} = EXCLUDED.${coluna}`)
 		.join(", ");
 
 	const query = `
@@ -319,33 +333,31 @@ async function gravarImovel(
 		const catalogo = await client.query<{ codigo: string; nome: string; categoria: string }>(
 			"SELECT codigo,nome,categoria FROM caracteristicas WHERE ativo=true",
 		);
-		const normalizar = (v: string) =>
-			v
+		const normalizar = (texto: string) =>
+			texto
 				.normalize("NFD")
-				.replace(/[\u0300-\u036f]/g, "")
+				.replaceAll(/[\u0300-\u036f]/g, "")
 				.toLowerCase()
 				.trim();
 		const codigos = new Set<string>();
 		for (const [grupo, itens] of Object.entries(detalhe.features)) {
 			if (!Array.isArray(itens)) continue;
-			const categoria = normalizar(grupo).includes("condominio")
-				? "condominio"
-				: normalizar(grupo) === "imovel"
-					? "imovel"
-					: "gerais";
+			const categoria =
+				normalizar(grupo).includes("condominio") ? "condominio"
+				: normalizar(grupo) === "imovel" ? "imovel"
+				: "gerais";
 			for (const item of itens) {
 				if (item.active === false || !item.name?.trim()) continue;
 				const nome = item.name.trim();
 				const existente = catalogo.rows.find(
-					(c) => c.categoria === categoria && normalizar(c.nome) === normalizar(nome),
+					(item) => item.categoria === categoria && normalizar(item.nome) === normalizar(nome),
 				);
 				const codigo =
 					existente?.codigo ??
-					"imobzi_" +
-						createHash("sha256")
-							.update(categoria + ":" + normalizar(nome))
-							.digest("hex")
-							.slice(0, 32);
+					`imobzi_${createHash("sha256")
+						.update(`${categoria}:${normalizar(nome)}`)
+						.digest("hex")
+						.slice(0, 32)}`;
 				if (!existente)
 					await client.query(
 						"INSERT INTO caracteristicas(codigo,nome,categoria,grupo,grupos_tipo,ordem,ativo) VALUES($1,$2,$3,$4,'{}',500,true) ON CONFLICT(codigo) DO NOTHING",
@@ -425,11 +437,5 @@ async function importar() {
 	console.log(`\n🏁 Concluído: ${sucesso} importados, ${falhas} com falha.`);
 }
 
-if (import.meta.main)
-	importar()
-		.catch((erro: unknown) => {
-			console.error(erro instanceof Error ? erro.message : erro);
-			process.exitCode = 1;
-		})
-		.finally(() => pool.end());
+if (import.meta.main) await executarScript(importar);
 export { gravarImovel, mapearImovel, traduzirSituacao };

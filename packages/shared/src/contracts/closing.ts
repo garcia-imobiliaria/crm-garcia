@@ -1,4 +1,5 @@
 import * as z from "zod";
+
 import { propertyStatusSchema } from "./enums";
 
 /** Body of a closing (`POST /api/imoveis/:id/fechamento`). Only sale and rental close a deal. */

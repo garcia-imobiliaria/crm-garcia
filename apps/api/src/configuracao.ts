@@ -102,6 +102,18 @@ function https(texto: string | undefined): boolean {
 }
 
 /**
+ * Segredo que assina as sessões. `server.ts` recusa iniciar sem ele (`problemasDeConfiguracao`),
+ * então a falta aqui é erro interno.
+ *
+ * @returns O valor de `JWT_SECRET`.
+ */
+export function segredoJwt(): string {
+	const segredo = process.env.JWT_SECRET;
+	if (!segredo) throw new Error("JWT_SECRET ausente.");
+	return segredo;
+}
+
+/**
  * Problemas do ambiente que impedem a API de iniciar com segurança. O segredo dos tokens e o
  * formato de `TRUST_PROXY` valem sempre; com `NODE_ENV=production` também o banco, o endereço
  * do painel, o CORS e a confiança no proxy.

@@ -1,10 +1,14 @@
 // Fills a development database with the realistic baseline through the panel API.
 // Usage: SEED_ADMIN_EMAIL=… SEED_ADMIN_PASSWORD=… bun run db:seed [--allow-non-empty]
 import { randomUUID } from "node:crypto";
-import { createUserResponse, propertyListResponse, type Perfil } from "@crm/shared";
+
+import { createUserResponse, propertyListResponse } from "@crm/shared";
+
 import { buildUser } from "../builders/user";
 import { seedBaseline, summarizeSeed } from "../seed";
 import { checked, StackClient } from "../stack-client";
+
+import type { Perfil } from "@crm/shared";
 
 const baseUrl = process.env.SEED_BASE_URL ?? "http://localhost:3001";
 const adminEmail = process.env.SEED_ADMIN_EMAIL;

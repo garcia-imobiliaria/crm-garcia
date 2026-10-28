@@ -1,6 +1,7 @@
-import type { ContactInput } from "@crm/shared";
 import { cnpj, cpf, phone } from "../documents";
 import { faker } from "../faker";
+
+import type { ContactInput } from "@crm/shared";
 
 /**
  * Lowercase ASCII slug of a text, used to build e-mail addresses from names.
@@ -12,10 +13,10 @@ import { faker } from "../faker";
 export function asciiSlug(text: string): string {
 	return text
 		.normalize("NFD")
-		.replace(/[̀-ͯ]/g, "")
+		.replaceAll(/[̀-ͯ]/g, "")
 		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, ".")
-		.replace(/^\.+|\.+$/g, "");
+		.replaceAll(/[^a-z0-9]+/g, ".")
+		.replaceAll(/^\.+|\.+$/g, "");
 }
 
 /**

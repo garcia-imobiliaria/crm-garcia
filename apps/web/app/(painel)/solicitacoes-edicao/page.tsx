@@ -1,8 +1,12 @@
 import Link from "next/link";
-import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
-import RevisarEdicao from "@/app/components/RevisarEdicao";
-import type { ParametrosBusca } from "@/lib/tipos";
+
 import { editRequestListResponse } from "@crm/shared";
+
+import RevisarEdicao from "@/app/components/RevisarEdicao";
+import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+
+import type { ParametrosBusca } from "@/lib/tipos";
+
 const nomes: Record<string, string> = {
 	titulo: "Título",
 	descricao: "Descrição",
@@ -22,17 +26,14 @@ const nomes: Record<string, string> = {
 	ano_construcao: "Ano de construção",
 };
 const formatar = (valor: unknown, campo: string) =>
-	valor === null || valor === undefined
-		? "Não informado"
-		: typeof valor === "boolean"
-			? valor
-				? "Sim"
-				: "Não"
-			: Array.isArray(valor)
-				? valor.join(", ") || "Nenhuma"
-				: campo.startsWith("valor_")
-					? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-					: String(valor);
+	valor === null || valor === undefined ? "Não informado"
+	: typeof valor === "boolean" ?
+		valor ? "Sim"
+		:	"Não"
+	: Array.isArray(valor) ? valor.join(", ") || "Nenhuma"
+	: campo.startsWith("valor_") ?
+		Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+	:	String(valor);
 
 /**
  * Edit requests with the changed fields, filtered by status.
@@ -49,9 +50,10 @@ export default async function SolicitacoesEdicao({
 }) {
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const params = await searchParams;
-	const status = ["pendente", "aprovada", "negada", "todos"].includes(String(params.status))
-		? String(params.status)
-		: "pendente";
+	const status =
+		["pendente", "aprovada", "negada", "todos"].includes(String(params.status)) ?
+			String(params.status)
+		:	"pendente";
 	const page =
 		typeof params.page === "string" && /^[1-9]\d{0,5}$/.test(params.page) ? Number(params.page) : 1;
 	const resultado = await buscarApiObrigatoria(
@@ -100,14 +102,14 @@ export default async function SolicitacoesEdicao({
 				</div>
 			)}
 			<div className="crm-requests">
-				{resultado.dados.map((s) => (
-					<article key={s.id} className="crm-request">
+				{resultado.dados.map((solicitacao) => (
+					<article key={solicitacao.id} className="crm-request">
 						<div className="crm-request-heading">
 							<div>
-								<span className="crm-eyebrow">{s.solicitante}</span>
-								<h2>{s.titulo_imovel}</h2>
+								<span className="crm-eyebrow">{solicitacao.solicitante}</span>
+								<h2>{solicitacao.titulo_imovel}</h2>
 								<p>
-									{new Date(s.criado_em).toLocaleString("pt-BR", {
+									{new Date(solicitacao.criado_em).toLocaleString("pt-BR", {
 										timeZone: "America/Sao_Paulo",
 									})}
 								</p>
@@ -115,18 +117,18 @@ export default async function SolicitacoesEdicao({
 							<span className="crm-pill">
 								{
 									{ pendente: "Aguardando análise", aprovada: "Aprovado", negada: "Recusado" }[
-										s.status
+										solicitacao.status
 									]
 								}
 							</span>
 						</div>
 						<div className="crm-change-list">
-							{Object.entries(s.alteracoes).map(([campo, valor]) => (
+							{Object.entries(solicitacao.alteracoes).map(([campo, valor]) => (
 								<div key={campo} className="crm-change">
 									<strong>{nomes[campo] || campo.replaceAll("_", " ")}</strong>
 									<div>
 										<small>NO MOMENTO DO PEDIDO</small>
-										<p>{formatar(s.base[campo], campo)}</p>
+										<p>{formatar(solicitacao.base[campo], campo)}</p>
 									</div>
 									<div>
 										<small>ALTERAÇÃO PROPOSTA</small>
@@ -135,16 +137,16 @@ export default async function SolicitacoesEdicao({
 								</div>
 							))}
 						</div>
-						{s.revisor && s.revisado_em && (
+						{solicitacao.revisor && solicitacao.revisado_em && (
 							<p className="crm-review-by">
-								Decisão de {s.revisor} ·{" "}
-								{new Date(s.revisado_em).toLocaleString("pt-BR", {
+								Decisão de {solicitacao.revisor} ·{" "}
+								{new Date(solicitacao.revisado_em).toLocaleString("pt-BR", {
 									timeZone: "America/Sao_Paulo",
 								})}
 							</p>
 						)}
-						{s.status === "pendente" && usuario.perfil !== "corretor" && (
-							<RevisarEdicao id={s.id} />
+						{solicitacao.status === "pendente" && usuario.perfil !== "corretor" && (
+							<RevisarEdicao id={solicitacao.id} />
 						)}
 					</article>
 				))}

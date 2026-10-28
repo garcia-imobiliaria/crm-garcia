@@ -1,6 +1,7 @@
 // Fails when a change breaks the test-first rules. Usage (from the repository root):
 //   GUARD_BASE=origin/main [GUARD_HEAD=HEAD] [GUARD_LABELS=a,b] bun tools/ci/src/cli/test-change-guard.ts
 import { execFileSync } from "node:child_process";
+
 import { countTestCalls, evaluateTestChange, parseNameStatus } from "../test-change-guard";
 
 const base = process.env.GUARD_BASE;

@@ -11,7 +11,8 @@ const message = z.object({
 /** An e-mail captured by Mailpit. */
 export type CapturedMessage = z.infer<typeof message>;
 
-const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const esperar = (milliseconds: number) =>
+	new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 /**
  * Base URL of the Mailpit HTTP API used by the tests.

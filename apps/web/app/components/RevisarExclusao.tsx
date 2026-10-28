@@ -1,9 +1,13 @@
 "use client";
-import { useState } from "react";
+
 import { useRouter } from "next/navigation";
-import { enviarApi } from "@/lib/api-client";
-import { mensagemDeErro } from "./tipos";
+import { useState } from "react";
+
 import { acknowledgement } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+
+import { mensagemDeErro } from "./tipos";
 
 /**
  * Approve and deny buttons of a deletion request; approving asks for confirmation.
@@ -32,8 +36,8 @@ export default function RevisarExclusao({ id }: { id: string }) {
 				body: { decisao },
 			});
 			router.refresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setEnviando(false);
 		}

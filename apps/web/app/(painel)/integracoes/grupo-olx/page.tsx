@@ -1,7 +1,7 @@
+import { olxFeedResponse } from "@crm/shared";
+
 import GrupoOlx from "@/app/components/GrupoOlx";
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
-
-import { olxFeedResponse } from "@crm/shared";
 
 /**
  * OLX feed check page.

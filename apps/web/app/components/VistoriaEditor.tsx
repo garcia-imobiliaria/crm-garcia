@@ -1,18 +1,25 @@
 "use client";
-import { useState, type SubmitEvent } from "react";
+
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+
 import {
 	ambientesDaVistoria,
-	marcaDeMobilia,
-	mobiliadoNaVistoria,
 	caracteristicaDaVistoria,
 	distribuirMobilia,
-	itensDaVistoria,
 	itemNoAmbiente,
+	itensDaVistoria,
+	marcaDeMobilia,
+	mobiliadoNaVistoria,
 	propertyWriteResponse,
 } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
-import type { ImovelCompleto, CatalogoCaracteristicas } from "./tipos";
+
+import type { SubmitEvent } from "react";
+
+import type { CatalogoCaracteristicas, ImovelCompleto } from "./tipos";
+
 const principais = [
 	["quartos", "Quartos (incluindo suítes)"],
 	["suites", "Suítes"],
@@ -29,7 +36,16 @@ const complementares = [
 	["quintais", "Quintais"],
 ] as const;
 
-/** Inventory-only property editor, retaining the regular property permissions and approval flow. */
+/**
+ * Inventory-only property editor, retaining the regular property permissions and approval flow.
+ *
+ * @param props - Component props.
+ * @param props.imovel - Property being edited.
+ * @param props.catalogo - Feature catalog.
+ * @param props.retorno - Where to go after saving.
+ *
+ * @returns The rendered element.
+ */
 export default function VistoriaEditor({
 	imovel,
 	catalogo,
@@ -42,8 +58,8 @@ export default function VistoriaEditor({
 	const router = useRouter(),
 		[erro, setErro] = useState(""),
 		[salvando, setSalvando] = useState(false);
-	const caracteristicasIniciais = catalogo.dados.filter((f) =>
-		imovel.caracteristicas.includes(f.codigo),
+	const caracteristicasIniciais = catalogo.dados.filter((caracteristica) =>
+		imovel.caracteristicas.includes(caracteristica.codigo),
 	);
 	const ambientesIniciais = ambientesDaVistoria({
 		...imovel,
@@ -54,10 +70,11 @@ export default function VistoriaEditor({
 			[...principais, ...complementares].map(([key]) => [
 				key,
 				String(
-					(key in imovel
-						? imovel[key as keyof ImovelCompleto]
-						: imovel.dados_complementares?.[key as keyof typeof imovel.dados_complementares]) ??
-						(ambientesIniciais.filter((a) => a.id.startsWith(`${key}:`)).length || ""),
+					(key in imovel ?
+						imovel[key as keyof ImovelCompleto]
+					:	imovel.dados_complementares?.[key as keyof typeof imovel.dados_complementares]) ??
+						(ambientesIniciais.filter((ambiente) => ambiente.id.startsWith(`${key}:`)).length ||
+							""),
 				),
 			]),
 		),
@@ -67,20 +84,23 @@ export default function VistoriaEditor({
 		),
 		[caracteristicas, setCaracteristicas] = useState(imovel.caracteristicas);
 	const itens = catalogo.dados.filter(
-		(x) => caracteristicaDaVistoria(x) && (x.ativo || caracteristicas.includes(x.codigo)),
+		(item) =>
+			caracteristicaDaVistoria(item) && (item.ativo || caracteristicas.includes(item.codigo)),
 	);
 	const moveis = itensDaVistoria(itens);
 	const gerais = itens.filter(
-		(x) =>
-			!moveis.some((f) => f.codigo === x.codigo) &&
-			!marcaDeMobilia(x) &&
-			!/garagem|vaga|estacionamento/i.test(x.nome),
+		(item) =>
+			!moveis.some((caracteristica) => caracteristica.codigo === item.codigo) &&
+			!marcaDeMobilia(item) &&
+			!/garagem|vaga|estacionamento/i.test(item.nome),
 	);
-	const grupos = [...new Set(gerais.map((x) => x.grupo || "Outras características"))];
+	const grupos = [...new Set(gerais.map((item) => item.grupo || "Outras características"))];
 	const [mobilia, setMobilia] = useState<Record<string, string[]>>(
 		imovel.dados_complementares?.vistoria_mobilia ?? {},
 	);
-	const marcados = itens.filter((f) => caracteristicas.includes(f.codigo));
+	const marcados = itens.filter((caracteristica) =>
+		caracteristicas.includes(caracteristica.codigo),
+	);
 	const ambientes = ambientesDaVistoria({
 		...imovel,
 		quartos: Number(contagens.quartos) || 0,
@@ -89,69 +109,76 @@ export default function VistoriaEditor({
 		dados_complementares: {
 			...imovel.dados_complementares,
 			...Object.fromEntries(
-				complementares.map(([k]) => [k, contagens[k] === "" ? null : Number(contagens[k])]),
+				complementares.map(([campo]) => [
+					campo,
+					contagens[campo] === "" ? null : Number(contagens[campo]),
+				]),
 			),
 		},
 		caracteristicas: marcados,
 	});
 	const distribuicao = distribuirMobilia(ambientes, marcados, mobilia);
 	const pendentes = itensDaVistoria(marcados).filter(
-		(f) => !Object.values(distribuicao).some((codes) => codes.includes(f.codigo)),
+		(caracteristica) =>
+			!Object.values(distribuicao).some((codes) => codes.includes(caracteristica.codigo)),
 	);
 	function alterarMobilia(ambiente: string, codigo: string, checked: boolean) {
 		if (checked && !caracteristicas.includes(codigo))
 			setCaracteristicas([...caracteristicas, codigo]);
 		setMobilia({
 			...mobilia,
-			[ambiente]: checked
-				? [...(distribuicao[ambiente] ?? []), codigo]
-				: (distribuicao[ambiente] ?? []).filter((c) => c !== codigo),
+			[ambiente]:
+				checked ?
+					[...(distribuicao[ambiente] ?? []), codigo]
+				:	(distribuicao[ambiente] ?? []).filter((codigoMarcado) => codigoMarcado !== codigo),
 		});
 	}
 
-	async function salvar(e: SubmitEvent<HTMLFormElement>) {
-		e.preventDefault();
+	async function salvar(evento: SubmitEvent<HTMLFormElement>) {
+		evento.preventDefault();
 		setErro("");
 		setSalvando(true);
 		try {
-			const n = (key: string) => (contagens[key] === "" ? null : Number(contagens[key]));
+			const contagem = (key: string) => (contagens[key] === "" ? null : Number(contagens[key]));
 			if (
-				Number(n("suites")) > Number(n("quartos")) ||
-				Number(n("suites")) + Number(n("lavabos")) > Number(n("banheiros"))
+				Number(contagem("suites")) > Number(contagem("quartos")) ||
+				Number(contagem("suites")) + Number(contagem("lavabos")) > Number(contagem("banheiros"))
 			)
 				throw new Error(
 					"Revise os totais: quartos incluem suítes e banheiros incluem suítes e lavabos.",
 				);
 			const extras: Record<string, unknown> = Object.fromEntries(
 				complementares
-					.filter(([k]) => n(k) !== (imovel.dados_complementares?.[k] ?? null))
-					.map(([k]) => [k, n(k)]),
+					.filter(([campo]) => contagem(campo) !== (imovel.dados_complementares?.[campo] ?? null))
+					.map(([campo]) => [campo, contagem(campo)]),
 			);
 			if (mobiliado) extras.vistoria_mobilia = distribuicao;
 			const body = {
 				...Object.fromEntries(
-					principais.filter(([k]) => n(k) !== imovel[k]).map(([k]) => [k, n(k)]),
+					principais
+						.filter(([campo]) => contagem(campo) !== imovel[campo])
+						.map(([campo]) => [campo, contagem(campo)]),
 				),
 				...(Object.keys(extras).length ? { dados_complementares: extras } : {}),
 				...(mobiliado !== imovel.mobiliado ? { mobiliado } : {}),
-				...(JSON.stringify(caracteristicas) !== JSON.stringify(imovel.caracteristicas)
-					? { caracteristicas }
-					: {}),
+				...(JSON.stringify(caracteristicas) !== JSON.stringify(imovel.caracteristicas) ?
+					{ caracteristicas }
+				:	{}),
 			};
 			if (Object.keys(body).length) {
-				const r = await enviarApi(`/imoveis/${imovel.id}`, propertyWriteResponse, {
+				const resposta = await enviarApi(`/imoveis/${imovel.id}`, propertyWriteResponse, {
 					method: "PUT",
 					body,
 				});
-				if (r && "pendente" in r) {
+				if (resposta && "pendente" in resposta) {
 					router.push(`${retorno}${retorno.includes("?") ? "&" : "?"}vistoriaPendente=1`);
 					return;
 				}
 			}
 			router.push(retorno);
 			router.refresh();
-		} catch (e) {
-			setErro(e instanceof Error ? e.message : "Não foi possível salvar.");
+		} catch (falha) {
+			setErro(falha instanceof Error ? falha.message : "Não foi possível salvar.");
 		} finally {
 			setSalvando(false);
 		}
@@ -179,7 +206,7 @@ export default function VistoriaEditor({
 								max="50"
 								step="1"
 								value={contagens[key] ?? ""}
-								onChange={(e) => setContagens({ ...contagens, [key]: e.target.value })}
+								onChange={(evento) => setContagens({ ...contagens, [key]: evento.target.value })}
 							/>
 						</label>
 					))}
@@ -188,12 +215,16 @@ export default function VistoriaEditor({
 					<input
 						type="checkbox"
 						checked={mobiliado}
-						onChange={(e) => {
-							setMobiliado(e.target.checked);
-							if (!e.target.checked)
+						onChange={(evento) => {
+							setMobiliado(evento.target.checked);
+							if (!evento.target.checked)
 								setCaracteristicas(
 									caracteristicas.filter(
-										(code) => !catalogo.dados.some((f) => f.codigo === code && marcaDeMobilia(f)),
+										(code) =>
+											!catalogo.dados.some(
+												(caracteristica) =>
+													caracteristica.codigo === code && marcaDeMobilia(caracteristica),
+											),
 									),
 								);
 						}}
@@ -211,21 +242,21 @@ export default function VistoriaEditor({
 						<legend>{grupo}</legend>
 						<div>
 							{gerais
-								.filter((x) => (x.grupo || "Outras características") === grupo)
-								.map((x) => (
-									<label key={x.codigo}>
+								.filter((item) => (item.grupo || "Outras características") === grupo)
+								.map((item) => (
+									<label key={item.codigo}>
 										<input
 											type="checkbox"
-											checked={caracteristicas.includes(x.codigo)}
-											onChange={(e) =>
+											checked={caracteristicas.includes(item.codigo)}
+											onChange={(evento) =>
 												setCaracteristicas(
-													e.target.checked
-														? [...caracteristicas, x.codigo]
-														: caracteristicas.filter((c) => c !== x.codigo),
+													evento.target.checked ?
+														[...caracteristicas, item.codigo]
+													:	caracteristicas.filter((codigoMarcado) => codigoMarcado !== item.codigo),
 												)
 											}
 										/>
-										{x.nome}
+										{item.nome}
 									</label>
 								))}
 						</div>
@@ -240,29 +271,38 @@ export default function VistoriaEditor({
 					</header>
 					{pendentes.length > 0 && (
 						<p role="status">
-							Itens cadastrados sem ambiente: {pendentes.map((f) => f.nome).join(", ")}. Selecione
-							onde estão para incluí-los na vistoria.
+							Itens cadastrados sem ambiente:{" "}
+							{pendentes.map((caracteristica) => caracteristica.nome).join(", ")}. Selecione onde
+							estão para incluí-los na vistoria.
 						</p>
 					)}
 					{ambientes.length === 0 && (
 						<p>Informe acima a quantidade de ambientes para distribuir a mobília.</p>
 					)}
-					{ambientes.map((a) => (
-						<details key={a.id} className="crm-inspection-room" open>
-							<summary>{a.nome}</summary>
+					{ambientes.map((ambiente) => (
+						<details key={ambiente.id} className="crm-inspection-room" open>
+							<summary>{ambiente.nome}</summary>
 							<fieldset className="crm-inspection-features">
-								<legend className="sr-only">{a.nome}</legend>
+								<legend className="sr-only">{ambiente.nome}</legend>
 								<div>
 									{moveis
-										.filter((f) => itemNoAmbiente(f, a))
-										.map((f) => (
-											<label key={f.codigo}>
+										.filter((caracteristica) => itemNoAmbiente(caracteristica, ambiente))
+										.map((caracteristica) => (
+											<label key={caracteristica.codigo}>
 												<input
 													type="checkbox"
-													checked={(distribuicao[a.id] ?? []).includes(f.codigo)}
-													onChange={(e) => alterarMobilia(a.id, f.codigo, e.target.checked)}
+													checked={(distribuicao[ambiente.id] ?? []).includes(
+														caracteristica.codigo,
+													)}
+													onChange={(evento) =>
+														alterarMobilia(
+															ambiente.id,
+															caracteristica.codigo,
+															evento.target.checked,
+														)
+													}
 												/>
-												{f.nome}
+												{caracteristica.nome}
 											</label>
 										))}
 								</div>

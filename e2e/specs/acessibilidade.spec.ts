@@ -1,5 +1,6 @@
 import { archiveWriteResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
-import { buildArchiveEvent, buildContact, buildProperty, checked, png } from "@crm/testing";
+import { buildArchiveEvent, buildContact, buildProperty, checked, faker, png } from "@crm/testing";
+
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 
 test.describe("páginas públicas", () => {
@@ -50,7 +51,11 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 		201,
 	);
 	const contato = checked(
-		await gerente.post("/api/contatos", buildContact()),
+		await gerente.post(
+			"/api/contatos",
+			// Nome único: um nome sorteado pode coincidir com um contato da semente.
+			buildContact({ nome: `Acessibilidade ${faker.string.alphanumeric(6)}` }),
+		),
 		201,
 		contactWriteResponse,
 	).dados;

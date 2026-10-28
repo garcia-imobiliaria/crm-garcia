@@ -1,4 +1,5 @@
 "use client";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -27,9 +28,9 @@ export default function VoltarImoveis() {
 		<Link
 			className="crm-secondary crm-back-button"
 			href="/"
-			onClick={(e) => {
-				if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-				e.preventDefault();
+			onClick={(evento) => {
+				if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+				evento.preventDefault();
 				router.push(retornoCatalogo());
 			}}
 		>

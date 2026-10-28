@@ -11,7 +11,7 @@ navegador ──HTTPS──> caddy (80/443) ──> web (painel Next, :3000) ─
 | Arquivo                 | Função                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------ |
 | `deploy/compose.yml`    | Os quatro serviços, volumes, redes e verificações de saúde.                          |
-| `deploy/api.Dockerfile` | Imagem da API. Ao iniciar, aplica as migrações pendentes (`db:migrate`) e só então sobe. |
+| `deploy/api.Dockerfile` | Imagem da API. Ao iniciar, aplica as migrações pendentes e só então sobe. |
 | `deploy/web.Dockerfile` | Imagem do painel (saída standalone do Next).                                          |
 | `deploy/Caddyfile`      | HTTPS automático (Let's Encrypt) e repasse ao painel com o IP real do cliente.        |
 | `deploy/.env.example`   | Modelo do arquivo de ambiente do servidor.                                            |
@@ -179,12 +179,11 @@ source ~/.bashrc
 ```bash
 cd /opt/crm-garcia
 crm build                                   # alguns minutos
-crm run --rm api bun run db:init            # SOMENTE agora, com o banco vazio
-crm up -d --wait
+crm up -d --wait                            # a API cria o esquema no banco vazio ao iniciar
 crm ps
 ```
 
-`db:init` cria o schema e aplica todas as migrações. Ele se recusa a rodar num banco já inicializado; **nunca** o use depois da primeira vez. Daqui em diante, cada início da API aplica sozinho as migrações novas (`db:migrate`).
+Cada início da API aplica as migrações pendentes (`packages/database/src/cli/migrar.ts`): no banco vazio cria o esquema inteiro; depois, só as novas.
 
 ### 2.5 Primeiro administrador
 
@@ -374,7 +373,7 @@ deploy/restore.sh /caminho/da/pasta       # uma pasta copiada à mão
 
 O backup é procurado em `/var/backups/crm-garcia` e, se não estiver lá, baixado do Drive. O script para o painel e a API, restaura e sobe tudo de novo. Ele **se recusa** a restaurar sobre um banco com tabelas ou um volume de uploads com arquivos.
 
-- **Servidor novo** (o antigo se perdeu): faça as seções 1, 2.1 a 2.3 (pode gerar segredos novos), 8.1 e 8.2 **sem** o `start` e o `enable`, depois `crm build` e `deploy/restore.sh ultimo`. **Não** rode `db:init` nem `usuario:inicial`: o backup já tem o schema e os usuários. Confira o painel e só então ative o timer (`sudo systemctl enable --now crm-backup.timer`).
+- **Servidor novo** (o antigo se perdeu): faça as seções 1, 2.1 a 2.3 (pode gerar segredos novos), 8.1 e 8.2 **sem** o `start` e o `enable`, depois `crm build` e `deploy/restore.sh ultimo`. **Não** rode `usuario:inicial`: o backup já tem o schema e os usuários. Confira o painel e só então ative o timer (`sudo systemctl enable --now crm-backup.timer`).
 - **Mesmo servidor, dados estragados:** primeiro guarde o estado atual (`sudo systemctl start crm-backup.service`); depois `deploy/restore.sh --substituir 2026-10-12`. O `--substituir` **apaga** o banco e os uploads atuais antes de restaurar.
 
 O fim da saída mostra as contagens restauradas. Se diferirem das gravadas no backup, o script avisa e sai com erro (pode acontecer se alguém gravou dados durante o backup; confira no painel). As sessões abertas continuam válidas só se o `JWT_SECRET` for o mesmo; com segredo novo, todos entram de novo.
@@ -403,7 +402,6 @@ JWT_SECRET=$(openssl rand -hex 48)
 EOF
 alias crm-local='docker compose -p crm-prod-local --env-file /tmp/crm-local.env -f deploy/compose.yml'
 crm-local build
-crm-local run --rm api bun run db:init
 crm-local up -d --wait
 crm-local exec -e ADMIN_NOME="Admin" -e ADMIN_EMAIL=admin@example.com -e ADMIN_SENHA=senha-local-123 api bun run usuario:inicial
 ```
@@ -422,8 +420,7 @@ EOF
 CRM_BACKUP_CONFIG=/tmp/crm-local-backup.env deploy/backup.sh
 ```
 
-Restaure numa segunda pilha (outro `-p`, outras portas e outro `CRM_BACKUP_CONFIG` com `CRM_PROJETO` e `CRM_ENV_FILE` dela) com `deploy/restore.sh ultimo`, sem `db:init`.
-
+Restaure numa segunda pilha (outro `-p`, outras portas e outro `CRM_BACKUP_CONFIG` com `CRM_PROJETO` e `CRM_ENV_FILE` dela) com `deploy/restore.sh ultimo`.
 
 ### Cache de contratos PDF
 

@@ -1,33 +1,48 @@
 "use client";
-import { useRef, useState } from "react";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+
 import {
+	acknowledgement,
 	agreementDetailResponse,
-	propertyDetailResponse,
 	contactDetailResponse,
 	contactSpouseResponse,
-	acknowledgement,
-	type AgreementDetail,
-	type AgreementListItem,
-	type AgreementKind,
-	type PropertyFile,
+	propertyDetailResponse,
 } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
-import { hoje, moeda, dataBR } from "@/lib/contrato";
+import { dataBR, hoje, moeda } from "@/lib/contrato";
 import {
 	diasRestantes,
 	pagamentoNoMes,
+	previstoNoMes,
 	resumoMensal,
 	valorAdministracao,
-	previstoNoMes,
 } from "@/lib/contratos-painel";
+
 import DocumentosContrato from "./DocumentosContrato";
 import LocalizacaoImovel from "./LocalizacaoImovel";
 import { mensagemDeErro } from "./tipos";
 
-/** Selects contracts in place, keeping the list and monthly projection visible. */
+import type { AgreementDetail, AgreementKind, AgreementListItem, PropertyFile } from "@crm/shared";
+
+/**
+ * Selects contracts in place, keeping the list and monthly projection visible.
+ *
+ * @param props - Component props.
+ * @param props.dados - Contracts of the modality.
+ * @param props.modalidade - Modality shown.
+ * @param props.gestor - Management: sees downloads and documents.
+ * @param props.inicial - Contract selected by the URL.
+ * @param props.imovelInicial - Property of the selected contract.
+ * @param props.conjugesIniciais - Spouse name by contact id (external contracts).
+ * @param props.paresIniciais - Spouse contact id by contact id.
+ *
+ * @returns The rendered element.
+ */
 export default function ContratosPainel({
 	dados,
 	modalidade,
@@ -60,20 +75,27 @@ export default function ContratosPainel({
 	const referencia = hoje();
 	const lista = dados
 		.filter(
-			(c) => c.id === selecionado || todos || modalidade !== "locacao" || previstoNoMes(c, mes),
+			(contrato) =>
+				contrato.id === selecionado ||
+				todos ||
+				modalidade !== "locacao" ||
+				previstoNoMes(contrato, mes),
 		)
-		.sort((a, b) =>
-			ordem === "valor"
-				? Number(b.valor) - Number(a.valor)
-				: ordem === "endereco"
-					? (a.imovel?.endereco ?? a.titulo).localeCompare(b.imovel?.endereco ?? b.titulo, "pt-BR")
-					: (ordem === "fim_desc" ? -1 : 1) * (a.fim || "9999").localeCompare(b.fim || "9999"),
+		.sort((primeiro, segundo) =>
+			ordem === "valor" ? Number(segundo.valor) - Number(primeiro.valor)
+			: ordem === "endereco" ?
+				(primeiro.imovel?.endereco ?? primeiro.titulo).localeCompare(
+					segundo.imovel?.endereco ?? segundo.titulo,
+					"pt-BR",
+				)
+			:	(ordem === "fim_desc" ? -1 : 1) *
+				(primeiro.fim || "9999").localeCompare(segundo.fim || "9999"),
 		);
 	const total = resumoMensal(dados, mes);
-	const atual = dados.find((c) => c.id === selecionado);
-	async function selecionar(c: AgreementListItem) {
-		const n = ++seq.current;
-		setSelecionado(c.id);
+	const atual = dados.find((contrato) => contrato.id === selecionado);
+	async function selecionar(contrato: AgreementListItem) {
+		const pedido = ++seq.current;
+		setSelecionado(contrato.id);
 		setDetalhe(null);
 		setImovel(null);
 		setConjuges({});
@@ -81,41 +103,53 @@ export default function ContratosPainel({
 		setErro("");
 		setBusy(true);
 		try {
-			const r = await enviarApi(`/contratos/${c.id}`, agreementDetailResponse, { method: "GET" });
-			if (!r || n !== seq.current) return;
-			const p = await enviarApi(`/imoveis/${r.dados.imovel_id}`, propertyDetailResponse, {
+			const resposta = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
 				method: "GET",
 			});
+			if (!resposta || pedido !== seq.current) return;
+			const propriedade = await enviarApi(
+				`/imoveis/${resposta.dados.imovel_id}`,
+				propertyDetailResponse,
+				{
+					method: "GET",
+				},
+			);
 			const spouses: Record<string, string> = {};
 			const paresNovos: Record<string, string> = {};
-			if (r.dados.dados.externo) {
+			if (resposta.dados.dados.externo) {
 				await Promise.all(
-					[...r.dados.dados.locadores, ...r.dados.dados.locatarios].map(async (c) => {
-						if (!c.contato_id) return;
-						const v = await enviarApi(`/contatos/${c.contato_id}/conjuges`, contactSpouseResponse, {
-							method: "GET",
-						});
-						if (v?.dados.conjuge_id) {
-							paresNovos[c.contato_id] = v.dados.conjuge_id;
-							const pessoa = await enviarApi(
-								`/contatos/${v.dados.conjuge_id}`,
-								contactDetailResponse,
-								{ method: "GET" },
+					[...resposta.dados.dados.locadores, ...resposta.dados.dados.locatarios].map(
+						async (parte) => {
+							if (!parte.contato_id) return;
+							const vinculo = await enviarApi(
+								`/contatos/${parte.contato_id}/conjuges`,
+								contactSpouseResponse,
+								{
+									method: "GET",
+								},
 							);
-							if (pessoa) spouses[c.contato_id] = pessoa.dados.nome;
-						} else if (v?.dados.sem_acesso) spouses[c.contato_id] = "Acesso restrito";
-					}),
+							if (vinculo?.dados.conjuge_id) {
+								paresNovos[parte.contato_id] = vinculo.dados.conjuge_id;
+								const pessoa = await enviarApi(
+									`/contatos/${vinculo.dados.conjuge_id}`,
+									contactDetailResponse,
+									{ method: "GET" },
+								);
+								if (pessoa) spouses[parte.contato_id] = pessoa.dados.nome;
+							} else if (vinculo?.dados.sem_acesso) spouses[parte.contato_id] = "Acesso restrito";
+						},
+					),
 				);
 			}
-			if (n !== seq.current) return;
+			if (pedido !== seq.current) return;
 			setConjuges(spouses);
 			setPares(paresNovos);
-			setDetalhe(r.dados);
-			setImovel(p?.dados ?? null);
-		} catch (e) {
-			if (n === seq.current) setErro(mensagemDeErro(e));
+			setDetalhe(resposta.dados);
+			setImovel(propriedade?.dados ?? null);
+		} catch (falha) {
+			if (pedido === seq.current) setErro(mensagemDeErro(falha));
 		} finally {
-			if (n === seq.current) setBusy(false);
+			if (pedido === seq.current) setBusy(false);
 		}
 	}
 	async function excluir() {
@@ -135,8 +169,8 @@ export default function ContratosPainel({
 			setDetalhe(null);
 			setSelecionado("");
 			router.refresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
@@ -151,11 +185,11 @@ export default function ContratosPainel({
 			<div className="crm-agreements-toolbar">
 				<label>
 					Mês de referência{" "}
-					<input type="month" value={mes} onChange={(e) => setMes(e.target.value)} />
+					<input type="month" value={mes} onChange={(evento) => setMes(evento.target.value)} />
 				</label>
 				<label>
 					Ordenar por{" "}
-					<select value={ordem} onChange={(e) => setOrdem(e.target.value)}>
+					<select value={ordem} onChange={(evento) => setOrdem(evento.target.value)}>
 						<option value="fim">Término mais próximo</option>
 						<option value="fim_desc">Término mais distante</option>
 						<option value="valor">Maior valor</option>
@@ -164,7 +198,11 @@ export default function ContratosPainel({
 				</label>
 				{modalidade === "locacao" && (
 					<label className="crm-private-switch">
-						<input type="checkbox" checked={todos} onChange={(e) => setTodos(e.target.checked)} />{" "}
+						<input
+							type="checkbox"
+							checked={todos}
+							onChange={(evento) => setTodos(evento.target.checked)}
+						/>{" "}
 						Visualizar fora do mês
 					</label>
 				)}
@@ -172,38 +210,43 @@ export default function ContratosPainel({
 			<div className="crm-agreements-split">
 				<aside aria-label="Lista de contratos" className="crm-agreements-list">
 					<div className="crm-agreements-items">
-						{lista.map((c) => {
-							const dias = c.fim
-								? Math.ceil((Date.parse(c.fim) - Date.parse(referencia)) / 86400000)
-								: null;
+						{lista.map((contrato) => {
+							const dias =
+								contrato.fim ?
+									Math.ceil((Date.parse(contrato.fim) - Date.parse(referencia)) / 86400000)
+								:	null;
 							return (
 								<button
 									type="button"
-									className={`crm-agreement-card ${selecionado === c.id ? "is-selected" : ""}`}
-									key={c.id}
-									aria-pressed={selecionado === c.id}
-									onClick={() => void selecionar(c)}
+									className={`crm-agreement-card ${selecionado === contrato.id ? "is-selected" : ""}`}
+									key={contrato.id}
+									aria-pressed={selecionado === contrato.id}
+									onClick={() => void selecionar(contrato)}
 								>
 									<span className="crm-agreement-thumb">
-										{c.imovel?.foto ? (
-											<Image src={c.imovel.foto} alt="" width={140} height={105} unoptimized />
-										) : (
-											<span className="crm-agreement-no-photo">Sem foto</span>
-										)}
-										<small>{c.gestao?.uso || "Uso não informado"}</small>
+										{contrato.imovel?.foto ?
+											<Image
+												src={contrato.imovel.foto}
+												alt=""
+												width={140}
+												height={105}
+												unoptimized
+											/>
+										:	<span className="crm-agreement-no-photo">Sem foto</span>}
+										<small>{contrato.gestao?.uso || "Uso não informado"}</small>
 									</span>
 									<span className="crm-agreement-summary">
-										<strong>{c.imovel?.endereco || c.titulo}</strong>
-										<span>{c.locatarios.join(", ") || "Participante não informado"}</span>
-										<b>{moeda(c.valor)}</b>
-										{c.proprio && <small>Próprio</small>}
+										<strong>{contrato.imovel?.endereco || contrato.titulo}</strong>
+										<span>{contrato.locatarios.join(", ") || "Participante não informado"}</span>
+										<b>{moeda(contrato.valor)}</b>
+										{contrato.proprio && <small>Próprio</small>}
 										{modalidade !== "venda" && (
 											<small>
-												{dias === null
-													? "Sem término informado"
-													: dias < 0
-														? "Prazo encerrado"
-														: `${String(dias)} dias para o término`}
+												{dias === null ?
+													"Sem término informado"
+												: dias < 0 ?
+													"Prazo encerrado"
+												:	`${String(dias)} dias para o término`}
 											</small>
 										)}
 										{modalidade !== "venda" && dias !== null && dias >= 0 && dias <= 45 && (
@@ -244,9 +287,9 @@ export default function ContratosPainel({
 					)}
 				</aside>
 				<div className="crm-agreement-detail" aria-live="polite" aria-busy={busy}>
-					{busy ? (
+					{busy ?
 						<p className="crm-empty">Carregando contrato…</p>
-					) : detalhe && atual ? (
+					: detalhe && atual ?
 						<>
 							<header className="crm-agreement-hero">
 								{atual.imovel?.foto && (
@@ -291,32 +334,32 @@ export default function ContratosPainel({
 									<div>
 										<dt>{modalidade === "venda" ? "Comissão" : "Administração"}</dt>
 										<dd>
-											{modalidade === "venda"
-												? detalhe.dados.financeiro
-													? `${detalhe.dados.financeiro.comissao_percentual}% · ${moeda(detalhe.dados.financeiro.comissao_valor)}`
-													: "venda" in detalhe.dados
-														? moeda(detalhe.dados.venda.comissao)
-														: `5% · ${moeda(String(Number(atual.valor) * 0.05))}`
-												: atual.proprio
-													? "Próprio · sem taxa de administração"
-													: atual.gestao?.administracao_percentual !== undefined
-														? `${atual.gestao.administracao_percentual}% · ${moeda(String(valorAdministracao(atual)))}`
-														: atual.gestao?.administracao_valor
-															? moeda(atual.gestao.administracao_valor)
-															: "Não informada"}
+											{modalidade === "venda" ?
+												detalhe.dados.financeiro ?
+													`${detalhe.dados.financeiro.comissao_percentual}% · ${moeda(detalhe.dados.financeiro.comissao_valor)}`
+												: "venda" in detalhe.dados ?
+													moeda(detalhe.dados.venda.comissao)
+												:	`5% · ${moeda(String(Number(atual.valor) * 0.05))}`
+											: atual.proprio ?
+												"Próprio · sem taxa de administração"
+											: atual.gestao?.administracao_percentual !== undefined ?
+												`${atual.gestao.administracao_percentual}% · ${moeda(String(valorAdministracao(atual)))}`
+											: atual.gestao?.administracao_valor ?
+												moeda(atual.gestao.administracao_valor)
+											:	"Não informada"}
 										</dd>
 									</div>
 									<div>
 										<dt>{modalidade === "venda" ? "Data de pagamento" : "Dia de pagamento"}</dt>
 										<dd>
 											{dataBR(
-												modalidade === "venda"
-													? detalhe.dados.financeiro?.pagamento || atual.gestao?.vencimento
-													: pagamentoNoMes(
-															atual.gestao?.dia_pagamento ??
-																Number(atual.gestao?.vencimento?.slice(8, 10)),
-															referencia.slice(0, 7),
-														),
+												modalidade === "venda" ?
+													detalhe.dados.financeiro?.pagamento || atual.gestao?.vencimento
+												:	pagamentoNoMes(
+														atual.gestao?.dia_pagamento ??
+															Number(atual.gestao?.vencimento?.slice(8, 10)),
+														referencia.slice(0, 7),
+													),
 											) || "Não informada"}
 										</dd>
 									</div>
@@ -337,9 +380,9 @@ export default function ContratosPainel({
 										<div>
 											<dt>Dias restantes</dt>
 											<dd>
-												{diasRestantes(atual.fim, referencia) === null
-													? "Não informado"
-													: `${String(diasRestantes(atual.fim, referencia))} dias`}
+												{diasRestantes(atual.fim, referencia) === null ?
+													"Não informado"
+												:	`${String(diasRestantes(atual.fim, referencia))} dias`}
 											</dd>
 										</div>
 									)}
@@ -365,42 +408,47 @@ export default function ContratosPainel({
 										.map(([nome, pessoas]) => (
 											<article key={nome}>
 												<h3>{nome}</h3>
-												{pessoas.length ? (
+												{pessoas.length ?
 													pessoas
-														.filter((p, i, lista) => {
-															if (modalidade !== "venda" || nome !== "Vendedores" || !p.contato_id)
+														.filter((pessoa, posicao, lista) => {
+															if (
+																modalidade !== "venda" ||
+																nome !== "Vendedores" ||
+																!pessoa.contato_id
+															)
 																return true;
 															return !lista
-																.slice(0, i)
+																.slice(0, posicao)
 																.some(
-																	(a) =>
-																		("conjuge" in a && a.conjuge?.contato_id === p.contato_id) ||
-																		(a.contato_id && pares[a.contato_id] === p.contato_id),
+																	(anterior) =>
+																		("conjuge" in anterior &&
+																			anterior.conjuge?.contato_id === pessoa.contato_id) ||
+																		(anterior.contato_id &&
+																			pares[anterior.contato_id] === pessoa.contato_id),
 																);
 														})
-														.map((p, i) => (
-															<div key={p.contato_id ?? i}>
-																<strong>{p.nome}</strong>
-																{"conjuge" in p && p.conjuge ? (
-																	<p>Cônjuge: {p.conjuge.nome}</p>
-																) : p.contato_id && conjuges[p.contato_id] ? (
-																	<p>Cônjuge: {conjuges[p.contato_id]}</p>
-																) : null}
+														.map((pessoa, posicao) => (
+															<div key={pessoa.contato_id ?? posicao}>
+																<strong>{pessoa.nome}</strong>
+																{"conjuge" in pessoa && pessoa.conjuge ?
+																	<p>Cônjuge: {pessoa.conjuge.nome}</p>
+																: pessoa.contato_id && conjuges[pessoa.contato_id] ?
+																	<p>Cônjuge: {conjuges[pessoa.contato_id]}</p>
+																:	null}
 															</div>
 														))
-												) : (
-													<p>
-														{nome === "Fiadores"
-															? "garantia" in detalhe.dados
-																? {
-																		caucao: "Caução",
-																		seguro: "Seguro-fiança",
-																		fiador: "Fiador não informado",
-																	}[detalhe.dados.garantia]
-																: atual.gestao?.garantia || "Garantia não informada"
-															: "Não informado"}
+												:	<p>
+														{nome === "Fiadores" ?
+															"garantia" in detalhe.dados ?
+																{
+																	caucao: "Caução",
+																	seguro: "Seguro-fiança",
+																	fiador: "Fiador não informado",
+																}[detalhe.dados.garantia]
+															:	atual.gestao?.garantia || "Garantia não informada"
+														:	"Não informado"}
 													</p>
-												)}
+												}
 											</article>
 										))}
 								</div>
@@ -420,12 +468,14 @@ export default function ContratosPainel({
 									{modalidade === "venda" &&
 										imovel?.acesso_documentos &&
 										imovel.documentos
-											?.filter((doc) => doc.tipo !== "contrato" || imovel.pode_baixar_contrato)
-											.map((doc) => (
-												<article key={doc.id}>
-													<h3>{doc.tipo.replaceAll("_", " ")}</h3>
-													<p>{doc.nome}</p>
-													<a href={`/api/documentos/${doc.id}`} download>
+											?.filter(
+												(documento) => documento.tipo !== "contrato" || imovel.pode_baixar_contrato,
+											)
+											.map((documentoDoImovel) => (
+												<article key={documentoDoImovel.id}>
+													<h3>{documentoDoImovel.tipo.replaceAll("_", " ")}</h3>
+													<p>{documentoDoImovel.nome}</p>
+													<a href={`/api/documentos/${documentoDoImovel.id}`} download>
 														Baixar documento
 													</a>
 												</article>
@@ -435,24 +485,22 @@ export default function ContratosPainel({
 							{modalidade !== "venda" && (
 								<section className="crm-sheet">
 									<h2>Seguros</h2>
-									{atual.gestao?.seguros?.length ? (
-										atual.gestao.seguros.map((s, i) => (
-											<article key={i}>
-												<h3>{s.tipo}</h3>
+									{atual.gestao?.seguros?.length ?
+										atual.gestao.seguros.map((seguro, posicao) => (
+											<article key={posicao}>
+												<h3>{seguro.tipo}</h3>
 												<p>
-													Início: {dataBR(s.inicio) || "Não informado"} · Fim:{" "}
-													{dataBR(s.fim) || "Não informado"}
+													Início: {dataBR(seguro.inicio) || "Não informado"} · Fim:{" "}
+													{dataBR(seguro.fim) || "Não informado"}
 												</p>
-												<p>Apólice: {s.apolice || "Não informada"}</p>
+												<p>Apólice: {seguro.apolice || "Não informada"}</p>
 												<p>
-													Total: {s.valor ? moeda(s.valor) : "Não informado"} · Mensal:{" "}
-													{s.mensal ? moeda(s.mensal) : "Não informado"}
+													Total: {seguro.valor ? moeda(seguro.valor) : "Não informado"} · Mensal:{" "}
+													{seguro.mensal ? moeda(seguro.mensal) : "Não informado"}
 												</p>
 											</article>
 										))
-									) : (
-										<p>Seguro-fiança e seguro incêndio: dados não informados.</p>
-									)}
+									:	<p>Seguro-fiança e seguro incêndio: dados não informados.</p>}
 								</section>
 							)}
 							{imovel && (
@@ -463,40 +511,37 @@ export default function ContratosPainel({
 							)}
 							<section className="crm-sheet">
 								<h2>Histórico</h2>
-								{detalhe.versoes.map((v) => (
-									<p key={v.versao}>
-										{gestor && !v.externo ? (
+								{detalhe.versoes.map((registro) => (
+									<p key={registro.versao}>
+										{gestor && !registro.externo ?
 											<Link
 												target="_blank"
-												href={`/contratos/${detalhe.id}/visualizar?versao=${v.versao}`}
+												href={`/contratos/${detalhe.id}/visualizar?versao=${registro.versao}`}
 											>
-												Sistema · versão {v.versao} ·{" "}
-												{new Date(v.criado_em).toLocaleDateString("pt-BR")}
+												Sistema · versão {registro.versao} ·{" "}
+												{new Date(registro.criado_em).toLocaleDateString("pt-BR")}
 											</Link>
-										) : (
-											<>
-												Versão {v.versao} · {v.externo ? "Externo" : "Sistema"} ·{" "}
-												{new Date(v.criado_em).toLocaleDateString("pt-BR")}
+										:	<>
+												Versão {registro.versao} · {registro.externo ? "Externo" : "Sistema"} ·{" "}
+												{new Date(registro.criado_em).toLocaleDateString("pt-BR")}
 											</>
-										)}
+										}
 									</p>
 								))}
 								{gestor &&
-									detalhe.arquivos.map((a) => (
-										<p key={a.id}>
+									detalhe.arquivos.map((anexo) => (
+										<p key={anexo.id}>
 											<Link
 												target="_blank"
-												href={`/contratos/${detalhe.id}/visualizar?arquivo=${a.id}`}
+												href={`/contratos/${detalhe.id}/visualizar?arquivo=${anexo.id}`}
 											>
-												{a.nome} · {new Date(a.criado_em).toLocaleDateString("pt-BR")}
+												{anexo.nome} · {new Date(anexo.criado_em).toLocaleDateString("pt-BR")}
 											</Link>
 										</p>
 									))}
 							</section>
 						</>
-					) : (
-						<p className="crm-empty">Nenhum contrato selecionado</p>
-					)}
+					:	<p className="crm-empty">Nenhum contrato selecionado</p>}
 				</div>
 			</div>
 		</>

@@ -1,6 +1,9 @@
-import type { Request, Response } from "express";
+import { componentesEndereco } from "@crm/domain/enderecos/sugestoesEndereco";
+
 import { usuarioDe } from "./erros";
-import { componentesEndereco } from "../services/sugestoesEndereco";
+
+import type { Request, Response } from "express";
+
 interface Limite {
 	n: number;
 	ate: number;
@@ -38,15 +41,15 @@ async function localizar(req: Request, res: Response) {
 			.status(503)
 			.json({ sucesso: false, mensagem: "Geocodificação ainda não configurada na API local." });
 	const agora = Date.now();
-	for (const [id, v] of limites) if (v.ate <= agora) limites.delete(id);
+	for (const [id, limite] of limites) if (limite.ate <= agora) limites.delete(id);
 	const id = usuario.id,
-		v: Limite = limites.get(id) ?? { n: 0, ate: agora + 60000 };
-	if (v.n >= 20)
+		limite: Limite = limites.get(id) ?? { n: 0, ate: agora + 60000 };
+	if (limite.n >= 20)
 		return res
 			.status(429)
 			.json({ sucesso: false, mensagem: "Aguarde um minuto antes de buscar outro endereço." });
-	v.n++;
-	limites.set(id, v);
+	limite.n++;
+	limites.set(id, limite);
 	try {
 		const resposta = await fetch(
 			`https://geocode.googleapis.com/v4/geocode/address/${encodeURIComponent(endereco.trim())}?languageCode=pt-BR`,
@@ -57,21 +60,23 @@ async function localizar(req: Request, res: Response) {
 			return res.status(502).json({
 				sucesso: false,
 				mensagem:
-					resposta.status === 429
-						? "Cota de teste do Google atingida. Tente mais tarde ou ajuste o ponto manualmente."
-						: "O Google recusou a consulta. Confira a chave e a Geocoding API.",
+					resposta.status === 429 ?
+						"Cota de teste do Google atingida. Tente mais tarde ou ajuste o ponto manualmente."
+					:	"O Google recusou a consulta. Confira a chave e a Geocoding API.",
 			});
-		const r = dados.results?.[0],
-			p = r?.location;
+		const resultado = dados.results?.[0],
+			ponto = resultado?.location;
 		if (
 			dados.results?.length !== 1 ||
-			r?.partialMatch ||
-			!r?.types?.some((t) => ["street_address", "premise", "subpremise"].includes(t)) ||
-			!p ||
-			!Number.isFinite(p.latitude) ||
-			!Number.isFinite(p.longitude) ||
-			Math.abs(p.latitude) > 90 ||
-			Math.abs(p.longitude) > 180
+			resultado?.partialMatch ||
+			!resultado?.types?.some((tipo) =>
+				["street_address", "premise", "subpremise"].includes(tipo),
+			) ||
+			!ponto ||
+			!Number.isFinite(ponto.latitude) ||
+			!Number.isFinite(ponto.longitude) ||
+			Math.abs(ponto.latitude) > 90 ||
+			Math.abs(ponto.longitude) > 180
 		)
 			return res.status(422).json({
 				sucesso: false,
@@ -81,9 +86,9 @@ async function localizar(req: Request, res: Response) {
 		return res.json({
 			sucesso: true,
 			dados: {
-				endereco: componentesEndereco(r.addressComponents),
-				ponto: { lat: p.latitude, lng: p.longitude },
-				aproximado: r.granularity !== "ROOFTOP",
+				endereco: componentesEndereco(resultado.addressComponents),
+				ponto: { lat: ponto.latitude, lng: ponto.longitude },
+				aproximado: resultado.granularity !== "ROOFTOP",
 			},
 		});
 	} catch {

@@ -6,6 +6,8 @@
 	},
 	"workspaces": [
 		"apps/*",
+		"packages/database",
+		"packages/domain",
 		"packages/shared",
 		"packages/testing",
 		"tools/ci",
@@ -24,12 +26,17 @@
 		"test:ambiente": "bun run --filter @crm/api test:ambiente",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
+		"knip": "bunx knip@6.41.0",
 		"db:up": "docker compose up -d --wait db mail",
+		"db:migrate": "bun run --filter @crm/database migrate",
+		"db:generate": "bun run --filter @crm/database generate",
 		"db:seed": "bun packages/testing/src/cli/seed-dev.ts",
 		"db:down": "docker compose down"
 	},
 	"devDependencies": {
+		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
 		"eslint-plugin-jsdoc": "^65.2.2",
+		"eslint-plugin-unicorn": "^65.0.1",
 		"prettier": "^3.9.9",
 		"vitest": "^4.1.11"
 	}

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { describe, expect, test } from "vitest";
 
 const root = join(import.meta.dirname, "../../..");
@@ -7,6 +8,7 @@ const text = (relative: string) => readFileSync(join(root, relative), "utf8");
 
 /** A GitHub Actions step, reduced to what the tests look at. */
 interface Step {
+	id?: string;
 	name?: string;
 	uses?: string;
 	run?: string;
@@ -17,9 +19,10 @@ interface Step {
 
 /** A GitHub Actions job, reduced to what the tests look at. */
 interface Job {
-	needs?: string | string[];
-	if?: string;
-	steps: Step[];
+	"runs-on"?: string;
+	"needs"?: string | string[];
+	"if"?: string;
+	"steps": Step[];
 }
 
 /** A workflow file, reduced to what the tests look at. */
@@ -40,25 +43,34 @@ function workflow(relative: string): Workflow {
 }
 
 const needs = (job: Job | undefined) => [job?.needs ?? []].flat();
-const commands = (job: Job | undefined) => (job?.steps ?? []).map((s) => s.run ?? "").join("\n");
+const commands = (job: Job | undefined) =>
+	(job?.steps ?? []).map((step) => step.run ?? "").join("\n");
 
 describe("ci.yml stages", () => {
-	const ci = workflow(".github/workflows/ci.yml");
+	const ciWorkflow = workflow(".github/workflows/ci.yml");
 
 	test("has verify, integration and e2e stages chained with needs", () => {
-		expect(Object.keys(ci.jobs)).toEqual(expect.arrayContaining(["verify", "integration", "e2e"]));
-		expect(needs(ci.jobs.integration)).toContain("verify");
-		expect(needs(ci.jobs.e2e)).toContain("integration");
+		expect(Object.keys(ciWorkflow.jobs)).toEqual(
+			expect.arrayContaining(["verify", "integration", "e2e"]),
+		);
+		expect(needs(ciWorkflow.jobs.integration)).toContain("verify");
+		expect(needs(ciWorkflow.jobs.e2e)).toContain("integration");
 	});
 
 	test("verify runs format, lint, types, unit tests and build", () => {
-		const run = commands(ci.jobs.verify);
+		const run = commands(ciWorkflow.jobs.verify);
 		for (const step of ["format:check", "lint", "check", "test", "build"])
 			expect(run).toContain(`bun run ${step}`);
 	});
 
+	test("verify fails when the Drizzle schema has changes without a committed migration", () => {
+		const run = commands(ciWorkflow.jobs.verify);
+		expect(run).toContain("bun run db:generate");
+		expect(run).toContain("git status --porcelain packages/database/migrations");
+	});
+
 	test("integration builds once, then runs stack, in-process and smoke tests", () => {
-		const run = commands(ci.jobs.integration);
+		const run = commands(ciWorkflow.jobs.integration);
 		expect(run.indexOf("bun run build")).toBeGreaterThanOrEqual(0);
 		expect(run.indexOf("test:stack")).toBeGreaterThan(run.indexOf("bun run build"));
 		expect(run).toContain("test:integration");
@@ -67,9 +79,9 @@ describe("ci.yml stages", () => {
 	});
 
 	test("e2e runs the browser suite and uploads traces on failure", () => {
-		const job = ci.jobs.e2e;
+		const job = ciWorkflow.jobs.e2e;
 		expect(commands(job)).toContain("test:e2e");
-		const upload = job?.steps.find((s) => s.uses?.startsWith("actions/upload-artifact"));
+		const upload = job?.steps.find((step) => step.uses?.startsWith("actions/upload-artifact"));
 		expect(upload?.if).toBe("failure()");
 	});
 
@@ -77,6 +89,28 @@ describe("ci.yml stages", () => {
 		const raw = text(".github/workflows/ci.yml");
 		expect(raw).toContain("postgres:16");
 		expect(raw).toContain("axllent/mailpit");
+	});
+
+	test("integration installs LibreOffice from cached packages, keyed on the runner image", () => {
+		const steps = ciWorkflow.jobs.integration?.steps ?? [];
+		const posicao = (busca: (step: Step) => boolean) => steps.findIndex(busca);
+		const restaurar = posicao((step) => step.uses?.startsWith("actions/cache/restore@") ?? false);
+		const instalar = posicao((step) => (step.run ?? "").includes("libreoffice-writer-nogui"));
+		const guardar = posicao((step) => step.uses?.startsWith("actions/cache/save@") ?? false);
+		expect(restaurar).toBeGreaterThanOrEqual(0);
+		expect(instalar).toBeGreaterThan(restaurar);
+		// Saved right after the install, so a failing test run still keeps the packages.
+		expect(guardar).toBe(instalar + 1);
+		const pasta = steps[restaurar]?.with?.path;
+		expect(steps[guardar]?.with?.path).toBe(pasta);
+		const chave = String(steps[restaurar]?.with?.key);
+		const [, origem = ""] = /steps\.([\w-]+)\.outputs/.exec(chave) ?? [];
+		expect(steps.find((step) => step.id === origem)?.run).toContain("$ImageVersion");
+		expect(steps[guardar]?.with?.key).toBe(steps[restaurar]?.with?.key);
+		expect(steps[guardar]?.if).toContain("cache-hit != 'true'");
+		const run = steps[instalar]?.run ?? "";
+		expect(run).toContain("--download-only");
+		expect(run).toContain("Acquire::Retries");
 	});
 
 	test("caches the Bun install cache and the Playwright browsers", () => {
@@ -91,11 +125,39 @@ describe("ci.yml test-first guard", () => {
 
 	test("runs only on pull requests, with full history and the labels", () => {
 		expect(guard?.if).toContain("pull_request");
-		const checkout = guard?.steps.find((s) => s.uses?.startsWith("actions/checkout"));
+		const checkout = guard?.steps.find((step) => step.uses?.startsWith("actions/checkout"));
 		expect(checkout?.with?.["fetch-depth"]).toBe(0);
-		const step = guard?.steps.find((s) => (s.run ?? "").includes("test-change-guard"));
-		expect(step?.env?.GUARD_BASE).toContain("base");
-		expect(step?.env?.GUARD_LABELS).toContain("labels");
+		const guardStep = guard?.steps.find((step) => (step.run ?? "").includes("test-change-guard"));
+		expect(guardStep?.env?.GUARD_BASE).toContain("base");
+		expect(guardStep?.env?.GUARD_LABELS).toContain("labels");
+	});
+});
+
+describe("runners and actions", () => {
+	const arquivos = [".github/workflows/ci.yml", ".github/workflows/nightly.yml"];
+	const jobs = () => arquivos.flatMap((arquivo) => Object.values(workflow(arquivo).jobs));
+	// First major of each action that runs on Node 24; Node 20 is deprecated on the runners.
+	const minimo: Record<string, number> = {
+		"actions/checkout": 5,
+		"actions/cache": 5,
+		"actions/upload-artifact": 6,
+	};
+
+	test("every job runs on a pinned Ubuntu image, not ubuntu-latest", () => {
+		for (const job of jobs()) expect(job["runs-on"]).toBe("ubuntu-24.04");
+	});
+
+	test("GitHub's own actions are on a Node 24 major", () => {
+		const usadas = jobs().flatMap((job) =>
+			job.steps.flatMap((step) => (step.uses ? [step.uses] : [])),
+		);
+		for (const uso of usadas) {
+			const [acao = "", versao = ""] = uso.split("@");
+			const menor = minimo[acao];
+			if (menor === undefined) continue;
+			expect(Number(versao.replace(/^v/, "")), uso).toBeGreaterThanOrEqual(menor);
+		}
+		expect(usadas.some((uso) => uso.startsWith("actions/checkout@"))).toBe(true);
 	});
 });
 
@@ -112,7 +174,11 @@ describe("nightly.yml", () => {
 		const run = Object.values(nightly().jobs)
 			.map((job) => commands(job))
 			.join("\n");
-		expect(run).toContain("--repeat-each=3");
+		// Three fresh stacks, not `--repeat-each`: the login limiter is per process and would
+		// answer 429 before the third repetition.
+		expect(run).toMatch(
+			/for \w+ in 1 2 3; do bun run --filter @crm\/e2e test:e2e \|\| exit 1; done/,
+		);
 		expect(run).toContain("bun audit");
 	});
 });

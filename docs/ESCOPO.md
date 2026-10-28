@@ -5,7 +5,7 @@
 - Painel Interno Web + App Mobile (equipe) — nem tudo do painel aparece no site
 
 ### Separação dos produtos — requisitos confirmados em 24/09/2026
-- **Sistema interno:** começa na web para a equipe. Regras de negócio, validação e permissões permanecem na API, para reutilização futura por aplicativo. Não implementar nem escolher a tecnologia do app agora.
+- **Sistema interno:** começa na web para a equipe. Regras de negócio, validação e permissões ficam no pacote de domínio (`packages/domain`), usado pelo painel e reutilizável por um aplicativo futuro (decisão D6 em `docs/plan/decisions/architecture.md`). Não implementar nem escolher a tecnologia do app agora.
 - **Site público:** continua sendo um site responsivo para clientes, com busca e detalhes. Deve consultar endpoints próprios com campos explicitamente autorizados para publicação; nunca expor o objeto completo do cadastro interno, contatos de proprietários ou informações de auditoria.
 - Mesma base de imóveis, produtos e contratos de acesso separados. Manter Next.js/React, Express e PostgreSQL enquanto atenderem ao projeto.
 

@@ -1,14 +1,15 @@
 import { describe, expect, test } from "vitest";
+
 import {
+	closingInput,
 	contactInput,
 	contactListItem,
-	closingInput,
 	createUserInput,
 	loginInput,
 	photoOrderInput,
 	propertyInput,
-	reviewInput,
 	resetPasswordInput,
+	reviewInput,
 } from "../src";
 
 describe("login and password contracts", () => {

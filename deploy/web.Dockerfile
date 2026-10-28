@@ -2,13 +2,15 @@
 # Painel do CRM (Next.js em Bun). Contexto de build: a raiz do repositório (ver deploy/compose.yml).
 # A tag do Bun acompanha .bun-version; o build falha se as duas divergirem.
 
-FROM oven/bun:1.4.2-slim AS build
+FROM oven/bun:1.4.3-slim AS build
 WORKDIR /app
 COPY .bun-version package.json bun.lock ./
 RUN test "$(bun --version)" = "$(cat .bun-version)" || { echo "Atualize a imagem do Bun para $(cat .bun-version)"; exit 1; }
 # O lockfile cobre todos os workspaces; os manifestos precisam estar presentes para --frozen-lockfile.
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY packages/database/package.json packages/database/
+COPY packages/domain/package.json packages/domain/
 COPY packages/shared/package.json packages/shared/
 COPY packages/testing/package.json packages/testing/
 COPY tools/ci/package.json tools/ci/
@@ -26,7 +28,7 @@ ENV NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=$NEXT_PUBLIC_GOOGLE_MAPS_API_KEY \
     NEXT_TELEMETRY_DISABLED=1
 RUN cd apps/web && bun --bun next build
 
-FROM oven/bun:1.4.2-slim
+FROM oven/bun:1.4.3-slim
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \

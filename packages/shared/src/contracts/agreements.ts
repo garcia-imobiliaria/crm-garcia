@@ -1,9 +1,13 @@
 import * as z from "zod";
+
 import { contactBankData } from "./contacts";
 import { successEnvelope } from "./envelope";
 
 // Contratos de locação e venda (`/api/contratos`). Named "agreements" here because "contract"
 // already means the API contracts of this package.
+
+/** Default signing city: the agency is in João Pessoa, so its agreements are signed there. */
+export const AGREEMENT_SIGNING_CITY = "João Pessoa";
 
 /** Kinds of agreement: sale, long-term rental and vacation rental. */
 export const AGREEMENT_KINDS = ["venda", "locacao", "temporada"] as const;

@@ -1,5 +1,6 @@
 import { propertyCreatedResponse } from "@crm/shared";
 import { buildProperty, checked, faker } from "@crm/testing";
+
 import { entrar, expect, test } from "../fixtures";
 
 test("filtros por busca, status e finalidade reduzem a listagem @smoke", async ({ page, api }) => {

@@ -1,6 +1,8 @@
+import { describe, expect, test } from "vitest";
+
 import { propertyListResponse } from "@crm/shared";
 import { checked, countBy, SEED_COUNTS } from "@crm/testing";
-import { describe, expect, test } from "vitest";
+
 import { como, seed } from "../support/stack";
 
 type Profile = Parameters<typeof como>[0];
@@ -30,7 +32,7 @@ async function listAll(perfil: Profile, query: string) {
 	return { items, first };
 }
 
-const seededIds = new Set(seed.properties.map((p) => p.id));
+const seededIds = new Set(seed.properties.map((property) => property.id));
 
 describe("baseline seed", () => {
 	test("has the planned size and spread", () => {
@@ -39,18 +41,28 @@ describe("baseline seed", () => {
 		expect(seed.archiveEventIds).toHaveLength(SEED_COUNTS.archiveEvents);
 		expect(seed.editRequestIds).toHaveLength(SEED_COUNTS.editRequests);
 		expect(seed.deletionRequestIds).toHaveLength(SEED_COUNTS.deletionRequests);
-		expect(seed.properties.filter((p) => p.publicado_site)).toHaveLength(SEED_COUNTS.published);
-		expect(seed.properties.filter((p) => p.publicar_portais)).toHaveLength(SEED_COUNTS.portals);
-		expect(Object.keys(countBy(seed.properties, (p) => p.status))).toHaveLength(5);
-		expect(Object.keys(countBy(seed.properties, (p) => p.finalidade))).toHaveLength(7);
-		expect(Object.keys(countBy(seed.properties, (p) => p.tipo_imovel))).toHaveLength(6);
+		expect(seed.properties.filter((property) => property.publicado_site)).toHaveLength(
+			SEED_COUNTS.published,
+		);
+		expect(seed.properties.filter((property) => property.publicar_portais)).toHaveLength(
+			SEED_COUNTS.portals,
+		);
+		expect(Object.keys(countBy(seed.properties, (property) => property.status))).toHaveLength(5);
+		expect(Object.keys(countBy(seed.properties, (property) => property.finalidade))).toHaveLength(
+			7,
+		);
+		expect(Object.keys(countBy(seed.properties, (property) => property.tipo_imovel))).toHaveLength(
+			6,
+		);
 	});
 
 	test("each status filter returns exactly the seeded properties of that status", async () => {
 		for (const status of ["disponivel", "reservado", "alugado", "vendido", "inativo"] as const) {
 			const { items } = await listAll("gerente", `status=${status}`);
-			const found = items.filter((i) => seededIds.has(i.id)).map((i) => i.id);
-			const expected = seed.properties.filter((p) => p.status === status).map((p) => p.id);
+			const found = items.filter((item) => seededIds.has(item.id)).map((item) => item.id);
+			const expected = seed.properties
+				.filter((property) => property.status === status)
+				.map((property) => property.id);
 			expect([...found].sort(), status).toEqual([...expected].sort());
 		}
 	});
@@ -58,27 +70,29 @@ describe("baseline seed", () => {
 	test("purpose filters include every combination that contains the purpose", async () => {
 		for (const purpose of ["venda", "aluguel", "temporada"]) {
 			const { items } = await listAll("gerente", `status=todos&finalidade=${purpose}`);
-			const found = items.filter((i) => seededIds.has(i.id)).map((i) => i.id);
+			const found = items.filter((item) => seededIds.has(item.id)).map((item) => item.id);
 			const expected = seed.properties
-				.filter((p) => p.finalidade.split("_").includes(purpose))
-				.map((p) => p.id);
+				.filter((property) => property.finalidade.split("_").includes(purpose))
+				.map((property) => property.id);
 			expect([...found].sort(), purpose).toEqual([...expected].sort());
 		}
 	});
 
 	test("type filter returns the seeded properties of the type", async () => {
 		const { items } = await listAll("gerente", "status=todos&tipo_imovel=terreno");
-		const found = items.filter((i) => seededIds.has(i.id)).map((i) => i.id);
-		const expected = seed.properties.filter((p) => p.tipo_imovel === "terreno").map((p) => p.id);
+		const found = items.filter((item) => seededIds.has(item.id)).map((item) => item.id);
+		const expected = seed.properties
+			.filter((property) => property.tipo_imovel === "terreno")
+			.map((property) => property.id);
 		expect([...found].sort()).toEqual([...expected].sort());
 	});
 
 	test("an agent lists only own and shared properties", async () => {
 		const { items } = await listAll("corretor", "status=todos");
-		const found = items.filter((i) => seededIds.has(i.id)).map((i) => i.id);
+		const found = items.filter((item) => seededIds.has(item.id)).map((item) => item.id);
 		const expected = seed.properties
-			.filter((p) => p.criado_por === "corretor" || p.visivel_corretores)
-			.map((p) => p.id);
+			.filter((property) => property.criado_por === "corretor" || property.visivel_corretores)
+			.map((property) => property.id);
 		expect([...found].sort()).toEqual([...expected].sort());
 		expect(expected.length).toBeLessThan(seed.properties.length);
 	});
@@ -97,15 +111,17 @@ describe("baseline seed", () => {
 			200,
 			propertyListResponse,
 		);
-		const idsOne = new Set(one.dados.map((p) => p.id));
-		expect(two.dados.some((p) => idsOne.has(p.id))).toBe(false);
+		const idsOne = new Set(one.dados.map((property) => property.id));
+		expect(two.dados.some((property) => idsOne.has(property.id))).toBe(false);
 		const again = checked(
 			await como("gerente").get(`/api/imoveis?${query}&limit=7&page=1`),
 			200,
 			propertyListResponse,
 		);
-		expect(again.dados.map((p) => p.id)).toEqual(one.dados.map((p) => p.id));
-		const dates = [...one.dados, ...two.dados].map((p) => p.criado_em ?? "");
+		expect(again.dados.map((property) => property.id)).toEqual(
+			one.dados.map((property) => property.id),
+		);
+		const dates = [...one.dados, ...two.dados].map((property) => property.criado_em ?? "");
 		expect(dates).toEqual([...dates].sort().reverse());
 	});
 });

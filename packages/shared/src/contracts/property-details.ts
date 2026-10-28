@@ -14,7 +14,7 @@ export const inspectionFurnitureSchema = z
 			.max(120),
 		z.array(z.string().min(1).max(160)).max(150),
 	)
-	.refine((v) => Object.keys(v).length <= 120, "Máximo de 120 ambientes.");
+	.refine((distribuicao) => Object.keys(distribuicao).length <= 120, "Máximo de 120 ambientes.");
 
 export const propertyDetailsSchema = z
 	.object({

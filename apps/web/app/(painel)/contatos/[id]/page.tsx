@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+
+import { contactDetailResponse, formOptionsResponse } from "@crm/shared";
+
 import FichaContato from "@/app/components/FichaContato";
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
+
 import type { ParametrosBusca } from "@/lib/tipos";
-import { contactDetailResponse, formOptionsResponse } from "@crm/shared";
 
 /**
  * Contact file page.
@@ -23,17 +26,17 @@ export default async function Contato({
 	await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const { id } = await params;
 	if (!/^[a-f0-9-]{36}$/i.test(id)) notFound();
-	const [r, opcoes] = await Promise.all([
+	const [resposta, opcoes] = await Promise.all([
 		buscarApi(`/contatos/${id}`, contactDetailResponse),
 		buscarApi("/opcoes-cadastro", formOptionsResponse),
 	]);
-	if (!r) notFound();
+	if (!resposta) notFound();
 	return (
 		<main>
 			<FichaContato
-				key={r.dados.atualizado_em}
+				key={resposta.dados.atualizado_em}
 				iniciarEdicao={(await searchParams).editar === "1"}
-				contato={r.dados}
+				contato={resposta.dados}
 				opcoes={opcoes?.imoveis}
 			/>
 		</main>

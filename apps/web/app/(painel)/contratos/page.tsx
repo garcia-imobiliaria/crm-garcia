@@ -1,17 +1,21 @@
 import Link from "next/link";
-import VistoriaEditor from "@/app/components/VistoriaEditor";
-import ContratosPainel from "@/app/components/ContratosPainel";
-import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
-import type { ParametrosBusca } from "@/lib/tipos";
+
 import {
-	featureCatalogResponse,
-	agreementListResponse,
 	agreementDetailResponse,
-	propertyDetailResponse,
-	contactSpouseResponse,
+	agreementListResponse,
 	contactDetailResponse,
-	type AgreementKind,
+	contactSpouseResponse,
+	featureCatalogResponse,
+	propertyDetailResponse,
 } from "@crm/shared";
+
+import ContratosPainel from "@/app/components/ContratosPainel";
+import VistoriaEditor from "@/app/components/VistoriaEditor";
+import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+
+import type { AgreementKind } from "@crm/shared";
+
+import type { ParametrosBusca } from "@/lib/tipos";
 
 const MODALIDADES: Record<AgreementKind, string> = {
 	venda: "Venda",
@@ -20,7 +24,8 @@ const MODALIDADES: Record<AgreementKind, string> = {
 };
 
 /**
- * Contracts: the three modalities, and the list of the chosen one with its downloads.
+ * Contracts: the three modalities, and the panel of the chosen one with the selected contract,
+ * its documents and downloads; with `vistoria=1`, the inspection rooms of its property.
  *
  * @param props - Page props.
  * @param props.searchParams - Query string of the request.
@@ -33,30 +38,35 @@ export default async function Contratos({
 	searchParams: Promise<ParametrosBusca>;
 }) {
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
-	const q = await searchParams;
-	const mod = (Object.keys(MODALIDADES) as AgreementKind[]).find((k) => k === q.modalidade);
+	const parametros = await searchParams;
+	const modalidade = (Object.keys(MODALIDADES) as AgreementKind[]).find(
+		(chave) => chave === parametros.modalidade,
+	);
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
-	const lista = mod
-		? await buscarApiObrigatoria(`/contratos?modalidade=${mod}`, agreementListResponse)
-		: null;
+	const lista =
+		modalidade ?
+			await buscarApiObrigatoria(`/contratos?modalidade=${modalidade}`, agreementListResponse)
+		:	null;
 	const selecionado =
-		typeof q.contrato === "string" && lista?.dados.some((c) => c.id === q.contrato)
-			? q.contrato
-			: null;
-	const inicial = selecionado
-		? await buscarApi(`/contratos/${selecionado}`, agreementDetailResponse)
-		: null;
-	const propriedade = inicial
-		? await buscarApi(`/imoveis/${inicial.dados.imovel_id}`, propertyDetailResponse)
-		: null;
-	if (q.vistoria === "1") {
-		const retorno = mod
-			? `/contratos?modalidade=${mod}${selecionado ? `&contrato=${selecionado}` : ""}`
-			: "/contratos";
+		(
+			typeof parametros.contrato === "string" &&
+			lista?.dados.some((contrato) => contrato.id === parametros.contrato)
+		) ?
+			parametros.contrato
+		:	null;
+	const inicial =
+		selecionado ? await buscarApi(`/contratos/${selecionado}`, agreementDetailResponse) : null;
+	const propriedade =
+		inicial ? await buscarApi(`/imoveis/${inicial.dados.imovel_id}`, propertyDetailResponse) : null;
+	if (parametros.vistoria === "1") {
+		const retorno =
+			modalidade ?
+				`/contratos?modalidade=${modalidade}${selecionado ? `&contrato=${selecionado}` : ""}`
+			:	"/contratos";
 		const catalogo =
-			inicial && propriedade && mod !== "venda"
-				? await buscarApiObrigatoria("/caracteristicas", featureCatalogResponse)
-				: null;
+			inicial && propriedade && modalidade !== "venda" ?
+				await buscarApiObrigatoria("/caracteristicas", featureCatalogResponse)
+			:	null;
 		return (
 			<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
 				<Link href={retorno} className="crm-back-link">
@@ -65,43 +75,49 @@ export default async function Contratos({
 				<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">
 					Características para vistoria
 				</h1>
-				{catalogo && propriedade ? (
+				{catalogo && propriedade ?
 					<VistoriaEditor
 						key={propriedade.dados.id}
 						imovel={propriedade.dados}
 						catalogo={catalogo}
 						retorno={retorno}
 					/>
-				) : (
-					<p role="alert">
+				:	<p role="alert">
 						Não foi possível encontrar o imóvel deste contrato para editar a vistoria.
 					</p>
-				)}
+				}
 			</main>
 		);
 	}
+	// Contrato externo: cônjuges dos participantes, como o cadastro os vincula.
 	const conjuges: Record<string, string> = {},
 		pares: Record<string, string> = {};
 	if (inicial?.dados.dados.externo)
 		await Promise.all(
-			[...inicial.dados.dados.locadores, ...inicial.dados.dados.locatarios].map(async (c) => {
-				if (!c.contato_id) return;
-				const v = await buscarApi(`/contatos/${c.contato_id}/conjuges`, contactSpouseResponse);
-				if (v?.dados.conjuge_id) {
-					pares[c.contato_id] = v.dados.conjuge_id;
-					const pessoa = await buscarApi(`/contatos/${v.dados.conjuge_id}`, contactDetailResponse);
-					if (pessoa) conjuges[c.contato_id] = pessoa.dados.nome;
-				} else if (v?.dados.sem_acesso) conjuges[c.contato_id] = "Acesso restrito";
+			[...inicial.dados.dados.locadores, ...inicial.dados.dados.locatarios].map(async (parte) => {
+				if (!parte.contato_id) return;
+				const vinculo = await buscarApi(
+					`/contatos/${parte.contato_id}/conjuges`,
+					contactSpouseResponse,
+				);
+				if (vinculo?.dados.conjuge_id) {
+					pares[parte.contato_id] = vinculo.dados.conjuge_id;
+					const pessoa = await buscarApi(
+						`/contatos/${vinculo.dados.conjuge_id}`,
+						contactDetailResponse,
+					);
+					if (pessoa) conjuges[parte.contato_id] = pessoa.dados.nome;
+				} else if (vinculo?.dados.sem_acesso) conjuges[parte.contato_id] = "Acesso restrito";
 			}),
 		);
 	return (
 		<main>
-			{q.vistoriaPendente === "1" && (
+			{parametros.vistoriaPendente === "1" && (
 				<p role="status">
 					Características enviadas para aprovação. O contrato continua selecionado.
 				</p>
 			)}
-			{mod && (
+			{modalidade && (
 				<Link href="/contratos" className="crm-secondary crm-back-button">
 					← Voltar às modalidades
 				</Link>
@@ -109,25 +125,27 @@ export default async function Contratos({
 			<div className="crm-page-heading">
 				<div>
 					<p className="crm-eyebrow">DOCUMENTOS</p>
-					<h1>Contratos{mod ? ` · ${MODALIDADES[mod]}` : ""}</h1>
+					<h1>Contratos{modalidade ? ` · ${MODALIDADES[modalidade]}` : ""}</h1>
 				</div>
 				<div className="crm-contract-actions-bar">
 					{gestor && (
 						<Link
-							href={`/contratos/configuracao${mod ? `?modalidade=${mod}` : ""}`}
+							href={`/contratos/configuracao${modalidade ? `?modalidade=${modalidade}` : ""}`}
 							className="crm-secondary"
 						>
 							Configuração padrão
 						</Link>
 					)}
-
-					{mod && (
+					{modalidade && (
 						<>
-							<Link href={`/contratos/novo?modalidade=${mod}&externo=1`} className="crm-secondary">
+							<Link
+								href={`/contratos/novo?modalidade=${modalidade}&externo=1`}
+								className="crm-secondary"
+							>
 								+ Contrato externo
 							</Link>
-							{mod !== "temporada" && (
-								<Link href={`/contratos/novo?modalidade=${mod}`} className="crm-primary">
+							{modalidade !== "temporada" && (
+								<Link href={`/contratos/novo?modalidade=${modalidade}`} className="crm-primary">
 									+ Novo contrato
 								</Link>
 							)}
@@ -135,31 +153,30 @@ export default async function Contratos({
 					)}
 				</div>
 			</div>
-			{lista && mod ? (
+			{lista && modalidade ?
 				<ContratosPainel
-					key={`${mod}:${selecionado ?? ""}`}
+					key={`${modalidade}:${selecionado ?? ""}`}
 					dados={lista.dados}
-					modalidade={mod}
+					modalidade={modalidade}
 					gestor={gestor}
 					inicial={inicial?.dados}
 					imovelInicial={propriedade?.dados}
 					conjugesIniciais={conjuges}
 					paresIniciais={pares}
 				/>
-			) : (
-				<div className="crm-management-grid">
-					{Object.entries(MODALIDADES).map(([v, n]) => (
+			:	<div className="crm-management-grid">
+					{Object.entries(MODALIDADES).map(([valor, rotulo]) => (
 						<Link
 							className="crm-sheet crm-management-card"
-							key={v}
-							href={`/contratos?modalidade=${v}`}
+							key={valor}
+							href={`/contratos?modalidade=${valor}`}
 						>
-							<h2>{n}</h2>
+							<h2>{rotulo}</h2>
 							<span>Acessar →</span>
 						</Link>
 					))}
 				</div>
-			)}
+			}
 		</main>
 	);
 }

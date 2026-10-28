@@ -1,7 +1,16 @@
-import { editRequestListResponse, propertyWriteResponse, reviewResponse } from "@crm/shared";
-import { checked, faker, presente, rawItems, type StackResponse } from "@crm/testing";
 import { expect, test } from "vitest";
+
+import {
+	editRequestListResponse,
+	failureEnvelope,
+	propertyWriteResponse,
+	reviewResponse,
+} from "@crm/shared";
+import { checked, faker, presente, rawItems } from "@crm/testing";
+
 import { como, ficha, idDe, novoImovel } from "../support/stack";
+
+import type { StackResponse } from "@crm/testing";
 
 /**
  * Checks that an edit became a pending request (202) and returns it.
@@ -60,8 +69,10 @@ test("edições de terceiros aguardam aprovação; decisão única e recusa pres
 	).dados;
 	const corretorId = await idDe("corretor");
 	const gerenteId = await idDe("gerente");
-	expect(lista.every((s) => s.solicitado_por === corretorId)).toBe(true);
-	expect(lista.some((s) => s.id === id && s.revisado_por === gerenteId)).toBe(true);
+	expect(lista.every((solicitacao) => solicitacao.solicitado_por === corretorId)).toBe(true);
+	expect(
+		lista.some((solicitacao) => solicitacao.id === id && solicitacao.revisado_por === gerenteId),
+	).toBe(true);
 });
 
 test("aprovação detecta alterações concorrentes e permite resolver pedido de imóvel excluído", async () => {
@@ -78,13 +89,13 @@ test("aprovação detecta alterações concorrentes e permite resolver pedido de
 
 test("pedido de campo complementar não expõe dados privados no snapshot e aprova sem apagá-los", async () => {
 	const segredo = `Privado da gestão ${faker.string.alpha(10)}`;
-	const i = await novoImovel("gerente", {
+	const imovel = await novoImovel("gerente", {
 		titulo: "",
 		visivel_corretores: true,
 		dados_complementares: { observacoes_internas: segredo, aceita_permuta: false },
 	});
 	const pedido = pendente(
-		await como("corretor").put(`/api/imoveis/${i.id}`, {
+		await como("corretor").put(`/api/imoveis/${imovel.id}`, {
 			dados_complementares: { aceita_permuta: true },
 		}),
 	);
@@ -92,13 +103,38 @@ test("pedido de campo complementar não expõe dados privados no snapshot e apro
 	checked(lista, 200, editRequestListResponse);
 	// Corpo bruto: o snapshot não pode trazer nenhuma chave além das que o corretor pediu.
 	const salvo = presente(
-		rawItems(lista).find((s) => s.id === pedido.solicitacao_id),
+		rawItems(lista).find((solicitacao) => solicitacao.id === pedido.solicitacao_id),
 		"pedido",
 	);
 	expect(salvo).toHaveProperty(["base", "dados_complementares"], { aceita_permuta: false });
 	expect(JSON.stringify(salvo)).not.toContain(segredo);
 	checked(await revisar("gerente", pedido.solicitacao_id, "aprovar"), 200, reviewResponse);
-	const final = await ficha("gerente", i.id);
+	const final = await ficha("gerente", imovel.id);
 	expect(final.dados_complementares?.observacoes_internas).toBe(segredo);
 	expect(final.dados_complementares?.aceita_permuta).toBe(true);
+});
+
+test("revisão e lista de pedidos de edição: filtros inválidos, pedido inexistente e corpo de erro enxuto", async () => {
+	const imovel = await novoImovel("gerente", { visivel_corretores: true, finalidade: "venda" });
+	const url = `/api/imoveis/${imovel.id}`;
+	const pedido = pendente(await como("corretor").put(url, { valor_venda: 300000 }));
+	checked(await como("gerente").put(url, { valor_venda: 310000 }), 200, propertyWriteResponse);
+	const conflito = await revisar("gerente", pedido.solicitacao_id, "aprovar");
+	checked(conflito, 409, failureEnvelope);
+	// Corpo bruto: o erro traz só `sucesso` e `mensagem`, sem o status interno.
+	expect(Object.keys(JSON.parse(conflito.text) as object).sort()).toEqual(["mensagem", "sucesso"]);
+	checked(await revisar("gerente", faker.string.uuid(), "negar"), 404, failureEnvelope);
+	checked(
+		await como("gerente").post(`/api/solicitacoes-edicao/${pedido.solicitacao_id}/revisao`, {
+			decisao: "talvez",
+		}),
+		400,
+		failureEnvelope,
+	);
+	for (const consulta of ["status=arquivada", "page=0", "page=abc"])
+		checked(
+			await como("gerente").get(`/api/solicitacoes-edicao?${consulta}`),
+			400,
+			failureEnvelope,
+		);
 });

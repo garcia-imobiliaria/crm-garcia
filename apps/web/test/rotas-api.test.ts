@@ -1,14 +1,15 @@
 import { expect, test } from "vitest";
+
 import { arquivoBinario, pdfDeContrato, ROTAS_API } from "../lib/rotas-api";
 
 const id = "7d0f3f5e-8c1a-4c2b-9a39-3f4f6f1d2b10";
-const doc = "0b7c1e2a-5d6f-4a8b-9c0d-1e2f3a4b5c6d";
+const documento = "0b7c1e2a-5d6f-4a8b-9c0d-1e2f3a4b5c6d";
 
 test("fotos e documentos de contatos são arquivos; a ficha e a lista continuam JSON", () => {
 	expect(arquivoBinario(`contatos/${id}/foto`)).toBe(true);
-	expect(arquivoBinario(`contatos/${id}/documentos/${doc}`)).toBe(true);
-	expect(arquivoBinario(`documentos/${doc}`)).toBe(true);
-	expect(arquivoBinario(`arquivos/${doc}.jpg`)).toBe(true);
+	expect(arquivoBinario(`contatos/${id}/documentos/${documento}`)).toBe(true);
+	expect(arquivoBinario(`documentos/${documento}`)).toBe(true);
+	expect(arquivoBinario(`arquivos/${documento}.jpg`)).toBe(true);
 	expect(arquivoBinario(`contatos/${id}`)).toBe(false);
 	expect(arquivoBinario(`contatos/${id}/documentos`)).toBe(false);
 	expect(arquivoBinario(`contatos/${id}/foto/extra`)).toBe(false);
@@ -16,12 +17,12 @@ test("fotos e documentos de contatos são arquivos; a ficha e a lista continuam 
 
 test("o painel encaminha as rotas de documentos, foto, vínculos pessoais e sugestões", () => {
 	const aceita = (metodo: string, caminho: string) =>
-		ROTAS_API.some(([m, r]) => m === metodo && r.test(caminho));
+		ROTAS_API.some(([metodoRota, padrao]) => metodoRota === metodo && padrao.test(caminho));
 	for (const [metodo, caminho] of [
 		["GET", `contatos/${id}/documentos`],
 		["POST", `contatos/${id}/documentos`],
-		["GET", `contatos/${id}/documentos/${doc}`],
-		["DELETE", `contatos/${id}/documentos/${doc}`],
+		["GET", `contatos/${id}/documentos/${documento}`],
+		["DELETE", `contatos/${id}/documentos/${documento}`],
 		["GET", `contatos/${id}/foto`],
 		["PUT", `contatos/${id}/foto`],
 		["DELETE", `contatos/${id}/foto`],
@@ -30,16 +31,16 @@ test("o painel encaminha as rotas de documentos, foto, vínculos pessoais e suge
 		["POST", "enderecos/sugestoes"],
 	])
 		expect(aceita(metodo, caminho), `${metodo} ${caminho}`).toBe(true);
-	expect(aceita("PUT", `contatos/${id}/documentos/${doc}`)).toBe(false);
+	expect(aceita("PUT", `contatos/${id}/documentos/${documento}`)).toBe(false);
 	expect(aceita("POST", `contatos/${id}/foto`)).toBe(false);
 });
 
 test("contratos: rotas encaminhadas, arquivos binários e espera longa só para PDF", () => {
 	const aceita = (metodo: string, caminho: string) =>
-		ROTAS_API.some(([m, r]) => m === metodo && r.test(caminho));
+		ROTAS_API.some(([metodoRota, padrao]) => metodoRota === metodo && padrao.test(caminho));
 	for (const [metodo, caminho] of [
 		["GET", "contratos"],
-		["DELETE", `contratos/${id}/documentos/${doc}`],
+		["DELETE", `contratos/${id}/documentos/${documento}`],
 		["POST", "contratos"],
 		["GET", "contratos/modelo-base"],
 		["GET", "contratos/configuracao"],
@@ -50,7 +51,7 @@ test("contratos: rotas encaminhadas, arquivos binários e espera longa só para 
 		["GET", `contratos/${id}/baixar/pdf`],
 		["GET", `contratos/${id}/baixar/docx`],
 		["POST", `contratos/${id}/documentos`],
-		["GET", `contratos/${id}/documentos/${doc}`],
+		["GET", `contratos/${id}/documentos/${documento}`],
 		["GET", `contatos/${id}/conjuges`],
 	])
 		expect(aceita(metodo, caminho), `${metodo} ${caminho}`).toBe(true);
@@ -59,21 +60,23 @@ test("contratos: rotas encaminhadas, arquivos binários e espera longa só para 
 	for (const caminho of [
 		"contratos/modelo-base",
 		`contratos/${id}/baixar/pdf`,
-		`contratos/${id}/documentos/${doc}`,
+		`contratos/${id}/documentos/${documento}`,
 	])
 		expect(arquivoBinario(caminho), caminho).toBe(true);
 	expect(arquivoBinario(`contratos/${id}`)).toBe(false);
 	expect(arquivoBinario("contratos/configuracao")).toBe(false);
 	expect(pdfDeContrato(`contratos/${id}/baixar/pdf`, null)).toBe(true);
-	expect(pdfDeContrato(`contratos/${id}/documentos/${doc}`, "pdf")).toBe(true);
-	expect(pdfDeContrato(`contratos/${id}/documentos/${doc}`, null)).toBe(false);
+	expect(pdfDeContrato(`contratos/${id}/documentos/${documento}`, "pdf")).toBe(true);
+	expect(pdfDeContrato(`contratos/${id}/documentos/${documento}`, null)).toBe(false);
 	expect(pdfDeContrato(`contratos/${id}/baixar/docx`, null)).toBe(false);
 });
 
 test("vistorias passam como Excel/PDF binário e só PDF recebe prazo de conversão", () => {
 	for (const formato of ["xlsx", "pdf"]) {
 		const caminho = `contratos/${id}/vistoria/${formato}`;
-		expect(ROTAS_API.some(([m, r]) => m === "GET" && r.test(caminho))).toBe(true);
+		expect(ROTAS_API.some(([metodo, padrao]) => metodo === "GET" && padrao.test(caminho))).toBe(
+			true,
+		);
 		expect(arquivoBinario(caminho)).toBe(true);
 		expect(pdfDeContrato(caminho, null)).toBe(formato === "pdf");
 	}

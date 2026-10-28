@@ -1,10 +1,11 @@
 import {
-	agreementWriteResponse,
 	agreementListResponse,
+	agreementWriteResponse,
 	contactWriteResponse,
 	propertyCreatedResponse,
 } from "@crm/shared";
 import { buildContact, buildProperty, checked, cpf, faker } from "@crm/testing";
+
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 
 /**
@@ -152,7 +153,7 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 	await page.goto("/contratos?modalidade=locacao");
 	await page.getByLabel("Visualizar fora do mês").check();
 	await page.getByRole("button").filter({ hasText: inquilino.nome }).click();
-	page.once("dialog", (d) => void d.accept());
+	page.once("dialog", (dialogo) => void dialogo.accept());
 	await page
 		.getByRole("button", { name: /^Excluir / })
 		.first()
@@ -179,14 +180,16 @@ async function idDoContrato(
 		agreementListResponse,
 	).dados;
 	const detalhes = await Promise.all(
-		lista.map(async (c) => ({
-			id: c.id,
+		lista.map(async (contrato) => ({
+			id: contrato.id,
 			imovel: (
-				(await sessao.get(`/api/contratos/${c.id}`)).json as { dados?: { imovel_id?: string } }
+				(await sessao.get(`/api/contratos/${contrato.id}`)).json as {
+					dados?: { imovel_id?: string };
+				}
 			).dados?.imovel_id,
 		})),
 	);
-	const achado = detalhes.find((d) => d.imovel === imovelId);
+	const achado = detalhes.find((detalhe) => detalhe.imovel === imovelId);
 	if (!achado) throw new Error("Contrato do imóvel não encontrado.");
 	return achado.id;
 }
@@ -202,16 +205,16 @@ test("corretor prepara o contrato mas não baixa nem configura", async ({ page }
 });
 
 test("gestão altera a configuração padrão e baixa um modelo base", async ({ page, api }, info) => {
-	const g = await api.como("gerente");
-	const dono = await pessoa(g, {}),
-		inq = await pessoa(g, {});
+	const gerente = await api.como("gerente");
+	const dono = await pessoa(gerente, {}),
+		inq = await pessoa(gerente, {});
 	const imovel = checked(
-		await g.post("/api/imoveis", buildProperty({ finalidade: "aluguel" })),
+		await gerente.post("/api/imoveis", buildProperty({ finalidade: "aluguel" })),
 		201,
 		propertyCreatedResponse,
 	).dados;
-	const c = checked(
-		await g.post("/api/contratos", {
+	const contrato = checked(
+		await gerente.post("/api/contratos", {
 			dados: {
 				externo: true,
 				modalidade: "locacao",
@@ -231,7 +234,7 @@ test("gestão altera a configuração padrão e baixa um modelo base", async ({ 
 	await page.goto("/contratos/configuracao");
 	await expect(page.getByRole("heading", { name: "Configuração padrão" })).toBeVisible();
 	await expectAccessible(page);
-	await page.goto(`/contratos?modalidade=locacao&contrato=${c.id}`);
+	await page.goto(`/contratos?modalidade=locacao&contrato=${contrato.id}`);
 	const modelo = page.getByRole("combobox", { name: "Contrato base", exact: true });
 	await expect(modelo).toBeVisible();
 	await expect(
@@ -274,13 +277,14 @@ test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF pa
 	).dados;
 	const hospede = await pessoa(gerente, { sexo: "feminino" });
 	const dona = await pessoa(gerente, { sexo: "masculino" });
+	const titulo = `Temporada de verão E2E ${faker.string.alphanumeric(6)}`;
 	await entrar(page, "gerente");
 	await page.goto("/contratos?modalidade=temporada");
 	await expect(page.getByRole("link", { name: "+ Novo contrato" })).toBeHidden();
 	await page.getByRole("link", { name: "+ Contrato externo" }).click();
 	await expectAccessible(page);
 
-	await page.getByRole("textbox", { name: "Título" }).fill("Temporada de verão E2E");
+	await page.getByRole("textbox", { name: "Título" }).fill(titulo);
 	await page.getByRole("button", { name: "Imóvel", exact: true }).click();
 	await page
 		.getByRole("combobox", { name: "Pesquisar Imóvel" })
@@ -340,19 +344,20 @@ test("administração de locação aparece no painel em desktop e celular", asyn
 		},
 	});
 	const inquilino = await pessoa(gerente, { sexo: "masculino" });
+	const titulo = `Administração visual QA ${faker.string.alphanumeric(6)}`;
 	const dados = {
 		modalidade: "locacao",
 		externo: true,
 		com_administracao: true,
 		imovel_id: imovel.id,
-		titulo: "Administração visual QA",
+		titulo,
 		locadores: [{ contato_id: dono.id, nome: dono.nome, tipo_pessoa: "fisica" }],
 		locatarios: [{ contato_id: inquilino.id, nome: inquilino.nome, tipo_pessoa: "fisica" }],
 		aluguel: "1500.00",
 		inicio: "2026-10-16",
 		fim: "2027-10-16",
 	};
-	const c = checked(
+	const contrato = checked(
 		await gerente.post("/api/contratos", { dados }),
 		201,
 		agreementWriteResponse,
@@ -363,10 +368,10 @@ test("administração de locação aparece no painel em desktop e celular", asyn
 	await page.getByRole("button").filter({ hasText: inquilino.nome }).click();
 	const linha = page.locator(".crm-agreement-detail");
 	await expect(
-		linha.getByRole("link", { name: "Visualizar administração de Administração visual QA" }),
-	).toHaveAttribute("href", `/contratos/${c.id}/visualizar?tipo=administracao`);
+		linha.getByRole("link", { name: `Visualizar administração de ${titulo}` }),
+	).toHaveAttribute("href", `/contratos/${contrato.id}/visualizar?tipo=administracao`);
 	await expect(
-		linha.getByRole("link", { name: "Baixar Word da administração de Administração visual QA" }),
+		linha.getByRole("button", { name: `Baixar Word da administração de ${titulo}` }),
 	).toBeVisible();
 	const cabecalho = linha.locator(".crm-agreement-hero");
 	await expect(cabecalho.getByRole("link", { name: "Editar Administração visual QA" })).toHaveText(
@@ -382,8 +387,6 @@ test("administração de locação aparece no painel em desktop e celular", asyn
 			path: testInfo.outputPath(`contratos-${String(width)}.png`),
 			fullPage: true,
 		});
-		await expect(
-			linha.getByRole("button", { name: "Excluir Administração visual QA" }),
-		).toBeVisible();
+		await expect(linha.getByRole("button", { name: `Excluir ${titulo}` })).toBeVisible();
 	}
 });

@@ -1,9 +1,11 @@
 // app/imovel/novo/page.js
-import VoltarImoveis from "@/app/components/VoltarImoveis";
-import ImovelForm from "@/app/components/ImovelForm";
-import { buscarApi, exigirPerfil } from "@/lib/api-server";
-import type { ParametrosBusca } from "@/lib/tipos";
 import { archiveDetailResponse, featureCatalogResponse, formOptionsResponse } from "@crm/shared";
+
+import ImovelForm from "@/app/components/ImovelForm";
+import VoltarImoveis from "@/app/components/VoltarImoveis";
+import { buscarApi, exigirPerfil } from "@/lib/api-server";
+
+import type { ParametrosBusca } from "@/lib/tipos";
 
 /**
  * New property page, optionally prefilled from an archive event.
@@ -21,19 +23,23 @@ export default async function PaginaNovoImovel({
 	await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const consulta = await searchParams;
 	const origem =
-		typeof consulta.origem_arquivo === "string" && /^[a-f0-9-]{36}$/i.test(consulta.origem_arquivo)
-			? consulta.origem_arquivo
-			: null;
+		(
+			typeof consulta.origem_arquivo === "string" &&
+			/^[a-f0-9-]{36}$/i.test(consulta.origem_arquivo)
+		) ?
+			consulta.origem_arquivo
+		:	null;
 	const registro = origem ? await buscarApi(`/arquivo/${origem}`, archiveDetailResponse) : null;
-	if (origem && !registro) throw Error("Registro de origem não encontrado.");
-	const iniciais = registro
-		? {
+	if (origem && !registro) throw new Error("Registro de origem não encontrado.");
+	const iniciais =
+		registro ?
+			{
 				...registro.dados.dados,
 				status: "disponivel",
 				publicado_site: false,
 				publicar_portais: false,
 			}
-		: {};
+		:	{};
 	const [catalogo, opcoes] = await Promise.all([
 		buscarApi("/caracteristicas", featureCatalogResponse),
 		buscarApi("/opcoes-cadastro", formOptionsResponse),

@@ -1,9 +1,13 @@
-import { item } from "../src/assert";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import { afterAll, describe, expect, test, vi } from "vitest";
-import { parseHits, recordHit, type RoutePattern, uncoveredRoutes } from "../src/route-coverage";
+
+import { item } from "../src/assert";
+import { parseHits, recordHit, uncoveredRoutes } from "../src/route-coverage";
+
+import type { RoutePattern } from "../src/route-coverage";
 
 const uuid = "123e4567-e89b-12d3-a456-426614174000";
 const routes: RoutePattern[] = [
@@ -60,13 +64,13 @@ describe("uncoveredRoutes", () => {
 });
 
 describe("recordHit", () => {
-	const dir = mkdtempSync(join(tmpdir(), "crm-hits-"));
+	const directory = mkdtempSync(join(tmpdir(), "crm-hits-"));
 	afterAll(() => {
-		rmSync(dir, { recursive: true, force: true });
+		rmSync(directory, { recursive: true, force: true });
 	});
 
 	test("appends one line per request to the file named by STACK_HIT_LOG", () => {
-		const log = join(dir, "hits.log");
+		const log = join(directory, "hits.log");
 		vi.stubEnv("STACK_HIT_LOG", log);
 		recordHit("get", "/api/imoveis?limit=1");
 		recordHit("POST", "/api/login");

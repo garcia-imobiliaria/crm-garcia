@@ -1,5 +1,6 @@
 import { propertyCreatedResponse, propertyDetailResponse } from "@crm/shared";
-import { buildProperty, checked, presente, png } from "@crm/testing";
+import { buildProperty, checked, png, presente } from "@crm/testing";
+
 import { entrar, expect, test } from "../fixtures";
 
 test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ page, api }) => {
@@ -52,7 +53,7 @@ test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ 
 	// A segunda da lista (a primeira enviada) vira a capa por escolha do usuário.
 	await page.getByRole("article").nth(1).getByRole("button", { name: "Definir capa" }).click();
 	await expect
-		.poll(async () => (await fotos()).find((f) => f.is_capa)?.id)
+		.poll(async () => (await fotos()).find((foto) => foto.is_capa)?.id)
 		.toBe(presente(primeira).id);
 
 	// Exclusão de uma foto.

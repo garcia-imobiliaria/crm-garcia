@@ -1,16 +1,46 @@
-import { pessoaDoContato } from "@/lib/contrato";
 import { notFound } from "next/navigation";
+
+import {
+	agreementDetailResponse,
+	agreementSettingsResponse,
+	contactDetailResponse,
+	contactSpouseResponse,
+	formOptionsResponse,
+	propertyDetailResponse,
+} from "@crm/shared";
+
 import ContratoEditor from "@/app/components/ContratoEditor";
 import ContratoExternoEditor from "@/app/components/ContratoExternoEditor";
 import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
-import {
-	agreementDetailResponse,
-	contactDetailResponse,
-	contactSpouseResponse,
-	propertyDetailResponse,
-	agreementSettingsResponse,
-	formOptionsResponse,
-} from "@crm/shared";
+import { pessoaDoContato } from "@/lib/contrato";
+
+import type { AgreementParty } from "@crm/shared";
+
+/**
+ * Party of an external rental qualified from its contact (and the linked spouse), for the rental
+ * form; the contract keeps what was typed when the contact is not available.
+ *
+ * @param parte - Party as the external contract stored it.
+ * @param parte.contato_id - Contact id.
+ *
+ * @returns The qualified party.
+ */
+async function completarParte<Parte extends { contato_id: string | null }>(
+	parte: Parte,
+): Promise<Parte | (AgreementParty & { contato_id: string })> {
+	const [contato, vinculo] = await Promise.all([
+		buscarApi(`/contatos/${String(parte.contato_id)}`, contactDetailResponse),
+		buscarApi(`/contatos/${String(parte.contato_id)}/conjuges`, contactSpouseResponse),
+	]);
+	if (!contato) return parte;
+	const parceiro = vinculo?.dados.conjuge_id;
+	const conjuge = parceiro ? await buscarApi(`/contatos/${parceiro}`, contactDetailResponse) : null;
+	return {
+		...pessoaDoContato(contato.dados),
+		contato_id: contato.dados.id,
+		conjuge: conjuge ? pessoaDoContato(conjuge.dados) : null,
+	};
+}
 
 /**
  * Edit a contract: the form that matches its modality, or the external contract's data.
@@ -24,70 +54,53 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	const { id } = await params;
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-	const [config, opcoes, r] = await Promise.all([
+	const [config, opcoes, resposta] = await Promise.all([
 		buscarApiObrigatoria("/contratos/configuracao", agreementSettingsResponse),
 		buscarApiObrigatoria("/opcoes-cadastro", formOptionsResponse),
 		buscarApi(`/contratos/${id}`, agreementDetailResponse),
 	]);
-	if (!r) notFound();
-	const d = r.dados.dados;
+	if (!resposta) notFound();
+	const dados = resposta.dados.dados;
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
-	if (d.externo && d.modalidade === "locacao" && !("garantia" in d)) {
-		const completar = async (p: (typeof d.locadores)[number]) => {
-			const [contato, vinculo] = await Promise.all([
-				buscarApi(`/contatos/${p.contato_id}`, contactDetailResponse),
-				buscarApi(`/contatos/${p.contato_id}/conjuges`, contactSpouseResponse),
-			]);
-			if (!contato) return p;
-			const parceiro = vinculo?.dados.conjuge_id;
-			const conjuge = parceiro
-				? await buscarApi(`/contatos/${parceiro}`, contactDetailResponse)
-				: null;
-			return {
-				...pessoaDoContato(contato.dados),
-				contato_id: contato.dados.id,
-				conjuge: conjuge ? pessoaDoContato(conjuge.dados) : null,
-			};
-		};
-		[d.locadores, d.locatarios] = await Promise.all([
-			Promise.all(d.locadores.map(completar)),
-			Promise.all(d.locatarios.map(completar)),
+	// Locação externa antiga, sem os dados da locação: o formulário parte dos contatos.
+	if (dados.externo && dados.modalidade === "locacao" && !("garantia" in dados))
+		[dados.locadores, dados.locatarios] = await Promise.all([
+			Promise.all(dados.locadores.map(completarParte)),
+			Promise.all(dados.locatarios.map(completarParte)),
 		]);
-	}
 	const imovel =
-		d.externo && d.modalidade === "locacao"
-			? await buscarApi(`/imoveis/${d.imovel_id}`, propertyDetailResponse)
-			: null;
+		dados.externo && dados.modalidade === "locacao" ?
+			await buscarApi(`/imoveis/${dados.imovel_id}`, propertyDetailResponse)
+		:	null;
 	return (
 		<main>
-			{d.modalidade !== "locacao" ? (
+			{dados.modalidade !== "locacao" ?
 				<ContratoExternoEditor
-					modalidade={d.modalidade}
-					externo={d.externo}
+					modalidade={dados.modalidade}
+					externo={dados.externo}
 					opcoes={opcoes}
-					inicial={r.dados}
+					inicial={resposta.dados}
 				/>
-			) : (
-				<ContratoEditor
+			:	<ContratoEditor
 					config={config.dados}
 					opcoes={opcoes}
 					gestor={gestor}
-					inicial={r.dados}
+					inicial={resposta.dados}
 					enderecoInicial={
-						imovel
-							? [
-									imovel.dados.logradouro,
-									imovel.dados.numero,
-									imovel.dados.bairro,
-									imovel.dados.cidade,
-									imovel.dados.estado,
-								]
-									.filter(Boolean)
-									.join(", ")
-							: undefined
+						imovel ?
+							[
+								imovel.dados.logradouro,
+								imovel.dados.numero,
+								imovel.dados.bairro,
+								imovel.dados.cidade,
+								imovel.dados.estado,
+							]
+								.filter(Boolean)
+								.join(", ")
+						:	undefined
 					}
 				/>
-			)}
+			}
 		</main>
 	);
 }

@@ -1,9 +1,13 @@
 // Limite de tentativas de login por cliente atrás do proxy do painel. Em produção o Caddy grava o
 // endereço do cliente em X-Forwarded-For; aqui o teste faz o papel do Caddy e envia o cabeçalho.
-import { failureEnvelope } from "@crm/shared";
-import { buildUser, parsed, type StackResponse } from "@crm/testing";
 import { describe, expect, test } from "vitest";
+
+import { failureEnvelope } from "@crm/shared";
+import { buildUser, parsed } from "@crm/testing";
+
 import { stack } from "../support/stack";
+
+import type { StackResponse } from "@crm/testing";
 
 /** Tentativas aceitas por cliente em `/api/login` antes do 429 (`usuarioRoutes.ts`). */
 const LIMITE = 20;
@@ -29,7 +33,10 @@ function tentar(encaminhadoPara: string): Promise<StackResponse> {
  */
 async function esgotar(cliente: string): Promise<void> {
 	const respostas = await Promise.all(Array.from({ length: LIMITE + 1 }, () => tentar(cliente)));
-	expect(respostas.map((r) => r.status).sort()).toEqual([...Array<number>(LIMITE).fill(401), 429]);
+	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([
+		...Array<number>(LIMITE).fill(401),
+		429,
+	]);
 }
 
 describe("limite de login por cliente", () => {

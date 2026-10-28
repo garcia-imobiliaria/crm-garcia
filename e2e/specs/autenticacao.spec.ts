@@ -1,4 +1,5 @@
 import { emailTeste } from "@crm/testing";
+
 import { entrarPelaInterface, expect, test } from "../fixtures";
 
 test("sem sessão, o painel redireciona para o login", async ({ page }) => {

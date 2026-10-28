@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { exigirPerfil, buscarApi } from "@/lib/api-server";
+
 import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
+
+import { buscarApi, exigirPerfil } from "@/lib/api-server";
 
 /**
  * Broker's request hub: own edit and deletion requests.
@@ -8,8 +10,8 @@ import { deletionRequestListResponse, editRequestListResponse } from "@crm/share
  * @returns The page.
  */
 export default async function Gestao() {
-	const u = await exigirPerfil(["corretor"]);
-	const [a, e] = await Promise.all([
+	const usuario = await exigirPerfil(["corretor"]);
+	const [alteracoes, exclusoes] = await Promise.all([
 		buscarApi("/solicitacoes-edicao", editRequestListResponse),
 		buscarApi("/solicitacoes-exclusao", deletionRequestListResponse),
 	]);
@@ -19,11 +21,11 @@ export default async function Gestao() {
 				<div>
 					<p className="crm-eyebrow">ESPAÇO DE TRABALHO</p>
 					<h1>
-						{u.perfil === "administrador"
-							? "Administrador"
-							: u.perfil === "gerente"
-								? "Gerente"
-								: "Minhas solicitações"}
+						{usuario.perfil === "administrador" ?
+							"Administrador"
+						: usuario.perfil === "gerente" ?
+							"Gerente"
+						:	"Minhas solicitações"}
 					</h1>
 					<p>Solicitações e ferramentas de gestão em um só lugar.</p>
 				</div>
@@ -31,21 +33,26 @@ export default async function Gestao() {
 			<div className="crm-management-grid">
 				{(
 					[
-						["/solicitacoes-edicao", "Alterações", "Revisar alterações de imóveis", a?.total || 0],
+						[
+							"/solicitacoes-edicao",
+							"Alterações",
+							"Revisar alterações de imóveis",
+							alteracoes?.total || 0,
+						],
 						[
 							"/solicitacoes-exclusao",
 							"Exclusões",
 							"Acompanhar pedidos de exclusão",
-							e?.total || 0,
+							exclusoes?.total || 0,
 						],
-						...(u.perfil === "administrador"
-							? [["/usuarios/novo", "Novo usuário", "Cadastrar acesso à equipe", null]]
-							: []),
+						...(usuario.perfil === "administrador" ?
+							[["/usuarios/novo", "Novo usuário", "Cadastrar acesso à equipe", null]]
+						:	[]),
 					] as [string, string, string, number | null][]
-				).map(([url, n, desc, total]) => (
+				).map(([url, rotulo, desc, total]) => (
 					<Link className="crm-sheet crm-management-card" href={url} key={url}>
 						<span className="crm-management-symbol">{total ?? "＋"}</span>
-						<h2>{n}</h2>
+						<h2>{rotulo}</h2>
 						<p>{desc}</p>
 						<span>Acessar ↗</span>
 					</Link>

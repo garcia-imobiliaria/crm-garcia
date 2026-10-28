@@ -5,10 +5,12 @@ import {
 	buildProperty,
 	checked,
 	cpf,
+	faker,
 	phone,
 	png,
 	presente,
 } from "@crm/testing";
+
 import { entrar, expect, test } from "../fixtures";
 
 test("gerente cadastra, edita, registra atividade, vincula a um imóvel e encontra o contato @smoke", async ({
@@ -110,7 +112,8 @@ test("cadastro completo: foto enquadrada, endereço, banco, Pix, documentos e pr
 	await page.getByLabel("Conta e dígito").blur();
 	await expect(page.getByLabel("Conta e dígito")).toHaveValue("12345-6");
 
-	await page.getByText("Pix", { exact: true }).click();
+	// A seção da chave Pix (o método de repasse também tem a opção "Pix").
+	await page.locator("summary").getByText("Pix", { exact: true }).click();
 	await page.getByLabel("Tipo de chave").selectOption("email");
 	await page.getByLabel("Chave Pix").fill("pix.contato@teste.example");
 
@@ -145,7 +148,7 @@ test("cadastro completo: foto enquadrada, endereço, banco, Pix, documentos e pr
 		sexo: "feminino",
 		privado: true,
 		tem_foto: true,
-		telefone: `+55${celular.replace(/\D/g, "")}`,
+		telefone: `+55${celular.replaceAll(/\D/g, "")}`,
 		endereco: { logradouro: "Rua das Flores", numero: "120", cidade: "João Pessoa", estado: "PB" },
 		dados_bancarios: {
 			banco: "001 - Banco do Brasil S.A.",
@@ -166,18 +169,18 @@ test("edição: vínculo pessoal recíproco e documentos anexados e excluídos",
 	const gerente = await api.como("gerente");
 	const criar = async (nome: string) =>
 		checked(await gerente.post("/api/contatos", { nome }), 201, contactWriteResponse).dados;
-	const a = await criar(buildContact({ tipo_pessoa: "fisica" }).nome);
-	const b = await criar(buildContact({ tipo_pessoa: "fisica" }).nome);
+	const pessoa = await criar(buildContact({ tipo_pessoa: "fisica" }).nome);
+	const parente = await criar(buildContact({ tipo_pessoa: "fisica" }).nome);
 
 	await entrar(page, "gerente");
-	await page.goto(`/contatos/${a.id}`);
+	await page.goto(`/contatos/${pessoa.id}`);
 	await page.getByRole("button", { name: "Editar contato" }).click();
 
 	await page.getByLabel("Este contato é").selectOption("irma");
-	await page.getByLabel("Buscar pessoa ou empresa").fill(b.nome);
-	await page.getByLabel("Vincular com").selectOption({ label: b.nome });
+	await page.getByLabel("Buscar pessoa ou empresa").fill(parente.nome);
+	await page.getByLabel("Vincular com").selectOption({ label: parente.nome });
 	await page.getByRole("button", { name: "Adicionar vínculo" }).click();
-	await expect(page.getByText(`Este contato é irmã de ${b.nome}`)).toBeVisible();
+	await expect(page.getByText(`Este contato é irmã de ${parente.nome}`)).toBeVisible();
 
 	await page.getByText("Documentos", { exact: true }).click();
 	await page.getByLabel("Categoria").selectOption("identidade");
@@ -189,7 +192,7 @@ test("edição: vínculo pessoal recíproco e documentos anexados e excluídos",
 	await page.getByRole("button", { name: "Anexar documento" }).click();
 	await expect(page.getByText("rg.png")).toBeVisible();
 	await page.getByRole("button", { name: "Salvar contato" }).click();
-	await expect(page.getByRole("heading", { level: 1, name: a.nome })).toBeVisible();
+	await expect(page.getByRole("heading", { level: 1, name: pessoa.nome })).toBeVisible();
 
 	await page.getByText("Documentos", { exact: true }).click();
 	await expect(page.getByRole("link", { name: "Visualizar ↗" })).toHaveAttribute(
@@ -200,15 +203,22 @@ test("edição: vínculo pessoal recíproco e documentos anexados e excluídos",
 	await page.getByRole("button", { name: "Excluir" }).click();
 	await expect(page.getByText("Nenhum documento anexado.")).toBeVisible();
 
-	await page.goto(`/contatos/${b.id}`);
-	await expect(page.getByText(`${a.nome} é irmã deste contato`)).toBeVisible();
+	await page.goto(`/contatos/${parente.id}`);
+	await expect(page.getByText(`${pessoa.nome} é irmã deste contato`)).toBeVisible();
 });
 
 test("lista mostra a ficha ao lado e leva à edição", async ({ page, api }) => {
 	const contato = checked(
 		await (
 			await api.como("gerente")
-		).post("/api/contatos", buildContact({ tipo_pessoa: "fisica" })),
+		).post(
+			"/api/contatos",
+			// Nome único: um nome sorteado pode coincidir com um contato da semente.
+			buildContact({
+				tipo_pessoa: "fisica",
+				nome: `Ficha lateral ${faker.string.alphanumeric(6)}`,
+			}),
+		),
 		201,
 		contactWriteResponse,
 	).dados;
@@ -229,9 +239,10 @@ test("corretor vê contatos compartilhados e não vê os privados de outros usu�
 	api,
 }) => {
 	const gerente = await api.como("gerente");
-	const privado = buildContact();
+	// Nomes únicos: a busca é por trecho, e um nome sorteado pode estar contido em outro contato.
+	const privado = buildContact({ nome: `Privado ${faker.string.alphanumeric(8)}` });
 	expect((await gerente.post("/api/contatos", privado)).status).toBe(201);
-	const compartilhado = buildContact();
+	const compartilhado = buildContact({ nome: `Compartilhado ${faker.string.alphanumeric(8)}` });
 	expect((await gerente.post("/api/contatos", { ...compartilhado, privado: false })).status).toBe(
 		201,
 	);

@@ -1,9 +1,7 @@
 // app/imovel/[id]/editar/page.js
 import Link from "next/link";
-import VistoriaEditor from "@/app/components/VistoriaEditor";
-import ImovelForm from "@/app/components/ImovelForm";
-import { buscarApi, exigirPerfil } from "@/lib/api-server";
 import { notFound, redirect } from "next/navigation";
+
 import {
 	agreementDetailResponse,
 	featureCatalogResponse,
@@ -11,16 +9,22 @@ import {
 	propertyDetailResponse,
 } from "@crm/shared";
 
+import ImovelForm from "@/app/components/ImovelForm";
+import VistoriaEditor from "@/app/components/VistoriaEditor";
+import { buscarApi, exigirPerfil } from "@/lib/api-server";
+
 async function buscarImovel(id: string) {
 	const dados = await buscarApi(`/imoveis/${id}`, propertyDetailResponse);
 	return dados?.dados ?? null;
 }
 
 /**
- * Property edit page; brokers editing someone else's property send an edit request.
+ * Property edit page; brokers editing someone else's property send an edit request. With
+ * `vistoria=1` it edits only the rooms and furniture the inspection checklist uses.
  *
  * @param props - Page props.
  * @param props.params - Route parameters; `id` is the record's UUID.
+ * @param props.searchParams - `vistoria`, and the `contrato` and `modalidade` to return to.
  *
  * @returns The page.
  */
@@ -32,12 +36,12 @@ export default async function PaginaEditarImovel({
 	searchParams: Promise<{ vistoria?: string; contrato?: string; modalidade?: string }>;
 }) {
 	const { id } = await params;
-	const query = await searchParams;
+	const consulta = await searchParams;
 	const usuario = await exigirPerfil(["administrador", "gerente", "corretor"]);
 	if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-	if (query.vistoria === "1" && query.contrato) {
-		if (!/^[0-9a-f-]{36}$/i.test(query.contrato)) notFound();
-		const contrato = await buscarApi(`/contratos/${query.contrato}`, agreementDetailResponse);
+	if (consulta.vistoria === "1" && consulta.contrato) {
+		if (!/^[0-9a-f-]{36}$/i.test(consulta.contrato)) notFound();
+		const contrato = await buscarApi(`/contratos/${consulta.contrato}`, agreementDetailResponse);
 		if (!contrato || contrato.dados.dados.modalidade === "venda") notFound();
 		if (contrato.dados.imovel_id !== id)
 			redirect(
@@ -59,11 +63,11 @@ export default async function PaginaEditarImovel({
 		);
 	}
 
-	if (query.vistoria === "1") {
+	if (consulta.vistoria === "1") {
 		const retorno =
-			query.contrato && /^[0-9a-f-]{36}$/i.test(query.contrato)
-				? `/contratos?modalidade=${query.modalidade === "temporada" ? "temporada" : "locacao"}&contrato=${query.contrato}`
-				: `/imovel/${id}`;
+			consulta.contrato && /^[0-9a-f-]{36}$/i.test(consulta.contrato) ?
+				`/contratos?modalidade=${consulta.modalidade === "temporada" ? "temporada" : "locacao"}&contrato=${consulta.contrato}`
+			:	`/imovel/${id}`;
 		return (
 			<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
 				<Link href={retorno} className="crm-back-link">

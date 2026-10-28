@@ -1,6 +1,7 @@
 import { propertyCreatedResponse, propertyDetailResponse } from "@crm/shared";
 import { buildProperty, checked, faker } from "@crm/testing";
-import { entrar, expect, test, sair } from "../fixtures";
+
+import { entrar, expect, sair, test } from "../fixtures";
 
 test("edição de um imóvel de outro usuário vira pedido; o gerente aprova e a mudança aparece", async ({
 	page,

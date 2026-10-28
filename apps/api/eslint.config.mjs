@@ -3,13 +3,17 @@ import prettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+
 import { jsdocConfig, jsdocRules, jsdocRulesOff } from "../../eslint.jsdoc.mjs";
+import { qualityLinterOptions, qualityPlugins, qualityRules } from "../../eslint.quality.mjs";
 
 export default defineConfig([
+	{ linterOptions: qualityLinterOptions },
 	globalIgnores(["uploads/**"]),
 	js.configs.recommended,
 	{
 		files: ["**/*.ts"],
+		plugins: qualityPlugins,
 		extends: [
 			tseslint.configs.strictTypeChecked,
 			tseslint.configs.stylisticTypeChecked,
@@ -59,8 +63,31 @@ export default defineConfig([
 			// Guards on env vars and loosely typed pg/JSON values are real runtime checks
 			// that the types cannot see.
 			"@typescript-eslint/no-unnecessary-condition": "off",
-			"@typescript-eslint/no-non-null-assertion": "off",
 			...jsdocRules,
+			...qualityRules,
+		},
+	},
+	{
+		// The API maps HTTP; the domain owns the database (repositories in @crm/domain).
+		files: ["src/**/*.ts"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: [
+								"pg",
+								"@crm/database",
+								"@crm/domain/comum/pool",
+								"@crm/domain/comum/transacao",
+								"@crm/domain/comum/conexao",
+							],
+							message: "A API não acessa o banco: chame a operação no serviço do domínio.",
+						},
+					],
+				},
+			],
 		},
 	},
 	{
@@ -74,7 +101,7 @@ export default defineConfig([
 		rules: { ...jsdocRulesOff, "@typescript-eslint/require-await": "off" },
 	},
 	{
-		// Express `req.body` and pg rows are `any`; tests and scripts work with untyped JSON.
+		// Express `req.body` is `any`; tests and scripts work with untyped JSON.
 		files: ["test/**", "scripts/**", "src/controllers/**", "src/middlewares/**"],
 		rules: {
 			"@typescript-eslint/no-unsafe-argument": "off",

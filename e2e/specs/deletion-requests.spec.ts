@@ -1,7 +1,9 @@
 import { propertyCreatedResponse } from "@crm/shared";
 import { buildProperty, checked } from "@crm/testing";
+
+import { entrar, expect, sair, test } from "../fixtures";
+
 import type { Session } from "@crm/testing";
-import { entrar, expect, test, sair } from "../fixtures";
 
 /**
  * Cria um imóvel do corretor e devolve o id e o título.

@@ -12,8 +12,9 @@ import type {
 	PropertyFile,
 	PropertySnapshotJson,
 } from "@crm/shared";
-import type { ContatoOpcao, Foto } from "@/lib/tipos";
+
 import type { EnderecoGeocodificacao } from "@/lib/geocodificacao";
+import type { ContatoOpcao, Foto } from "@/lib/tipos";
 
 /**
  * Mensagem legível de um erro capturado, com texto padrão quando não for um `Error`.

@@ -1,8 +1,11 @@
-import type { Imovel } from "@/lib/tipos";
-import type { ComparacaoMercado, ImovelCompleto } from "./tipos";
 import { areaReferencia } from "@/lib/apresentacao-imovel";
-const moeda = (n: unknown) =>
-	Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+import type { Imovel } from "@/lib/tipos";
+
+import type { ComparacaoMercado, ImovelCompleto } from "./tipos";
+
+const moeda = (valor: unknown) =>
+	Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /**
  * Prices of a property per modality, with the price per m² and the market comparison.
@@ -13,39 +16,45 @@ const moeda = (n: unknown) =>
  * @returns The rendered element.
  */
 export default function PrecosDetalhe({
-	imovel: i,
+	imovel: imovel,
 }: {
 	imovel: Imovel & Partial<Pick<ImovelCompleto, "comparacoes" | "valor_referencia_venda">>;
 }) {
-	const valores: Record<string, unknown> = i;
-	const area = areaReferencia(i) ?? 0;
+	const valores: Record<string, unknown> = imovel;
+	const area = areaReferencia(imovel) ?? 0;
 	return (
 		<section className="crm-sheet">
 			<h2>Preços e encargos</h2>
 			<div className="crm-pricing-cards">
-				{i.finalidade?.split("_").map((f) => {
-					const c: Partial<ComparacaoMercado> = i.comparacoes?.[f] ?? {},
-						valor = valores[`valor_${f}`],
+				{imovel.finalidade?.split("_").map((finalidade) => {
+					const comparacao: Partial<ComparacaoMercado> = imovel.comparacoes?.[finalidade] ?? {},
+						valor = valores[`valor_${finalidade}`],
 						referencia =
-							f === "venda" && Number(i.valor_referencia_venda) > 0
-								? i.valor_referencia_venda
-								: valor;
+							finalidade === "venda" && Number(imovel.valor_referencia_venda) > 0 ?
+								imovel.valor_referencia_venda
+							:	valor;
 					return (
-						<article key={f}>
-							<h3>{f === "venda" ? "Venda" : f === "aluguel" ? "Locação" : "Temporada"}</h3>
+						<article key={finalidade}>
+							<h3>
+								{finalidade === "venda" ?
+									"Venda"
+								: finalidade === "aluguel" ?
+									"Locação"
+								:	"Temporada"}
+							</h3>
 							<div className="crm-price-line">
 								<strong className="crm-price-headline">
 									{Number(valor) > 0 ? moeda(valor) : "Não informado"}
-									{f === "aluguel" && <small>/mês</small>}
-									{f === "temporada" && <small>/diária</small>}
+									{finalidade === "aluguel" && <small>/mês</small>}
+									{finalidade === "temporada" && <small>/diária</small>}
 								</strong>
 								<dl>
 									<div>
 										<dt>m² imóvel</dt>
 										<dd>
-											{area > 0 && Number(referencia) > 0
-												? moeda(Number(referencia) / area)
-												: "Não informado"}
+											{area > 0 && Number(referencia) > 0 ?
+												moeda(Number(referencia) / area)
+											:	"Não informado"}
 										</dd>
 									</div>
 									{(
@@ -53,20 +62,23 @@ export default function PrecosDetalhe({
 											["bairro", "Bairro"],
 											["cidade", "Cidade"],
 										] as const
-									).map(([k, n]) => (
-										<div key={k}>
+									).map(([campo, rotulo]) => (
+										<div key={campo}>
 											<dt>
-												m² {n}
-												<small>{c[`amostra_${k}`] ?? 0} anúncios comparáveis</small>
+												m² {rotulo}
+												<small>{comparacao[`amostra_${campo}`] ?? 0} anúncios comparáveis</small>
 											</dt>
-											<dd>{Number(c[k]) > 0 ? moeda(c[k]) : "Sem amostra"}</dd>
+											<dd>
+												{Number(comparacao[campo]) > 0 ? moeda(comparacao[campo]) : "Sem amostra"}
+											</dd>
 										</div>
 									))}
 								</dl>
 							</div>
-							{f === "venda" && i.valor_referencia_venda && (
+							{finalidade === "venda" && imovel.valor_referencia_venda && (
 								<small>
-									m² calculado pelo valor de venda registrado: {moeda(i.valor_referencia_venda)}.
+									m² calculado pelo valor de venda registrado:{" "}
+									{moeda(imovel.valor_referencia_venda)}.
 								</small>
 							)}
 						</article>
@@ -79,21 +91,21 @@ export default function PrecosDetalhe({
 			</p>
 			<dl className="crm-unit-info">
 				{[
-					["Edifício", i.nome_condominio],
-					["Apartamento", i.numero_apartamento],
-					["Andar", i.andar],
-					["Condomínio", i.valor_condominio == null ? null : moeda(i.valor_condominio)],
-					["IPTU anual", i.valor_iptu == null ? null : moeda(i.valor_iptu)],
+					["Edifício", imovel.nome_condominio],
+					["Apartamento", imovel.numero_apartamento],
+					["Andar", imovel.andar],
+					["Condomínio", imovel.valor_condominio == null ? null : moeda(imovel.valor_condominio)],
+					["IPTU anual", imovel.valor_iptu == null ? null : moeda(imovel.valor_iptu)],
 					[
 						"Taxas extras",
-						i.dados_complementares?.taxas_extras == null
-							? null
-							: moeda(i.dados_complementares.taxas_extras),
+						imovel.dados_complementares?.taxas_extras == null ?
+							null
+						:	moeda(imovel.dados_complementares.taxas_extras),
 					],
-				].map(([n, v]) => (
-					<div key={n}>
-						<dt>{n}</dt>
-						<dd>{v ?? "Não informado"}</dd>
+				].map(([rotulo, valor]) => (
+					<div key={rotulo}>
+						<dt>{rotulo}</dt>
+						<dd>{valor ?? "Não informado"}</dd>
 					</div>
 				))}
 			</dl>

@@ -1,9 +1,11 @@
 import * as z from "zod";
+
 import {
 	contactRoleSchema,
 	effectiveContactRoleSchema,
-	personTypeSchema,
 	linkRoleSchema,
+	personTypeSchema,
+	propertyContactRoleSchema,
 } from "./enums";
 import { propertySnapshot } from "./properties";
 
@@ -313,7 +315,7 @@ export type ContactDocumentRecord = z.infer<typeof contactDocumentRecord>;
 
 /** Property linked to a contact, with the contact's roles on it. */
 export const contactLinkedProperty = propertySnapshot.extend({
-	papeis: z.array(z.enum([...linkRoleSchema.options, "proprietario", "captador", "corretor"])),
+	papeis: z.array(propertyContactRoleSchema),
 });
 
 /** One entry of a contact's history. `id` is a `bigint` column, so the API sends it as text. */

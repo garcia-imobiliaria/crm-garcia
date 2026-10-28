@@ -1,7 +1,19 @@
 "use client";
+
 import { useState } from "react";
 
-/** Downloads only a successful document response; API errors remain visible in the panel. */
+/**
+ * Downloads only a successful document response; API errors remain visible in the panel.
+ *
+ * @param props - Component props.
+ * @param props.href - Download address.
+ * @param props.nome - File name to save.
+ * @param props.formato - File format.
+ * @param props.rotulo - Accessible name of the button.
+ * @param props.children - Button content.
+ *
+ * @returns The rendered element.
+ */
 export default function DownloadDocumento({
 	href,
 	nome,
@@ -21,39 +33,44 @@ export default function DownloadDocumento({
 		setErro("");
 		setBaixando(true);
 		try {
-			const r = await fetch(href, { signal: AbortSignal.timeout(150000) });
-			const mime = r.headers.get("content-type")?.split(";")[0];
+			const resposta = await fetch(href, { signal: AbortSignal.timeout(150000) });
+			const mime = resposta.headers.get("content-type")?.split(";")[0];
 			const esperado =
-				formato === "pdf"
-					? "application/pdf"
-					: formato === "xlsx"
-						? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-						: "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-			if (!r.ok || mime !== esperado) {
-				const dados: unknown = await r.json().catch(() => null);
+				formato === "pdf" ? "application/pdf"
+				: formato === "xlsx" ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+				: "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+			if (!resposta.ok || mime !== esperado) {
+				let dados: unknown = null;
+				try {
+					dados = await resposta.json();
+				} catch {
+					// Resposta sem JSON: vale a mensagem padrão abaixo.
+				}
 				throw new Error(
-					typeof dados === "object" &&
-						dados !== null &&
-						"mensagem" in dados &&
-						typeof dados.mensagem === "string"
-						? dados.mensagem
-						: "Não foi possível baixar o documento. Tente novamente.",
+					(
+						typeof dados === "object" &&
+							dados !== null &&
+							"mensagem" in dados &&
+							typeof dados.mensagem === "string"
+					) ?
+						dados.mensagem
+					:	"Não foi possível baixar o documento. Tente novamente.",
 				);
 			}
-			const blob = await r.blob();
+			const blob = await resposta.blob();
 			const url = URL.createObjectURL(blob),
-				a = document.createElement("a");
-			a.href = url;
-			a.download = `${nome.replace(/[\\/:*?"<>|]/g, "-")}.${formato}`;
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
+				link = document.createElement("a");
+			link.href = url;
+			link.download = `${nome.replaceAll(/[\\/:*?"<>|]/g, "-")}.${formato}`;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
 			setTimeout(() => URL.revokeObjectURL(url), 60000);
-		} catch (e) {
+		} catch (falha) {
 			setErro(
-				e instanceof Error && e.name !== "TimeoutError"
-					? e.message
-					: "O documento demorou mais que o esperado. Tente novamente.",
+				falha instanceof Error && falha.name !== "TimeoutError" ?
+					falha.message
+				:	"O documento demorou mais que o esperado. Tente novamente.",
 			);
 		} finally {
 			setBaixando(false);

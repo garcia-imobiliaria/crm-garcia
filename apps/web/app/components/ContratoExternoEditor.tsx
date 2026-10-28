@@ -1,17 +1,18 @@
 "use client";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+
 import {
-	SALE_FIELDS,
+	AGREEMENT_SIGNING_CITY,
 	agreementFileResponse,
 	agreementWriteResponse,
 	contactDetailResponse,
 	contactSpouseResponse,
-	type AgreementDetail,
-	type AgreementKind,
-	type FormOptions,
+	SALE_FIELDS,
 } from "@crm/shared";
+
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
 import {
 	dataBR,
@@ -21,11 +22,15 @@ import {
 	pessoaDoContato,
 	pessoaVazia,
 	valorMoeda,
-	type PessoaForm,
 } from "@/lib/contrato";
+
 import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
+
+import type { AgreementDetail, AgreementKind, FormOptions } from "@crm/shared";
+
+import type { PessoaForm } from "@/lib/contrato";
 
 /** Participante de um contrato externo: só o contato. */
 interface Parte {
@@ -99,13 +104,14 @@ export default function ContratoExternoEditor({
 		[arquivo, setArquivo] = useState<File | null>(null),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
+	// Comissão da venda: percentual e valor andam juntos; sem dados, 5% do preço.
 	const valorInicial =
 		dados?.financeiro?.comissao_valor ?? (dados && "venda" in dados ? dados.venda.comissao : "");
 	const [percentual, setPercentual] = useState(
 		dados?.financeiro?.comissao_percentual ??
-			(valorInicial && Number(dados?.aluguel) > 0
-				? String((Number(valorInicial) / Number(dados?.aluguel)) * 100)
-				: "5"),
+			(valorInicial && Number(dados?.aluguel) > 0 ?
+				String((Number(valorInicial) / Number(dados?.aluguel)) * 100)
+			:	"5"),
 	);
 	const [comissao, setComissao] = useState(
 		valorInicial || (Number(dados?.aluguel ?? 0) * 0.05).toFixed(2),
@@ -119,24 +125,25 @@ export default function ContratoExternoEditor({
 	const voltar = `/contratos?modalidade=${modalidade}${inicial ? `&contrato=${inicial.id}` : ""}`;
 	const usados = new Set(
 		[...locadores, ...locatarios]
-			.flatMap((p) => [
-				p.contato_id,
-				"conjuge" in p ? p.conjuge?.contato_id : null,
-				p.contato_id ? conjugesBloqueados[p.contato_id] : null,
+			.flatMap((pessoa) => [
+				pessoa.contato_id,
+				"conjuge" in pessoa ? pessoa.conjuge?.contato_id : null,
+				pessoa.contato_id ? conjugesBloqueados[pessoa.contato_id] : null,
 			])
-			.filter((x): x is string => !!x),
+			.filter((contatoId): contatoId is string => !!contatoId),
 	);
 	const rotulos =
 		modalidade === "venda" ? ["Vendedores", "Compradores"] : ["Proprietários", "Inquilinos"];
 	async function adicionar(grupo: 0 | 1, id: string, indice?: number) {
 		setErro("");
 		try {
-			const c = await enviarApi(`/contatos/${id}`, contactDetailResponse, { method: "GET" });
-			if (!c) return;
+			const contato = await enviarApi(`/contatos/${id}`, contactDetailResponse, { method: "GET" });
+			if (!contato) return;
+			// Na venda, o cônjuge participa junto do vendedor ou comprador, nunca à parte.
 			const vinculo =
-				modalidade === "venda"
-					? await enviarApi(`/contatos/${id}/conjuges`, contactSpouseResponse, { method: "GET" })
-					: null;
+				modalidade === "venda" ?
+					await enviarApi(`/contatos/${id}/conjuges`, contactSpouseResponse, { method: "GET" })
+				:	null;
 			const parceiro = vinculo?.dados.conjuge_id;
 			if (parceiro && usados.has(parceiro)) {
 				setErro(
@@ -145,29 +152,35 @@ export default function ContratoExternoEditor({
 				return;
 			}
 			const pessoaConjuge =
-				parceiro && venda
-					? await enviarApi(`/contatos/${parceiro}`, contactDetailResponse, { method: "GET" })
-					: null;
-			if (parceiro) setConjugesBloqueados((a) => ({ ...a, [id]: parceiro }));
-			const novo = venda
-				? {
-						...pessoaDoContato(c.dados),
+				parceiro && venda ?
+					await enviarApi(`/contatos/${parceiro}`, contactDetailResponse, { method: "GET" })
+				:	null;
+			if (parceiro) setConjugesBloqueados((atual) => ({ ...atual, [id]: parceiro }));
+			const novo =
+				venda ?
+					{
+						...pessoaDoContato(contato.dados),
 						...(pessoaConjuge ? { conjuge: pessoaDoContato(pessoaConjuge.dados) } : {}),
 					}
-				: { contato_id: id, nome: c.dados.nome, tipo_pessoa: c.dados.tipo_pessoa ?? "fisica" };
-			(grupo === 0 ? setLocadores : setLocatarios)((a) =>
-				indice === undefined ? [...a, novo] : a.map((p, i) => (i === indice ? novo : p)),
+				:	{
+						contato_id: id,
+						nome: contato.dados.nome,
+						tipo_pessoa: contato.dados.tipo_pessoa ?? "fisica",
+					};
+			(grupo === 0 ? setLocadores : setLocatarios)((atual) =>
+				indice === undefined ?
+					[...atual, novo]
+				:	atual.map((pessoa, posicao) => (posicao === indice ? novo : pessoa)),
 			);
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		}
 	}
 	async function salvar() {
-		if (Object.values(datas).some((v) => v && !dataISO(v))) {
+		if (Object.values(datas).some((valor) => valor && !dataISO(valor))) {
 			setErro("Revise as datas: use uma data válida no padrão DD/MM/AAAA.");
 			return;
 		}
-
 		if (!venda && !arquivo && !inicial) {
 			setErro("Selecione o arquivo do contrato.");
 			return;
@@ -175,8 +188,9 @@ export default function ContratoExternoEditor({
 		setErro("");
 		setBusy(true);
 		try {
-			const corpo = venda
-				? {
+			const corpo =
+				venda ?
+					{
 						modalidade: "venda",
 						titulo,
 						imovel_id: imovelId,
@@ -184,7 +198,7 @@ export default function ContratoExternoEditor({
 						locatarios,
 						aluguel,
 						inicio,
-						cidade_assinatura: "João Pessoa",
+						cidade_assinatura: AGREEMENT_SIGNING_CITY,
 						venda: { ...vendaCampos, comissao },
 						financeiro: {
 							comissao_percentual: percentual,
@@ -193,19 +207,19 @@ export default function ContratoExternoEditor({
 							finalizacao: fim,
 						},
 					}
-				: {
+				:	{
 						externo: true,
 						com_administracao: modalidade === "locacao" && comAdministracao,
-						...(modalidade === "venda"
-							? {
-									financeiro: {
-										comissao_percentual: percentual,
-										comissao_valor: comissao,
-										pagamento,
-										finalizacao: fim,
-									},
-								}
-							: { dia_pagamento: diaPagamento }),
+						...(modalidade === "venda" ?
+							{
+								financeiro: {
+									comissao_percentual: percentual,
+									comissao_valor: comissao,
+									pagamento,
+									finalizacao: fim,
+								},
+							}
+						:	{ dia_pagamento: diaPagamento }),
 						modalidade,
 						titulo,
 						imovel_id: imovelId,
@@ -215,35 +229,48 @@ export default function ContratoExternoEditor({
 						inicio,
 						fim,
 					};
-			const r = await enviarApi(
+			const resposta = await enviarApi(
 				inicial ? `/contratos/${inicial.id}` : "/contratos",
 				agreementWriteResponse,
 				{ method: inicial ? "PUT" : "POST", body: { dados: corpo, versao: inicial?.versao } },
 			);
-			if (!r) return;
+			if (!resposta) return;
 			if (arquivo)
-				await enviarArquivo(`/contratos/${r.dados.id}/documentos`, agreementFileResponse, arquivo);
+				await enviarArquivo(
+					`/contratos/${resposta.dados.id}/documentos`,
+					agreementFileResponse,
+					arquivo,
+				);
 			router.push(voltar);
 			router.refresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 			window.scrollTo({ top: 0, behavior: "smooth" });
 		} finally {
 			setBusy(false);
 		}
 	}
-	const campoData = (k: "inicio" | "fim" | "pagamento", n: string) => (
-		<label key={k} className="crm-field">
-			{n}
+	const campoData = (campo: "inicio" | "fim" | "pagamento", rotulo: string) => (
+		<label key={campo} className="crm-field">
+			{rotulo}
 			<input
 				placeholder="DD/MM/AAAA"
 				inputMode="numeric"
 				maxLength={10}
-				value={datas[k] ?? dataBR(k === "inicio" ? inicio : k === "pagamento" ? pagamento : fim)}
-				onChange={(e) => {
-					const v = mascaraData(e.target.value);
-					setDatas((a) => ({ ...a, [k]: v }));
-					(k === "inicio" ? setInicio : k === "pagamento" ? setPagamento : setFim)(dataISO(v));
+				value={
+					datas[campo] ??
+					dataBR(
+						campo === "inicio" ? inicio
+						: campo === "pagamento" ? pagamento
+						: fim,
+					)
+				}
+				onChange={(evento) => {
+					const valor = mascaraData(evento.target.value);
+					setDatas((atual) => ({ ...atual, [campo]: valor }));
+					(campo === "inicio" ? setInicio
+					: campo === "pagamento" ? setPagamento
+					: setFim)(dataISO(valor));
 				}}
 			/>
 		</label>
@@ -270,7 +297,7 @@ export default function ContratoExternoEditor({
 							<input
 								type="checkbox"
 								checked={comAdministracao}
-								onChange={(e) => setComAdministracao(e.target.checked)}
+								onChange={(evento) => setComAdministracao(evento.target.checked)}
 							/>
 							Com administração
 						</label>
@@ -283,16 +310,20 @@ export default function ContratoExternoEditor({
 						<div className="crm-form-grid">
 							<label className="crm-field">
 								Título
-								<input value={titulo} maxLength={200} onChange={(e) => setTitulo(e.target.value)} />
+								<input
+									value={titulo}
+									maxLength={200}
+									onChange={(evento) => setTitulo(evento.target.value)}
+								/>
 							</label>
 							<SeletorBusca
 								label="Imóvel"
 								valor={imovelId}
 								opcoes={opcoes.imoveis
-									.filter((i) => !i.possui_contrato || i.id === imovelId)
-									.map((i) => ({
-										value: i.id,
-										label: `${i.titulo ?? i.tipo_imovel} · ${i.codigo_referencia}`,
+									.filter((imovel) => !imovel.possui_contrato || imovel.id === imovelId)
+									.map((imovel) => ({
+										value: imovel.id,
+										label: `${imovel.titulo ?? imovel.tipo_imovel} · ${imovel.codigo_referencia}`,
 									}))}
 								onChange={setImovelId}
 							/>
@@ -307,60 +338,70 @@ export default function ContratoExternoEditor({
 							Selecione os contatos e confira seus dados. O cônjuge cadastrado será preenchido junto
 							ao participante.
 						</p>
-						{([locadores, locatarios] as const).map((lista, g) => (
-							<div key={g} className="crm-contract-group">
+						{([locadores, locatarios] as const).map((lista, posicaoGrupo) => (
+							<div key={posicaoGrupo} className="crm-contract-group">
 								<div className="crm-phone-heading">
-									<h3>{rotulos[g]}</h3>
+									<h3>{rotulos[posicaoGrupo]}</h3>
 									{venda && (
 										<button
 											type="button"
 											className="crm-secondary"
 											disabled={lista.length >= 10}
 											onClick={() =>
-												(g === 0 ? setLocadores : setLocatarios)((a) => [...a, pessoaVazia()])
+												(posicaoGrupo === 0 ? setLocadores : setLocatarios)((atual) => [
+													...atual,
+													pessoaVazia(),
+												])
 											}
 										>
-											+ Adicionar {g === 0 ? "vendedor" : "comprador"}
+											+ Adicionar {posicaoGrupo === 0 ? "vendedor" : "comprador"}
 										</button>
 									)}
 								</div>
-								{lista.map((p, i) =>
-									"conjuge" in p ? (
-										<details key={i} className="crm-contract-person" open>
+								{lista.map((pessoa, posicao) =>
+									"conjuge" in pessoa ?
+										<details key={posicao} className="crm-contract-person" open>
 											<summary>
-												{p.nome || `${g === 0 ? "Vendedor" : "Comprador"} ${String(i + 1)}`}
+												{pessoa.nome ||
+													`${posicaoGrupo === 0 ? "Vendedor" : "Comprador"} ${String(posicao + 1)}`}
 											</summary>
 											<PessoaContrato
-												pessoa={p}
-												rotulo={g === 0 ? "Vendedor" : "Comprador"}
-												prefixo={`${g === 0 ? "locadores" : "locatarios"}.${String(i)}`}
+												pessoa={pessoa}
+												rotulo={posicaoGrupo === 0 ? "Vendedor" : "Comprador"}
+												prefixo={`${posicaoGrupo === 0 ? "locadores" : "locatarios"}.${String(posicao)}`}
 												invalidos={{}}
 												contatos={opcoes.contatos}
 												usados={usados}
 												onChange={(novo) => {
-													if (novo.contato_id && novo.contato_id !== p.contato_id)
-														void adicionar(g === 0 ? 0 : 1, novo.contato_id, i);
+													if (novo.contato_id && novo.contato_id !== pessoa.contato_id)
+														void adicionar(posicaoGrupo === 0 ? 0 : 1, novo.contato_id, posicao);
 													else
-														(g === 0 ? setLocadores : setLocatarios)((a) =>
-															a.map((x, j) => (j === i ? novo : x)),
+														(posicaoGrupo === 0 ? setLocadores : setLocatarios)((atual) =>
+															atual.map((existente, posicaoExistente) =>
+																posicaoExistente === posicao ? novo : existente,
+															),
 														);
 												}}
 											/>
-											{p.conjuge && (
+											{pessoa.conjuge && (
 												<>
-													<h4>Cônjuge de {p.nome}</h4>
+													<h4>Cônjuge de {pessoa.nome}</h4>
 													<PessoaContrato
-														pessoa={p.conjuge}
+														pessoa={pessoa.conjuge}
 														rotulo="Cônjuge"
-														prefixo={`${g === 0 ? "locadores" : "locatarios"}.${String(i)}.conjuge`}
+														prefixo={`${posicaoGrupo === 0 ? "locadores" : "locatarios"}.${String(posicao)}.conjuge`}
 														invalidos={{}}
 														contatos={opcoes.contatos}
 														usados={usados}
 														conjuge
 														semEndereco
 														onChange={(novo) =>
-															(g === 0 ? setLocadores : setLocatarios)((a) =>
-																a.map((x, j) => (j === i ? { ...p, conjuge: novo } : x)),
+															(posicaoGrupo === 0 ? setLocadores : setLocatarios)((atual) =>
+																atual.map((existente, posicaoExistente) =>
+																	posicaoExistente === posicao ?
+																		{ ...pessoa, conjuge: novo }
+																	:	existente,
+																),
 															)
 														}
 													/>
@@ -370,39 +411,37 @@ export default function ContratoExternoEditor({
 												type="button"
 												className="crm-text-button"
 												onClick={() =>
-													(g === 0 ? setLocadores : setLocatarios)((a) =>
-														a.filter((_, j) => j !== i),
+													(posicaoGrupo === 0 ? setLocadores : setLocatarios)((atual) =>
+														atual.filter((_, posicaoExistente) => posicaoExistente !== posicao),
 													)
 												}
 											>
-												Remover {p.nome}
+												Remover {pessoa.nome}
 											</button>
 										</details>
-									) : (
-										<p key={p.contato_id}>
-											{p.nome}{" "}
+									:	<p key={pessoa.contato_id}>
+											{pessoa.nome}{" "}
 											<button
 												type="button"
 												className="crm-text-button"
 												onClick={() =>
-													(g === 0 ? setLocadores : setLocatarios)((a) =>
-														a.filter((_, j) => j !== i),
+													(posicaoGrupo === 0 ? setLocadores : setLocatarios)((atual) =>
+														atual.filter((_, posicaoExistente) => posicaoExistente !== posicao),
 													)
 												}
 											>
-												Remover {p.nome}
+												Remover {pessoa.nome}
 											</button>
-										</p>
-									),
+										</p>,
 								)}
 								{!venda && (
 									<SeletorBusca
-										label={`Adicionar ${rotulos[g]?.toLowerCase() ?? ""}`}
+										label={`Adicionar ${rotulos[posicaoGrupo]?.toLowerCase() ?? ""}`}
 										valor=""
 										opcoes={opcoes.contatos
-											.filter((c) => !usados.has(c.id))
-											.map((c) => ({ value: c.id, label: c.nome }))}
-										onChange={(id) => void adicionar(g === 0 ? 0 : 1, id)}
+											.filter((contato) => !usados.has(contato.id))
+											.map((contato) => ({ value: contato.id, label: contato.nome }))}
+										onChange={(id) => void adicionar(posicaoGrupo === 0 ? 0 : 1, id)}
 									/>
 								)}
 							</div>
@@ -419,14 +458,14 @@ export default function ContratoExternoEditor({
 								<input
 									inputMode="numeric"
 									value={moeda(aluguel)}
-									onChange={(e) => {
-										const valor = valorMoeda(e.target.value);
+									onChange={(evento) => {
+										const valor = valorMoeda(evento.target.value);
 										setAluguel(valor);
 										setComissao(((Number(valor) * Number(percentual)) / 100).toFixed(2));
 									}}
 								/>
 							</label>
-							{modalidade === "venda" ? (
+							{modalidade === "venda" ?
 								<>
 									{campoData("inicio", "Data de fechamento")}
 									{campoData("fim", "Data de finalização")}
@@ -439,9 +478,11 @@ export default function ContratoExternoEditor({
 											max="100"
 											step="any"
 											value={percentual}
-											onChange={(e) => {
-												setPercentual(e.target.value);
-												setComissao(((Number(aluguel) * Number(e.target.value)) / 100).toFixed(2));
+											onChange={(evento) => {
+												setPercentual(evento.target.value);
+												setComissao(
+													((Number(aluguel) * Number(evento.target.value)) / 100).toFixed(2),
+												);
 											}}
 										/>
 									</label>
@@ -450,18 +491,19 @@ export default function ContratoExternoEditor({
 										<input
 											inputMode="numeric"
 											value={moeda(comissao)}
-											onChange={(e) => {
-												const v = valorMoeda(e.target.value);
-												setComissao(v);
+											onChange={(evento) => {
+												const valor = valorMoeda(evento.target.value);
+												setComissao(valor);
 												setPercentual(
-													Number(aluguel) > 0 ? String((Number(v) / Number(aluguel)) * 100) : "0",
+													Number(aluguel) > 0 ?
+														String((Number(valor) / Number(aluguel)) * 100)
+													:	"0",
 												);
 											}}
 										/>
 									</label>
 								</>
-							) : (
-								<>
+							:	<>
 									{campoData("inicio", "Data de início")}
 									{campoData("fim", "Data de fim")}
 									<label className="crm-field">
@@ -472,11 +514,11 @@ export default function ContratoExternoEditor({
 											max="31"
 											step="1"
 											value={diaPagamento || ""}
-											onChange={(e) => setDiaPagamento(Number(e.target.value))}
+											onChange={(evento) => setDiaPagamento(Number(evento.target.value))}
 										/>
 									</label>
 								</>
-							)}
+							}
 						</div>
 					</section>
 					{venda && (
@@ -486,20 +528,23 @@ export default function ContratoExternoEditor({
 								<h2>Dados da compra e venda de herdeiros</h2>
 							</header>
 							<div className="crm-form-grid">
-								{SALE_FIELDS.filter((k) => k !== "comissao").map((k) => (
-									<label className="crm-field" key={k}>
-										{CAMPOS_VENDA[k]}
+								{SALE_FIELDS.filter((campo) => campo !== "comissao").map((campo) => (
+									<label className="crm-field" key={campo}>
+										{CAMPOS_VENDA[campo]}
 										<textarea
 											rows={2}
 											value={
-												VALORES_VENDA.includes(k) ? moeda(vendaCampos[k]) : (vendaCampos[k] ?? "")
+												VALORES_VENDA.includes(campo) ?
+													moeda(vendaCampos[campo])
+												:	(vendaCampos[campo] ?? "")
 											}
-											onChange={(e) =>
-												setVendaCampos((a) => ({
-													...a,
-													[k]: VALORES_VENDA.includes(k)
-														? valorMoeda(e.target.value)
-														: e.target.value,
+											onChange={(evento) =>
+												setVendaCampos((atual) => ({
+													...atual,
+													[campo]:
+														VALORES_VENDA.includes(campo) ?
+															valorMoeda(evento.target.value)
+														:	evento.target.value,
 												}))
 											}
 										/>
@@ -519,13 +564,17 @@ export default function ContratoExternoEditor({
 								<input
 									type="file"
 									accept=".pdf,.docx"
-									onChange={(e) => {
-										const f = e.target.files?.[0];
-										if (f && (f.size > 10485760 || !/\.(docx|pdf)$/i.test(f.name))) {
+									onChange={(evento) => {
+										const arquivoEscolhido = evento.target.files?.[0];
+										if (
+											arquivoEscolhido &&
+											(arquivoEscolhido.size > 10485760 ||
+												!/\.(docx|pdf)$/i.test(arquivoEscolhido.name))
+										) {
 											setErro("Selecione PDF ou Word de até 10 MB.");
 											return;
 										}
-										setArquivo(f ?? null);
+										setArquivo(arquivoEscolhido ?? null);
 									}}
 								/>
 							</label>

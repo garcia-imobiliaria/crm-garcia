@@ -1,5 +1,7 @@
 "use client";
+
 import { useId, useState } from "react";
+
 import type { AgreementKind } from "@crm/shared";
 
 const MODELOS = {
@@ -42,34 +44,37 @@ export default function DownloadContratoBase({
 		setErro("");
 		setBaixando(true);
 		try {
-			const q = new URLSearchParams(
-				modelo === "administracao"
-					? { modalidade: "locacao", tipo: "administracao" }
-					: modelo === "venda"
-						? { modalidade: "venda" }
-						: { modalidade: "locacao", garantia: modelo },
+			const consulta = new URLSearchParams(
+				modelo === "administracao" ? { modalidade: "locacao", tipo: "administracao" }
+				: modelo === "venda" ? { modalidade: "venda" }
+				: { modalidade: "locacao", garantia: modelo },
 			);
-			const r = await fetch(`/api/contratos/modelo-base?${q.toString()}`);
-			if (!r.ok) {
-				const j: unknown = await r.json();
+			const resposta = await fetch(`/api/contratos/modelo-base?${consulta.toString()}`);
+			if (!resposta.ok) {
+				const conteudo: unknown = await resposta.json();
 				throw new Error(
-					typeof j === "object" && j !== null && "mensagem" in j && typeof j.mensagem === "string"
-						? j.mensagem
-						: "Não foi possível baixar o modelo.",
+					(
+						typeof conteudo === "object" &&
+							conteudo !== null &&
+							"mensagem" in conteudo &&
+							typeof conteudo.mensagem === "string"
+					) ?
+						conteudo.mensagem
+					:	"Não foi possível baixar o modelo.",
 				);
 			}
-			const url = URL.createObjectURL(await r.blob());
-			const a = document.createElement("a");
-			a.href = url;
-			a.download = ARQUIVOS[modelo];
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
+			const url = URL.createObjectURL(await resposta.blob());
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = ARQUIVOS[modelo];
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
 			setTimeout(() => {
 				URL.revokeObjectURL(url);
 			}, 60000);
-		} catch (e) {
-			setErro(e instanceof Error ? e.message : "Não foi possível baixar o modelo.");
+		} catch (falha) {
+			setErro(falha instanceof Error ? falha.message : "Não foi possível baixar o modelo.");
 		} finally {
 			setBaixando(false);
 		}
@@ -82,18 +87,20 @@ export default function DownloadContratoBase({
 					id={selectId}
 					value={modelo}
 					disabled={baixando}
-					onChange={(e) => {
-						const v = (Object.keys(MODELOS) as (keyof typeof MODELOS)[]).find(
-							(k) => k === e.target.value,
+					onChange={(evento) => {
+						const valor = (Object.keys(MODELOS) as (keyof typeof MODELOS)[]).find(
+							(chave) => chave === evento.target.value,
 						);
-						if (v) setModelo(v);
+						if (valor) setModelo(valor);
 					}}
 				>
 					{(Object.entries(MODELOS) as [keyof typeof MODELOS, string][])
-						.filter(([k]) => (k === "venda" ? modalidade !== "locacao" : modalidade !== "venda"))
-						.map(([k, n]) => (
-							<option key={k} value={k}>
-								{n}
+						.filter(([chave]) =>
+							chave === "venda" ? modalidade !== "locacao" : modalidade !== "venda",
+						)
+						.map(([chave, nome]) => (
+							<option key={chave} value={chave}>
+								{nome}
 							</option>
 						))}
 				</select>

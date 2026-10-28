@@ -1,4 +1,6 @@
 import { expect, test } from "vitest";
+
+import { separarNumero } from "../app/components/EnderecoCampos";
 import {
 	ajustarAgencia,
 	ajustarConta,
@@ -11,7 +13,6 @@ import {
 	telefoneExibicao,
 	validarContato,
 } from "../lib/contato";
-import { separarNumero } from "../app/components/EnderecoCampos";
 
 test("telefone salvo é separado em país, DDI e número local", () => {
 	expect(separarTelefone("+5583977773311")).toEqual({
@@ -194,8 +195,8 @@ test("formulário completo envia telefones, endereço, banco e acesso; privado i
 	).toMatchObject({ rg: "123456", orgao_expedidor: "SSP/PB" });
 	// Quem não gerencia o acesso não envia banco nem listas (a API recusaria a alteração).
 	const corpo = corpoContato(formulario, fones, { compacto: false, gerenciar: false });
-	for (const k of ["dados_bancarios", "privado", "acesso_usuarios", "bloqueados"])
-		expect(corpo).not.toHaveProperty(k);
+	for (const campo of ["dados_bancarios", "privado", "acesso_usuarios", "bloqueados"])
+		expect(corpo).not.toHaveProperty(campo);
 });
 
 test("editor compacto envia só o telefone principal e preserva os adicionais do contato", () => {

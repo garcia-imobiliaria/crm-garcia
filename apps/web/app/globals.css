@@ -3533,7 +3533,7 @@ button:disabled {
 	display: grid;
 	place-items: center;
 	min-height: 280px;
-	color: #687a70;
+	color: #5c6e64;
 	border: 1px dashed #bbcbbf;
 	background: #f7f9f5;
 }

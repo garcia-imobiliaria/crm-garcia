@@ -1,5 +1,6 @@
 import { buildUser } from "@crm/testing";
-import { entrar, expect, test, sair } from "../fixtures";
+
+import { entrar, expect, sair, test } from "../fixtures";
 
 test("administrador cadastra um usuário e ele entra com o menu do seu perfil", async ({ page }) => {
 	const usuario = buildUser("corretor");

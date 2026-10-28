@@ -24,6 +24,19 @@ Contrato externo existe nas três modalidades. Cada imóvel tem no máximo **um 
 - **Download do contrato base** (administrador e gerente): o modelo Word com campos descritivos em maiúsculas e vermelho, sem dados de cadastros e sem metadados de autoria.
 - **Anexos**: PDF ou DOCX, até 10 MB e 20 por contrato. DOCX com macros, objetos incorporados ou caminhos suspeitos é recusado. Os arquivos ficam no banco, ligados à versão corrente.
 
+## Administração (locação)
+
+Contratos de locação, gerados ou externos, podem sair **com administração** (`com_administracao`, marcado por padrão nos dois formulários de locação). Venda e temporada recusam a opção.
+
+- **Retrato imutável:** ao salvar, o servidor captura em `administracao`, dentro da versão, os proprietários e cônjuges, os dados bancários para repasse, endereço do imóvel, aluguel, uso e data de assinatura. O que vem do navegador nesse campo é ignorado. O download nunca consulta os dados bancários atuais do contato: salvar outra versão gera outro retrato, e as versões antigas não mudam.
+- **Contrato externo:** os proprietários, o cônjuge vinculado e o endereço vêm dos cadastros; a assinatura é a data local do dia; o uso remete ao contrato de locação anexado.
+- **Modelo:** `packages/domain/modelos/contratos/administracao.docx`, o modelo da Garcia (`packages/domain/src/contratos/administracaoContrato.ts`). Só os campos do corpo são preenchidos; os blocos de assinatura se repetem para cada proprietário e cônjuge a mais. As cláusulas de 50% de intermediação e 10% de administração ficam como no original.
+- **Repasse:** o método de repasse é preferência do contato (`dados_bancarios.repasse_metodo`: transferência, Pix, dinheiro, cheque ou boleto; transferência quando vazio), editável por quem já gerencia os dados bancários dele, e não é escolhido no contrato. Cada versão captura o método e os dados de cada proprietário; mudanças posteriores no contato não reescrevem versões antigas. O percentual de cada proprietário vem de `imovel_proprietarios.percentual`, como cadastrado no imóvel.
+- **Documento:** a qualificação traz nome, nacionalidade, estado civil, profissão, endereço, telefone e documento de cada proprietário, em blocos separados; os rótulos ficam em texto normal e os valores em negrito. O repasse começa por "Nome - percentual%" e a forma de repasse; Pix mostra só a chave, transferência mostra banco, agência e conta. Local e data saem por extenso ("20 de maio de 2026."), à direita, e as assinaturas usam os blocos do contrato de locação, com "Testemunhas:".
+- **Minuta:** o download da administração é uma minuta: dados de identificação que faltam bloqueiam com a mensagem do que corrigir, mas dados de repasse e o percentual que faltam saem como campos `[ASSIM]` em vermelho para completar no Word. O rascunho e o contrato principal continuam.
+- **Download:** o mesmo endereço do contrato com `?tipo=administracao` (e `&versao=N`), em Word ou PDF. O modelo base da administração (`/api/contratos/modelo-base?modalidade=locacao&tipo=administracao`) preserva o layout do original e troca os campos por marcadores vermelhos, sem consultar contatos ou imóveis. Arquivo externo só em PDF não oferece Word.
+- **Sigilo:** só a gestão baixa a administração e recebe o retrato; para o corretor a resposta traz `administracao: null`. Cada participante do retrato passa pela verificação de acesso a contatos.
+
 ## Permissões
 
 | Perfil                  | Faz                                                                                                           |
@@ -38,13 +51,13 @@ O PDF é convertido do Word pelo **LibreOffice** (`soffice --headless`), localme
 
 - Desenvolvimento e CI: `sudo apt install libreoffice-writer-nogui fonts-liberation poppler-utils` (sem o LibreOffice o PDF responde 503 com mensagem em português e o Word continua funcionando; `poppler-utils` traz o `pdftotext` usado pelo teste de PDF).
 - Testes de pilha e e2e usam um `soffice` de mentira (`apps/api/test/support/soffice-falso.sh`). O teste de integração `contratosPdfLibreOffice.test.ts` converte com o LibreOffice real e confere o texto do PDF de cada modalidade e garantia.
-- A imagem de produção da API (`deploy/api.Dockerfile`) instala o LibreOffice e as fontes; os modelos (`apps/api/modelos/`) entram no contexto de build. Medida em 2026-10-15: 801 MB (antes 273 MB).
+- A imagem de produção da API (`deploy/api.Dockerfile`) instala o LibreOffice e as fontes; os modelos (`packages/domain/modelos/`) entram no contexto de build. Medida em 2026-10-15: 801 MB (antes 273 MB).
 - A diagramação do LibreOffice é próxima da do Word, mas não idêntica: conferir um PDF de cada modelo.
 
 ## Arquivos
 
-- Modelos: `apps/api/modelos/contratos/` (`fiador.docx`, `seguro.docx`, `venda.docx` e o texto de cada parágrafo em `*.json`, usado para localizar o que substituir pela posição).
-- Preenchimento do Word: `apps/api/src/services/preenchimentoDocx.ts`; texto de cada modelo: `minutaLocacao.ts`, `minutaVenda.ts`, `modeloBaseContrato.ts`.
+- Modelos: `packages/domain/modelos/contratos/` (`fiador.docx`, `seguro.docx`, `venda.docx` e o texto de cada parágrafo em `*.json`, usado para localizar o que substituir pela posição; `administracao.docx` é preenchido pelos campos do corpo, sem `.json`).
+- Preenchimento do Word: `packages/domain/src/contratos/preenchimentoDocx.ts`; texto de cada modelo: `minutaLocacao.ts`, `minutaVenda.ts`, `modeloBaseContrato.ts`.
 - Migração `020_contratos.sql`.
 
 ## Diferenças em relação à `main`

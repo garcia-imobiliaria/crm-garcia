@@ -1,21 +1,31 @@
-import { readFile, readdir, writeFile, mkdir } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import pool from "../../src/db/pool";
-import { mapearContato, objeto } from "./dados-completos";
+
+import pool from "@crm/domain/comum/pool";
 import { agreementData } from "@crm/shared";
-const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const texto = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+
+import { executarScript } from "../executar";
+
+import { mapearContato, objeto } from "./dados-completos";
+
+const lista = (valor: unknown): unknown[] => (Array.isArray(valor) ? valor : []);
+const texto = (valor: unknown) =>
+	typeof valor === "string" ? valor
+	: typeof valor === "number" ? String(valor)
+	: "";
 
 /** Imports a previously downloaded private export; fills blanks and records conflicts instead of merging identities. */
 async function importar() {
 	const pasta = process.argv[2];
 	if (!pasta || !process.argv.includes("--apply"))
-		throw Error("Informe a pasta do export e --apply.");
-	const db = (await pool.query<{ nome: string }>("SELECT current_database() nome")).rows[0]!.nome;
+		throw new Error("Informe a pasta do export e --apply.");
+	const [banco] = (await pool.query<{ nome: string }>("SELECT current_database() nome")).rows;
+	if (!banco) throw new Error("Banco não identificado.");
+	const db = banco.nome;
 	if (!process.argv.includes(`--database=${db}`))
-		throw Error("Confirme o banco com --database=nome.");
-	const dir = path.resolve(pasta);
-	const backup = path.join(dir, `backup-${Date.now()}`);
+		throw new Error("Confirme o banco com --database=nome.");
+	const pastaExport = path.resolve(pasta);
+	const backup = path.join(pastaExport, `backup-${Date.now()}`);
 	await mkdir(backup);
 	const tabelas = [
 		"contatos",
@@ -32,16 +42,25 @@ async function importar() {
 		"imovel_caracteristicas",
 		"contato_fotos",
 	];
-	for (const t of tabelas) {
-		const rows = (await pool.query(`SELECT * FROM ${t}`)).rows;
-		await writeFile(path.join(backup, `${t}.json`), JSON.stringify(rows));
+	for (const tabela of tabelas) {
+		// Cópia de segurança da tabela inteira: cada linha como um registro JSON.
+		const rows = (
+			await pool.query<{ registro: unknown }>(
+				`SELECT to_jsonb(linha) AS registro FROM ${tabela} linha`,
+			)
+		).rows.map((linha) => linha.registro);
+		await writeFile(path.join(backup, `${tabela}.json`), JSON.stringify(rows));
 	}
-	const admin = (
+	const [administrador] = (
 		await pool.query<{ id: string }>(
 			"SELECT id FROM usuarios WHERE perfil='administrador' ORDER BY criado_em LIMIT 1",
 		)
-	).rows[0]!.id;
-	const arquivos = (await readdir(dir)).filter((n) => /^contato-.*\.json$/.test(n));
+	).rows;
+	if (!administrador) throw new Error("Cadastre um administrador antes de importar.");
+	const admin = administrador.id;
+	const arquivos = (await readdir(pastaExport)).filter((nomeArquivo) =>
+		/^contato-.*\.json$/.test(nomeArquivo),
+	);
 	const ids = new Map<string, string>();
 	const fontes: Record<string, unknown>[] = [];
 	const conflitos: unknown[] = [];
@@ -50,41 +69,42 @@ async function importar() {
 		contratos = 0,
 		relacoes = 0;
 	for (const nome of arquivos) {
-		const fonte = objeto(JSON.parse(await readFile(path.join(dir, nome), "utf8")));
+		const fonte = objeto(JSON.parse(await readFile(path.join(pastaExport, nome), "utf8")));
 		fontes.push(fonte);
-		const c = mapearContato(fonte);
-		const cx = await pool.connect();
+		const contato = mapearContato(fonte);
+		const conexao = await pool.connect();
 		try {
-			await cx.query("BEGIN");
+			await conexao.query("BEGIN");
+			// O contato já importado, inteiro: as colunas comparadas são as do contato mapeado.
 			const existente = (
-				await cx.query<Record<string, unknown>>(
-					"SELECT * FROM contatos WHERE imobzi_id=$1 FOR UPDATE",
-					[c.imobzi_id],
+				await conexao.query<{ registro: Record<string, unknown> }>(
+					"SELECT to_jsonb(contatos) AS registro FROM contatos WHERE imobzi_id=$1 FOR UPDATE",
+					[contato.imobzi_id],
 				)
-			).rows[0];
+			).rows[0]?.registro;
 			const id = texto(existente?.id) || crypto.randomUUID();
-			const dados: Record<string, unknown> = { ...c };
-			for (const k of ["cpf", "cnpj", "rg", "telefone", "email"]) {
-				if (!dados[k]) continue;
+			const dados: Record<string, unknown> = { ...contato };
+			for (const chave of ["cpf", "cnpj", "rg", "telefone", "email"]) {
+				if (!dados[chave]) continue;
 				const dup = (
-					await cx.query(
+					await conexao.query(
 						"SELECT contato_id FROM contato_chaves WHERE tipo=$1 AND valor=contato_chave($1,$2) AND contato_id<>$3",
-						[k, dados[k], id],
+						[chave, dados[chave], id],
 					)
 				).rows;
 				if (dup.length) {
 					conflitos.push({
 						codigo: fonte.code,
-						campo: k,
+						campo: chave,
 						motivo: "Identificador já reservado; mantido somente no export privado",
 					});
-					dados[k] = null;
+					dados[chave] = null;
 				}
 			}
 			const phones = [];
-			for (const phone of c.telefones) {
+			for (const phone of contato.telefones) {
 				const dup = (
-					await cx.query(
+					await conexao.query(
 						"SELECT 1 FROM contato_chaves WHERE tipo='telefone' AND valor=contato_chave('telefone',$1) AND contato_id<>$2",
 						[phone.numero, id],
 					)
@@ -95,34 +115,41 @@ async function importar() {
 			}
 			dados.telefones = phones;
 			if (existente) {
-				for (const [k, v] of Object.entries(dados)) {
-					const antigo = existente[k];
-					if (k === "privado" || k === "nome" || k === "tipo_pessoa" || k === "imobzi_id") {
-						dados[k] = antigo;
+				for (const [chave, valor] of Object.entries(dados)) {
+					const antigo = existente[chave];
+					if (
+						chave === "privado" ||
+						chave === "nome" ||
+						chave === "tipo_pessoa" ||
+						chave === "imobzi_id"
+					) {
+						dados[chave] = antigo;
 						continue;
 					}
-					if (k === "endereco" || k === "dados_bancarios")
-						dados[k] = { ...objeto(v), ...objeto(antigo) };
+					if (chave === "endereco" || chave === "dados_bancarios")
+						dados[chave] = { ...objeto(valor), ...objeto(antigo) };
 					else if (antigo !== null && antigo !== "" && (!Array.isArray(antigo) || antigo.length))
-						dados[k] = antigo;
+						dados[chave] = antigo;
 				}
 			}
 			const keys = Object.keys(dados);
-			const values = keys.map((k) =>
-				typeof dados[k] === "object" && dados[k] !== null ? JSON.stringify(dados[k]) : dados[k],
+			const values = keys.map((chave) =>
+				typeof dados[chave] === "object" && dados[chave] !== null ?
+					JSON.stringify(dados[chave])
+				:	dados[chave],
 			);
-			await cx.query(
-				`INSERT INTO contatos(id,criado_por,${keys.join(",")}) VALUES($1,$2,${keys.map((_, i) => `$${i + 3}`).join(",")}) ON CONFLICT(id) DO UPDATE SET ${keys.map((k) => `${k}=EXCLUDED.${k}`).join(",")}`,
+			await conexao.query(
+				`INSERT INTO contatos(id,criado_por,${keys.join(",")}) VALUES($1,$2,${keys.map((_, posicao) => `$${posicao + 3}`).join(",")}) ON CONFLICT(id) DO UPDATE SET ${keys.map((chave) => `${chave}=EXCLUDED.${chave}`).join(",")}`,
 				[id, admin, ...values],
 			);
-			await cx.query("COMMIT");
-			ids.set(c.imobzi_id, id);
+			await conexao.query("COMMIT");
+			ids.set(contato.imobzi_id, id);
 			contatos++;
-		} catch (e) {
-			await cx.query("ROLLBACK");
-			conflitos.push({ codigo: fonte.code, erro: e instanceof Error ? e.message : "Falha" });
+		} catch (erro) {
+			await conexao.query("ROLLBACK");
+			conflitos.push({ codigo: fonte.code, erro: erro instanceof Error ? erro.message : "Falha" });
 		} finally {
-			cx.release();
+			conexao.release();
 		}
 	}
 	for (const fonte of fontes) {
@@ -130,10 +157,10 @@ async function importar() {
 			contactId = ids.get(texto(fonte.db_id));
 		if (url && contactId && url.startsWith("https://")) {
 			try {
-				const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
-				const mime = r.headers.get("content-type")?.split(";")[0] ?? "";
-				if (r.ok && ["image/jpeg", "image/png", "image/webp"].includes(mime)) {
-					const bytes = Buffer.from(await r.arrayBuffer());
+				const resposta = await fetch(url, { signal: AbortSignal.timeout(15000) });
+				const mime = resposta.headers.get("content-type")?.split(";")[0] ?? "";
+				if (resposta.ok && ["image/jpeg", "image/png", "image/webp"].includes(mime)) {
+					const bytes = Buffer.from(await resposta.arrayBuffer());
 					if (bytes.length && bytes.length <= 2097152)
 						await pool.query(
 							"INSERT INTO contato_fotos(contato_id,mime,conteudo) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
@@ -149,17 +176,19 @@ async function importar() {
 		const id = ids.get(texto(fonte.db_id));
 		if (!id) continue;
 		// A property association is not necessarily ownership. Only the owner tag authorizes this link.
-		const tags = lista(fonte.tags).map((t) =>
-			typeof t === "string" ? t : texto(objeto(t).id) || texto(objeto(t).name),
+		const tags = lista(fonte.tags).map((etiqueta) =>
+			typeof etiqueta === "string" ? etiqueta : (
+				texto(objeto(etiqueta).id) || texto(objeto(etiqueta).name)
+			),
 		);
 		if (tags.includes("property-owner"))
 			for (const ref of lista(fonte.properties)) {
-				const p = objeto(ref);
-				const r = await pool.query(
+				const pessoa = objeto(ref);
+				const resposta = await pool.query(
 					"INSERT INTO imovel_proprietarios(imovel_id,contato_id,percentual) SELECT id,$2,NULL FROM imoveis WHERE imobzi_id=$1 ON CONFLICT DO NOTHING",
-					[texto(p.db_id), id],
+					[texto(pessoa.db_id), id],
 				);
-				vinculos += r.rowCount ?? 0;
+				vinculos += resposta.rowCount ?? 0;
 			}
 		const tipos: Record<string, string> = {
 			"Cônjuge": "conjuge",
@@ -167,17 +196,17 @@ async function importar() {
 			"Mãe": "mae",
 			"Pai": "pai",
 		};
-		for (const v of lista(fonte.persons_associated)) {
-			const rel = objeto(v),
-				destino = ids.get(texto(rel.person_id)),
-				tipo = tipos[texto(rel.associate_type)];
+		for (const associado of lista(fonte.persons_associated)) {
+			const relacao = objeto(associado),
+				destino = ids.get(texto(relacao.person_id)),
+				tipo = tipos[texto(relacao.associate_type)];
 			if (!destino || destino === id || !tipo) continue;
 			try {
-				const r = await pool.query(
+				const resposta = await pool.query(
 					"INSERT INTO contato_relacoes(origem,destino,tipo) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
 					[id, destino, tipo],
 				);
-				relacoes += r.rowCount ?? 0;
+				relacoes += resposta.rowCount ?? 0;
 			} catch {
 				conflitos.push({
 					codigo: fonte.code,
@@ -187,40 +216,42 @@ async function importar() {
 			}
 		}
 	}
-	for (const nome of (await readdir(dir)).filter((n) => /^(lease|contract)-.*\.json$/.test(n))) {
-		const fonte = objeto(JSON.parse(await readFile(path.join(dir, nome), "utf8"))),
-			p = objeto(fonte.property);
+	for (const nome of (await readdir(pastaExport)).filter((nomeArquivo) =>
+		/^(lease|contract)-.*\.json$/.test(nomeArquivo),
+	)) {
+		const fonte = objeto(JSON.parse(await readFile(path.join(pastaExport, nome), "utf8"))),
+			imovelFonte = objeto(fonte.property);
 		const imovel = (
 			await pool.query<{ id: string }>("SELECT id FROM imoveis WHERE imobzi_id=$1", [
-				texto(p.db_id),
+				texto(imovelFonte.db_id),
 			])
 		).rows[0];
 		if (!imovel) {
 			conflitos.push({ locacao: fonte.code, motivo: "Imóvel não encontrado" });
 			continue;
 		}
-		const partes = (v: unknown) =>
-			lista(v).map((x) => {
-				const c = objeto(x);
-				const id = ids.get(texto(c.db_id));
-				if (!id) throw Error("Participante não importado");
+		const partes = (valor: unknown) =>
+			lista(valor).map((item) => {
+				const parte = objeto(item);
+				const id = ids.get(texto(parte.db_id));
+				if (!id) throw new Error("Participante não importado");
 				return {
 					contato_id: id,
-					nome: texto(c.fullname) || texto(c.name),
-					tipo_pessoa: c.type === "organization" ? "juridica" : "fisica",
+					nome: texto(parte.fullname) || texto(parte.name),
+					tipo_pessoa: parte.type === "organization" ? "juridica" : "fisica",
 				};
 			});
-		const cx = await pool.connect();
+		const conexao = await pool.connect();
 		try {
-			await cx.query("BEGIN");
+			await conexao.query("BEGIN");
 			const existente = (
-				await cx.query<{ id: string }>(
+				await conexao.query<{ id: string }>(
 					"SELECT id FROM contratos WHERE imovel_id=$1 AND excluido_em IS NULL FOR UPDATE",
 					[imovel.id],
 				)
 			).rows[0];
 			if (existente) {
-				await cx.query("ROLLBACK");
+				await conexao.query("ROLLBACK");
 				conflitos.push({ locacao: fonte.code, motivo: "Contrato existente preservado" });
 				continue;
 			}
@@ -228,17 +259,19 @@ async function importar() {
 			const fee = objeto(fonte.management_fee),
 				inicio = texto(fonte.start_at).slice(0, 10),
 				fim = texto(fonte.end_at).slice(0, 10);
-			const dt = new Date(inicio + "T12:00:00Z");
-			dt.setUTCDate(1);
-			dt.setUTCMonth(dt.getUTCMonth() + 1);
-			const max = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
-			dt.setUTCDate(Math.min(Number(fonte.due_day) || Number(inicio.slice(8)), max));
+			const dataInicio = new Date(`${inicio}T12:00:00Z`);
+			dataInicio.setUTCDate(1);
+			dataInicio.setUTCMonth(dataInicio.getUTCMonth() + 1);
+			const max = new Date(
+				Date.UTC(dataInicio.getUTCFullYear(), dataInicio.getUTCMonth() + 1, 0),
+			).getUTCDate();
+			dataInicio.setUTCDate(Math.min(Number(fonte.due_day) || Number(inicio.slice(8)), max));
 			const dados = agreementData.parse({
 				modalidade: venda ? "venda" : "locacao",
 				externo: true,
 				imovel_id: imovel.id,
 				titulo: `${venda ? "Venda" : "Locação"} Imobzi ${texto(fonte.code)}`,
-				locadores: partes(p.owners),
+				locadores: partes(imovelFonte.owners),
 				locatarios: partes(venda ? fonte.contacts : fonte.tenants),
 				aluguel: texto(fonte.value),
 				inicio,
@@ -248,7 +281,7 @@ async function importar() {
 					origem: "Imobzi",
 					codigo_origem: texto(fonte.code),
 					uso: fonte.lease_type === "commercial" ? "Comercial" : "Residencial",
-					vencimento: dt.toISOString().slice(0, 10),
+					vencimento: dataInicio.toISOString().slice(0, 10),
 					administracao_percentual: texto(fee.percent),
 					administracao_valor: texto(fee.value),
 					indeterminado: !!fonte.indeterminate,
@@ -256,38 +289,39 @@ async function importar() {
 					seguros: [],
 				},
 			});
-			const r = (
-				await cx.query<{ id: string }>(
+			const resposta = (
+				await conexao.query<{ id: string }>(
 					"INSERT INTO contratos(criado_por,imovel_id,titulo,dados) VALUES($1,$2,$3,$4) RETURNING id",
 					[admin, imovel.id, dados.titulo, JSON.stringify(dados)],
 				)
-			).rows[0]!;
-			await cx.query(
+			).rows[0];
+			if (!resposta) throw new Error("Contrato não gravado.");
+			await conexao.query(
 				"INSERT INTO contrato_versoes(contrato_id,versao,dados,criado_por) VALUES($1,1,$2,$3)",
-				[r.id, JSON.stringify(dados), admin],
+				[resposta.id, JSON.stringify(dados), admin],
 			);
-			for (const c of dados.locadores) {
-				await cx.query(
+			for (const parte of dados.locadores) {
+				await conexao.query(
 					"INSERT INTO imovel_proprietarios(imovel_id,contato_id,percentual) VALUES($1,$2,NULL) ON CONFLICT DO NOTHING",
-					[imovel.id, c.contato_id],
+					[imovel.id, parte.contato_id],
 				);
 			}
-			for (const c of dados.locatarios)
-				await cx.query(
+			for (const parte of dados.locatarios)
+				await conexao.query(
 					"INSERT INTO contato_imoveis(contato_id,imovel_id,papel) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
-					[c.contato_id, imovel.id, venda ? "comprador" : "inquilino"],
+					[parte.contato_id, imovel.id, venda ? "comprador" : "inquilino"],
 				);
-			await cx.query("COMMIT");
+			await conexao.query("COMMIT");
 			contratos++;
-		} catch (e) {
-			await cx.query("ROLLBACK");
-			conflitos.push({ locacao: fonte.code, erro: e instanceof Error ? e.message : "Falha" });
+		} catch (erro) {
+			await conexao.query("ROLLBACK");
+			conflitos.push({ locacao: fonte.code, erro: erro instanceof Error ? erro.message : "Falha" });
 		} finally {
-			cx.release();
+			conexao.release();
 		}
 	}
 	await writeFile(
-		path.join(dir, "relatorio-importacao.json"),
+		path.join(pastaExport, "relatorio-importacao.json"),
 		JSON.stringify({ banco: db, contatos, vinculos, relacoes, contratos, conflitos }, null, 2),
 	);
 	console.log(
@@ -301,10 +335,4 @@ async function importar() {
 		}),
 	);
 }
-if (import.meta.main)
-	importar()
-		.catch((e: unknown) => {
-			console.error(e instanceof Error ? e.message : "Falha");
-			process.exitCode = 1;
-		})
-		.finally(() => pool.end());
+if (import.meta.main) await executarScript(importar);

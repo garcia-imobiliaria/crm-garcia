@@ -1,5 +1,6 @@
 import { archiveWriteResponse, propertyCreatedResponse } from "@crm/shared";
 import { buildArchiveEvent, buildProperty, checked, faker } from "@crm/testing";
+
 import { entrar, expect, test } from "../fixtures";
 
 test("gerente registra um negócio antigo no Arquivo e o encontra na listagem", async ({ page }) => {

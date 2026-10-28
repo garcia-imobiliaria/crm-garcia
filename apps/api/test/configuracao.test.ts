@@ -1,8 +1,10 @@
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
+
 import { describe, expect, test } from "vitest";
-import { origensCors, problemasDeConfiguracao, confiancaProxy } from "../src/configuracao";
+
+import { confiancaProxy, origensCors, problemasDeConfiguracao } from "../src/configuracao";
 
 const segredo = "x".repeat(32);
 
@@ -76,7 +78,13 @@ describe("origensCors", () => {
 describe("problemasDeConfiguracao", () => {
 	test("produção completa não tem problemas", () => {
 		expect(problemasDeConfiguracao(producao)).toEqual([]);
-		const { DB_HOST: _h, DB_USER: _u, DB_PASSWORD: _p, DB_NAME: _n, ...comUrl } = producao;
+		const {
+			DB_HOST: _host,
+			DB_USER: _usuario,
+			DB_PASSWORD: _senha,
+			DB_NAME: _banco,
+			...comUrl
+		} = producao;
 		expect(problemasDeConfiguracao({ ...comUrl, DATABASE_URL: "postgres://crm:s@db/crm" })).toEqual(
 			[],
 		);
@@ -87,7 +95,7 @@ describe("problemasDeConfiguracao", () => {
 
 	test("JWT_SECRET curto ou ausente bloqueia em qualquer ambiente", () => {
 		for (const NODE_ENV of ["production", "development", undefined]) {
-			const { JWT_SECRET: _s, ...sem } = producao;
+			const { JWT_SECRET: _segredo, ...sem } = producao;
 			expect(problemasDeConfiguracao({ ...sem, NODE_ENV })).toEqual([
 				"Configure JWT_SECRET com pelo menos 32 bytes.",
 			]);
@@ -100,7 +108,7 @@ describe("problemasDeConfiguracao", () => {
 	});
 
 	test("produção exige o banco configurado", () => {
-		const { DB_PASSWORD: _p, DB_HOST: _h, ...semSenha } = producao;
+		const { DB_PASSWORD: _senha, DB_HOST: _host, ...semSenha } = producao;
 		expect(problemasDeConfiguracao(semSenha)).toEqual([
 			"Configure DATABASE_URL ou DB_HOST, DB_USER, DB_PASSWORD e DB_NAME (faltando: DB_HOST, DB_PASSWORD).",
 		]);

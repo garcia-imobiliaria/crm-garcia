@@ -1,17 +1,17 @@
 "use client";
-import { useRef, useState } from "react";
+
 import Link from "next/link";
-import {
-	agreementDetailResponse,
-	agreementFileResponse,
-	type AgreementDetail,
-	type AgreementFile,
-	type AgreementDocumentCategory,
-} from "@crm/shared";
+import { useRef, useState } from "react";
+
+import { agreementDetailResponse, agreementFileResponse } from "@crm/shared";
+
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
-import DownloadDocumento from "./DownloadDocumento";
+
 import DownloadContratoBase from "./DownloadContratoBase";
+import DownloadDocumento from "./DownloadDocumento";
 import { mensagemDeErro } from "./tipos";
+
+import type { AgreementDetail, AgreementDocumentCategory, AgreementFile } from "@crm/shared";
 
 const nomes: Record<AgreementDocumentCategory, string> = {
 	contrato: "Contrato",
@@ -20,7 +20,17 @@ const nomes: Record<AgreementDocumentCategory, string> = {
 	vistoria_saida: "Vistoria de saída",
 };
 
-/** Current attachment or generated model, with downloads bound to that same version. */
+/**
+ * Current attachment or generated model, with downloads bound to that same version.
+ *
+ * @param props - Component props.
+ * @param props.c - Contract.
+ * @param props.categoria - Document category.
+ * @param props.arquivo - Current attachment of the category, if any.
+ * @param props.baseVistoria - Blank inspection checklist instead of an attachment.
+ *
+ * @returns The rendered element.
+ */
 function Arquivos({
 	c,
 	categoria,
@@ -35,19 +45,17 @@ function Arquivos({
 	const vistoria = categoria.startsWith("vistoria_");
 	const nome = baseVistoria ? "Vistoria base" : nomes[categoria];
 	if (vistoria && !baseVistoria && !arquivo) return <p>Anexe documento</p>;
-	const q = categoria === "administracao" ? "?tipo=administracao" : "";
+	const consulta = categoria === "administracao" ? "?tipo=administracao" : "";
 	const base = `/api/contratos/${c.id}`;
 	const pdf = arquivo?.mime === "application/pdf";
-	const download = arquivo
-		? `${base}/documentos/${arquivo.id}`
-		: vistoria
-			? `${base}/vistoria`
-			: `${base}/baixar`;
-	const visualizar = arquivo
-		? `/contratos/${c.id}/visualizar?arquivo=${arquivo.id}`
-		: vistoria
-			? `${download}/pdf?visualizar=1`
-			: `/contratos/${c.id}/visualizar${q}`;
+	const download =
+		arquivo ? `${base}/documentos/${arquivo.id}`
+		: vistoria ? `${base}/vistoria`
+		: `${base}/baixar`;
+	const visualizar =
+		arquivo ? `/contratos/${c.id}/visualizar?arquivo=${arquivo.id}`
+		: vistoria ? `${download}/pdf?visualizar=1`
+		: `/contratos/${c.id}/visualizar${consulta}`;
 	if (
 		!arquivo &&
 		((categoria === "contrato" && c.dados.externo) ||
@@ -60,26 +68,31 @@ function Arquivos({
 				href={visualizar}
 				target="_blank"
 				rel="noopener noreferrer"
-				aria-label={`Visualizar ${nome}`}
+				aria-label={
+					categoria === "contrato" ? `Visualizar PDF de ${c.titulo}`
+					: categoria === "administracao" ?
+						`Visualizar administração de ${c.titulo}`
+					:	`Visualizar ${nome}`
+				}
 			>
 				◉ Visualizar
 			</a>
 			{!pdf && (
 				<DownloadDocumento
-					href={arquivo ? download : `${download}/${vistoria ? "xlsx" : "docx"}${q}`}
+					href={arquivo ? download : `${download}/${vistoria ? "xlsx" : "docx"}${consulta}`}
 					nome={nome}
 					formato={vistoria && !arquivo ? "xlsx" : "docx"}
 					rotulo={
-						!vistoria
-							? `Baixar Word ${categoria === "administracao" ? "da administração de" : "de"} ${c.titulo}`
-							: undefined
+						!vistoria ?
+							`Baixar Word ${categoria === "administracao" ? "da administração de" : "de"} ${c.titulo}`
+						:	undefined
 					}
 				>
 					Download {vistoria && !arquivo ? "Excel" : "Word"}
 				</DownloadDocumento>
 			)}
 			<DownloadDocumento
-				href={arquivo ? `${download}${pdf ? "" : "?formato=pdf"}` : `${download}/pdf${q}`}
+				href={arquivo ? `${download}${pdf ? "" : "?formato=pdf"}` : `${download}/pdf${consulta}`}
 				nome={nome}
 				formato="pdf"
 			>
@@ -89,7 +102,16 @@ function Arquivos({
 	);
 }
 
-/** Independent contract/administration/inspection attachments, preserving earlier files. */
+/**
+ * Independent contract/administration/inspection attachments, preserving earlier files.
+ *
+ * @param props - Component props.
+ * @param props.contrato - Contract.
+ * @param props.gestor - Management: downloads and attaches.
+ * @param props.onChange - Receives the contract after an attachment.
+ *
+ * @returns The rendered element.
+ */
 export default function DocumentosContrato({
 	contrato,
 	gestor,
@@ -106,36 +128,36 @@ export default function DocumentosContrato({
 	const input = useRef<HTMLInputElement>(null);
 	const venda = contrato.dados.modalidade === "venda";
 	const categorias = (Object.keys(nomes) as AgreementDocumentCategory[]).filter(
-		(k) => !venda || k === "contrato",
+		(categoriaDocumento) => !venda || categoriaDocumento === "contrato",
 	);
-	const atual = (k: AgreementDocumentCategory) =>
+	const atual = (categoriaDocumento: AgreementDocumentCategory) =>
 		contrato.arquivos.find(
-			(a) =>
-				a.categoria === k &&
-				(k !== "contrato" || contrato.dados.externo || a.versao === contrato.versao),
+			(anexo) =>
+				anexo.categoria === categoriaDocumento &&
+				(categoriaDocumento !== "contrato" ||
+					contrato.dados.externo ||
+					anexo.versao === contrato.versao),
 		);
-	const links = (k: AgreementDocumentCategory) =>
-		gestor ? (
+	const links = (categoriaDocumento: AgreementDocumentCategory) =>
+		gestor ?
 			<>
-				<Arquivos c={contrato} categoria={k} arquivo={atual(k)} />
-				{atual(k) && (
+				<Arquivos c={contrato} categoria={categoriaDocumento} arquivo={atual(categoriaDocumento)} />
+				{atual(categoriaDocumento) && (
 					<button
 						type="button"
 						className="crm-text-button crm-document-delete"
 						disabled={busy}
 						onClick={() => {
-							const arquivo = atual(k);
+							const arquivo = atual(categoriaDocumento);
 							if (arquivo) void excluir(arquivo);
 						}}
-						aria-label={`Excluir ${nomes[k]}`}
+						aria-label={`Excluir ${nomes[categoriaDocumento]}`}
 					>
 						Excluir 🗑
 					</button>
 				)}
 			</>
-		) : (
-			<p>Downloads disponíveis para a gestão.</p>
-		);
+		:	<p>Downloads disponíveis para anexo gestão.</p>;
 	async function anexar(arquivo: File) {
 		if (busy) return;
 		setBusy(true);
@@ -147,14 +169,13 @@ export default function DocumentosContrato({
 				agreementFileResponse,
 				arquivo,
 			);
-			const r = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
+			const resposta = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
 				method: "GET",
 			});
-			if (r) onChange(r.dados);
-
+			if (resposta) onChange(resposta.dados);
 			setSucesso("Documento atualizado. O anterior continua no histórico.");
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			if (input.current) input.current.value = "";
 			setBusy(false);
@@ -177,13 +198,13 @@ export default function DocumentosContrato({
 				agreementFileResponse,
 				{ method: "DELETE" },
 			);
-			const r = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
+			const resposta = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
 				method: "GET",
 			});
-			if (r) onChange(r.dados);
+			if (resposta) onChange(resposta.dados);
 			setSucesso("Documento excluído.");
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
@@ -221,37 +242,35 @@ export default function DocumentosContrato({
 						<article className="crm-inspection-columns">
 							<div>
 								<h3>Vistoria base</h3>
-								{gestor ? (
+								{gestor ?
 									<Arquivos c={contrato} categoria="vistoria_entrada" baseVistoria />
-								) : (
-									<p>Downloads disponíveis para a gestão.</p>
-								)}
+								:	<p>Downloads disponíveis para a gestão.</p>}
 							</div>
-							{(["vistoria_entrada", "vistoria_saida"] as const).map((k) => (
-								<div key={k}>
-									<h3>{nomes[k]}</h3>
-									{links(k)}
+							{(["vistoria_entrada", "vistoria_saida"] as const).map((categoriaDocumento) => (
+								<div key={categoriaDocumento}>
+									<h3>{nomes[categoriaDocumento]}</h3>
+									{links(categoriaDocumento)}
 								</div>
 							))}
 						</article>
 					</div>
 				)}
 			</div>
-			{gestor && contrato.arquivos.some((a) => atual(a.categoria)?.id !== a.id) && (
+			{gestor && contrato.arquivos.some((anexo) => atual(anexo.categoria)?.id !== anexo.id) && (
 				<details className="crm-document-history">
 					<summary>Documentos anteriores</summary>
 					{contrato.arquivos
-						.filter((a) => atual(a.categoria)?.id !== a.id)
-						.map((a) => (
-							<div key={a.id}>
-								<span>{a.nome}</span>
+						.filter((anexo) => atual(anexo.categoria)?.id !== anexo.id)
+						.map((atual) => (
+							<div key={atual.id}>
+								<span>{atual.nome}</span>
 								<button
 									type="button"
 									className="crm-text-button crm-document-delete"
 									disabled={busy}
-									onClick={() => void excluir(a)}
+									onClick={() => void excluir(atual)}
 								>
-									Excluir {a.nome}
+									Excluir {atual.nome}
 								</button>
 							</div>
 						))}
@@ -264,11 +283,11 @@ export default function DocumentosContrato({
 						Tipo de documento
 						<select
 							value={categoria}
-							onChange={(e) => setCategoria(e.target.value as AgreementDocumentCategory)}
+							onChange={(evento) => setCategoria(evento.target.value as AgreementDocumentCategory)}
 						>
-							{categorias.map((k) => (
-								<option key={k} value={k}>
-									{nomes[k]}
+							{categorias.map((categoriaDocumento) => (
+								<option key={categoriaDocumento} value={categoriaDocumento}>
+									{nomes[categoriaDocumento]}
 								</option>
 							))}
 						</select>
@@ -287,15 +306,19 @@ export default function DocumentosContrato({
 							ref={input}
 							type="file"
 							accept=".pdf,.docx"
-							onChange={(e) => {
-								const f = e.target.files?.[0];
+							onChange={(evento) => {
+								const arquivoEscolhido = evento.target.files?.[0];
 								setErro("");
 								setSucesso("");
-								if (f && (f.size > 10485760 || !/\.(pdf|docx)$/i.test(f.name))) {
+								if (
+									arquivoEscolhido &&
+									(arquivoEscolhido.size > 10485760 ||
+										!/\.(pdf|docx)$/i.test(arquivoEscolhido.name))
+								) {
 									setErro("Selecione PDF ou Word de até 10 MB.");
 									return;
 								}
-								if (f) void anexar(f);
+								if (arquivoEscolhido) void anexar(arquivoEscolhido);
 							}}
 						/>
 					</label>

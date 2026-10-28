@@ -1,6 +1,8 @@
+import { describe, expect, test } from "vitest";
+
 import { failureEnvelope, loginConfigResponse } from "@crm/shared";
 import { checked, parsed } from "@crm/testing";
-import { describe, expect, test } from "vitest";
+
 import { como, stack } from "../support/stack";
 
 describe("configuração pública do login", () => {

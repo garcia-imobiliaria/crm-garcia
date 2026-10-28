@@ -24,66 +24,66 @@ export interface AmbienteInventario {
 	tipo: string;
 	grupo: string;
 }
-const normal = (s: string) =>
-	s
+const normal = (texto: string) =>
+	texto
 		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
+		.replaceAll(/[\u0300-\u036f]/g, "")
 		.toLowerCase();
 
 /**
  * Excludes building infrastructure regardless of the imported category.
  *
- * @param f - Catalog feature.
+ * @param caracteristica - Catalog feature.
  *
  * @returns Whether the feature belongs to the private unit.
  */
-export function caracteristicaDaVistoria(f: CaracteristicaVistoria): boolean {
+export function caracteristicaDaVistoria(caracteristica: CaracteristicaVistoria): boolean {
 	return !/condominio|infraestrutura|areas? comu(?:m|ns)/.test(
-		normal(`${f.categoria} ${f.grupo ?? ""}`),
+		normal(`${caracteristica.categoria} ${caracteristica.grupo ?? ""}`),
 	);
 }
 
 /**
  * Identifies kitchen equipment.
  *
- * @param f - Catalog feature.
+ * @param caracteristica - Catalog feature.
  *
  * @returns Whether allocation is restricted to kitchens.
  */
-export function itemDaCozinha(f: CaracteristicaVistoria): boolean {
+export function itemDaCozinha(caracteristica: CaracteristicaVistoria): boolean {
 	return /micro.?ondas|geladeira|refrigerador|frigobar|air.?fryer|fogao|forno|cooktop|liquidificador|sanduicheira|lava.?loucas|maquina de lavar|cafeteira|coifa|exaustor|filtro de agua|armarios? (na |da )?cozinha/.test(
-		normal(`${f.codigo.replaceAll("_", " ")} ${f.nome}`),
+		normal(`${caracteristica.codigo.replaceAll("_", " ")} ${caracteristica.nome}`),
 	);
 }
 
 /**
  * Identifies imported furnished flags without depending on an Imobzi code.
  *
- * @param f - Catalog feature.
+ * @param caracteristica - Catalog feature.
  *
  * @returns Whether the feature is a furnished status flag.
  */
-export function marcaDeMobilia(f: CaracteristicaVistoria): boolean {
+export function marcaDeMobilia(caracteristica: CaracteristicaVistoria): boolean {
 	return (
-		caracteristicaDaVistoria(f) &&
-		/^(?:(?:semi[ -]?)?mobiliad[oa]|quarto mobiliado)$/.test(normal(f.nome).trim())
+		caracteristicaDaVistoria(caracteristica) &&
+		/^(?:(?:semi[ -]?)?mobiliad[oa]|quarto mobiliado)$/.test(normal(caracteristica.nome).trim())
 	);
 }
 
 /**
  * Recognizes imported furnished status as well as the canonical property field.
  *
- * @param p - Property status and selected features.
- * @param p.mobiliado - Canonical status.
- * @param p.caracteristicas - Selected catalog features.
+ * @param imovel - Property status and selected features.
+ * @param imovel.mobiliado - Canonical status.
+ * @param imovel.caracteristicas - Selected catalog features.
  *
  * @returns Whether furniture belongs in its inspection inventory.
  */
-export function mobiliadoNaVistoria(p: {
+export function mobiliadoNaVistoria(imovel: {
 	mobiliado?: boolean | null;
 	caracteristicas: CaracteristicaVistoria[];
 }): boolean {
-	return p.mobiliado === true || p.caracteristicas.some(marcaDeMobilia);
+	return imovel.mobiliado === true || imovel.caracteristicas.some(marcaDeMobilia);
 }
 
 export const aliasesVistoria: Record<string, string[]> = {
@@ -100,24 +100,28 @@ export const aliasesVistoria: Record<string, string[]> = {
 /**
  * Stable room identifiers survive renaming and changing the number of siblings.
  *
- * @param p - Current property inventory.
+ * @param imovel - Current property inventory.
  *
  * @returns Rooms in inspection order.
  */
-export function ambientesDaVistoria(p: InventarioVistoria): AmbienteInventario[] {
-	const d = p.dados_complementares ?? {},
-		fs = p.caracteristicas.filter(caracteristicaDaVistoria);
-	const count = (k: string) =>
+export function ambientesDaVistoria(imovel: InventarioVistoria): AmbienteInventario[] {
+	const dados = imovel.dados_complementares ?? {},
+		fs = imovel.caracteristicas.filter(caracteristicaDaVistoria);
+	const count = (campo: string) =>
 		Math.max(
 			0,
 			Math.min(
 				50,
 				Number(
-					d[k] ??
-						(fs.some((f) => aliasesVistoria[k]?.includes(f.codigo)) ||
-						(k === "cozinhas" && fs.some(itemDaCozinha))
-							? 1
-							: 0),
+					dados[campo] ??
+						((
+							fs.some((caracteristica) =>
+								aliasesVistoria[campo]?.includes(caracteristica.codigo),
+							) ||
+							(campo === "cozinhas" && fs.some(itemDaCozinha))
+						) ?
+							1
+						:	0),
 				) || 0,
 			),
 		);
@@ -125,8 +129,8 @@ export function ambientesDaVistoria(p: InventarioVistoria): AmbienteInventario[]
 	const add = (id: string, nome: string, tipo: string, grupo = nome) =>
 		rooms.push({ id, nome, tipo, grupo });
 	const comercial =
-		normal(typeof d.uso === "string" ? d.uso : "").includes("comercial") ||
-		normal(p.tipo_imovel ?? "") === "loja";
+		normal(typeof dados.uso === "string" ? dados.uso : "").includes("comercial") ||
+		normal(imovel.tipo_imovel ?? "") === "loja";
 	const labels: Record<string, string> = {
 		salas: comercial ? "Sala comercial" : "Sala",
 		cozinhas: comercial ? "Copa/cozinha" : "Cozinha",
@@ -137,8 +141,8 @@ export function ambientesDaVistoria(p: InventarioVistoria): AmbienteInventario[]
 		dependencias: "Dependência",
 		lavabos: "Lavabo",
 	};
-	if (normal(p.tipo_imovel ?? "").includes("casa")) add("fachada:1", "Fachada", "fachada");
-	if (/loja|ponto comercial/.test(normal((p.tipo_imovel ?? "").replaceAll("_", " "))))
+	if (normal(imovel.tipo_imovel ?? "").includes("casa")) add("fachada:1", "Fachada", "fachada");
+	if (/loja|ponto comercial/.test(normal((imovel.tipo_imovel ?? "").replaceAll("_", " "))))
 		add("fachada:1", "Fachada e acesso da loja", "loja");
 	for (const key of [
 		"salas",
@@ -149,51 +153,61 @@ export function ambientesDaVistoria(p: InventarioVistoria): AmbienteInventario[]
 		"quintais",
 		"dependencias",
 	]) {
-		const n = count(key),
+		const quantidade = count(key),
 			names = [
-				...new Set(fs.filter((f) => aliasesVistoria[key]?.includes(f.codigo)).map((f) => f.nome)),
+				...new Set(
+					fs
+						.filter((caracteristica) => aliasesVistoria[key]?.includes(caracteristica.codigo))
+						.map((caracteristica) => caracteristica.nome),
+				),
 			];
-		const titles = Array.from({ length: n }, (_, i) =>
-			names.length > n ? names.join(" / ") : (names[i] ?? labels[key] ?? key),
+		const titles = Array.from({ length: quantidade }, (_, posicao) =>
+			names.length > quantidade ? names.join(" / ") : (names[posicao] ?? labels[key] ?? key),
 		);
 		const occurrences: Record<string, number> = {};
-		titles.forEach((name, i) => {
+		titles.forEach((name, posicao) => {
 			occurrences[name] = (occurrences[name] ?? 0) + 1;
 			add(
-				`${key}:${String(i + 1)}`,
-				titles.filter((t) => t === name).length > 1 ? `${name} ${String(occurrences[name])}` : name,
+				`${key}:${String(posicao + 1)}`,
+				titles.filter((titulo) => titulo === name).length > 1 ?
+					`${name} ${String(occurrences[name])}`
+				:	name,
 				key,
 			);
 		});
 	}
-	const suites = Math.max(0, Math.min(50, p.suites ?? 0)),
-		quartos = Math.max(0, Math.min(50, (p.quartos ?? 0) - suites));
-	for (let i = 1; i <= quartos; i++)
+	const suites = Math.max(0, Math.min(50, imovel.suites ?? 0)),
+		quartos = Math.max(0, Math.min(50, (imovel.quartos ?? 0) - suites));
+	for (let numero = 1; numero <= quartos; numero++)
 		add(
-			`quartos:${String(i)}`,
-			`${comercial ? "Cômodo" : "Quarto"}${quartos > 1 ? ` ${String(i)}` : ""}`,
+			`quartos:${String(numero)}`,
+			`${comercial ? "Cômodo" : "Quarto"}${quartos > 1 ? ` ${String(numero)}` : ""}`,
 			"quartos",
 		);
-	for (let i = 1; i <= suites; i++) {
-		const nome = `Suíte${suites > 1 ? ` ${String(i)}` : ""}`;
-		add(`suite_quarto:${String(i)}`, `${nome} — quarto`, "quartos", nome);
-		add(`suite_banheiro:${String(i)}`, `${nome} — banheiro`, "banheiros", nome);
+	for (let numero = 1; numero <= suites; numero++) {
+		const nome = `Suíte${suites > 1 ? ` ${String(numero)}` : ""}`;
+		add(`suite_quarto:${String(numero)}`, `${nome} — quarto`, "quartos", nome);
+		add(`suite_banheiro:${String(numero)}`, `${nome} — banheiro`, "banheiros", nome);
 	}
-	for (const [key, n, label] of [
-		["banheiros", Math.max(0, (p.banheiros ?? 0) - suites - count("lavabos")), "Banheiro social"],
+	for (const [key, quantidade, label] of [
+		[
+			"banheiros",
+			Math.max(0, (imovel.banheiros ?? 0) - suites - count("lavabos")),
+			"Banheiro social",
+		],
 		["lavabos", count("lavabos"), "Lavabo"],
 	] as const) {
-		for (let i = 1; i <= Math.min(n, 50); i++)
-			add(`${key}:${String(i)}`, `${label}${n > 1 ? ` ${String(i)}` : ""}`, key);
+		for (let numero = 1; numero <= Math.min(quantidade, 50); numero++)
+			add(`${key}:${String(numero)}`, `${label}${quantidade > 1 ? ` ${String(numero)}` : ""}`, key);
 	}
 	const used = new Set([...Object.values(aliasesVistoria).flat(), "quarto", "suite_master"]);
-	for (const f of fs.filter(
-		(f) =>
-			!used.has(f.codigo) &&
-			!/garagem|estacionamento/.test(normal(`${f.codigo} ${f.nome}`)) &&
-			/ambientes/i.test(f.grupo ?? ""),
+	for (const caracteristica of fs.filter(
+		(caracteristica) =>
+			!used.has(caracteristica.codigo) &&
+			!/garagem|estacionamento/.test(normal(`${caracteristica.codigo} ${caracteristica.nome}`)) &&
+			/ambientes/i.test(caracteristica.grupo ?? ""),
 	))
-		add(`extra:${f.codigo}`, f.nome, "extra");
+		add(`extra:${caracteristica.codigo}`, caracteristica.nome, "extra");
 	return rooms;
 }
 
@@ -213,15 +227,15 @@ export function itensDaVistoria(fs: CaracteristicaVistoria[]): CaracteristicaVis
 		"semi_mobiliado",
 	]);
 	return fs.filter(
-		(f) =>
-			caracteristicaDaVistoria(f) &&
-			!rooms.has(f.codigo) &&
-			!marcaDeMobilia(f) &&
-			!/ambientes/i.test(f.grupo ?? "") &&
-			(/mobilia|eletrodomestico/.test(normal(f.grupo ?? "")) ||
-				itemDaCozinha(f) ||
+		(caracteristica) =>
+			caracteristicaDaVistoria(caracteristica) &&
+			!rooms.has(caracteristica.codigo) &&
+			!marcaDeMobilia(caracteristica) &&
+			!/ambientes/i.test(caracteristica.grupo ?? "") &&
+			(/mobilia|eletrodomestico/.test(normal(caracteristica.grupo ?? "")) ||
+				itemDaCozinha(caracteristica) ||
 				/sofa|cama|cortina|armario|rack|\btv\b|televis|mesa|cadeira|escrivaninha|ventilador|ar condicionado/.test(
-					normal(`${f.codigo.replaceAll("_", " ")} ${f.nome}`),
+					normal(`${caracteristica.codigo.replaceAll("_", " ")} ${caracteristica.nome}`),
 				)),
 	);
 }
@@ -229,14 +243,17 @@ export function itensDaVistoria(fs: CaracteristicaVistoria[]): CaracteristicaVis
 /**
  * Limits room-specific furniture while keeping generic fixtures selectable.
  *
- * @param f - Catalog item.
+ * @param caracteristica - Catalog item.
  * @param room - Target room.
  *
  * @returns Whether the item can be selected in this room.
  */
-export function itemNoAmbiente(f: CaracteristicaVistoria, room: AmbienteInventario): boolean {
-	if (itemDaCozinha(f)) return room.tipo === "cozinhas";
-	const name = normal(f.nome);
+export function itemNoAmbiente(
+	caracteristica: CaracteristicaVistoria,
+	room: AmbienteInventario,
+): boolean {
+	if (itemDaCozinha(caracteristica)) return room.tipo === "cozinhas";
+	const name = normal(caracteristica.nome);
 	if ((name.includes("cama") && !name.includes("sofa")) || /armario.*quarto/.test(name))
 		return ["quartos", "dependencias"].includes(room.tipo);
 	if (/sofa|rack|\btv\b|televis|escrivaninha|mesa de jantar/.test(name))
@@ -261,22 +278,28 @@ export function distribuirMobilia(
 	salvo: Record<string, string[]>,
 ): Record<string, string[]> {
 	const candidates = itensDaVistoria(fs);
-	const defaults = (f: CaracteristicaVistoria, room: AmbienteInventario) => {
-		const name = normal(`${f.codigo.replaceAll("_", " ")} ${f.nome}`);
-		const tipo = itemDaCozinha(f)
-			? "cozinhas"
-			: /cama|armario.*quarto/.test(name)
-				? "quartos"
-				: /sofa|rack/.test(name)
-					? "salas"
-					: null;
-		return tipo === room.tipo && rooms.filter((r) => r.tipo === tipo).length === 1;
+	const defaults = (caracteristica: CaracteristicaVistoria, room: AmbienteInventario) => {
+		const name = normal(`${caracteristica.codigo.replaceAll("_", " ")} ${caracteristica.nome}`);
+		const tipo =
+			itemDaCozinha(caracteristica) ? "cozinhas"
+			: /cama|armario.*quarto/.test(name) ? "quartos"
+			: /sofa|rack/.test(name) ? "salas"
+			: null;
+		return tipo === room.tipo && rooms.filter((ambiente) => ambiente.tipo === tipo).length === 1;
 	};
 	return Object.fromEntries(
-		rooms.map((r) => [
-			r.id,
-			(salvo[r.id] ?? candidates.filter((f) => defaults(f, r)).map((f) => f.codigo)).filter(
-				(code) => candidates.some((f) => f.codigo === code && itemNoAmbiente(f, r)),
+		rooms.map((ambiente) => [
+			ambiente.id,
+			(
+				salvo[ambiente.id] ??
+				candidates
+					.filter((caracteristica) => defaults(caracteristica, ambiente))
+					.map((caracteristica) => caracteristica.codigo)
+			).filter((code) =>
+				candidates.some(
+					(caracteristica) =>
+						caracteristica.codigo === code && itemNoAmbiente(caracteristica, ambiente),
+				),
 			),
 		]),
 	);

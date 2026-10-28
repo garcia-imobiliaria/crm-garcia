@@ -1,14 +1,18 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextTypescript from "eslint-config-next/typescript";
 import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
+import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
+
 import { jsdocConfig, jsdocRules, jsdocRulesOff } from "../../eslint.jsdoc.mjs";
+import { qualityLinterOptions, qualityPlugins, qualityRules } from "../../eslint.quality.mjs";
 
 const eslintConfig = defineConfig([
+	{ linterOptions: qualityLinterOptions },
 	...nextVitals,
 	...nextTypescript,
 	{
 		files: ["**/*.{ts,tsx}"],
+		plugins: qualityPlugins,
 		extends: [
 			tseslint.configs.strictTypeChecked,
 			tseslint.configs.stylisticTypeChecked,
@@ -43,6 +47,7 @@ const eslintConfig = defineConfig([
 			"@typescript-eslint/no-unnecessary-type-conversion": "off",
 			"@typescript-eslint/no-base-to-string": "off",
 			...jsdocRules,
+			...qualityRules,
 		},
 	},
 	{

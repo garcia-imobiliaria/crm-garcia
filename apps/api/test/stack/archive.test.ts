@@ -1,17 +1,20 @@
+import { expect, test } from "vitest";
+
 import {
 	archiveDetailResponse,
 	archiveListResponse,
 	archiveWriteResponse,
 	contactWriteResponse,
 	createdIdResponse,
+	failureEnvelope,
 	propertyWriteResponse,
 } from "@crm/shared";
 import { buildProperty, checked, faker, item } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, db, ficha, novoImovel } from "../support/stack";
 
 test("Arquivo aceita endereço reduzido, cria eventos independentes e mantém imóvel atual", async () => {
-	const i = await novoImovel("corretor");
+	const imovel = await novoImovel("corretor");
 	// Bairro só deste teste: as consultas abaixo contam apenas os eventos criados aqui.
 	const bairro = `Centro ${faker.string.alpha({ length: 10, casing: "lower" })}`;
 	const dados = {
@@ -23,37 +26,41 @@ test("Arquivo aceita endereço reduzido, cria eventos independentes e mantém im
 		area_total: 100,
 		valor_venda: 100000,
 	};
-	const entrada = { dados, data_evento: "2016-06-20", origem: "externo", imovel_id: i.id };
+	const entrada = { dados, data_evento: "2016-06-20", origem: "externo", imovel_id: imovel.id };
 	const corretor = como("corretor");
-	const a = checked(await corretor.post("/api/arquivo", entrada), 201, archiveWriteResponse).dados;
-	const b = checked(
+	const primeiro = checked(
+		await corretor.post("/api/arquivo", entrada),
+		201,
+		archiveWriteResponse,
+	).dados;
+	const segundo = checked(
 		await corretor.post("/api/arquivo", { ...entrada, data_evento: "2026-06-20" }),
 		201,
 		archiveWriteResponse,
 	).dados;
-	expect(a.id).not.toBe(b.id);
-	expect((await ficha("corretor", i.id)).status).toBe("disponivel");
+	expect(primeiro.id).not.toBe(segundo.id);
+	expect((await ficha("corretor", imovel.id)).status).toBe("disponivel");
 	expect(
 		(await corretor.post("/api/arquivo", { ...entrada, data_evento: "2026-02-30" })).status,
 	).toBe(400);
-	const c = checked(
+	const terceiro = checked(
 		await como("gerente").post("/api/arquivo", entrada),
 		201,
 		archiveWriteResponse,
 	).dados;
-	expect((await corretor.get(`/api/arquivo/${c.id}`)).status).toBe(404);
+	expect((await corretor.get(`/api/arquivo/${terceiro.id}`)).status).toBe(404);
 
 	const doBairro = `bairro=${encodeURIComponent(bairro)}`;
 	const listar = async (query: string) =>
 		checked(await corretor.get(`/api/arquivo?${doBairro}&${query}`), 200, archiveListResponse);
-	const historico = (await listar("periodo=todos")).dados.map((e) => e.id);
-	expect(historico).toContain(a.id);
-	expect(historico).not.toContain(c.id);
-	expect((await listar("")).dados.map((e) => e.id)).not.toContain(a.id);
+	const historico = (await listar("periodo=todos")).dados.map((evento) => evento.id);
+	expect(historico).toContain(primeiro.id);
+	expect(historico).not.toContain(terceiro.id);
+	expect((await listar("")).dados.map((evento) => evento.id)).not.toContain(primeiro.id);
 	const anual = await listar(
 		"periodo=personalizado&data_inicio=2016-01-01&data_fim=2016-12-31&limit=1",
 	);
-	expect(item(anual.dados).id).toBe(a.id);
+	expect(item(anual.dados).id).toBe(primeiro.id);
 	expect(item(anual.dados).cidade).toBe("João Pessoa");
 	expect(anual.page).toBe(1);
 	expect(
@@ -90,8 +97,12 @@ test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () 
 		origem: "externo",
 	};
 	const gerente = como("gerente");
-	const a = checked(await gerente.post("/api/arquivo", entrada), 201, archiveWriteResponse).dados;
-	const evento = `/api/arquivo/${a.id}`;
+	const registrado = checked(
+		await gerente.post("/api/arquivo", entrada),
+		201,
+		archiveWriteResponse,
+	).dados;
+	const evento = `/api/arquivo/${registrado.id}`;
 	expect((await gerente.put(evento, entrada)).status).toBe(409);
 	expect((await como("corretor").post(`${evento}/reabrir`, { dados: entrada.dados })).status).toBe(
 		404,
@@ -108,7 +119,9 @@ test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () 
 	expect(salvo.publicar_portais).toBe(false);
 	expect(salvo.area_terreno).toBe("480.00");
 	expect(salvo.situacao).toBe("lancamento");
-	expect(salvo.proprietarios?.map((p) => [p.id, Number(p.percentual)])).toEqual([[dono, 100]]);
+	expect(
+		salvo.proprietarios?.map((proprietario) => [proprietario.id, Number(proprietario.percentual)]),
+	).toEqual([[dono, 100]]);
 	const original = checked(await gerente.get(evento), 200, archiveDetailResponse).dados;
 	expect(original.dados.titulo).toBe(titulo);
 	expect(original.dados.area_terreno).toBe(480);
@@ -121,7 +134,7 @@ test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () 
 		checked(await gerente.post(`${evento}/reabrir`, {}), 200, createdIdResponse).dados.id,
 	).toBe(salvo.id);
 	await expect(
-		db.query("UPDATE arquivo_eventos SET dados = '{}' WHERE id = $1", [a.id]),
+		db.query("UPDATE arquivo_eventos SET dados = '{}' WHERE id = $1", [registrado.id]),
 	).rejects.toMatchObject({ code: "23514" });
 	checked(
 		await gerente.put(`/api/imoveis/${salvo.id}`, { titulo: "Título editado normalmente" }),
@@ -133,5 +146,64 @@ test("Arquivo: snapshot bloqueado e reabertura preserva o histórico", async () 
 	);
 	expect((await gerente.put(`/api/imoveis/${salvo.id}`, { titulo: "x".repeat(101) })).status).toBe(
 		400,
+	);
+});
+
+test("reabertura: registro inexistente e dados inválidos respondem sem campos internos", async () => {
+	const gerente = como("gerente");
+	const registrado = checked(
+		await gerente.post("/api/arquivo", {
+			dados: buildProperty({ tipo_imovel: "casa", finalidade: "venda", numero: "7" }),
+			data_evento: "2025-02-10",
+			origem: "externo",
+		}),
+		201,
+		archiveWriteResponse,
+	).dados;
+	const inexistente = await gerente.post(`/api/arquivo/${faker.string.uuid()}/reabrir`, {});
+	checked(inexistente, 404, failureEnvelope);
+	expect(Object.keys(JSON.parse(inexistente.text) as object).sort()).toEqual([
+		"mensagem",
+		"sucesso",
+	]);
+	const invalido = await gerente.post(`/api/arquivo/${registrado.id}/reabrir`, {
+		dados: { tipo_imovel: "casa" },
+	});
+	const corpo = checked(invalido, 400, failureEnvelope);
+	expect(corpo.erros?.length).toBeGreaterThan(0);
+	expect(corpo.mensagem).toBe(corpo.erros?.join(" "));
+	expect(Object.keys(JSON.parse(invalido.text) as object).sort()).toEqual([
+		"erros",
+		"mensagem",
+		"sucesso",
+	]);
+});
+
+test("Arquivo: validação responde a lista e a mensagem; edição e registro alheio não vazam", async () => {
+	const corretor = como("corretor");
+	const invalido = await corretor.post("/api/arquivo", {
+		dados: { tipo_imovel: "casa" },
+		data_evento: "2026-02-30",
+		origem: "boato",
+	});
+	const corpo = checked(invalido, 400, failureEnvelope);
+	expect(corpo.erros).toEqual(
+		expect.arrayContaining(["Informe uma data válida do evento.", "Informe a origem do evento."]),
+	);
+	expect(corpo.mensagem).toBe(corpo.erros?.join(" "));
+	const filtro = checked(await corretor.get("/api/arquivo?periodo=semana"), 400, failureEnvelope);
+	expect(filtro.erros).toContain("Período inválido.");
+	checked(await corretor.get(`/api/arquivo/${faker.string.uuid()}`), 404, failureEnvelope);
+	checked(await corretor.put(`/api/arquivo/${faker.string.uuid()}`, {}), 404, failureEnvelope);
+	const oculto = await novoImovel("gerente", { visivel_corretores: false });
+	checked(
+		await corretor.post("/api/arquivo", {
+			dados: buildProperty({ tipo_imovel: "casa", finalidade: "venda", numero: "1" }),
+			data_evento: "2025-03-10",
+			origem: "externo",
+			imovel_id: oculto.id,
+		}),
+		404,
+		failureEnvelope,
 	);
 });

@@ -1,15 +1,19 @@
-import JSZip from "jszip";
 import { readFile } from "node:fs/promises";
+
+import JSZip from "jszip";
+
 import {
+	agreementDetailResponse,
+	agreementWriteResponse,
 	contactWriteResponse,
+	createdIdResponse,
 	propertyCreatedResponse,
 	propertyDetailResponse,
-	agreementWriteResponse,
-	agreementDetailResponse,
-	createdIdResponse,
 } from "@crm/shared";
-import { buildContact, buildProperty, checked, buildDocumentPdf } from "@crm/testing";
+import { buildContact, buildDocumentPdf, buildProperty, checked } from "@crm/testing";
+
 import { entrar, expect, expectAccessible, test } from "../fixtures";
+
 test("contratos têm seleção lateral e defaults de vencimento", async ({ page }) => {
 	await entrar(page, "gerente");
 	await page.goto("/contratos?modalidade=locacao");
@@ -86,9 +90,9 @@ test("imóvel preenche proprietário e cônjuge sem abrir outro cadastro", async
 	);
 });
 
-test("venda permite ajustar comissão e datas; gestão configura imóveis próprios", async ({
+test("venda permite ajustar comissão e datas; a gestão chega aos imóveis próprios", async ({
 	page,
-}, testInfo) => {
+}) => {
 	await entrar(page, "gerente");
 	await page.goto("/contratos/novo?modalidade=venda");
 	await expect(page.getByLabel("Comissão (%)", { exact: true })).toHaveValue("5");
@@ -98,27 +102,10 @@ test("venda permite ajustar comissão e datas; gestão configura imóveis própr
 	await expect(page.getByLabel("Comissão (R$)", { exact: true })).toHaveValue(/12.000,00/);
 	await expect(page.getByLabel("Data de pagamento", { exact: true })).toBeVisible();
 	await expect(page.getByLabel("Data de finalização", { exact: true })).toBeVisible();
+	// A configuração dos imóveis próprios tem o próprio teste, mais abaixo.
 	await page.goto("/administracao");
 	await page.getByRole("link", { name: /Imóveis próprios/ }).click();
 	await expect(page.getByRole("heading", { name: "Imóveis próprios", exact: true })).toBeVisible();
-	const primeiro = page.locator("details.crm-contract-person").first();
-	const nomeProprietario =
-		(await primeiro.locator("summary").innerText()).split(" ·")[0]?.trim() ?? "";
-	await primeiro.locator("summary").click();
-	await primeiro.getByRole("checkbox").first().check();
-	await page.getByRole("button", { name: "Salvar configuração" }).click();
-	await expect(page.getByRole("status")).toContainText("Configuração salva");
-	for (const width of [1280, 390]) {
-		await page.setViewportSize({ width, height: 900 });
-		await page.getByLabel("Pesquisar proprietário").fill(nomeProprietario);
-		await page.screenshot({
-			path: testInfo.outputPath(`proprios-${String(width)}.png`),
-			fullPage: true,
-		});
-		expect(
-			await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-		).toBe(true);
-	}
 });
 
 test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ page, api }, info) => {
@@ -145,7 +132,7 @@ test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ p
 		201,
 		propertyCreatedResponse,
 	).dados;
-	const doc = checked(
+	const documentoAnexado = checked(
 		await gerente.upload(
 			`/api/imoveis/${imovel.id}/documentos?tipo=inteiro_teor`,
 			buildDocumentPdf(),
@@ -155,9 +142,9 @@ test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ p
 		201,
 		createdIdResponse,
 	).dados;
-	const parte = (c: { id: string; nome: string }) => ({
-		contato_id: c.id,
-		nome: c.nome,
+	const parte = (contato: { id: string; nome: string }) => ({
+		contato_id: contato.id,
+		nome: contato.nome,
 		tipo_pessoa: "fisica",
 	});
 	checked(
@@ -192,7 +179,7 @@ test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ p
 	await expect(ficha.getByText("17/12/2026", { exact: true })).toBeVisible();
 	await expect(ficha.getByRole("link", { name: "Baixar documento" })).toHaveAttribute(
 		"href",
-		`/api/documentos/${doc.id}`,
+		`/api/documentos/${documentoAnexado.id}`,
 	);
 	await expect(ficha.getByRole("heading", { name: "Fiadores", exact: true })).toHaveCount(0);
 	await expect(ficha.getByRole("heading", { name: "Seguros", exact: true })).toHaveCount(0);
@@ -250,12 +237,12 @@ test("download de contrato mostra erro sem baixar JSON e permite tentar novament
 		201,
 		propertyCreatedResponse,
 	).dados;
-	const parte = (c: { id: string; nome: string }) => ({
-		contato_id: c.id,
-		nome: c.nome,
+	const parte = (contato: { id: string; nome: string }) => ({
+		contato_id: contato.id,
+		nome: contato.nome,
 		tipo_pessoa: "fisica",
 	});
-	const c = checked(
+	const contrato = checked(
 		await gerente.post("/api/contratos", {
 			dados: {
 				externo: true,
@@ -278,7 +265,7 @@ test("download de contrato mostra erro sem baixar JSON e permite tentar novament
 	await page.getByRole("button").filter({ hasText: inquilino.nome }).click();
 	let downloads = 0;
 	page.on("download", () => downloads++);
-	await page.route(`**/api/contratos/${c.id}/baixar/docx?tipo=administracao`, (route) =>
+	await page.route(`**/api/contratos/${contrato.id}/baixar/docx?tipo=administracao`, (route) =>
 		route.fulfill({
 			status: 422,
 			contentType: "application/json",
@@ -300,8 +287,8 @@ test("download de contrato mostra erro sem baixar JSON e permite tentar novament
 			true,
 		);
 	}
-	await page.unroute(`**/api/contratos/${c.id}/baixar/docx?tipo=administracao`);
-	await page.route(`**/api/contratos/${c.id}/baixar/docx?tipo=administracao`, (route) =>
+	await page.unroute(`**/api/contratos/${contrato.id}/baixar/docx?tipo=administracao`);
+	await page.route(`**/api/contratos/${contrato.id}/baixar/docx?tipo=administracao`, (route) =>
 		route.fulfill({
 			status: 200,
 			contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -321,18 +308,27 @@ test("método de repasse pertence ao contato e persiste na edição", async ({
 	api,
 }, testInfo) => {
 	const gerente = await api.como("gerente");
-	const c = checked(
+	const contrato = checked(
 		await gerente.post("/api/contatos", buildContact()),
 		201,
 		contactWriteResponse,
 	).dados;
 	await entrar(page, "gerente");
-	await page.goto(`/contatos/${c.id}?editar=1`);
+	await page.goto(`/contatos/${contrato.id}?editar=1`);
 	const method = page.getByRole("combobox", { name: "Método de repasse", exact: true });
 	await expect(method).toHaveValue("transferencia");
 	await method.selectOption("pix");
-	await page.getByRole("button", { name: "Salvar contato" }).click();
-	await page.goto(`/contatos/${c.id}?editar=1`);
+	// Reabre só depois de o contato ser gravado.
+	await Promise.all([
+		page.waitForResponse(
+			(resposta) =>
+				resposta.url().endsWith(`/api/contatos/${contrato.id}`) &&
+				resposta.request().method() === "PUT" &&
+				resposta.ok(),
+		),
+		page.getByRole("button", { name: "Salvar contato" }).click(),
+	]);
+	await page.goto(`/contatos/${contrato.id}?editar=1`);
 	await expect(method).toHaveValue("pix");
 	for (const width of [1280, 390]) {
 		await page.setViewportSize({ width, height: 900 });
@@ -440,9 +436,9 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	page,
 	api,
 }, info) => {
-	const g = await api.como("gerente");
-	const p = checked(
-		await g.post(
+	const sessaoGerente = await api.como("gerente");
+	const imovelCriado = checked(
+		await sessaoGerente.post(
 			"/api/imoveis",
 			buildProperty({
 				tipo_imovel: "apartamento",
@@ -458,7 +454,7 @@ test("características da vistoria editam só o inventário e preservam o imóve
 		propertyCreatedResponse,
 	).dados;
 	await entrar(page, "gerente");
-	await page.goto(`/imovel/${p.id}/editar?vistoria=1`);
+	await page.goto(`/imovel/${imovelCriado.id}/editar?vistoria=1`);
 	await expect(
 		page.getByRole("heading", { name: "Características para vistoria", exact: true }),
 	).toBeVisible();
@@ -515,8 +511,8 @@ test("características da vistoria editam só o inventário e preservam o imóve
 		).toBe(true);
 	}
 	await page.getByRole("button", { name: "Salvar características", exact: true }).click();
-	await expect(page).toHaveURL(new RegExp(`/imovel/${p.id}$`));
-	await page.goto(`/imovel/${p.id}/editar?vistoria=1`);
+	await expect(page).toHaveURL(new RegExp(`/imovel/${imovelCriado.id}$`));
+	await page.goto(`/imovel/${imovelCriado.id}/editar?vistoria=1`);
 	await expect(page.getByLabel("Salas", { exact: true })).toHaveValue("2");
 	await expect(
 		page
@@ -530,26 +526,30 @@ test("características da vistoria editam só o inventário e preservam o imóve
 			.getByRole("group", { name: "Quarto 1", exact: true })
 			.getByRole("checkbox", { name: "Cama de casal", exact: true }),
 	).toBeChecked();
-	const salvo = checked(await g.get(`/api/imoveis/${p.id}`), 200, propertyDetailResponse).dados;
+	const salvo = checked(
+		await sessaoGerente.get(`/api/imoveis/${imovelCriado.id}`),
+		200,
+		propertyDetailResponse,
+	).dados;
 	expect(salvo.dados_complementares?.vistoria_mobilia?.["quartos:1"]).toContain("cama_casal");
 
 	const partes = [];
 	for (const nome of ["Locador da vistoria QA", "Inquilino da vistoria QA"]) {
-		const c = checked(
-			await g.post("/api/contatos", buildContact({ nome })),
+		const contrato = checked(
+			await sessaoGerente.post("/api/contatos", buildContact({ nome })),
 			201,
 			contactWriteResponse,
 		).dados;
-		partes.push({ contato_id: c.id, nome: c.nome, tipo_pessoa: "fisica" });
+		partes.push({ contato_id: contrato.id, nome: contrato.nome, tipo_pessoa: "fisica" });
 	}
 	const ano = new Date().getFullYear();
 	const contrato = checked(
-		await g.post("/api/contratos", {
+		await sessaoGerente.post("/api/contratos", {
 			dados: {
 				externo: true,
 				modalidade: "locacao",
 				titulo: "Vistoria pela ficha QA",
-				imovel_id: p.id,
+				imovel_id: imovelCriado.id,
 				aluguel: "1500.00",
 				inicio: `${String(ano)}-01-01`,
 				fim: `${String(ano + 1)}-12-31`,
@@ -633,10 +633,10 @@ test("características da vistoria editam só o inventário e preservam o imóve
 		await page.setViewportSize({ width, height: 900 });
 		const titulos = await ficha.locator(".crm-inspection-columns h3").all();
 		expect(titulos).toHaveLength(3);
-		const boxes = await Promise.all(titulos.map((t) => t.boundingBox()));
+		const boxes = await Promise.all(titulos.map((titulo) => titulo.boundingBox()));
 		expect(
-			Math.max(...boxes.map((b) => b?.y ?? Number.NaN)) -
-				Math.min(...boxes.map((b) => b?.y ?? Number.NaN)),
+			Math.max(...boxes.map((caixa) => caixa?.y ?? Number.NaN)) -
+				Math.min(...boxes.map((caixa) => caixa?.y ?? Number.NaN)),
 		).toBeLessThan(2);
 		await page.screenshot({
 			path: info.outputPath(`documentos-${String(width)}.png`),
@@ -661,7 +661,7 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	await page.getByRole("button", { name: "Salvar contrato", exact: true }).click();
 	await expect(page).toHaveURL(/\/contratos\?modalidade=locacao$/);
 	const atualizado = checked(
-		await g.get(`/api/contratos/${contrato.id}`),
+		await sessaoGerente.get(`/api/contratos/${contrato.id}`),
 		200,
 		agreementDetailResponse,
 	).dados;
@@ -697,18 +697,19 @@ test("edição mantém seleção, negocia administração e anexa/exclui com con
 	page,
 	api,
 }, info) => {
-	const g = await api.como("gerente");
+	const gerente = await api.como("gerente");
 	const criar = async (nome: string) =>
-		checked(await g.post("/api/contatos", buildContact({ nome })), 201, contactWriteResponse).dados;
+		checked(await gerente.post("/api/contatos", buildContact({ nome })), 201, contactWriteResponse)
+			.dados;
 	const dono = await criar("Dono fluxo documentos QA"),
 		inq = await criar("Inquilino fluxo documentos QA");
 	const imovel = checked(
-		await g.post("/api/imoveis", buildProperty({ finalidade: "aluguel" })),
+		await gerente.post("/api/imoveis", buildProperty({ finalidade: "aluguel" })),
 		201,
 		propertyCreatedResponse,
 	).dados;
-	const c = checked(
-		await g.post("/api/contratos", {
+	const contrato = checked(
+		await gerente.post("/api/contratos", {
 			dados: {
 				externo: true,
 				modalidade: "locacao",
@@ -726,7 +727,7 @@ test("edição mantém seleção, negocia administração e anexa/exclui com con
 		agreementWriteResponse,
 	).dados;
 	await entrar(page, "gerente");
-	await page.goto(`/contratos/${c.id}`);
+	await page.goto(`/contratos/${contrato.id}`);
 	await page.getByRole("link", { name: "← Voltar aos contratos", exact: true }).click();
 	await expect(page.getByRole("button").filter({ hasText: inq.nome })).toHaveAttribute(
 		"aria-pressed",
@@ -743,7 +744,11 @@ test("edição mantém seleção, negocia administração e anexa/exclui com con
 	await page.getByRole("textbox", { name: "Condomínio", exact: true }).fill("0");
 	await page.getByRole("button", { name: "Salvar contrato", exact: true }).click();
 	await expect(page).toHaveURL(/contratos\?modalidade=locacao$/);
-	const salvo = checked(await g.get(`/api/contratos/${c.id}`), 200, agreementDetailResponse).dados;
+	const salvo = checked(
+		await gerente.get(`/api/contratos/${contrato.id}`),
+		200,
+		agreementDetailResponse,
+	).dados;
 	expect(salvo.dados.administracao_valor).toBe("175.50");
 	await page.getByRole("button").filter({ hasText: inq.nome }).click();
 	await expect(ficha.getByText(/10% · R\$.*175,50/)).toBeVisible();
@@ -757,10 +762,10 @@ test("edição mantém seleção, negocia administração e anexa/exclui com con
 		buffer: Buffer.from(buildDocumentPdf()),
 	});
 	await expect(ficha.getByRole("status")).toContainText("Documento atualizado");
-	page.once("dialog", (d) => d.dismiss());
+	page.once("dialog", (dialogo) => dialogo.dismiss());
 	await ficha.getByRole("button", { name: "Excluir Contrato", exact: true }).click();
 	await expect(ficha.getByRole("button", { name: "Excluir Contrato", exact: true })).toBeVisible();
-	page.once("dialog", (d) => d.accept());
+	page.once("dialog", (dialogo) => dialogo.accept());
 	await ficha.getByRole("button", { name: "Excluir Contrato", exact: true }).click();
 	await expect(ficha.getByRole("status")).toContainText("Documento excluído");
 	await expect(ficha.getByRole("button", { name: "Excluir Contrato", exact: true })).toHaveCount(0);

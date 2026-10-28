@@ -1,18 +1,25 @@
 "use client";
+
 import { useState } from "react";
-import { contactDetailResponse, contactSpouseResponse, type FormOptions } from "@crm/shared";
+
+import { contactDetailResponse, contactSpouseResponse } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
+import { mascaraTelefone } from "@/lib/contato";
 import {
-	ESTADOS_CIVIS,
 	ajustarNacionalidade,
+	ESTADOS_CIVIS,
 	mascaraCPF,
 	pessoaDoContato,
 	pessoaVazia,
-	type PessoaForm,
 } from "@/lib/contrato";
-import { mascaraTelefone } from "@/lib/contato";
+
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
+
+import type { FormOptions } from "@crm/shared";
+
+import type { PessoaForm } from "@/lib/contrato";
 
 type Campo =
 	| "cpf"
@@ -67,22 +74,27 @@ export default function PessoaContrato({
 }) {
 	const [erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
-	const aviso = (k: string) =>
-		invalidos[`${prefixo}.${k}`] ? (
-			<b className="crm-field-error-icon" title={invalidos[`${prefixo}.${k}`]} aria-hidden="true">
+	const aviso = (campo: string) =>
+		invalidos[`${prefixo}.${campo}`] ?
+			<b
+				className="crm-field-error-icon"
+				title={invalidos[`${prefixo}.${campo}`]}
+				aria-hidden="true"
+			>
 				!
 			</b>
-		) : null;
-	const erroDe = (k: string) => invalidos[`${prefixo}.${k}`];
-	const mudar = (k: Campo, v: string) => onChange({ ...pessoa, [k]: v });
+		:	null;
+	const erroDe = (campo: string) => invalidos[`${prefixo}.${campo}`];
+	const mudar = (campo: Campo, valor: string) => onChange({ ...pessoa, [campo]: valor });
 	async function preencher(id: string) {
 		setBusy(true);
 		setErro("");
 		try {
-			const r = await enviarApi(`/contatos/${id}`, contactDetailResponse, { method: "GET" });
-			if (r) onChange({ ...pessoaDoContato(r.dados), conjuge: pessoa.conjuge ?? null });
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+			const resposta = await enviarApi(`/contatos/${id}`, contactDetailResponse, { method: "GET" });
+			if (resposta)
+				onChange({ ...pessoaDoContato(resposta.dados), conjuge: pessoa.conjuge ?? null });
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
@@ -99,39 +111,47 @@ export default function PessoaContrato({
 		setBusy(true);
 		setErro("");
 		try {
-			const r = await enviarApi(`/contatos/${pessoa.contato_id}/conjuges`, contactSpouseResponse, {
-				method: "GET",
-			});
-			if (!r) return;
-			if (r.dados.sem_acesso)
+			const resposta = await enviarApi(
+				`/contatos/${pessoa.contato_id}/conjuges`,
+				contactSpouseResponse,
+				{
+					method: "GET",
+				},
+			);
+			if (!resposta) return;
+			if (resposta.dados.sem_acesso)
 				throw new Error(
 					"Este contato tem cônjuge cadastrado sem acesso para o seu usuário. Solicite à gestão.",
 				);
-			if (r.dados.conjuge_id) {
-				const c = await enviarApi(`/contatos/${r.dados.conjuge_id}`, contactDetailResponse, {
-					method: "GET",
-				});
-				onChange({ ...pessoa, conjuge: c ? pessoaDoContato(c.dados) : pessoaVazia() });
+			if (resposta.dados.conjuge_id) {
+				const conjuge = await enviarApi(
+					`/contatos/${resposta.dados.conjuge_id}`,
+					contactDetailResponse,
+					{
+						method: "GET",
+					},
+				);
+				onChange({ ...pessoa, conjuge: conjuge ? pessoaDoContato(conjuge.dados) : pessoaVazia() });
 			} else onChange({ ...pessoa, conjuge: pessoaVazia() });
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
 	}
 	const campos: [Campo, string][] = [
-		...(pessoa.tipo_pessoa === "juridica"
-			? ([["cnpj", "CNPJ"]] as [Campo, string][])
-			: ([["cpf", "CPF"]] as [Campo, string][])),
+		...(pessoa.tipo_pessoa === "juridica" ?
+			([["cnpj", "CNPJ"]] as [Campo, string][])
+		:	([["cpf", "CPF"]] as [Campo, string][])),
 		["rg", "RG (opcional)"],
 		...(pessoa.rg ? ([["orgao_expedidor", "Órgão expedidor"]] as [Campo, string][]) : []),
-		...(pessoa.tipo_pessoa === "juridica"
-			? ([["representante", "Representante e qualificação"]] as [Campo, string][])
-			: ([
-					["nacionalidade", "Nacionalidade"],
-					["estado_civil", "Estado civil"],
-					["profissao", "Profissão"],
-				] as [Campo, string][])),
+		...(pessoa.tipo_pessoa === "juridica" ?
+			([["representante", "Representante e qualificação"]] as [Campo, string][])
+		:	([
+				["nacionalidade", "Nacionalidade"],
+				["estado_civil", "Estado civil"],
+				["profissao", "Profissão"],
+			] as [Campo, string][])),
 		["telefone", "Telefone / celular"],
 		["email", "E-mail"],
 	];
@@ -147,12 +167,12 @@ export default function PessoaContrato({
 				valor={pessoa.contato_id ?? ""}
 				opcoes={contatos
 					.filter(
-						(c) =>
-							c.id === pessoa.contato_id ||
-							(!usados.has(c.id) &&
-								(!conjuge || (c.tipo_pessoa !== "juridica" && !c.possui_conjuge))),
+						(contato) =>
+							contato.id === pessoa.contato_id ||
+							(!usados.has(contato.id) &&
+								(!conjuge || (contato.tipo_pessoa !== "juridica" && !contato.possui_conjuge))),
 					)
-					.map((c) => ({ value: c.id, label: c.nome }))}
+					.map((contato) => ({ value: contato.id, label: contato.nome }))}
 				onChange={(id) => void preencher(id)}
 			/>
 			<div className="crm-form-grid">
@@ -161,10 +181,10 @@ export default function PessoaContrato({
 						Pessoa
 						<select
 							value={pessoa.tipo_pessoa}
-							onChange={(e) =>
+							onChange={(evento) =>
 								onChange({
 									...pessoa,
-									tipo_pessoa: e.target.value === "juridica" ? "juridica" : "fisica",
+									tipo_pessoa: evento.target.value === "juridica" ? "juridica" : "fisica",
 									conjuge: null,
 								})
 							}
@@ -180,7 +200,7 @@ export default function PessoaContrato({
 						aria-invalid={!!erroDe("nome")}
 						maxLength={200}
 						value={pessoa.nome}
-						onChange={(e) => onChange({ ...pessoa, nome: e.target.value })}
+						onChange={(evento) => onChange({ ...pessoa, nome: evento.target.value })}
 					/>
 				</label>
 				<label className="crm-field">
@@ -188,15 +208,15 @@ export default function PessoaContrato({
 					<select
 						aria-invalid={!!erroDe("tratamento")}
 						value={pessoa.tratamento}
-						onChange={(e) => {
-							const t =
-								e.target.value === "masculino" || e.target.value === "feminino"
-									? e.target.value
-									: "";
+						onChange={(evento) => {
+							const tipo =
+								evento.target.value === "masculino" || evento.target.value === "feminino" ?
+									evento.target.value
+								:	"";
 							onChange({
 								...pessoa,
-								tratamento: t,
-								nacionalidade: ajustarNacionalidade(pessoa.nacionalidade, t),
+								tratamento: tipo,
+								nacionalidade: ajustarNacionalidade(pessoa.nacionalidade, tipo),
 							});
 						}}
 					>
@@ -205,44 +225,47 @@ export default function PessoaContrato({
 						<option value="feminino">Feminino</option>
 					</select>
 				</label>
-				{campos.map(([k, n]) => (
-					<label className="crm-field" key={k}>
+				{campos.map(([campo, rotulo]) => (
+					<label className="crm-field" key={campo}>
 						<span>
-							{n} {aviso(k)}
+							{rotulo} {aviso(campo)}
 						</span>
-						{k === "estado_civil" ? (
+						{campo === "estado_civil" ?
 							<select
-								aria-invalid={!!erroDe(k)}
-								value={pessoa[k]}
-								onChange={(e) => mudar(k, e.target.value)}
+								aria-invalid={!!erroDe(campo)}
+								value={pessoa[campo]}
+								onChange={(evento) => mudar(campo, evento.target.value)}
 							>
 								<option value="">Selecione</option>
-								{ESTADOS_CIVIS.map(([v, nome]) => (
-									<option key={v} value={v}>
+								{ESTADOS_CIVIS.map(([valor, nome]) => (
+									<option key={valor} value={valor}>
 										{nome}
 									</option>
 								))}
 							</select>
-						) : (
-							<input
-								aria-invalid={!!erroDe(k)}
-								type={k === "telefone" ? "tel" : k === "email" ? "email" : "text"}
+						:	<input
+								aria-invalid={!!erroDe(campo)}
+								type={
+									campo === "telefone" ? "tel"
+									: campo === "email" ?
+										"email"
+									:	"text"
+								}
 								maxLength={200}
-								value={pessoa[k]}
-								onChange={(e) =>
+								value={pessoa[campo]}
+								onChange={(evento) =>
 									mudar(
-										k,
-										k === "cpf"
-											? mascaraCPF(e.target.value)
-											: k === "telefone"
-												? e.target.value.startsWith("+")
-													? e.target.value
-													: mascaraTelefone(e.target.value, "55")
-												: e.target.value,
+										campo,
+										campo === "cpf" ? mascaraCPF(evento.target.value)
+										: campo === "telefone" ?
+											evento.target.value.startsWith("+") ?
+												evento.target.value
+											:	mascaraTelefone(evento.target.value, "55")
+										:	evento.target.value,
 									)
 								}
 							/>
-						)}
+						}
 					</label>
 				))}
 			</div>
@@ -253,7 +276,7 @@ export default function PessoaContrato({
 						aria-invalid={!!erroDe("endereco")}
 						maxLength={700}
 						value={pessoa.endereco}
-						onChange={(e) => mudar("endereco", e.target.value)}
+						onChange={(evento) => mudar("endereco", evento.target.value)}
 					/>
 				</label>
 			)}
@@ -263,7 +286,7 @@ export default function PessoaContrato({
 						type="checkbox"
 						checked={!!pessoa.conjuge}
 						disabled={busy}
-						onChange={(e) => void marcarConjuge(e.target.checked)}
+						onChange={(evento) => void marcarConjuge(evento.target.checked)}
 					/>
 					Incluir cônjuge
 				</label>

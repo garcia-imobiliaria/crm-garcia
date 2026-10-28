@@ -1,10 +1,16 @@
 "use client";
-import { useState, type SubmitEvent } from "react";
-import { messageResponse } from "@crm/shared";
-import { chamarApi } from "@/lib/api-client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
+
+import { messageResponse } from "@crm/shared";
+
+import { chamarApi } from "@/lib/api-client";
+
 import styles from "./AutenticacaoLayout.module.css";
+
+import type { SubmitEvent } from "react";
 
 /**
  * Password recovery: asks for the e-mail, or sets the new password from the e-mail link.
@@ -31,9 +37,8 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 			setErro("As senhas precisam ser iguais.");
 			return;
 		}
-		const token = redefinir
-			? new URLSearchParams(window.location.hash.slice(1)).get("token")
-			: null;
+		const token =
+			redefinir ? new URLSearchParams(window.location.hash.slice(1)).get("token") : null;
 		if (redefinir && !token) {
 			setErro("Link inválido. Abra o link recebido por e-mail ou solicite um novo.");
 			return;
@@ -76,9 +81,9 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 					{redefinir ? "Crie sua nova senha" : "Esqueceu sua senha?"}
 				</h1>
 				<p className={styles.subtitulo}>
-					{redefinir
-						? "Use pelo menos 8 caracteres."
-						: "Informe o e-mail usado para acessar o painel."}
+					{redefinir ?
+						"Use pelo menos 8 caracteres."
+					:	"Informe o e-mail usado para acessar o painel."}
 				</p>
 
 				{erro && (
@@ -87,13 +92,12 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 					</p>
 				)}
 
-				{mensagem ? (
+				{mensagem ?
 					<p role="status" className={styles.mensagem}>
 						{mensagem}
 					</p>
-				) : (
-					<form onSubmit={enviar} aria-busy={enviando}>
-						{redefinir ? (
+				:	<form onSubmit={enviar} aria-busy={enviando}>
+						{redefinir ?
 							<>
 								<div className={styles.grupo}>
 									<label htmlFor="senha" className={styles.rotulo}>
@@ -106,7 +110,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 										required
 										minLength={8}
 										value={senha}
-										onChange={(e) => setSenha(e.target.value)}
+										onChange={(evento) => setSenha(evento.target.value)}
 										readOnly={enviando}
 										className={styles.campo}
 									/>
@@ -122,7 +126,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 										required
 										minLength={8}
 										value={confirmacao}
-										onChange={(e) => setConfirmacao(e.target.value)}
+										onChange={(evento) => setConfirmacao(evento.target.value)}
 										readOnly={enviando}
 										className={styles.campo}
 									/>
@@ -130,15 +134,14 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 								<button
 									type="button"
 									aria-pressed={mostrar}
-									onClick={() => setMostrar((v) => !v)}
+									onClick={() => setMostrar((atual) => !atual)}
 									className={styles.link}
 									style={{ display: "block", marginBottom: 20 }}
 								>
 									{mostrar ? "Ocultar senhas" : "Mostrar senhas"}
 								</button>
 							</>
-						) : (
-							<div className={styles.grupo}>
+						:	<div className={styles.grupo}>
 								<label htmlFor="email" className={styles.rotulo}>
 									E-mail
 								</label>
@@ -151,17 +154,21 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 									required
 									maxLength={150}
 									value={email}
-									onChange={(e) => setEmail(e.target.value)}
+									onChange={(evento) => setEmail(evento.target.value)}
 									readOnly={enviando}
 									className={styles.campo}
 								/>
 							</div>
-						)}
+						}
 						<button disabled={enviando} className={styles.entrar}>
-							{enviando ? "AGUARDE..." : redefinir ? "SALVAR NOVA SENHA" : "ENVIAR LINK"}
+							{enviando ?
+								"AGUARDE..."
+							: redefinir ?
+								"SALVAR NOVA SENHA"
+							:	"ENVIAR LINK"}
 						</button>
 					</form>
-				)}
+				}
 
 				<div className={styles.rodapeLinks}>
 					<Link href="/login" className={styles.link}>

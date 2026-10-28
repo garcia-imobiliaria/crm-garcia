@@ -1,16 +1,21 @@
-import { galleryResponse } from "@crm/shared";
-import { checked, item, png, type Session } from "@crm/testing";
 import fs from "node:fs";
 import path from "node:path";
+
 import { expect, test } from "vitest";
-import { como, ficha, novoImovel, stack, uploadDir } from "../support/stack";
+
+import { failureEnvelope, galleryResponse } from "@crm/shared";
+import { checked, faker, item, png } from "@crm/testing";
+
+import { como, ficha, novoImovel, pastaUploads, stack } from "../support/stack";
+
+import type { Session } from "@crm/testing";
 
 test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
-	const i = await novoImovel("corretor", {
+	const imovel = await novoImovel("corretor", {
 		fotos: ["https://example.com/1.jpg", "https://example.com/2.jpg", "https://example.com/3.jpg"],
 	});
-	const fotos = (await ficha("corretor", i.id)).fotos;
-	const url = `/api/imoveis/${i.id}/fotos`;
+	const fotos = (await ficha("corretor", imovel.id)).fotos;
+	const url = `/api/imoveis/${imovel.id}/fotos`;
 	const corretor = como("corretor");
 	expect(
 		(await como("financeiro").put(`${url}/${item(fotos).id}`, { titulo: "Não pode" })).status,
@@ -27,7 +32,7 @@ test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
 		200,
 		galleryResponse,
 	);
-	expect(item((await ficha("corretor", i.id)).fotos, 1).titulo).toBe("Sala de estar");
+	expect(item((await ficha("corretor", imovel.id)).fotos, 1).titulo).toBe("Sala de estar");
 
 	const outro = await novoImovel("gerente", { fotos: ["https://example.com/outra.jpg"] });
 	const outra = item((await ficha("gerente", outro.id)).fotos);
@@ -39,7 +44,7 @@ test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
 		200,
 		galleryResponse,
 	);
-	const restantes = (await ficha("corretor", i.id)).fotos;
+	const restantes = (await ficha("corretor", imovel.id)).fotos;
 	expect(restantes).toHaveLength(1);
 	expect(item(restantes).ordem).toBe(0);
 	expect(item(restantes).is_capa).toBe(true);
@@ -48,7 +53,7 @@ test("fotos: título, reordenação, exclusão em lote e acesso", async () => {
 		200,
 		galleryResponse,
 	);
-	expect((await ficha("corretor", i.id)).fotos).toHaveLength(0);
+	expect((await ficha("corretor", imovel.id)).fotos).toHaveLength(0);
 });
 
 test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", async () => {
@@ -64,7 +69,7 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 
 	let fotos = checked(await enviar(corretor), 201, galleryResponse).dados;
 	const url = item(fotos).url;
-	const gravada = path.join(uploadDir, path.basename(url));
+	const gravada = path.join(pastaUploads, path.basename(url));
 	expect(item(fotos).is_capa).toBe(true);
 	expect(fs.existsSync(gravada)).toBe(true);
 	expect((await stack.anonymous().get(url)).status).toBe(401);
@@ -74,7 +79,7 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 	expect(leitura.bytes).toEqual(imagem);
 
 	fotos = checked(await enviar(como("gerente")), 201, galleryResponse).dados;
-	const ids = fotos.map((f) => f.id).reverse();
+	const ids = fotos.map((foto) => foto.id).reverse();
 	const ordenada = checked(
 		await corretor.put(`${galeria}/ordem`, { ids }),
 		200,
@@ -101,4 +106,34 @@ test("galeria local: permissões, upload, capa, ordem, remoção e conflitos", a
 	expect((await como("gerente").delete(`/api/imoveis/${outro.id}/fotos/${item(ids)}`)).status).toBe(
 		404,
 	);
+});
+
+test("galeria: limite de 60 fotos, foto ou imóvel inexistente e título inválido", async () => {
+	const corretor = como("corretor");
+	const cheio = await novoImovel("corretor", {
+		fotos: Array.from({ length: 60 }, (_, numero) => `https://example.com/${String(numero)}.jpg`),
+	});
+	const limite = await corretor.upload(`/api/imoveis/${cheio.id}/fotos`, png(), "image/png");
+	expect(checked(limite, 409, failureEnvelope).mensagem).toContain("60 fotos");
+	const fotoAlheia = item((await ficha("corretor", cheio.id)).fotos).id;
+	const imovel = await novoImovel("corretor");
+	const galeria = `/api/imoveis/${imovel.id}/fotos`;
+	checked(
+		await corretor.put(`${galeria}/${fotoAlheia}`, { titulo: "Outra" }),
+		404,
+		failureEnvelope,
+	);
+	checked(
+		await corretor.put(`/api/imoveis/${faker.string.uuid()}/fotos/${fotoAlheia}`, {
+			titulo: "Sem imóvel",
+		}),
+		404,
+		failureEnvelope,
+	);
+	checked(
+		await corretor.put(`${galeria}/${fotoAlheia}`, { titulo: "x".repeat(161) }),
+		400,
+		failureEnvelope,
+	);
+	checked(await corretor.delete(`${galeria}/${fotoAlheia}`), 404, failureEnvelope);
 });

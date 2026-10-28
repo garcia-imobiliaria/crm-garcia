@@ -1,9 +1,11 @@
+import transacao from "@crm/domain/comum/transacao";
+import { unico } from "@crm/domain/comum/unico";
+import { lerAdministradorInicial } from "@crm/domain/usuarios/administradorInicial";
+import { OPCOES_SENHA } from "@crm/domain/usuarios/senhas";
+
+import { executarScript } from "./executar";
+
 import type { PoolClient } from "pg";
-import pool from "../src/db/pool";
-import transacao from "../src/db/transacao";
-import { lerAdministradorInicial } from "../src/services/administradorInicial";
-import { unico } from "../src/db/unico";
-import { OPCOES_SENHA } from "../src/services/senhas";
 
 async function criar() {
 	const dados = lerAdministradorInicial(process.env);
@@ -27,9 +29,4 @@ async function criar() {
 	});
 	console.log("Administrador inicial criado.");
 }
-criar()
-	.catch((e: unknown) => {
-		console.error(e instanceof Error ? e.message : e);
-		process.exitCode = 1;
-	})
-	.finally(() => pool.end());
+await executarScript(criar);

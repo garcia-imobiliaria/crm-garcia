@@ -11,7 +11,7 @@ permissions:
 jobs:
   flaky:
     name: Browser suite repeated (flaky tests)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     services:
       postgres:
@@ -47,7 +47,7 @@ jobs:
       DB_PASSWORD: postgres
       DB_NAME: crm_imobiliario
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
@@ -55,9 +55,10 @@ jobs:
       - run: bunx playwright install --with-deps chromium firefox
         working-directory: e2e
       - run: bun run build
-      # No retries anywhere: any failure in the repeats is a flaky test to fix.
-      - run: bun run --filter @crm/e2e test:e2e -- --repeat-each=3
-      - uses: actions/upload-artifact@v4
+      # No retries anywhere: any failure in the repeats is a flaky test to fix. Each round boots a
+      # fresh stack (the login limiter is per process; `--repeat-each` would hit its 429).
+      - run: for rodada in 1 2 3; do bun run --filter @crm/e2e test:e2e || exit 1; done
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: flaky-report
@@ -68,10 +69,10 @@ jobs:
 
   dependencies:
     name: Dependency audit and update report
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version

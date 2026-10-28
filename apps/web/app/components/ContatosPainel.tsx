@@ -1,11 +1,19 @@
 "use client";
-import { contactDetailResponse, formOptionsResponse, type ContactDetail } from "@crm/shared";
+
 import Image from "next/image";
 import { useRef, useState } from "react";
+
+import { contactDetailResponse, formOptionsResponse } from "@crm/shared";
+
 import { enviarApi } from "@/lib/api-client";
+
 import { papeisContato } from "./ContatoEditor";
 import FichaContato from "./FichaContato";
-import { mensagemDeErro, type ImovelOpcao } from "./tipos";
+import { mensagemDeErro } from "./tipos";
+
+import type { ContactDetail } from "@crm/shared";
+
+import type { ImovelOpcao } from "./tipos";
 
 /** Contact card of the list, as `GET /api/contatos` returns it. */
 export interface CartaoContato {
@@ -42,15 +50,15 @@ export default function ContatosPainel({ contatos }: { contatos: CartaoContato[]
 		setErro("");
 		setBusy(true);
 		try {
-			const [r, o] = await Promise.all([
+			const [resposta, formulario] = await Promise.all([
 				enviarApi(`/contatos/${id}`, contactDetailResponse, { method: "GET" }),
 				enviarApi("/opcoes-cadastro", formOptionsResponse, { method: "GET" }),
 			]);
 			if (seq !== sequencia.current) return;
-			setContato(r?.dados ?? null);
-			setOpcoes(o?.imoveis ?? []);
-		} catch (e) {
-			if (seq === sequencia.current) setErro(mensagemDeErro(e));
+			setContato(resposta?.dados ?? null);
+			setOpcoes(formulario?.imoveis ?? []);
+		} catch (falha) {
+			if (seq === sequencia.current) setErro(mensagemDeErro(falha));
 		} finally {
 			if (seq === sequencia.current) setBusy(false);
 		}
@@ -58,60 +66,58 @@ export default function ContatosPainel({ contatos }: { contatos: CartaoContato[]
 	return (
 		<div className="crm-contacts-split">
 			<div className="crm-contacts-grid">
-				{contatos.map((c) => (
+				{contatos.map((contato) => (
 					<article
-						key={c.id}
+						key={contato.id}
 						className="crm-sheet crm-contact-card"
-						aria-current={selecionado === c.id ? "true" : undefined}
+						aria-current={selecionado === contato.id ? "true" : undefined}
 					>
 						<div className="crm-contact-card-title">
 							<span className="crm-contact-avatar">
-								{c.tem_foto ? (
+								{contato.tem_foto ?
 									<Image
 										unoptimized
-										src={`/api/contatos/${c.id}/foto`}
+										src={`/api/contatos/${contato.id}/foto`}
 										alt=""
 										width={38}
 										height={38}
 									/>
-								) : (
-									c.nome.slice(0, 2).toUpperCase()
-								)}
+								:	contato.nome.slice(0, 2).toUpperCase()}
 							</span>
 							<div>
 								<h2>
 									{/* O botão cobre o cartão inteiro (CSS), mantendo o nome como título. */}
 									<button
 										type="button"
-										aria-pressed={selecionado === c.id}
-										onClick={() => void selecionar(c.id)}
+										aria-pressed={selecionado === contato.id}
+										onClick={() => void selecionar(contato.id)}
 									>
-										{c.nome}
+										{contato.nome}
 									</button>
 								</h2>
-								<small>{c.tipo_pessoa === "juridica" ? "PJ" : "PF"}</small>
+								<small>{contato.tipo_pessoa === "juridica" ? "PJ" : "PF"}</small>
 							</div>
 						</div>
 						<p className="crm-contact-channel">
-							{c.telefone || c.email || "Telefone e e-mail não cadastrados"}
+							{contato.telefone || contato.email || "Telefone e e-mail não cadastrados"}
 						</p>
 						<div className="crm-contact-tags">
-							{c.papeis.map((t) => (
-								<span key={t}>{papeisContato[t] || t}</span>
+							{contato.papeis.map((papel) => (
+								<span key={papel}>{papeisContato[papel] || papel}</span>
 							))}
 						</div>
-						{!!c.conflitos.length && (
+						{!!contato.conflitos.length && (
 							<p className="crm-conflict-label">
-								Revisar dados repetidos: {c.conflitos.join(", ")}
+								Revisar dados repetidos: {contato.conflitos.join(", ")}
 							</p>
 						)}
 					</article>
 				))}
 			</div>
 			<section className="crm-contact-preview" aria-label="Detalhes do contato" aria-busy={busy}>
-				{busy ? (
+				{busy ?
 					<p role="status">Carregando contato…</p>
-				) : erro ? (
+				: erro ?
 					<p role="alert">
 						{erro}
 						<button
@@ -123,7 +129,7 @@ export default function ContatosPainel({ contatos }: { contatos: CartaoContato[]
 							Tentar novamente
 						</button>
 					</p>
-				) : contato ? (
+				: contato ?
 					<FichaContato
 						key={contato.id}
 						contato={contato}
@@ -131,9 +137,7 @@ export default function ContatosPainel({ contatos }: { contatos: CartaoContato[]
 						embutido
 						onRefresh={() => void selecionar(contato.id)}
 					/>
-				) : (
-					<div className="crm-contact-placeholder">Nenhum contato selecionado</div>
-				)}
+				:	<div className="crm-contact-placeholder">Nenhum contato selecionado</div>}
 			</section>
 		</div>
 	);

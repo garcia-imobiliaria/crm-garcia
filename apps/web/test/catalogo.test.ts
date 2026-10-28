@@ -1,5 +1,7 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
+
+import { test } from "vitest";
+
 import { lerPaginaCatalogo } from "../lib/catalogo";
 
 const resposta = (corpo: unknown, status = 200) => Response.json(corpo, { status });
