@@ -51,6 +51,7 @@ type CampoTexto =
 /** Dados da locação como o formulário os edita. */
 interface Estado {
 	com_administracao: boolean;
+	administracao_valor?: string | null;
 	titulo: string;
 	imovel_id: string;
 	garantia: Garantia | "";
@@ -122,6 +123,7 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 		return {
 			...base,
 			...(completo ? d : {}),
+			administracao_valor: d.administracao_valor,
 			titulo: d.titulo,
 			imovel_id: d.imovel_id,
 			locadores: d.locadores.map((p) => ({ ...pessoaVazia(), ...p })),
@@ -497,7 +499,10 @@ export default function ContratoEditor({
 	const pendencias = registro?.pendencias ?? [];
 	return (
 		<>
-			<Link className="crm-secondary" href="/contratos?modalidade=locacao">
+			<Link
+				className="crm-secondary"
+				href={`/contratos?modalidade=locacao${registro ? `&contrato=${registro.id}` : ""}`}
+			>
 				← Voltar aos contratos
 			</Link>
 			<div className="crm-page-heading">
@@ -680,6 +685,28 @@ export default function ContratoEditor({
 								{campoData("inicio", "Início")}
 								{campoData("fim", "Término")}
 								{campoValor("aluguel", "Aluguel mensal")}
+								<label className="crm-field">
+									Administração (R$)
+									<input
+										aria-label="Administração (R$)"
+										inputMode="numeric"
+										value={moeda(
+											d.administracao_valor ??
+												registro?.dados.gestao?.administracao_valor ??
+												String(
+													(Number(d.aluguel || 0) *
+														Number(registro?.dados.gestao?.administracao_percentual ?? 10)) /
+														100,
+												),
+										)}
+										onChange={(e) =>
+											mudar("administracao_valor", valorMoeda(e.target.value) || null)
+										}
+									/>
+									<small>
+										Referência: {registro?.dados.gestao?.administracao_percentual ?? "10"}%
+									</small>
+								</label>
 								{!d.condominio_incluso && campoValor("condominio", "Condomínio")}
 								<label>
 									Dia de pagamento

@@ -19,6 +19,7 @@ import {
 	mascaraData,
 	moeda,
 	pessoaDoContato,
+	pessoaVazia,
 	valorMoeda,
 	type PessoaForm,
 } from "@/lib/contrato";
@@ -115,7 +116,7 @@ export default function ContratoExternoEditor({
 			Number(dados?.gestao?.vencimento?.slice(-2) ?? dados?.inicio.slice(-2) ?? 1),
 	);
 	const [conjugesBloqueados, setConjugesBloqueados] = useState<Record<string, string>>({});
-	const voltar = `/contratos?modalidade=${modalidade}`;
+	const voltar = `/contratos?modalidade=${modalidade}${inicial ? `&contrato=${inicial.id}` : ""}`;
 	const usados = new Set(
 		[...locadores, ...locatarios]
 			.flatMap((p) => [
@@ -127,7 +128,7 @@ export default function ContratoExternoEditor({
 	);
 	const rotulos =
 		modalidade === "venda" ? ["Vendedores", "Compradores"] : ["Proprietários", "Inquilinos"];
-	async function adicionar(grupo: 0 | 1, id: string) {
+	async function adicionar(grupo: 0 | 1, id: string, indice?: number) {
 		setErro("");
 		try {
 			const c = await enviarApi(`/contatos/${id}`, contactDetailResponse, { method: "GET" });
@@ -154,7 +155,9 @@ export default function ContratoExternoEditor({
 						...(pessoaConjuge ? { conjuge: pessoaDoContato(pessoaConjuge.dados) } : {}),
 					}
 				: { contato_id: id, nome: c.dados.nome, tipo_pessoa: c.dados.tipo_pessoa ?? "fisica" };
-			(grupo === 0 ? setLocadores : setLocatarios)((a) => [...a, novo]);
+			(grupo === 0 ? setLocadores : setLocatarios)((a) =>
+				indice === undefined ? [...a, novo] : a.map((p, i) => (i === indice ? novo : p)),
+			);
 		} catch (e) {
 			setErro(mensagemDeErro(e));
 		}
@@ -259,7 +262,7 @@ export default function ContratoExternoEditor({
 					{erro}
 				</p>
 			)}
-			<div className="crm-property-form">
+			<div className="crm-contract-form crm-sale-form">
 				<fieldset disabled={busy} className="crm-contract-fieldset">
 					<legend className="sr-only">Dados do contrato</legend>
 					{modalidade === "locacao" && (
@@ -273,6 +276,10 @@ export default function ContratoExternoEditor({
 						</label>
 					)}
 					<section className="crm-form-card">
+						<header>
+							<span>01</span>
+							<h2>Identificação e imóvel</h2>
+						</header>
 						<div className="crm-form-grid">
 							<label className="crm-field">
 								Título
@@ -290,13 +297,39 @@ export default function ContratoExternoEditor({
 								onChange={setImovelId}
 							/>
 						</div>
+					</section>
+					<section className="crm-form-card">
+						<header>
+							<span>02</span>
+							<h2>Participantes</h2>
+						</header>
+						<p className="crm-muted">
+							Selecione os contatos e confira seus dados. O cônjuge cadastrado será preenchido junto
+							ao participante.
+						</p>
 						{([locadores, locatarios] as const).map((lista, g) => (
-							<div key={g}>
-								<h3>{rotulos[g]}</h3>
+							<div key={g} className="crm-contract-group">
+								<div className="crm-phone-heading">
+									<h3>{rotulos[g]}</h3>
+									{venda && (
+										<button
+											type="button"
+											className="crm-secondary"
+											disabled={lista.length >= 10}
+											onClick={() =>
+												(g === 0 ? setLocadores : setLocatarios)((a) => [...a, pessoaVazia()])
+											}
+										>
+											+ Adicionar {g === 0 ? "vendedor" : "comprador"}
+										</button>
+									)}
+								</div>
 								{lista.map((p, i) =>
 									"conjuge" in p ? (
-										<details key={p.contato_id ?? i} className="crm-contract-person" open>
-											<summary>{p.nome}</summary>
+										<details key={i} className="crm-contract-person" open>
+											<summary>
+												{p.nome || `${g === 0 ? "Vendedor" : "Comprador"} ${String(i + 1)}`}
+											</summary>
 											<PessoaContrato
 												pessoa={p}
 												rotulo={g === 0 ? "Vendedor" : "Comprador"}
@@ -304,11 +337,14 @@ export default function ContratoExternoEditor({
 												invalidos={{}}
 												contatos={opcoes.contatos}
 												usados={usados}
-												onChange={(novo) =>
-													(g === 0 ? setLocadores : setLocatarios)((a) =>
-														a.map((x, j) => (j === i ? novo : x)),
-													)
-												}
+												onChange={(novo) => {
+													if (novo.contato_id && novo.contato_id !== p.contato_id)
+														void adicionar(g === 0 ? 0 : 1, novo.contato_id, i);
+													else
+														(g === 0 ? setLocadores : setLocatarios)((a) =>
+															a.map((x, j) => (j === i ? novo : x)),
+														);
+												}}
 											/>
 											{p.conjuge && (
 												<>
@@ -359,16 +395,24 @@ export default function ContratoExternoEditor({
 										</p>
 									),
 								)}
-								<SeletorBusca
-									label={`Adicionar ${rotulos[g]?.toLowerCase() ?? ""}`}
-									valor=""
-									opcoes={opcoes.contatos
-										.filter((c) => !usados.has(c.id))
-										.map((c) => ({ value: c.id, label: c.nome }))}
-									onChange={(id) => void adicionar(g === 0 ? 0 : 1, id)}
-								/>
+								{!venda && (
+									<SeletorBusca
+										label={`Adicionar ${rotulos[g]?.toLowerCase() ?? ""}`}
+										valor=""
+										opcoes={opcoes.contatos
+											.filter((c) => !usados.has(c.id))
+											.map((c) => ({ value: c.id, label: c.nome }))}
+										onChange={(id) => void adicionar(g === 0 ? 0 : 1, id)}
+									/>
+								)}
 							</div>
 						))}
+					</section>
+					<section className="crm-form-card">
+						<header>
+							<span>03</span>
+							<h2>Valores e datas</h2>
+						</header>
 						<div className="crm-form-grid">
 							<label className="crm-field">
 								Valor
@@ -434,56 +478,63 @@ export default function ContratoExternoEditor({
 								</>
 							)}
 						</div>
-						{venda && (
-							<section>
-								<h3>Dados da compra e venda de herdeiros</h3>
-								<div className="crm-form-grid">
-									{SALE_FIELDS.filter((k) => k !== "comissao").map((k) => (
-										<label className="crm-field" key={k}>
-											{CAMPOS_VENDA[k]}
-											<textarea
-												rows={2}
-												value={
-													VALORES_VENDA.includes(k) ? moeda(vendaCampos[k]) : (vendaCampos[k] ?? "")
-												}
-												onChange={(e) =>
-													setVendaCampos((a) => ({
-														...a,
-														[k]: VALORES_VENDA.includes(k)
-															? valorMoeda(e.target.value)
-															: e.target.value,
-													}))
-												}
-											/>
-										</label>
-									))}
-								</div>
-							</section>
-						)}
-						{!venda && (
-							<>
-								<label className="crm-secondary crm-file-button">
-									Selecionar contrato (PDF ou Word)
-									<input
-										type="file"
-										accept=".pdf,.docx"
-										onChange={(e) => {
-											const f = e.target.files?.[0];
-											if (f && (f.size > 10485760 || !/\.(docx|pdf)$/i.test(f.name))) {
-												setErro("Selecione PDF ou Word de até 10 MB.");
-												return;
-											}
-											setArquivo(f ?? null);
-										}}
-									/>
-								</label>
-								{arquivo && <p>{arquivo.name}</p>}
-								{inicial && (
-									<p className="crm-muted">Envie o arquivo atualizado ao salvar uma nova versão.</p>
-								)}
-							</>
-						)}
 					</section>
+					{venda && (
+						<section className="crm-form-card">
+							<header>
+								<span>04</span>
+								<h2>Dados da compra e venda de herdeiros</h2>
+							</header>
+							<div className="crm-form-grid">
+								{SALE_FIELDS.filter((k) => k !== "comissao").map((k) => (
+									<label className="crm-field" key={k}>
+										{CAMPOS_VENDA[k]}
+										<textarea
+											rows={2}
+											value={
+												VALORES_VENDA.includes(k) ? moeda(vendaCampos[k]) : (vendaCampos[k] ?? "")
+											}
+											onChange={(e) =>
+												setVendaCampos((a) => ({
+													...a,
+													[k]: VALORES_VENDA.includes(k)
+														? valorMoeda(e.target.value)
+														: e.target.value,
+												}))
+											}
+										/>
+									</label>
+								))}
+							</div>
+						</section>
+					)}
+					{!venda && (
+						<section className="crm-form-card">
+							<header>
+								<span>04</span>
+								<h2>Documento externo</h2>
+							</header>
+							<label className="crm-secondary crm-file-button">
+								Selecionar contrato (PDF ou Word)
+								<input
+									type="file"
+									accept=".pdf,.docx"
+									onChange={(e) => {
+										const f = e.target.files?.[0];
+										if (f && (f.size > 10485760 || !/\.(docx|pdf)$/i.test(f.name))) {
+											setErro("Selecione PDF ou Word de até 10 MB.");
+											return;
+										}
+										setArquivo(f ?? null);
+									}}
+								/>
+							</label>
+							{arquivo && <p>{arquivo.name}</p>}
+							{inicial && (
+								<p className="crm-muted">Envie o arquivo atualizado ao salvar uma nova versão.</p>
+							)}
+						</section>
+					)}
 				</fieldset>
 				<footer className="crm-form-save">
 					<span>Os dados acima são obrigatórios.</span>

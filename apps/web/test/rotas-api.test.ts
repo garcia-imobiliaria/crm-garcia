@@ -39,6 +39,7 @@ test("contratos: rotas encaminhadas, arquivos binários e espera longa só para 
 		ROTAS_API.some(([m, r]) => m === metodo && r.test(caminho));
 	for (const [metodo, caminho] of [
 		["GET", "contratos"],
+		["DELETE", `contratos/${id}/documentos/${doc}`],
 		["POST", "contratos"],
 		["GET", "contratos/modelo-base"],
 		["GET", "contratos/configuracao"],

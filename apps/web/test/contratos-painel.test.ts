@@ -16,12 +16,14 @@ test("previsão usa vencimento mensal e taxa real, incluindo 100%", () => {
 	expect(resumoMensal([base], "2026-08")).toEqual({
 		aluguel: 0,
 		administracao: 0,
+		total: 0,
 		proprio: 0,
 		quantidade: 0,
 	});
 	expect(resumoMensal([base], "2026-10")).toEqual({
 		aluguel: 1800,
 		administracao: 1800,
+		total: 1800,
 		proprio: 0,
 		quantidade: 1,
 	});
@@ -41,6 +43,7 @@ test("previsão respeita último vencimento, mês curto, centavos e encerramento
 	expect(resumoMensal([c], "2028-02")).toEqual({
 		aluguel: 1234.56,
 		administracao: 123.46,
+		total: 123.46,
 		proprio: 0,
 		quantidade: 1,
 	});
@@ -86,5 +89,20 @@ test("aluguéis próprios não compõem a taxa de administração", () => {
 			[c, { ...c, proprio: false, valor: "2500", gestao: { administracao_percentual: "10" } }],
 			"2026-10",
 		),
-	).toMatchObject({ aluguel: 4300, administracao: 250, proprio: 1800, quantidade: 2 });
+	).toMatchObject({ aluguel: 2500, administracao: 250, proprio: 1800, total: 2050, quantidade: 2 });
+});
+
+test("valor negociado prevalece sem alterar percentual, inclusive isenção", () => {
+	const c = {
+		inicio: "2026-01-01",
+		fim: "2027-01-01",
+		modalidade: "locacao",
+		valor: "2500",
+		gestao: { administracao_percentual: "10", administracao_valor: "200.01" },
+	};
+	expect(resumoMensal([c], "2026-10")).toMatchObject({ administracao: 200.01, total: 200.01 });
+	expect(
+		resumoMensal([{ ...c, gestao: { ...c.gestao, administracao_valor: "0" } }], "2026-10"),
+	).toMatchObject({ administracao: 0, total: 0 });
+	expect(c.gestao.administracao_percentual).toBe("10");
 });

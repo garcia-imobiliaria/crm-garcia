@@ -54,3 +54,16 @@ O PDF é convertido do Word pelo **LibreOffice** (`soffice --headless`), localme
 - Descartada a coluna `endereco_completo` do contato: o contato já guarda o endereço em partes e o contrato guarda sua cópia.
 - As migrações 018 a 021 da `main` viraram uma só (`020`), junto com a restrição de cônjuge e a de um contrato por imóvel.
 - A exclusão pede a versão na URL (`DELETE /api/contratos/:id?versao=N`).
+
+
+## Ajustes de gestão de contratos (23/10/2026)
+
+- Voltar da edição mantém o contrato selecionado no painel.
+- A administração permite um valor negociado em reais, independente do percentual de referência (10% por padrão). O valor explícito, inclusive zero, prevalece no resumo; os metadados importados são preservados.
+- A previsão mensal separa aluguel de terceiros, administração e imóveis próprios. O total da Garcia é administração + próprios; próprios não integram aluguel nem administração.
+- O botão Adicionar documento abre o seletor e envia o arquivo escolhido automaticamente, na categoria selecionada. Substituições mantêm os anteriores no histórico.
+- Gerentes e administradores podem excluir um anexo após confirmação. A exclusão remove somente o arquivo escolhido; se existir um anterior na categoria, ele volta a ser apresentado. A rota exige confirmação e serializa a operação com anexações do mesmo contrato.
+- Os modelos Word base ficam na área Documentos. Vistoria base mantém Excel e visualização em PDF; entrada e saída usam os arquivos anexados.
+- O formulário de venda usa cartões numerados e participantes expansíveis, com inclusão individual de vendedor/comprador e preenchimento do cônjuge cadastrado.
+
+O modelo base é escolhido no select “Contrato base”, com botão “Download” ao lado, dentro de Documentos. A seleção fica no fluxo do card, sem painel flutuante.

@@ -125,6 +125,12 @@ router.post(
 	express.raw({ type: [...AGREEMENT_FILE_TYPES], limit: "10mb" }),
 	contratos.anexar,
 );
+router.delete(
+	"/contratos/:id/documentos/:arquivoId",
+	gestaoContratos,
+	validarId,
+	contratos.excluirArquivo,
+);
 router.get("/contratos/:id/documentos/:arquivoId", gestaoContratos, validarId, contratos.arquivo);
 
 router.get("/opcoes-cadastro", autorizar("administrador", "gerente", "corretor"), avancado.opcoes);

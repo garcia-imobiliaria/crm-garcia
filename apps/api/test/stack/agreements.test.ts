@@ -1191,3 +1191,76 @@ test("locação externa preserva condições, fiadores e gestão após editar", 
 		409,
 	);
 });
+
+test("exclusão de documento exige confirmação e gestão, isola arquivos e serializa exclusões", async () => {
+	const g = como("gerente");
+	const { dados } = await locacao(g, "Excluir documento QA");
+	const c = checked(await g.post("/api/contratos", { dados }), 201, agreementWriteResponse).dados;
+	const a = checked(await anexar(g, c.id, pdf()), 201, agreementFileResponse).dados;
+	const url = `/api/contratos/${c.id}/documentos/${a.id}`;
+	checked(await g.request("DELETE", url), 400, failureEnvelope);
+	for (const perfil of PERFIS.filter((p) => p !== "gerente" && p !== "administrador"))
+		expect((await como(perfil).request("DELETE", `${url}?confirmar=true`)).status).toBe(403);
+	checked(
+		await g.request("DELETE", `/api/contratos/${inexistente}/documentos/${a.id}?confirmar=true`),
+		404,
+		failureEnvelope,
+	);
+	checked(
+		await g.request("DELETE", `/api/contratos/${c.id}/documentos/${inexistente}?confirmar=true`),
+		404,
+		failureEnvelope,
+	);
+	const respostas = await Promise.all(
+		[g, como("administrador")].map((s) => s.request("DELETE", `${url}?confirmar=true`)),
+	);
+	expect(respostas.map((r) => r.status).sort()).toEqual([204, 404]);
+	expect(
+		checked(await g.get(`/api/contratos/${c.id}`), 200, agreementDetailResponse).dados.arquivos,
+	).toHaveLength(0);
+	expect((await g.get(url)).status).toBe(404);
+	const b = checked(await anexar(g, c.id, pdf()), 201, agreementFileResponse).dados;
+	expect(
+		(
+			await como("administrador").request(
+				"DELETE",
+				`/api/contratos/${c.id}/documentos/${b.id}?confirmar=true`,
+			)
+		).status,
+	).toBe(204);
+});
+test("valor de administração editável preserva percentual e valida valores", async () => {
+	const g = como("gerente");
+	const { dados } = await locacao(g, "Taxa negociada QA");
+	const c = checked(
+		await g.post("/api/contratos", {
+			dados: { ...dados, com_administracao: true, administracao_valor: "125.50" },
+		}),
+		201,
+		agreementWriteResponse,
+	).dados;
+	const detalhe = checked(
+		await g.get(`/api/contratos/${c.id}`),
+		200,
+		agreementDetailResponse,
+	).dados;
+	expect(detalhe.dados).toMatchObject({ administracao_valor: "125.50" });
+	const lista = checked(
+		await g.get("/api/contratos?modalidade=locacao"),
+		200,
+		agreementListResponse,
+	).dados;
+	expect(lista.find((x) => x.id === c.id)?.gestao).toMatchObject({
+		administracao_percentual: "10",
+		administracao_valor: "125.50",
+	});
+	for (const valor of ["-1", "abc", "Infinity", 12])
+		checked(
+			await g.put(`/api/contratos/${c.id}`, {
+				versao: 1,
+				dados: { ...dados, administracao_valor: valor },
+			}),
+			400,
+			failureEnvelope,
+		);
+});

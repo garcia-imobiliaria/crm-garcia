@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { AgreementKind } from "@crm/shared";
 
 const MODELOS = {
@@ -20,8 +20,7 @@ const ARQUIVOS: Record<keyof typeof MODELOS, string> = {
 };
 
 /**
- * Download of the editable base models (Word with red fields, no registry data). The menu closes
- * on an outside click or Escape.
+ * Inline selection and download of editable base models without registry data.
  *
  * @param props - Component props.
  * @param props.modalidade - Modality being listed; limits the models offered.
@@ -33,28 +32,12 @@ export default function DownloadContratoBase({
 }: {
 	modalidade: AgreementKind | undefined;
 }) {
-	const [aberto, setAberto] = useState(false),
-		[modelo, setModelo] = useState<keyof typeof MODELOS>(
+	const selectId = useId();
+	const [modelo, setModelo] = useState<keyof typeof MODELOS>(
 			modalidade === "venda" ? "venda" : "fiador",
 		),
 		[erro, setErro] = useState(""),
 		[baixando, setBaixando] = useState(false);
-	const ref = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		if (!aberto) return;
-		const fechar = (e: PointerEvent) => {
-			if (e.target instanceof Node && !ref.current?.contains(e.target)) setAberto(false);
-		};
-		const tecla = (e: KeyboardEvent) => {
-			if (e.key === "Escape") setAberto(false);
-		};
-		document.addEventListener("pointerdown", fechar);
-		document.addEventListener("keydown", tecla);
-		return () => {
-			document.removeEventListener("pointerdown", fechar);
-			document.removeEventListener("keydown", tecla);
-		};
-	}, [aberto]);
 	async function baixar() {
 		setErro("");
 		setBaixando(true);
@@ -85,7 +68,6 @@ export default function DownloadContratoBase({
 			setTimeout(() => {
 				URL.revokeObjectURL(url);
 			}, 60000);
-			setAberto(false);
 		} catch (e) {
 			setErro(e instanceof Error ? e.message : "Não foi possível baixar o modelo.");
 		} finally {
@@ -93,59 +75,41 @@ export default function DownloadContratoBase({
 		}
 	}
 	return (
-		<div className="crm-base-download" ref={ref}>
-			<button
-				type="button"
-				className="crm-secondary"
-				aria-expanded={aberto}
-				onClick={() => {
-					setAberto(!aberto);
-				}}
-			>
-				Download contrato base ▾
-			</button>
-			{aberto && (
-				<div className="crm-base-download-panel">
-					<label className="crm-field">
-						Modelo
-						<select
-							value={modelo}
-							disabled={baixando}
-							onChange={(e) => {
-								const v = (Object.keys(MODELOS) as (keyof typeof MODELOS)[]).find(
-									(k) => k === e.target.value,
-								);
-								if (v) setModelo(v);
-							}}
-						>
-							{(Object.entries(MODELOS) as [keyof typeof MODELOS, string][])
-								.filter(([k]) =>
-									k === "venda" ? modalidade !== "locacao" : modalidade !== "venda",
-								)
-								.map(([k, n]) => (
-									<option key={k} value={k}>
-										{n}
-									</option>
-								))}
-						</select>
-					</label>
-					<p className="crm-muted">
-						Word editável com campos em vermelho, sem dados de contatos ou imóveis.
-					</p>
-					{erro && (
-						<p role="alert" className="crm-error-banner">
-							{erro}
-						</p>
-					)}
-					<button
-						className="crm-primary"
-						type="button"
-						disabled={baixando}
-						onClick={() => void baixar()}
-					>
-						{baixando ? "Preparando…" : "Baixar Word"}
-					</button>
-				</div>
+		<div className="crm-base-download">
+			<label htmlFor={selectId}>Contrato base</label>
+			<div className="crm-base-download-controls">
+				<select
+					id={selectId}
+					value={modelo}
+					disabled={baixando}
+					onChange={(e) => {
+						const v = (Object.keys(MODELOS) as (keyof typeof MODELOS)[]).find(
+							(k) => k === e.target.value,
+						);
+						if (v) setModelo(v);
+					}}
+				>
+					{(Object.entries(MODELOS) as [keyof typeof MODELOS, string][])
+						.filter(([k]) => (k === "venda" ? modalidade !== "locacao" : modalidade !== "venda"))
+						.map(([k, n]) => (
+							<option key={k} value={k}>
+								{n}
+							</option>
+						))}
+				</select>
+				<button
+					className="crm-primary"
+					type="button"
+					disabled={baixando}
+					onClick={() => void baixar()}
+				>
+					{baixando ? "Preparando…" : "Download"}
+				</button>
+			</div>
+			{erro && (
+				<p role="alert" className="crm-error-banner">
+					{erro}
+				</p>
 			)}
 		</div>
 	);

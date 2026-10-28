@@ -196,21 +196,67 @@ test("corretor prepara o contrato mas não baixa nem configura", async ({ page }
 	await page.goto("/contratos?modalidade=locacao");
 	await expect(page.getByRole("heading", { name: "Contratos · Locação" })).toBeVisible();
 	await expect(page.getByRole("link", { name: "Configuração padrão" })).toBeHidden();
-	await expect(page.getByRole("button", { name: /Download contrato base/ })).toBeHidden();
+	await expect(page.getByRole("combobox", { name: "Contrato base", exact: true })).toBeHidden();
 	await page.goto("/contratos/configuracao");
 	await expect(page.getByRole("status")).toContainText("não tem permissão");
 });
 
-test("gestão altera a configuração padrão e baixa um modelo base", async ({ page }) => {
+test("gestão altera a configuração padrão e baixa um modelo base", async ({ page, api }, info) => {
+	const g = await api.como("gerente");
+	const dono = await pessoa(g, {}),
+		inq = await pessoa(g, {});
+	const imovel = checked(
+		await g.post("/api/imoveis", buildProperty({ finalidade: "aluguel" })),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	const c = checked(
+		await g.post("/api/contratos", {
+			dados: {
+				externo: true,
+				modalidade: "locacao",
+				titulo: "Modelos base QA",
+				imovel_id: imovel.id,
+				aluguel: "1500",
+				inicio: "2026-01-01",
+				fim: "2030-01-01",
+				locadores: [{ contato_id: dono.id, nome: dono.nome, tipo_pessoa: "fisica" }],
+				locatarios: [{ contato_id: inq.id, nome: inq.nome, tipo_pessoa: "fisica" }],
+			},
+		}),
+		201,
+		agreementWriteResponse,
+	).dados;
 	await entrar(page, "gerente");
 	await page.goto("/contratos/configuracao");
 	await expect(page.getByRole("heading", { name: "Configuração padrão" })).toBeVisible();
 	await expectAccessible(page);
-	await page.goto("/contratos?modalidade=locacao");
-	await page.getByRole("button", { name: /Download contrato base/ }).click();
+	await page.goto(`/contratos?modalidade=locacao&contrato=${c.id}`);
+	const modelo = page.getByRole("combobox", { name: "Contrato base", exact: true });
+	await expect(modelo).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: /Download contrato base|Baixar Word/ }),
+	).toHaveCount(0);
+	await expect(page.locator(".crm-base-download").getByRole("button")).toHaveCount(1);
+	await modelo.selectOption("seguro");
+	const botao = page.getByRole("button", { name: "Download", exact: true });
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await modelo.scrollIntoViewIfNeeded();
+		const campo = await modelo.boundingBox(),
+			download = await botao.boundingBox();
+		expect(campo).not.toBeNull();
+		expect(download).not.toBeNull();
+		expect(download?.x ?? 0).toBeGreaterThanOrEqual((campo?.x ?? 0) + (campo?.width ?? 0));
+		expect(Math.abs((download?.y ?? 0) - (campo?.y ?? 0))).toBeLessThan(5);
+		await page.screenshot({ path: info.outputPath(`modelo-base-${String(width)}.png`) });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+			true,
+		);
+	}
 	const download = page.waitForEvent("download");
-	await page.getByRole("button", { name: "Baixar Word" }).click();
-	expect((await download).suggestedFilename()).toBe("Contrato base - Locação fiador.docx");
+	await page.getByRole("button", { name: "Download", exact: true }).click();
+	expect((await download).suggestedFilename()).toBe("Contrato base - Locação seguro-fiança.docx");
 });
 
 test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF para visualizar", async ({

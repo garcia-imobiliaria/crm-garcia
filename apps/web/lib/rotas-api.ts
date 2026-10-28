@@ -22,6 +22,7 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 	["GET", new RegExp(`^contratos/${uuid}/vistoria/[^/]+$`)],
 	["POST", new RegExp(`^contratos/${uuid}/documentos$`)],
 	["GET", new RegExp(`^contratos/${uuid}/documentos/${uuid}$`)],
+	["DELETE", new RegExp(`^contratos/${uuid}/documentos/${uuid}$`)],
 	["GET", new RegExp(`^contatos/${uuid}/conjuges$`)],
 	["POST", /^geocodificacao$/],
 	["GET", /^contatos$/],

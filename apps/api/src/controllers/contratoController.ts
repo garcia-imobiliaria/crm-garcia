@@ -240,7 +240,10 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 				...("garantia" in d && d.modalidade === "locacao"
 					? { vencimento: d.vencimento, dia_pagamento: d.dia_pagamento, uso: d.uso }
 					: {}),
-				...(!d.gestao && d.com_administracao ? { administracao_percentual: "10" } : {}),
+				...(d.gestao?.administracao_percentual === undefined && d.com_administracao
+					? { administracao_percentual: "10" }
+					: {}),
+				...(d.administracao_valor != null ? { administracao_valor: d.administracao_valor } : {}),
 			};
 			dados.push({
 				proprio: proprios.has(r.imovel_id),
@@ -525,6 +528,32 @@ async function arquivo(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
+ * Deletes only the confirmed attachment, serialized with uploads on the same contract.
+ *
+ * @param req - HTTP request.
+ * @param res - HTTP response.
+ * @param next - Unexpected error handler.
+ */
+async function excluirArquivo(req: Request, res: Response, next: NextFunction) {
+	try {
+		if (req.query.confirmar !== "true") throw new ErroContrato("Confirme a exclusão do documento.");
+		const arquivoId = parametro(req, "arquivoId");
+		if (!UUID.test(arquivoId)) throw new ErroContrato("Arquivo não encontrado.", 404);
+		await transacao(async (db) => {
+			const c = await obter(db, usuarioDe(req), parametro(req, "id"), true);
+			const r = await db.query(
+				"DELETE FROM contrato_arquivos WHERE contrato_id=$1 AND id=$2 RETURNING id",
+				[c.id, arquivoId],
+			);
+			if (!r.rowCount) throw new ErroContrato("Arquivo não encontrado.", 404);
+		});
+		res.status(204).end();
+	} catch (e) {
+		tratar(e, res, next);
+	}
+}
+
+/**
  * DELETE /contratos/:id?versao=: exclui o contrato e libera o imóvel; versões e anexos ficam.
  *
  * @param req - Requisição HTTP.
@@ -579,7 +608,18 @@ async function modeloBase(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-export { anexar, arquivo, baixar, configuracao, detalhe, excluir, listar, modeloBase, salvar };
+export {
+	excluirArquivo,
+	anexar,
+	arquivo,
+	baixar,
+	configuracao,
+	detalhe,
+	excluir,
+	listar,
+	modeloBase,
+	salvar,
+};
 
 /** Generates the same blank visit checklist for entry and exit from current property data. */
 export async function vistoria(req: Request, res: Response, next: NextFunction) {

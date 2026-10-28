@@ -547,6 +547,19 @@ export function validarContrato(b: unknown): AgreementData {
 	// Never accept a client-supplied snapshot: the server captures it after access checks.
 	if (b.com_administracao !== undefined) dados.com_administracao = b.com_administracao;
 
+	if (b.administracao_valor !== undefined) {
+		if (
+			b.administracao_valor !== null &&
+			(b.modalidade !== "locacao" ||
+				typeof b.administracao_valor !== "string" ||
+				!VALOR.test(b.administracao_valor))
+		)
+			throw new ErroContrato("Revise o valor da administração.", 400, {
+				administracao_valor: "Informe um valor monetário válido, maior ou igual a zero.",
+			});
+		dados.administracao_valor =
+			b.administracao_valor === null ? null : Number(b.administracao_valor).toFixed(2);
+	}
 	if (financeiro) dados.financeiro = financeiro;
 	if (dados.externo && dados.modalidade !== "venda" && b.dia_pagamento !== undefined) {
 		if (

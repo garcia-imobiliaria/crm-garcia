@@ -142,6 +142,7 @@ export const agreementFinance = z.object({
 	finalizacao: z.string(),
 });
 const administrationFields = {
+	administracao_valor: z.string().nullable().optional(),
 	financeiro: agreementFinance.optional(),
 	dia_pagamento: z.number().int().min(1).max(31).optional(),
 	gestao: agreementManagement.optional(),

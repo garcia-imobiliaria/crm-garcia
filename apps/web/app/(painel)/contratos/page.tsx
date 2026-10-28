@@ -1,7 +1,6 @@
 import Link from "next/link";
 import VistoriaEditor from "@/app/components/VistoriaEditor";
 import ContratosPainel from "@/app/components/ContratosPainel";
-import DownloadContratoBase from "@/app/components/DownloadContratoBase";
 import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 import type { ParametrosBusca } from "@/lib/tipos";
 import {
@@ -121,9 +120,7 @@ export default async function Contratos({
 							Configuração padrão
 						</Link>
 					)}
-					{gestor && mod !== "temporada" && (
-						<DownloadContratoBase key={mod ?? "todos"} modalidade={mod} />
-					)}
+
 					{mod && (
 						<>
 							<Link href={`/contratos/novo?modalidade=${mod}&externo=1`} className="crm-secondary">
