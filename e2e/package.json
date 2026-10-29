@@ -5,21 +5,15 @@
 	"type": "module",
 	"scripts": {
 		"test:e2e": "playwright test",
-		"check": "tsc --noEmit",
+		"check": "bun check --no-script",
 		"lint": "eslint"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.13.0",
 		"@crm/shared": "workspace:*",
 		"@crm/testing": "workspace:*",
-		"@eslint/js": "^9.39.5",
 		"@playwright/test": "^1.64.0",
 		"@types/node": "^26.6.5",
-		"eslint": "^9.39.5",
-		"eslint-config-prettier": "^10.1.8",
-		"globals": "^14.0.0",
-		"jszip": "3.10.1",
-		"typescript": "^5.9",
-		"typescript-eslint": "^8.71.1"
+		"jszip": "3.10.1"
 	}
 }

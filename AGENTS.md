@@ -27,9 +27,9 @@ Bun (version in `.bun-version`) is the runtime and package manager, with workspa
 | --- | --- |
 | `bun run dev:api` / `bun run dev:web` | Dev servers (panel on http://localhost:3001) |
 | `bun run db:up` / `bun run db:seed` | PostgreSQL and Mailpit in Docker / realistic local data |
-| `bun run format:check` | Formatting (Prettier) |
+| `bun run format:check` | Formatting (`bun fmt`, reads `prettier.config.mjs`) |
 | `bun run lint` | ESLint (all workspaces) |
-| `bun run check` | Type-check (all workspaces) |
+| `bun run check` | Type-check (`bun check`, all workspaces) |
 | `bun run test` | Unit tests |
 | `bun run test:integration` | Panel + API over `/api/*` (`test/stack`) and in-process cases (builds first, needs `db:up`) |
 | `bun run test:smoke` | Built panel + API over HTTP (builds first, needs `db:up`) |
@@ -57,7 +57,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 - Migrations: change the Drizzle schema in `packages/database/src/schema`, run `bun run db:generate`, review and commit the generated SQL (CI fails without it). Never edit an applied migration. Functions, triggers and data go in a custom migration (`drizzle-kit generate --custom`). Before go-live migrations may be squashed into a new baseline, but say so first, since local databases then need re-creating.
 - API layering: routes wire HTTP, controllers parse requests and shape responses, services hold business rules, SQL stays parameterized.
 - API errors use `{ sucesso: false, mensagem }`. Handle errors at the boundary; do not catch just to log and rethrow.
-- Readable code, enforced by `eslint.quality.mjs` in every workspace: names of at least three characters that say what the value is (`evento`, not `e`; `contato`, not `c`; `ctx`, `req`, `res`, `id`, `db` are fine), no index loops when an array method or `for...of` reads better, `async`/`await` with `try`/`catch` instead of `.then()`/`.catch()` chains, `catch (erro)` (or `falha` where `erro` is already a React state), named columns instead of `SELECT *`. `eslint-disable` comments are ignored and reported.
+- Readable code, enforced in every workspace by the root `eslint.config.mjs`: names of at least three characters that say what the value is (`evento`, not `e`; `contato`, not `c`; `ctx`, `req`, `res`, `id`, `db` are fine), no index loops when an array method or `for...of` reads better, `async`/`await` with `try`/`catch` instead of `.then()`/`.catch()` chains, `catch (erro)` (or `falha` where `erro` is already a React state), named columns instead of `SELECT *`. `eslint-disable` comments are ignored and reported.
 - Check for an existing dependency or platform API before adding a package.
 - Pure file moves or renames: `git mv`, not read/write/delete.
 - Keep docs in sync with behavior; no speculative docs.

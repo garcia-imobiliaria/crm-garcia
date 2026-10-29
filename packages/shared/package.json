@@ -9,17 +9,10 @@
 		"zod": "^4"
 	},
 	"devDependencies": {
-		"@eslint/js": "^9.39.5",
-		"eslint": "^9.39.5",
-		"eslint-config-prettier": "^10.1.8",
-		"eslint-plugin-jsdoc": "^65.2.2",
-		"globals": "^14.0.0",
-		"typescript": "^5.9",
-		"typescript-eslint": "^8.71.1",
 		"vitest": "^4.1.11"
 	},
 	"scripts": {
-		"check": "tsc --noEmit",
+		"check": "bun check --no-script",
 		"lint": "eslint --max-warnings=0",
 		"test": "bun --bun vitest run"
 	}

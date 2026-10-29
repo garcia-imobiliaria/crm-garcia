@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, test } from "vitest";
+import { ESLint } from "eslint";
+import { beforeAll, describe, expect, test } from "vitest";
 
 const root = join(import.meta.dirname, "../../..");
 
@@ -22,14 +23,41 @@ function workspaces(): string[] {
 	});
 }
 
+/** Severity `error` as ESLint normalizes it in a calculated config. */
+const ERROR = 2;
+
+/** Quality rules every TypeScript file must get as errors. */
+const QUALITY_RULES = [
+	"id-length",
+	"unicorn/prevent-abbreviations",
+	"unicorn/catch-error-name",
+	"no-restricted-syntax",
+	"eqeqeq",
+	"@typescript-eslint/no-non-null-assertion",
+	"@typescript-eslint/switch-exhaustiveness-check",
+];
+
 describe("shared ESLint rules", () => {
+	const eslint = new ESLint({ cwd: root });
+
+	// Loading the config imports every plugin (Next.js, typescript-eslint, unicorn), which can
+	// take longer than a test's timeout on a busy CI runner; each case then reads it from cache.
+	beforeAll(async () => {
+		await eslint.calculateConfigForFile("probe.ts");
+	}, 60_000);
+
 	test.each(workspaces())(
 		"%s applies the quality rules and the inline-disable ban",
-		(workspace) => {
-			const config = readFileSync(join(root, workspace, "eslint.config.mjs"), "utf8");
-			expect(config).toContain("eslint.quality.mjs");
-			expect(config).toContain("...qualityRules");
-			expect(config).toContain("linterOptions: qualityLinterOptions");
+		async (workspace) => {
+			// The file does not need to exist: the config is resolved from its path.
+			const config: unknown = await eslint.calculateConfigForFile(`${workspace}/probe.ts`);
+			expect(config).toMatchObject({
+				linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: ERROR },
+			});
+			const rules =
+				typeof config === "object" && config !== null && "rules" in config ? config.rules : {};
+			for (const rule of QUALITY_RULES) expect(rules, rule).toHaveProperty([rule, 0], ERROR);
+			expect(JSON.stringify(rules)).toContain("then|catch|finally");
 		},
 	);
 });

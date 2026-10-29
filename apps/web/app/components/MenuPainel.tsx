@@ -44,14 +44,18 @@ export default function MenuPainel({
 		if (pathname !== "/" && !pathname.startsWith("/imovel/")) {
 			try {
 				sessionStorage.removeItem("crm-catalogo-retorno");
-			} catch {}
+			} catch {
+				// Storage is unavailable (private mode); there is nothing to clear.
+			}
 		}
 	}, [pathname]);
 	function navegar(evento: MouseEvent<HTMLAnchorElement>, href: string) {
 		if (href !== "/") {
 			try {
 				sessionStorage.removeItem("crm-catalogo-retorno");
-			} catch {}
+			} catch {
+				// Storage is unavailable (private mode); there is nothing to clear.
+			}
 			return;
 		}
 		if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;

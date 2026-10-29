@@ -5,6 +5,7 @@
 !package.json
 !bun.lock
 !.bun-version
+!tsconfig.base.json
 !apps/*/package.json
 !packages/*/package.json
 !tools/*/package.json
@@ -25,7 +26,6 @@
 **/*.test.ts
 **/*.test.tsx
 **/vitest.config.ts
-**/eslint.config.mjs
 **/.env*
 **/uploads/
 **/*.tsbuildinfo

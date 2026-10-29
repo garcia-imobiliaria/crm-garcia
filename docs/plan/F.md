@@ -109,7 +109,7 @@ Kept for history. The modules now live in `packages/domain` (F-14), and the rout
 - **Problem:** six workspaces have independent `tsconfig`s with different module settings; six ESLint configs repeat each other; versions drift (`@types/nodemailer` 8 against `nodemailer` 10, two ESLint ranges, `eslint-config-next` behind `next`); `engines` says Bun `>=1.3` while `.bun-version` pins 1.4.3.
 - **Acceptance:**
   - `tsconfig.base.json` with the shared strict options; each workspace extends it and keeps only what differs.
-  - One shared ESLint base next to `eslint.jsdoc.mjs`; workspace configs keep only their differences.
+  - One root `eslint.config.mjs`: the shared rules plus each workspace's differences, scoped by path.
   - Shared versions declared once (Bun workspace catalogs, if the pinned Bun supports them) and the drift above fixed; `engines.bun` matches `.bun-version`.
 - **Out of scope:** project references and build steps for `packages/*` (they stay source-only).
 

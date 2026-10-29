@@ -17,20 +17,19 @@ import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./Cara
 import EnderecoCampos from "./EnderecoCampos";
 import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
 import LocalizacaoImovel from "./LocalizacaoImovel";
-import {
-	CatalogoCaracteristicas,
-	DadosComplementaresForm,
-	dadosDaResposta,
-	mensagemDeErro,
-	OpcoesVinculos,
-	RegistroArquivo,
-	VinculoProprietario,
-} from "./tipos";
+import { dadosDaResposta, mensagemDeErro } from "./tipos";
 import VinculosContatos from "./VinculosContatos";
 
 import type { InputHTMLAttributes, SubmitEvent } from "react";
 
-import type { ImovelCompleto } from "./tipos";
+import type {
+	CatalogoCaracteristicas,
+	DadosComplementaresForm,
+	ImovelCompleto,
+	OpcoesVinculos,
+	RegistroArquivo,
+	VinculoProprietario,
+} from "./tipos";
 
 /** Estado do formulário: textos e valores monetários como string, para edição. */
 interface DadosForm {

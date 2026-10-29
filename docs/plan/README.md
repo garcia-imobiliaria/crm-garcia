@@ -34,7 +34,7 @@ Cheap, continuous rules instead of big clean-up sweeps later.
 
 1. **CI green is not optional.** A red pipeline that everyone ignores protects nothing. Lint stays at zero once M1-01 lands, so any new finding fails the build.
 2. **Leave touched code clean.** Files you change end with zero lint findings and real JSDoc on exports. No sweeps over files you did not need to touch.
-3. **No silenced checks.** No `eslint-disable`, `@ts-ignore`/`@ts-expect-error`, `as any`, `as unknown as`, non-null `!` to dodge `undefined`, or relaxed config. `as const` and `satisfies` are fine. Since 2026-10-16 the linter enforces this (`eslint.quality.mjs`: inline disables are ignored and reported, `as unknown as` and `!` are errors); a `tools/ci` test keeps every workspace on the shared rules.
+3. **No silenced checks.** No `eslint-disable`, `@ts-ignore`/`@ts-expect-error`, `as any`, `as unknown as`, non-null `!` to dodge `undefined`, or relaxed config. `as const` and `satisfies` are fine. Since 2026-10-16 the linter enforces this (root `eslint.config.mjs`: inline disables are ignored and reported, `as unknown as` and `!` are errors); a `tools/ci` test keeps every workspace on the shared rules.
 4. **Test-first** as `AGENTS.md` describes: red, green, refactor; a bug fix starts with a failing regression test.
 5. **Infrastructure is bounded.** Milestone F ([F.md](F.md)) is the one window for deploy, storage, CI and structure work. After F, no new test, CI or build tooling until M2 ends unless a real failure shows the need.
 6. **Debt is written down with a trigger.** A shortcut goes into [Parked](#parked-debt-register) with what it costs and what event makes it due. When the trigger fires, it becomes a slice.
@@ -42,7 +42,7 @@ Cheap, continuous rules instead of big clean-up sweeps later.
 8. **Language stays as it is.** Identifiers, UI and domain docs in pt-BR; tooling, contributor docs and commits in English (`AGENTS.md`). No rename, no i18n.
 9. **Only source enters git.** Generated output (code graphs such as `graphify-out/`, screenshots, build output), uploads and local data stay out; `.gitignore` covers them. Changes reach `dev` and `main` through PRs ([branches](decisions/branches.md)).
 10. **Agent configuration earns its place.** `AGENTS.md` files and `docs/qa/README.md` are shared by every agent. A hook, skill, subagent or extra MCP server is added only when a repeated agent failure shows the need, like debt with a trigger.
-11. **Readable code.** Descriptive names, modern syntax and named SQL columns, as `AGENTS.md` lists and `eslint.quality.mjs` enforces. Rename with the TypeScript rename (editor or language service), which follows every reference, rather than text replacement.
+11. **Readable code.** Descriptive names, modern syntax and named SQL columns, as `AGENTS.md` lists and the root `eslint.config.mjs` enforces. Rename with the TypeScript rename (editor or language service), which follows every reference, rather than text replacement.
 
 ## Milestones
 
