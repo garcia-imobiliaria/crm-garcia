@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ESLint } from "eslint";
-import { describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
 
 const root = join(import.meta.dirname, "../../..");
 
@@ -39,6 +39,12 @@ const QUALITY_RULES = [
 
 describe("shared ESLint rules", () => {
 	const eslint = new ESLint({ cwd: root });
+
+	// Loading the config imports every plugin (Next.js, typescript-eslint, unicorn), which can
+	// take longer than a test's timeout on a busy CI runner; each case then reads it from cache.
+	beforeAll(async () => {
+		await eslint.calculateConfigForFile("probe.ts");
+	}, 60_000);
 
 	test.each(workspaces())(
 		"%s applies the quality rules and the inline-disable ban",
