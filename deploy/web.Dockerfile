@@ -16,6 +16,7 @@ COPY packages/testing/package.json packages/testing/
 COPY tools/ci/package.json tools/ci/
 COPY e2e/package.json e2e/
 RUN bun install --frozen-lockfile --filter @crm/web
+COPY tsconfig.base.json ./
 COPY packages/shared/src packages/shared/src
 COPY apps/web apps/web
 # Variáveis públicas são embutidas no JavaScript do navegador durante o build.

@@ -6,9 +6,11 @@ import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-map
 import { lerPaginaCatalogo } from "@/lib/catalogo";
 import { fecharAoInteragirFora } from "@/lib/janela-mapa";
 
-import { LimitesMapa, mensagemDeErro } from "./tipos";
+import { mensagemDeErro } from "./tipos";
 
 import type { Imovel } from "@/lib/tipos";
+
+import type { LimitesMapa } from "./tipos";
 
 declare global {
 	interface Window {

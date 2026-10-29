@@ -1,15 +1,5 @@
 {
-    "compilerOptions": {
-        "target": "ESNext",
-        "module": "ESNext",
-        "moduleResolution": "bundler",
-        "lib": ["ESNext"],
-        "types": ["bun"],
-        "strict": true,
-        "noUncheckedIndexedAccess": true,
-        "noEmit": true,
-        "skipLibCheck": true,
-        "verbatimModuleSyntax": true
-    },
-    "include": ["src", "test", "vitest.config.ts", "eslint.config.mjs", "drizzle.config.ts"]
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": { "types": ["bun"] },
+    "include": ["src", "test", "vitest.config.ts", "drizzle.config.ts"]
 }
