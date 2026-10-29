@@ -4,12 +4,12 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"check": "tsc --noEmit",
+		"check": "bun check --no-script",
 		"lint": "eslint --max-warnings=0",
 		"test": "bun --bun vitest run"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.3",
+		"@types/bun": "^1.4.4",
 		"@types/node": "^26.6.5",
 		"eslint": "^9.39.5"
 	}

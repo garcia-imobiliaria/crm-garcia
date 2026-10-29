@@ -27,9 +27,9 @@ Bun (version in `.bun-version`) is the runtime and package manager, with workspa
 | --- | --- |
 | `bun run dev:api` / `bun run dev:web` | Dev servers (panel on http://localhost:3001) |
 | `bun run db:up` / `bun run db:seed` | PostgreSQL and Mailpit in Docker / realistic local data |
-| `bun run format:check` | Formatting (Prettier) |
+| `bun run format:check` | Formatting (`bun fmt`, reads `prettier.config.mjs`) |
 | `bun run lint` | ESLint (all workspaces) |
-| `bun run check` | Type-check (all workspaces) |
+| `bun run check` | Type-check (`bun check`, all workspaces) |
 | `bun run test` | Unit tests |
 | `bun run test:integration` | Panel + API over `/api/*` (`test/stack`) and in-process cases (builds first, needs `db:up`) |
 | `bun run test:smoke` | Built panel + API over HTTP (builds first, needs `db:up`) |

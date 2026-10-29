@@ -2,7 +2,7 @@
 	"name": "crm-garcia",
 	"private": true,
 	"engines": {
-		"bun": ">=1.3"
+		"bun": ">=1.4.4"
 	},
 	"workspaces": [
 		"apps/*",
@@ -24,8 +24,8 @@
 		"test:smoke": "bun run build && bun run --filter @crm/api test:smoke",
 		"test:e2e": "bun run build && bun run --filter @crm/e2e test:e2e",
 		"test:ambiente": "bun run --filter @crm/api test:ambiente",
-		"format": "prettier --write .",
-		"format:check": "prettier --check .",
+		"format": "bun fmt --no-script",
+		"format:check": "bun fmt --no-script --check",
 		"knip": "bunx knip@6.41.0",
 		"db:up": "docker compose up -d --wait db mail",
 		"db:migrate": "bun run --filter @crm/database migrate",

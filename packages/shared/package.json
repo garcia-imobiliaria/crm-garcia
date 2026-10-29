@@ -12,7 +12,7 @@
 		"vitest": "^4.1.11"
 	},
 	"scripts": {
-		"check": "tsc --noEmit",
+		"check": "bun check --no-script",
 		"lint": "eslint --max-warnings=0",
 		"test": "bun --bun vitest run"
 	}
