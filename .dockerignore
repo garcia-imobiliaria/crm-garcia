@@ -26,7 +26,6 @@
 **/*.test.ts
 **/*.test.tsx
 **/vitest.config.ts
-**/eslint.config.mjs
 **/.env*
 **/uploads/
 **/*.tsbuildinfo

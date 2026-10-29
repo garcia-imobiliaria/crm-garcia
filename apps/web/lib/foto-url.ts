@@ -18,6 +18,8 @@ export function fotoAmpliada(url: string) {
 			/^\/[A-Za-z0-9_-]+$/.test(endereco.pathname)
 		)
 			return `${url}=s1600`;
-	} catch {}
+	} catch {
+		// Not a valid URL: keep it as given.
+	}
 	return url;
 }

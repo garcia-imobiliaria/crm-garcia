@@ -143,7 +143,9 @@ export default function CatalogoImoveis({
 				arquivo ? "crm-arquivo-retorno" : "crm-catalogo-retorno",
 				`${base}?${filtros}`,
 			);
-		} catch {}
+		} catch {
+			// Storage is unavailable (private mode, quota); the URL still keeps the filters.
+		}
 		window.history.replaceState(null, "", `${base}?${filtros}`);
 	}, [filtros, base, arquivo]);
 	function aplicar(evento: SubmitEvent<HTMLFormElement>) {

@@ -30,17 +30,11 @@
 	},
 	"devDependencies": {
 		"@crm/testing": "workspace:*",
-		"@eslint/js": "^9.39.5",
 		"@types/bun": "^1.4.3",
 		"@types/cors": "^2.8.19",
 		"@types/express": "^5",
 		"@types/jsonwebtoken": "^9.0.10",
 		"@types/nodemailer": "^8.0.2",
-		"@types/pg": "^8.23.1",
-		"eslint": "^9.39.5",
-		"eslint-config-prettier": "^10.1.8",
-		"globals": "^14.0.0",
-		"typescript": "^5.9",
-		"typescript-eslint": "^8.71.1"
+		"@types/pg": "^8.23.1"
 	}
 }
