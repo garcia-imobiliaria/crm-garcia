@@ -40,11 +40,11 @@
 - Histórico de alterações + métricas de desempenho nos portais/site
 - Banco de dados histórico (imóveis já vendidos/alugados, por nós ou terceiros) p/ inteligência de mercado
 
-#### Características estruturadas e condomínio
-- Cadastrar/editar características separadamente da descrição, em catálogo extensível: **do imóvel**, **do condomínio** e **informações gerais**. Organizar ambientes, comodidades, estruturas, segurança e serviços dentro dessas categorias.
+#### Características estruturadas e área comum
+- Cadastrar/editar características separadamente da descrição, em catálogo extensível: **do imóvel**, **área comum** e **informações gerais**. Organizar ambientes, comodidades, estruturas, segurança e serviços dentro dessas categorias.
 - Exemplos confirmados: cozinha, suíte master, churrasqueira, quadra de futebol, quadra poliesportiva, sauna e portaria 24 horas.
 - Distinguir infraestrutura privativa da compartilhada, com códigos diferentes para churrasqueira, quadras, sauna etc. Uma casa pode ter quadra privativa sem pertencer a condomínio.
-- Considerar tipo de imóvel e vínculo explícito com condomínio na apresentação/validação das opções. O nome de edifício importado não confirma sozinho esse vínculo.
+- As opções de área comum aparecem conforme tipo/uso do imóvel; o formulário não pergunta se o imóvel pertence a condomínio (decisão de Hermano, 29/09/2026). O campo `em_condominio` continua existindo para dados importados e para o filtro "Em condomínio"; o nome de edifício importado não confirma sozinho esse vínculo.
 - Persistir características e recuperar seleções na edição; prepará-las para filtros e apresentação pública. Reutilizar atributos já estruturados, como mobiliado e aceita pet, sem criar cópias no catálogo.
 - Mudança de tipo ou condomínio não pode apagar características silenciosamente: conservar a seleção, identificar incompatibilidades e exigir revisão explícita antes de salvar o novo contexto.
 
@@ -62,10 +62,10 @@
 - Interfaces simples, pouca poluição, boa hierarquia e informações resumidas; detalhes completos na página do imóvel.
 - Buscar três cartões por linha no desktop, preservando legibilidade e espaço para mapa; adaptar colunas para telas menores.
 - Filtros expansíveis, avançados recolhidos inicialmente.
-- **Confirmado pelo usuário:** preços aparecem nos cartões, respeitando `mostrar_valor_site` por imóvel.
+- **Confirmado pelo usuário:** preços aparecem nos cartões. O controle único "Exibir preço no site" foi retirado (Hermano, 29/09/2026); o cadastro tem "Exibir preço de venda" e "Exibir preço de locação", e a vitrine esconde o valor da finalidade desmarcada. O antigo `mostrar_valor_site` não aparece mais no formulário, mas a vitrine ainda o respeita quando está `false` (dados anteriores).
 - **Confirmado pelo usuário:** preservar o tamanho útil do mapa e reduzir para duas colunas quando necessário.
 - **Confirmado pelo usuário:** temporada usa valor de referência por diária, sem reservas ou calendário nesta etapa. Cadastro interno, edição, detalhe e filtro de temporada implementados; apresentação pública depende da etapa do site.
-- Autorização de publicação deve combinar os campos existentes (`publicado_site`, `privado`, disponibilidade e `mostrar_valor_site`) conforme política definida antes de expor a API pública; definir também a precisão de endereço/coordenadas públicas.
+- Autorização de publicação deve combinar os campos existentes (`publicado_site`, `privado`, disponibilidade e exibição de preço por finalidade) conforme política definida antes de expor a API pública; definir também a precisão de endereço/coordenadas públicas.
 
 ### 5. Documentos e Contratos
 - Gerador de contrato: usuário preenche campos, sistema gera Word + PDF (locação e venda de herdeiros; temporada e outros casos como contrato externo). Ver [CONTRATOS.md](CONTRATOS.md).
@@ -83,7 +83,7 @@
 - Login integrado ao painel/API, permissões por perfil e cadastro de usuários pelo administrador
 - Solicitação de exclusão pelo corretor, revisão pelo administrador/gerente e registro da decisão
 - Busca/filtros/paginação, validações, migrações incrementais e testes automatizados
-- Catálogo de 25 características, vínculo explícito com condomínio, cadastro/edição/detalhe categorizados e validação de contexto sem perda silenciosa de seleções
+- Catálogo de 25 características (do imóvel, área comum e gerais), cadastro/edição/detalhe categorizados e validação de contexto sem perda silenciosa de seleções
 - Finalidades combináveis (Venda, Aluguel e Temporada), diária de referência, validação de preços e filtro por finalidade incluindo combinações
 
 ## Pendências rastreadas separadamente
