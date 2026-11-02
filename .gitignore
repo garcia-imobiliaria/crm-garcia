@@ -47,3 +47,7 @@ e2e/playwright-report/
 
 # Generated code graphs (graphify and similar agent tools) stay local.
 graphify-out/
+
+# User specific
+.dotfiles
+.config
