@@ -15,7 +15,13 @@ import {
 
 import { enviarApi } from "@/lib/api-client";
 import { dataBR, hoje, moeda } from "@/lib/contrato";
-import { diasRestantes, pagamentoNoMes, previstoNoMes, resumoMensal } from "@/lib/contratos-painel";
+import {
+	diasRestantes,
+	pagamentoNoMes,
+	previstoNoMes,
+	resumoMensal,
+	valorAdministracao,
+} from "@/lib/contratos-painel";
 
 import DocumentosContrato from "./DocumentosContrato";
 import LocalizacaoImovel from "./LocalizacaoImovel";
@@ -271,9 +277,12 @@ export default function ContratosPainel({
 					{modalidade === "locacao" && (
 						<footer className="crm-agreement-totals">
 							<span>{total.quantidade} contratos · previsão do mês</span>
-							<strong>Aluguéis: {moeda(String(total.aluguel))}</strong>
+							<strong className="crm-agreement-rent-total">
+								Aluguel: {moeda(String(total.aluguel))}
+							</strong>
 							<span>Administração: {moeda(String(total.administracao))}</span>
 							<span>Próprio: {moeda(String(total.proprio))}</span>
+							<strong>Total: {moeda(String(total.total))}</strong>
 						</footer>
 					)}
 				</aside>
@@ -334,7 +343,7 @@ export default function ContratosPainel({
 											: atual.proprio ?
 												"Próprio · sem taxa de administração"
 											: atual.gestao?.administracao_percentual !== undefined ?
-												`${atual.gestao.administracao_percentual}% · ${moeda(String((Number(atual.valor) * Number(atual.gestao.administracao_percentual)) / 100))}`
+												`${atual.gestao.administracao_percentual}% · ${moeda(String(valorAdministracao(atual)))}`
 											: atual.gestao?.administracao_valor ?
 												moeda(atual.gestao.administracao_valor)
 											:	"Não informada"}

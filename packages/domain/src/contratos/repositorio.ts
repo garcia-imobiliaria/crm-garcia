@@ -439,3 +439,24 @@ export async function proprietariosComImoveis(banco: Banco) {
 	`);
 	return resultado.rows;
 }
+
+/**
+ * Remove somente o arquivo pertencente ao contrato informado.
+ *
+ * @param banco - Conexão da transação.
+ * @param contratoId - Contrato proprietário.
+ * @param arquivoId - Arquivo a remover.
+ *
+ * @returns Se um arquivo foi removido.
+ */
+export async function excluirArquivo(
+	banco: Banco,
+	contratoId: string,
+	arquivoId: string,
+): Promise<boolean> {
+	const removidos = await banco
+		.delete(contrato_arquivos)
+		.where(and(eq(contrato_arquivos.contrato_id, contratoId), eq(contrato_arquivos.id, arquivoId)))
+		.returning({ id: contrato_arquivos.id });
+	return removidos.length > 0;
+}

@@ -4789,21 +4789,29 @@ button:disabled {
 	gap: 10px;
 }
 .crm-base-download {
-	position: relative;
-}
-.crm-base-download-panel {
-	position: absolute;
-	right: 0;
-	z-index: 20;
 	display: grid;
-	gap: 12px;
-	width: 320px;
-	margin-top: 6px;
-	padding: 16px;
-	background: #fff;
-	border: 1px solid #dce0e3;
-	border-radius: 12px;
-	box-shadow: 0 12px 30px #26313a22;
+	gap: 6px;
+	width: 100%;
+	max-width: 440px;
+}
+.crm-base-download > label {
+	font-size: 13px;
+}
+.crm-base-download-controls {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.crm-base-download-controls select {
+	flex: 1 1 0;
+	min-width: 0;
+	height: 42px;
+}
+.crm-base-download-controls > button {
+	flex: 0 0 auto;
+	height: 42px;
+	white-space: nowrap;
 }
 @media (max-width: 980px) {
 	.crm-contract-layout {
@@ -4811,11 +4819,6 @@ button:disabled {
 	}
 	.crm-contract-sidebar {
 		position: static;
-	}
-	.crm-base-download-panel {
-		right: auto;
-		left: 0;
-		max-width: calc(100vw - 48px);
 	}
 }
 
@@ -4971,15 +4974,24 @@ button:disabled {
 	font-size: 11px;
 }
 .crm-agreement-totals {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
+	display: grid;
+	grid-template-columns: 1fr auto;
+	text-align: right;
 	gap: 5px;
 	padding: 12px;
 	background: #f2f6f3;
 	font-size: 13px;
 }
+.crm-agreement-totals > :not(.crm-agreement-rent-total) {
+	grid-column: 2;
+}
+.crm-agreement-totals > .crm-agreement-rent-total {
+	grid-column: 1;
+	grid-row: 2 / 5;
+	text-align: left;
+}
 .crm-agreement-totals > span:first-child {
+	grid-column: 1 / -1;
 	font-size: 11px;
 }
 .crm-agreement-detail {
@@ -5403,4 +5415,27 @@ button:disabled {
 		white-space: normal;
 		text-align: left;
 	}
+}
+
+.crm-document-models {
+	margin-bottom: 12px;
+}
+.crm-document-delete {
+	color: #a32424;
+	margin-top: 8px;
+}
+.crm-document-history {
+	margin-top: 12px;
+}
+.crm-document-history > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.crm-sale-form {
+	max-width: 1160px;
+	margin: 24px auto;
 }

@@ -51,20 +51,18 @@ export function resumoMensal(contratos: readonly Previsao[], mes: string) {
 		if (!previstoNoMes(contrato, mes)) continue;
 		const centavos = Math.round(Number(contrato.valor) * 100);
 		if (!Number.isFinite(centavos)) continue;
-		aluguel += centavos;
-		const dadosGestao = contrato.gestao;
 		if (contrato.proprio) proprio += centavos;
-		else
-			administracao +=
-				dadosGestao?.administracao_percentual !== undefined ?
-					Math.round((centavos * Number(dadosGestao.administracao_percentual)) / 100)
-				:	Math.round(Number(dadosGestao?.administracao_valor ?? 0) * 100);
+		else {
+			aluguel += centavos;
+			administracao += Math.round(valorAdministracao(contrato) * 100);
+		}
 		quantidade++;
 	}
 	return {
 		aluguel: aluguel / 100,
 		administracao: administracao / 100,
 		proprio: proprio / 100,
+		total: (administracao + proprio) / 100,
 		quantidade,
 	};
 }
@@ -121,4 +119,21 @@ export function pagamentoNoMes(dia: number, mes: string): string {
 		return "";
 	const ultimo = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).getUTCDate();
 	return `${mes}-${String(Math.min(dia, ultimo)).padStart(2, "0")}`;
+}
+
+/**
+ * Administration amount in reais; negotiated amounts take precedence over the reference rate.
+ *
+ * @param contrato - Contract being summarized.
+ *
+ * @returns Administration amount in reais.
+ */
+export function valorAdministracao(contrato: Previsao): number {
+	if (contrato.proprio) return 0;
+	const dadosGestao = contrato.gestao;
+	const valor =
+		dadosGestao?.administracao_valor !== undefined ?
+			Number(dadosGestao.administracao_valor)
+		:	(Number(contrato.valor) * Number(dadosGestao?.administracao_percentual ?? 0)) / 100;
+	return Number.isFinite(valor) && valor >= 0 ? Math.round(valor * 100) / 100 : 0;
 }

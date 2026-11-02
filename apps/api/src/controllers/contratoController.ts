@@ -252,7 +252,29 @@ async function proprios(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
+/**
+ * Exclui um anexo confirmado pela gestão.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Próximo middleware.
+ */
+async function excluirArquivo(req: Request, res: Response, next: NextFunction) {
+	try {
+		await contratos.excluirArquivo(
+			usuarioDe(req),
+			parametro(req, "id"),
+			parametro(req, "arquivoId"),
+			req.query.confirmar === "true",
+		);
+		res.status(204).end();
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
 export {
+	excluirArquivo,
 	anexar,
 	arquivo,
 	baixar,

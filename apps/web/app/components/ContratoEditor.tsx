@@ -56,6 +56,7 @@ type CampoTexto =
 /** Dados da locação como o formulário os edita. */
 interface Estado {
 	com_administracao: boolean;
+	administracao_valor?: string | null;
 	titulo: string;
 	imovel_id: string;
 	garantia: Garantia | "";
@@ -131,6 +132,7 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 		return {
 			...base,
 			...(completo ? dados : {}),
+			administracao_valor: dados.administracao_valor,
 			titulo: dados.titulo,
 			imovel_id: dados.imovel_id,
 			locadores: dados.locadores.map((pessoa) => ({ ...pessoaVazia(), ...pessoa })),
@@ -525,7 +527,10 @@ export default function ContratoEditor({
 	const pendencias = registro?.pendencias ?? [];
 	return (
 		<>
-			<Link className="crm-secondary" href="/contratos?modalidade=locacao">
+			<Link
+				className="crm-secondary"
+				href={`/contratos?modalidade=locacao${registro ? `&contrato=${registro.id}` : ""}`}
+			>
 				← Voltar aos contratos
 			</Link>
 			<div className="crm-page-heading">
@@ -714,6 +719,28 @@ export default function ContratoEditor({
 								{campoData("inicio", "Início")}
 								{campoData("fim", "Término")}
 								{campoValor("aluguel", "Aluguel mensal")}
+								<label className="crm-field">
+									Administração (R$)
+									<input
+										aria-label="Administração (R$)"
+										inputMode="numeric"
+										value={moeda(
+											formulario.administracao_valor ??
+												registro?.dados.gestao?.administracao_valor ??
+												String(
+													(Number(formulario.aluguel || 0) *
+														Number(registro?.dados.gestao?.administracao_percentual ?? 10)) /
+														100,
+												),
+										)}
+										onChange={(evento) =>
+											mudar("administracao_valor", valorMoeda(evento.target.value) || null)
+										}
+									/>
+									<small>
+										Referência: {registro?.dados.gestao?.administracao_percentual ?? "10"}%
+									</small>
+								</label>
 								{!formulario.condominio_incluso && campoValor("condominio", "Condomínio")}
 								<label>
 									Dia de pagamento

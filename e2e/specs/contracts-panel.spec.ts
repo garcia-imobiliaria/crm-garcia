@@ -29,6 +29,12 @@ test("contratos têm seleção lateral e defaults de vencimento", async ({ page 
 		"31/01/2029",
 	);
 	await expect(page.getByRole("button", { name: "Hoje", exact: true })).toBeVisible();
+	await page.getByRole("textbox", { name: "Aluguel mensal", exact: true }).fill("250000");
+	await expect(page.getByRole("textbox", { name: "Administração (R$)", exact: true })).toHaveValue(
+		/250,00/,
+	);
+	await page.getByRole("textbox", { name: "Administração (R$)", exact: true }).fill("20000");
+	await expect(page.getByText("Referência: 10%", { exact: true })).toBeVisible();
 	await expect(
 		page
 			.locator("section")
@@ -102,7 +108,7 @@ test("venda permite ajustar comissão e datas; a gestão chega aos imóveis pró
 	await expect(page.getByRole("heading", { name: "Imóveis próprios", exact: true })).toBeVisible();
 });
 
-test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ page, api }) => {
+test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ page, api }, info) => {
 	const gerente = await api.como("gerente");
 	const criar = async (nome: string) =>
 		checked(
@@ -178,13 +184,37 @@ test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ p
 	await expect(ficha.getByRole("heading", { name: "Fiadores", exact: true })).toHaveCount(0);
 	await expect(ficha.getByRole("heading", { name: "Seguros", exact: true })).toHaveCount(0);
 	await page.goto("/contratos/novo?modalidade=venda");
-	await page.getByRole("button", { name: "Adicionar vendedores", exact: true }).click();
-	await page.getByRole("combobox", { name: "Pesquisar Adicionar vendedores" }).fill(dono.nome);
+	await page.getByRole("button", { name: "+ Adicionar vendedor", exact: true }).click();
+	await page
+		.getByRole("button", { name: "Preencher a partir de um contato (Vendedor)", exact: true })
+		.last()
+		.click();
+	await page
+		.getByRole("combobox", { name: "Pesquisar Preencher a partir de um contato (Vendedor)" })
+		.fill(dono.nome);
 	await page.getByRole("option", { name: dono.nome, exact: true }).click();
 	await expect(page.getByRole("heading", { name: `Cônjuge de ${dono.nome}` })).toBeVisible();
-	await page.getByRole("button", { name: "Adicionar vendedores", exact: true }).click();
-	await page.getByRole("combobox", { name: "Pesquisar Adicionar vendedores" }).fill(conjuge.nome);
+	await page.getByRole("button", { name: "+ Adicionar vendedor", exact: true }).click();
+	await page
+		.getByRole("button", { name: "Preencher a partir de um contato (Vendedor)", exact: true })
+		.last()
+		.click();
+	await page
+		.getByRole("combobox", { name: "Pesquisar Preencher a partir de um contato (Vendedor)" })
+		.fill(conjuge.nome);
 	await expect(page.getByRole("option", { name: conjuge.nome, exact: true })).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "+ Adicionar comprador", exact: true }).click();
+	await expect(
+		page.getByRole("button", { name: "Preencher a partir de um contato (Comprador)", exact: true }),
+	).toBeVisible();
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.screenshot({ path: info.outputPath(`venda-${String(width)}.png`), fullPage: true });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+			true,
+		);
+	}
 });
 
 test("download de contrato mostra erro sem baixar JSON e permite tentar novamente", async ({
@@ -590,7 +620,9 @@ test("características da vistoria editam só o inventário e preservam o imóve
 			mimeType: "application/pdf",
 			buffer: Buffer.from(buildDocumentPdf()),
 		});
-		await ficha.getByRole("button", { name: "Adicionar documento", exact: true }).click();
+		await expect(
+			ficha.getByRole("button", { name: "Adicionar documento", exact: true }),
+		).toBeVisible();
 		await expect(ficha.getByRole("status")).toContainText("Documento atualizado");
 		await expect(
 			ficha.getByRole("link", { name: new RegExp(nome.replace(".", "\\.")) }),
@@ -659,4 +691,92 @@ test("locação externa usa condições e apresentação do editor de locação"
 	);
 	await expect(page.getByRole("checkbox", { name: "Com administração" })).toBeChecked();
 	await expect(page.getByText("Selecionar contrato (PDF ou Word)", { exact: true })).toBeVisible();
+});
+
+test("edição mantém seleção, negocia administração e anexa/exclui com confirmação", async ({
+	page,
+	api,
+}, info) => {
+	const gerente = await api.como("gerente");
+	const criar = async (nome: string) =>
+		checked(await gerente.post("/api/contatos", buildContact({ nome })), 201, contactWriteResponse)
+			.dados;
+	const dono = await criar("Dono fluxo documentos QA"),
+		inq = await criar("Inquilino fluxo documentos QA");
+	const imovel = checked(
+		await gerente.post("/api/imoveis", buildProperty({ finalidade: "aluguel" })),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	const contrato = checked(
+		await gerente.post("/api/contratos", {
+			dados: {
+				externo: true,
+				modalidade: "locacao",
+				com_administracao: true,
+				titulo: "Fluxo documentos QA",
+				imovel_id: imovel.id,
+				aluguel: "2000.00",
+				inicio: "2026-01-01",
+				fim: "2030-01-01",
+				locadores: [{ contato_id: dono.id, nome: dono.nome, tipo_pessoa: "fisica" }],
+				locatarios: [{ contato_id: inq.id, nome: inq.nome, tipo_pessoa: "fisica" }],
+			},
+		}),
+		201,
+		agreementWriteResponse,
+	).dados;
+	await entrar(page, "gerente");
+	await page.goto(`/contratos/${contrato.id}`);
+	await page.getByRole("link", { name: "← Voltar aos contratos", exact: true }).click();
+	await expect(page.getByRole("button").filter({ hasText: inq.nome })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	const ficha = page.locator(".crm-agreement-detail");
+	await expect(ficha.getByRole("combobox", { name: "Contrato base", exact: true })).toBeVisible();
+	await ficha.getByRole("link", { name: "Editar Fluxo documentos QA" }).click();
+	await page.getByRole("textbox", { name: "Administração (R$)", exact: true }).fill("17550");
+	await page.getByRole("combobox", { name: /Garantia/ }).selectOption("seguro");
+	await page
+		.getByRole("textbox", { name: "Endereço completo do imóvel", exact: true })
+		.fill("Rua QA, 123, João Pessoa");
+	await page.getByRole("textbox", { name: "Condomínio", exact: true }).fill("0");
+	await page.getByRole("button", { name: "Salvar contrato", exact: true }).click();
+	await expect(page).toHaveURL(/contratos\?modalidade=locacao$/);
+	const salvo = checked(
+		await gerente.get(`/api/contratos/${contrato.id}`),
+		200,
+		agreementDetailResponse,
+	).dados;
+	expect(salvo.dados.administracao_valor).toBe("175.50");
+	await page.getByRole("button").filter({ hasText: inq.nome }).click();
+	await expect(ficha.getByText(/10% · R\$.*175,50/)).toBeVisible();
+	const picker = page.waitForEvent("filechooser");
+	await ficha.getByRole("button", { name: "Adicionar documento", exact: true }).click();
+	await (
+		await picker
+	).setFiles({
+		name: "Contrato QA.pdf",
+		mimeType: "application/pdf",
+		buffer: Buffer.from(buildDocumentPdf()),
+	});
+	await expect(ficha.getByRole("status")).toContainText("Documento atualizado");
+	page.once("dialog", (dialogo) => dialogo.dismiss());
+	await ficha.getByRole("button", { name: "Excluir Contrato", exact: true }).click();
+	await expect(ficha.getByRole("button", { name: "Excluir Contrato", exact: true })).toBeVisible();
+	page.once("dialog", (dialogo) => dialogo.accept());
+	await ficha.getByRole("button", { name: "Excluir Contrato", exact: true }).click();
+	await expect(ficha.getByRole("status")).toContainText("Documento excluído");
+	await expect(ficha.getByRole("button", { name: "Excluir Contrato", exact: true })).toHaveCount(0);
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.screenshot({
+			path: info.outputPath(`contratos-${String(width)}.png`),
+			fullPage: true,
+		});
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+			true,
+		);
+	}
 });
