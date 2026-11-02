@@ -40,7 +40,7 @@ test.describe("páginas públicas", () => {
 	});
 });
 
-test("painel do gerente: listagem, formulários, ficha, mídia e contatos", async ({ page, api }) => {
+test("painel do gerente: listagem, formulários, ficha e mídia do imóvel", async ({ page, api }) => {
 	const gerente = await api.como("gerente");
 	const imovel = checked(
 		await gerente.post("/api/imoveis", buildProperty({ tipo_imovel: "casa", finalidade: "venda" })),
@@ -50,6 +50,26 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 	expect((await gerente.upload(`/api/imoveis/${imovel.id}/fotos`, png(), "image/png")).status).toBe(
 		201,
 	);
+	await entrar(page, "gerente");
+	await expectAccessible(page);
+
+	const paginas: [string, string][] = [
+		["/imovel/novo", "Novo imóvel"],
+		[`/imovel/${imovel.id}`, imovel.titulo ?? ""],
+		[`/imovel/${imovel.id}/editar`, "Editar imóvel"],
+		[`/imovel/${imovel.id}/editar?vistoria=1`, "Características para vistoria"],
+		[`/imovel/${imovel.id}/midia`, "Editar mídia"],
+	];
+	for (const [caminho, titulo] of paginas) {
+		await page.goto(caminho);
+		await expect(page.getByRole("heading", { name: titulo }).first()).toBeVisible();
+		await expectAccessible(page);
+	}
+});
+
+// Separado do imóvel para caber no tempo de um teste.
+test("painel do gerente: contatos", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
 	const contato = checked(
 		await gerente.post(
 			"/api/contatos",
@@ -60,14 +80,8 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 		contactWriteResponse,
 	).dados;
 	await entrar(page, "gerente");
-	await expectAccessible(page);
 
 	const paginas: [string, string][] = [
-		["/imovel/novo", "Novo imóvel"],
-		[`/imovel/${imovel.id}`, imovel.titulo ?? ""],
-		[`/imovel/${imovel.id}/editar`, "Editar imóvel"],
-		[`/imovel/${imovel.id}/editar?vistoria=1`, "Características para vistoria"],
-		[`/imovel/${imovel.id}/midia`, "Editar mídia"],
 		["/contatos", "Contatos"],
 		[`/contatos/${contato.id}`, contato.nome],
 		[`/contatos/${contato.id}?editar=1`, "Editar contato"],
