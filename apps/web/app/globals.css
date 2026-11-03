@@ -5404,3 +5404,29 @@ button:disabled {
 		text-align: left;
 	}
 }
+.crm-mapping-page { padding: clamp(14px, 2vw, 32px); }
+.crm-mapping-page h1 { font-size: 1.8rem; margin-bottom: 16px; }
+.crm-mapping-card { display: grid; gap: 12px; background: white; padding: clamp(12px, 2vw, 24px); border: 1px solid #d7e3db; border-radius: 14px; margin-bottom: 16px; }
+.crm-mapping-card h2, .crm-mapping-card h3, .crm-mapping-card legend { font-weight: 650; }
+.crm-mapping-tools { display:flex; gap: 14px; align-items:center; flex-wrap:wrap; }
+.crm-mapping-tools h2 { margin-right:auto; }
+.crm-mapping-card button { border:1px solid #bad1c3; border-radius:7px; padding:6px 12px; color:#234c34; background:#f7faf8; width:fit-content; }
+.crm-mapping-card button:disabled { opacity:.5; }
+.crm-mapping-tools button { background:#245f40; color:white; }
+.crm-mapping-card input[type=checkbox] { appearance:auto; width:17px; height:17px; accent-color:#276443; vertical-align:middle; cursor:pointer; }
+.crm-mapping-canvas { height:clamp(360px,55vh,670px); width:100%; border-radius:10px; background:#e9efea; }
+.crm-mapping-card fieldset { border:1px solid #d7e3db; padding:14px; border-radius:10px; }
+.crm-mapping-card fieldset label { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.crm-mapping-card fieldset input:not([type=checkbox]):not([type=color]) { border:1px solid #c8d8ce; border-radius:5px; padding:5px 8px; }
+
+.crm-medida-lado {background:#654100;color:#fff!important;border-radius:4px;padding:3px 6px;white-space:nowrap;}
+.crm-mapa-toggle {display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.crm-mapping-card .crm-mapa-toggle input {appearance:none;width:32px;height:18px;border-radius:10px;background:#b9c6bd;position:relative}
+.crm-mapping-card .crm-mapa-toggle input:checked {background:#246942}
+.crm-mapa-toggle input:before {content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:100%;background:white}
+.crm-mapa-toggle input:checked:before {left:16px}
+.crm-ficha-mapeamento,.crm-mapa-estilo,.crm-mapa-dados {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.crm-ficha-mapeamento>details,.crm-ficha-mapeamento>section,.crm-ficha-mapeamento>.crm-mapa-dados {grid-column:1/-1}
+.crm-balao-area {max-width:300px;font-size:13px;line-height:1.5}.crm-balao-area strong{font-size:16px}
+#importar-kml {background:#f7faf8;border:1px dashed #9bb8a7;margin-top:18px}
+.crm-street-alert {position:relative;z-index:5;background:#fff3cf;color:#593e0d;padding:6px 14px;border-radius:8px;max-height:40vh;overflow:auto;pointer-events:auto}

@@ -29,9 +29,12 @@ import autenticar from "../middlewares/autenticar";
 import autorizar from "../middlewares/autorizar";
 import validarId from "../middlewares/validarId";
 
+import rotasMapeamento from "./mapeamento";
+
 const router = express.Router();
 
 router.use(autenticar);
+router.use("/mapeamento", rotasMapeamento);
 router.post(
 	"/enderecos/sugestoes",
 	autorizar("administrador", "gerente", "corretor"),

@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-mapa";
 import { lerPaginaCatalogo } from "@/lib/catalogo";
+import { chaveLocal, recentesPorLocal } from "@/lib/historico-local";
 import { fecharAoInteragirFora } from "@/lib/janela-mapa";
 
+import CamadaAreas from "./CamadaAreas";
 import { mensagemDeErro } from "./tipos";
 
 import type { Imovel } from "@/lib/tipos";
@@ -77,6 +79,7 @@ export default function MapaImoveis({
 	onBounds,
 	restrito,
 	visaoGeral = 0,
+	onHistorico,
 	endpoint = "/api/imoveis",
 	destino = "/imovel",
 }: {
@@ -85,6 +88,7 @@ export default function MapaImoveis({
 	onBounds: (limites: LimitesMapa | null) => void;
 	restrito: boolean;
 	visaoGeral?: number;
+	onHistorico?: (local: string) => void;
 	endpoint?: string;
 	destino?: string;
 }) {
@@ -129,6 +133,7 @@ export default function MapaImoveis({
 					zoom: 11,
 					mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID",
 					mapTypeControl: true,
+					cameraControl: false,
 					mapTypeControlOptions: { mapTypeIds: ["roadmap", "satellite", "hybrid", "terrain"] },
 					streetViewControl: false,
 					fullscreenControl: false,
@@ -191,6 +196,11 @@ export default function MapaImoveis({
 					);
 					page++;
 				} while (page <= pages);
+				if (onHistorico) {
+					const recentes = recentesPorLocal(imoveis);
+					imoveis.length = 0;
+					for (const item of recentes) imoveis.push(item);
+				}
 				if (!abort.signal.aborted) {
 					const { Polygon, InfoWindow } = await google.maps.importLibrary("maps");
 					abort.signal.throwIfAborted();
@@ -241,13 +251,21 @@ export default function MapaImoveis({
 									]
 										.filter(Boolean)
 										.join(" · ");
+									if (onHistorico)
+										link.addEventListener("click", (evento) => {
+											evento.preventDefault();
+											onHistorico(chaveLocal(item));
+										});
 									lista.appendChild(link);
 								}
 								info = new InfoWindow({ content: lista, disableAutoPan: true });
 								info.open({ map: mapa, anchor: marcador, shouldFocus: false });
 							};
-							elemento.addEventListener("mouseenter", mostrar);
-							elemento.addEventListener("focus", mostrar);
+							if (!varios)
+								elemento.addEventListener("click", (evento) => {
+									evento.preventDefault();
+									mostrar();
+								});
 							if (varios) {
 								const destacar = () => {
 									area?.setMap(null);
@@ -309,10 +327,11 @@ export default function MapaImoveis({
 			pararFechamento();
 			limpar();
 		};
-	}, [pronto, filtros, endpoint, destino]);
+	}, [pronto, filtros, endpoint, destino, onHistorico]);
 	return (
 		<>
 			<div ref={container} className="crm-map-canvas" />
+			{pronto && !restrito && map.current && <CamadaAreas mapa={map.current} />}
 			{(!mapsKey || erro) && (
 				<div className="crm-map-unavailable">
 					<span className="crm-map-symbol">⌖</span>

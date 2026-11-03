@@ -7,7 +7,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { areaReferencia, enderecoCard, tituloImovel } from "@/lib/apresentacao-imovel";
 import { lerPaginaCatalogo } from "@/lib/catalogo";
 import { BOOLEANOS, FAIXAS, MINIMOS, STATUS } from "@/lib/filtros-imoveis";
+import { chaveLocal, recentesPorLocal } from "@/lib/historico-local";
 
+import HistoricoLocal from "./HistoricoLocal";
 import MapaImoveis from "./MapaImoveis";
 import { PrecosCard, TagsImovel } from "./ResumoCard";
 import { mensagemDeErro } from "./tipos";
@@ -51,6 +53,7 @@ export default function CatalogoImoveis({
 	mapsKey: string;
 	arquivo?: boolean;
 }) {
+	const [local, abrirLocal] = useState<string | null>(null);
 	const endpoint = arquivo ? "/api/arquivo" : "/api/imoveis",
 		base = arquivo ? "/arquivo" : "/",
 		destino = arquivo ? "/arquivo" : "/imovel",
@@ -256,8 +259,18 @@ export default function CatalogoImoveis({
 						</div>
 					)}
 					<div className="crm-compact-grid">
-						{resultado.dados.map((item) => (
-							<Link className="crm-property" href={`${destino}/${item.id}`} key={item.id}>
+						{(arquivo ? recentesPorLocal(resultado.dados) : resultado.dados).map((item) => (
+							<Link
+								onClick={(evento) => {
+									if (arquivo && !evento.ctrlKey && !evento.metaKey) {
+										evento.preventDefault();
+										abrirLocal(chaveLocal(item));
+									}
+								}}
+								className="crm-property"
+								href={`${destino}/${item.id}`}
+								key={item.id}
+							>
 								{arquivo && (
 									<small className="crm-archive-date">
 										{new Date(item.data_evento ?? "").toLocaleDateString("pt-BR", {
@@ -325,7 +338,8 @@ export default function CatalogoImoveis({
 						:	"Você chegou ao fim dos resultados."}
 					</div>
 				</section>
-				{mapa && (
+				{arquivo && local && <HistoricoLocal local={local} fechar={() => abrirLocal(null)} />}
+				{mapa && (!arquivo || !local) && (
 					<aside className="crm-map-pane" aria-label="Mapa de imóveis">
 						<MapaImoveis
 							mapsKey={usuario.perfil === "marketing" ? "" : mapsKey}
@@ -333,6 +347,7 @@ export default function CatalogoImoveis({
 							onBounds={setBounds}
 							restrito={usuario.perfil === "marketing"}
 							visaoGeral={visaoGeral}
+							onHistorico={arquivo ? abrirLocal : undefined}
 							endpoint={endpoint}
 							destino={destino}
 						/>

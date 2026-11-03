@@ -1,0 +1,12 @@
+import PreviaKml from "@/app/components/PreviaKml";
+import { exigirPerfil } from "@/lib/api-server";
+
+export default async function Mapeamento() {
+	await exigirPerfil(["administrador", "gerente", "corretor"]);
+	return (
+		<main className="crm-mapping-page">
+			<h1>Mapeamento</h1>
+			<PreviaKml />
+		</main>
+	);
+}

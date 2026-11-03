@@ -50,6 +50,34 @@
       "when": 1793117725629,
       "tag": "0006_imoveis_proprios_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793496627955,
+      "tag": "0007_mapeamento",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793496780274,
+      "tag": "0008_vinculos_mapeamento",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793731616410,
+      "tag": "0009_pins_ficha_mapeamento",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793731896272,
+      "tag": "0010_consumo_street_view",
+      "breakpoints": true
     }
   ]
 }

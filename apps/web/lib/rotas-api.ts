@@ -2,6 +2,15 @@ const uuid = "[0-9a-fA-F-]{36}";
 
 /** Rotas da API que o painel encaminha: método e caminho abaixo de `/api`, sem a barra inicial. */
 export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
+	["GET", new RegExp(`^mapeamento/${uuid}/imoveis$`)],
+	["PUT", new RegExp(`^mapeamento/${uuid}/imoveis$`)],
+	["GET", /^mapeamento\/pins$/],
+	["POST", /^mapeamento\/pins$/],
+	["GET", /^mapeamento\/street-view$/],
+	["POST", /^mapeamento\/street-view$/],
+	["GET", /^mapeamento$/],
+	["POST", /^mapeamento$/],
+	["GET", new RegExp(`^mapeamento/${uuid}/historico$`)],
 	["POST", /^enderecos\/sugestoes$/],
 	...["GET", "POST"].map((metodo): [string, RegExp] => [
 		metodo,
