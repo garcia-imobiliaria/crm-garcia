@@ -1,10 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { fichaArea } from "@crm/shared";
+
+import { mesmoTerreno } from "@/lib/comparar-contorno";
 import { atributosKml } from "@/lib/estilo-kml";
+import { exportarAreas } from "@/lib/kml-area";
 
 import EditorAreas from "./EditorAreas";
+
+import type { FichaArea } from "@crm/shared";
 
 import type { Importada } from "./EditorAreas";
 
@@ -118,102 +124,118 @@ function conferir(texto: string): Registro[] {
 		};
 	});
 }
-export default function PreviaKml() {
+export default function PreviaKml({ config }: { config: boolean }) {
+	const [areas, setAreas] = useState<FichaArea[]>([]),
+		[pronto, setPronto] = useState(false);
+
+	const [lendo, ocupado] = useState(false);
+	const carregarAreas = async () => {
+		const r = await fetch("/api/mapeamento", { cache: "no-store" });
+		if (!r.ok) throw Error("Falha ao consultar áreas existentes.");
+		const lista = fichaArea.array().parse((await r.json()).dados);
+		setAreas(lista);
+		setPronto(true);
+		return lista;
+	};
+	useEffect(() => {
+		void carregarAreas().catch((e) => avisar(String(e)));
+	}, []);
 	const [registros, mostrar] = useState<Registro[]>([]);
 	const [aviso, avisar] = useState("");
 	const [entrada, importar] = useState<Importada | null>(null);
 	const leitura = useRef(0);
 	const documento = useRef("");
-	const [selecionado, selecionar] = useState<number | null>(null);
-	const [nome, renomear] = useState("");
-	const [vertices, alterarVertices] = useState("");
-	const [passado, guardarPassado] = useState<string[]>([]);
-	const [futuro, guardarFuturo] = useState<string[]>([]);
-	function elementos(xml: Document) {
-		return xml.getElementsByTagNameNS("*", "Placemark");
-	}
-	function escolher(indice: number) {
-		const marca = elementos(new DOMParser().parseFromString(documento.current, "application/xml"))[
-			indice
-		];
-		if (!marca) return;
-		selecionar(indice);
-		renomear(registros[indice]!.nome);
-		alterarVertices(
-			marca
-				.getElementsByTagNameNS("*", "coordinates")[0]
-				?.textContent?.trim()
-				.split(/\s+/)
-				.join("\n") ?? "",
-		);
-	}
-	function exibir(texto: string) {
-		documento.current = texto;
-		mostrar(conferir(texto));
-		selecionar(null);
-	}
-	function aplicar() {
-		if (selecionado === null) return;
-		const xml = new DOMParser().parseFromString(documento.current, "application/xml");
-		const marca = elementos(xml)[selecionado]!;
-		let titulo = Array.from(marca.children).find((elemento) => elemento.localName === "name");
-		if (!titulo) {
-			titulo = xml.createElementNS(marca.namespaceURI, "name");
-			marca.prepend(titulo);
-		}
-		if (!nome.trim()) {
-			avisar("Informe o nome do local.");
-			return;
-		}
-		titulo.textContent = nome.trim();
-		if (registros[selecionado]?.desenho) {
-			const coordenadas = marca.getElementsByTagNameNS("*", "coordinates")[0]!;
-			coordenadas.textContent = vertices.trim();
-		}
-		const novo = new XMLSerializer().serializeToString(xml);
-		if (registros[selecionado]?.desenho && !conferir(novo)[selecionado]?.desenho) {
-			avisar("Revise os vértices e feche o contorno repetindo o primeiro ponto.");
-			return;
-		}
-		if (novo !== documento.current) {
-			guardarPassado([...passado.slice(-9), documento.current]);
-			guardarFuturo([]);
-			exibir(novo);
-		}
-		selecionar(null);
-		avisar("Alteração aplicada à prévia. Exporte o KML para guardar.");
-	}
-	function exportar() {
-		const url = URL.createObjectURL(
-			new Blob([documento.current], { type: "application/vnd.google-earth.kml+xml" }),
-		);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = "mapeamento.kml";
-		link.click();
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
-	}
+
 	async function abrir(arquivo?: File) {
 		const vez = ++leitura.current;
 		mostrar([]);
 		documento.current = "";
-		selecionar(null);
-		guardarPassado([]);
-		guardarFuturo([]);
+
 		avisar("");
 		if (!arquivo) return;
 		try {
 			if (arquivo.size > 5_000_000) throw Error("Escolha um KML de até 5 MB.");
-			const texto = await arquivo.text();
-			const itens = conferir(texto);
+			ocupado(true);
+			const existentes = await carregarAreas();
+			if (
+				existentes.length &&
+				!confirm(
+					"Reimportar o KML? Confira as correspondências para evitar associar dados ao terreno errado. Os vínculos existentes serão mantidos.",
+				)
+			)
+				return;
+			const texto = await arquivo.text(),
+				itens = conferir(texto);
+			let novas = 0,
+				alteradas = 0,
+				iguais = 0;
+			for (const item of itens) {
+				const imp = item.entrada;
+				if (!imp) continue;
+				const exato = existentes.find((a) => a.id === imp.id);
+				const candidatas =
+					exato ? [exato] : existentes.filter((a) => mesmoTerreno(a.pontos, imp.pontos));
+				if (candidatas.length > 1) {
+					item.situacao = "Revisar correspondência";
+					continue;
+				}
+				const base = candidatas[0];
+				if (base && !base.editavel) {
+					item.situacao = "Sem permissão para atualizar";
+					continue;
+				}
+				const novo = {
+					...(base ?? { pasta: "", cor: "#ff0000", opacidade: 100, compartilhada: false }),
+					...imp,
+					ficha: { ...base?.ficha, ...imp.ficha },
+					id: base?.id ?? crypto.randomUUID(),
+					versao: base?.versao ?? 0,
+				};
+				const r = await fetch("/api/mapeamento", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(novo),
+				});
+				if (!r.ok) {
+					item.situacao = "Revisão necessária";
+					continue;
+				}
+				const versao = (await r.json()).versao;
+				if (!base) novas++;
+				else if (base.versao === versao) iguais++;
+				else alteradas++;
+				item.situacao =
+					base ?
+						base.versao === versao ?
+							"Mantida"
+						:	"Atualizada"
+					:	"Importada";
+				item.entrada = { ...imp, id: novo.id };
+				const registro = { ...novo, versao, editavel: true };
+				if (base) existentes.splice(existentes.indexOf(base), 1, registro);
+				else existentes.push(registro);
+			}
+			await carregarAreas();
+			window.dispatchEvent(new Event("areas-importadas"));
 			if (vez === leitura.current) {
 				documento.current = texto;
 				mostrar(itens);
-				avisar(itens.length + " locais encontrados.");
+				avisar(
+					itens.length +
+						" locais encontrados. " +
+						novas +
+						" novos, " +
+						alteradas +
+						" atualizados e " +
+						iguais +
+						" mantidos.",
+				);
 			}
 		} catch (erro) {
 			if (vez === leitura.current)
 				avisar(erro instanceof Error ? erro.message : "Falha ao ler arquivo.");
+		} finally {
+			ocupado(false);
 		}
 	}
 	const previas = useMemo(
@@ -226,118 +248,112 @@ export default function PreviaKml() {
 	);
 	return (
 		<section>
-			<EditorAreas
-				entrada={entrada}
-				previas={previas}
-				referencias={referencias}
-				escolherPrevia={importar}
-			/>
-			<section id="importar-kml" className="crm-mapping-card">
-				<h2>Importar KML</h2>
-				<p>
-					Selecione o KML para ver os terrenos no mapa. Escolha uma área para conferir e salvar no
-					CRM.
-				</p>
-				<label>
-					Arquivo KML{" "}
-					<input
-						type="file"
-						accept=".kml"
-						onChange={(evento) => void abrir(evento.target.files?.[0])}
-					/>
-				</label>
-				<p role="status">{aviso}</p>
-				{registros.length > 0 && (
-					<div className="flex flex-wrap gap-3">
-						<button type="button" disabled={selecionado !== null} onClick={exportar}>
-							Exportar KML
-						</button>
-						<button
-							type="button"
-							disabled={!passado.length}
-							onClick={() => {
-								guardarFuturo([...futuro, documento.current]);
-								exibir(passado[passado.length - 1]!);
-								guardarPassado(passado.slice(0, -1));
-							}}
-						>
-							Desfazer
-						</button>
-						<button
-							type="button"
-							disabled={!futuro.length}
-							onClick={() => {
-								guardarPassado([...passado, documento.current]);
-								exibir(futuro[futuro.length - 1]!);
-								guardarFuturo(futuro.slice(0, -1));
-							}}
-						>
-							Refazer
-						</button>
-					</div>
-				)}
-				<ul className="grid gap-3 sm:grid-cols-2">
-					{registros.map((item, indice) => (
-						<li className="rounded border p-3" key={indice}>
-							<strong>{item.nome}</strong>
-							<p>{item.situacao}</p>
-							<p>{item.medidas}</p>
-							{item.entrada && (
-								<button onClick={() => importar({ ...item.entrada! })}>
-									Conferir e cadastrar área
-								</button>
-							)}
-							{selecionado === indice ?
-								<fieldset className="grid gap-2">
-									<legend>Editar local</legend>
+			{!config && (
+				<EditorAreas
+					entrada={entrada}
+					previas={previas}
+					referencias={referencias}
+					escolherPrevia={importar}
+				/>
+			)}
+			<nav>
+				<a href="/mapeamento">Mapa</a> ·{" "}
+				<a href="/mapeamento?config=dados">Configurações · Inserção de dados</a>
+			</nav>
+			{(config || (pronto && !areas.length) || registros.length > 0) && (
+				<section id="importar-kml" className="crm-mapping-card">
+					<h2>Inserção de dados</h2>
+					<button disabled={!areas.length} onClick={() => exportarAreas(areas)}>
+						Exportar KML
+					</button>
+					<p>
+						Selecione um KML para importar as áreas e atualizar os contornos já cadastrados no CRM.
+					</p>
+					<label>
+						Arquivo KML{" "}
+						<input
+							disabled={lendo}
+							type="file"
+							accept=".kml"
+							onChange={(evento) => void abrir(evento.target.files?.[0])}
+						/>
+					</label>
+					<p role="status">{aviso}</p>
+					<ul className="grid gap-3 sm:grid-cols-2">
+						{registros.map((item, indice) => (
+							<li className="rounded border p-3" key={indice}>
+								<strong>{item.nome}</strong>
+								<p>{item.situacao}</p>
+								<p>{item.medidas}</p>
+								{item.entrada?.id && areas.some((x) => x.id === item.entrada?.id) && (
+									<a href={"/mapeamento?area=" + item.entrada.id + "&editar=1"}>Abrir ficha</a>
+								)}
+								{item.situacao === "Revisar correspondência" && item.entrada && (
 									<label>
-										Nome <input value={nome} onChange={(evento) => renomear(evento.target.value)} />
+										Comparar com área existente
+										<select
+											defaultValue=""
+											onChange={async (e) => {
+												const alvo = areas.find((x) => x.id === e.target.value);
+												if (
+													!alvo ||
+													!confirm("Atualizar o contorno deste cadastro mantendo seus vínculos?")
+												)
+													return;
+												const imp = item.entrada!;
+												const r = await fetch("/api/mapeamento", {
+													method: "POST",
+													headers: { "Content-Type": "application/json" },
+													body: JSON.stringify({
+														...alvo,
+														...imp,
+														id: alvo.id,
+														versao: alvo.versao,
+														ficha: { ...alvo.ficha, ...imp.ficha },
+													}),
+												});
+												if (!r.ok) {
+													avisar("Não foi possível confirmar a atualização.");
+													return;
+												}
+												item.entrada = { ...imp, id: alvo.id };
+												item.situacao = "Atualizada";
+												mostrar([...registros]);
+												await carregarAreas();
+											}}
+										>
+											<option value="">Selecione a correspondência</option>
+											{areas
+												.filter((x) => x.editavel && mesmoTerreno(x.pontos, item.entrada!.pontos))
+												.map((x) => (
+													<option key={x.id} value={x.id}>
+														{x.nome}
+													</option>
+												))}
+										</select>
 									</label>
-									{item.desenho && (
-										<label>
-											Vértices (longitude,latitude por linha)
-											<textarea
-												rows={6}
-												value={vertices}
-												onChange={(evento) => alterarVertices(evento.target.value)}
-											/>
-										</label>
-									)}
-									<button type="button" onClick={aplicar}>
-										Aplicar
-									</button>
-									<button type="button" onClick={() => selecionar(null)}>
-										Cancelar
-									</button>
-								</fieldset>
-							:	<button
-									type="button"
-									disabled={selecionado !== null}
-									onClick={() => escolher(indice)}
-								>
-									Editar local
-								</button>
-							}
-							{item.desenho && (
-								<svg
-									aria-label={item.nome}
-									role="img"
-									width="140"
-									height="120"
-									viewBox="0 0 100 100"
-								>
-									<polygon
-										points={item.desenho}
-										fill={item.entrada?.cor ?? "#ff0000"}
-										fillOpacity={(item.entrada?.opacidade ?? 100) / 100}
-										stroke={item.entrada?.ficha?.linha ?? item.entrada?.cor ?? "#ff0000"}
-									/>
-								</svg>
-							)}
-						</li>
-					))}
-				</ul>
-			</section>
+								)}
+								{item.desenho && (
+									<svg
+										aria-label={item.nome}
+										role="img"
+										width="140"
+										height="120"
+										viewBox="0 0 100 100"
+									>
+										<polygon
+											points={item.desenho}
+											fill={item.entrada?.cor ?? "#ff0000"}
+											fillOpacity={(item.entrada?.opacidade ?? 100) / 100}
+											stroke={item.entrada?.ficha?.linha ?? item.entrada?.cor ?? "#ff0000"}
+										/>
+									</svg>
+								)}
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
 		</section>
 	);
 }

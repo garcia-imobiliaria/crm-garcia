@@ -392,7 +392,21 @@ export default function ImovelForm({
 					);
 				} else {
 					const resposta = await enviarApi("/imoveis", propertyCreatedResponse, { body: payload });
-					router.push(`/imovel/${dadosDaResposta(resposta).id}`);
+					const criado = dadosDaResposta(resposta).id,
+						area = new URLSearchParams(location.search).get("area");
+					if (area && /^[a-f0-9-]{36}$/i.test(area)) {
+						const vinculo = await fetch("/api/mapeamento/" + area + "/imoveis", {
+							method: "PUT",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ imovel: criado, incluir: true }),
+						}).catch(() => null);
+						router.push(
+							"/mapeamento?area=" +
+								area +
+								"&editar=1" +
+								(vinculo?.ok ? "" : "&vinculoPendente=" + criado),
+						);
+					} else router.push("/imovel/" + criado);
 				}
 			}
 			router.refresh();

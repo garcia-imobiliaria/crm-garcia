@@ -4,12 +4,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { fichaArea } from "@crm/shared";
 
-import { exportarAreas } from "@/lib/kml-area";
-import { medidasArea, resumoMedidas } from "@/lib/medidas-area";
+import { medidasArea } from "@/lib/medidas-area";
 
+import FichaAreaMapa from "./FichaAreaMapa";
 import { carregarGoogle } from "./MapaImoveis";
 import PontosArquivo from "./PontosArquivo";
-import VinculosArea from "./VinculosArea";
 import VistaRua from "./VistaRua";
 
 import type { FichaArea } from "@crm/shared";
@@ -46,11 +45,24 @@ export default function EditorAreas({
 	referencias: { nome: string; ponto: Ponto }[];
 	escolherPrevia: (item: Importada) => void;
 }) {
+	async function excluir() {
+		if (
+			!area ||
+			!confirm("Excluir esta área e seu histórico? Os imóveis vinculados permanecerão cadastrados.")
+		)
+			return;
+		const r = await fetch("/api/mapeamento/" + area.id, {
+			method: "DELETE",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ confirmar: true, versao: area.versao }),
+		});
+		if (r.ok) location.assign("/mapeamento");
+		else avisar("Área não excluída. Confira a versão e a permissão de edição.");
+	}
 	const [lista, listar] = useState<FichaArea[]>([]),
 		[area, editar] = useState<FichaArea | null>(null),
 		[aviso, avisar] = useState(""),
-		[mapa, mapear] = useState<google.maps.Map | null>(null),
-		[revisoes, historico] = useState<string[]>([]);
+		[mapa, mapear] = useState<google.maps.Map | null>(null);
 	const [desenhar, desenho] = useState(false),
 		[anterior, guardar] = useState<Ponto[][]>([]),
 		[posterior, refazer] = useState<Ponto[][]>([]);
@@ -58,7 +70,7 @@ export default function EditorAreas({
 	const verKml = true;
 	const enquadrado = useRef("");
 	const [pins, mostrarPins] = useState<
-		{ id: string; nome: string; ponto: Ponto; centro: boolean }[]
+		{ id: string; nome: string; ponto: Ponto; centro: boolean; editavel: boolean }[]
 	>([]);
 	const [modoPin, marcarPin] = useState(false),
 		[nomePin, nomearPin] = useState("");
@@ -72,6 +84,18 @@ export default function EditorAreas({
 	useEffect(() => {
 		void carregarPins().catch((e) => avisar(String(e)));
 	}, []);
+	const [ferramentaRua, definirFerramentaRua] = useState<HTMLSpanElement | null>(null);
+	const [pinEscolhido, escolherPin] = useState<{
+		id?: string;
+		nome: string;
+		ponto: Ponto;
+		centro: boolean;
+		editavel: boolean;
+	} | null>(null);
+	const moldura = useRef<HTMLDivElement>(null);
+	const [tipo, tipoMapa] = useState("satellite");
+	const [editando, modoEdicao] = useState(false);
+	const [zoom, lerZoom] = useState(15);
 	const centralizado = useRef(false);
 	useEffect(() => {
 		if (!mapa) return;
@@ -81,45 +105,102 @@ export default function EditorAreas({
 			mapa.setZoom(15);
 			centralizado.current = true;
 		}
-		const marcadores = pins.map(
-			(p) =>
-				new google.maps.Marker({
-					map: mapa,
-					title: p.nome,
-					position: { lng: p.ponto[0], lat: p.ponto[1] },
-				}),
-		);
-		const fechar = mapa.addListener("click", () => balao.current?.close());
+
+		const exibidos = [...pins, ...(pinEscolhido && !pinEscolhido.id ? [pinEscolhido] : [])];
+		const marcadores = exibidos.map((pin) => {
+			const marcador = new google.maps.Marker({
+				map: mapa,
+				title: pin.nome || "Novo pin",
+				position: { lng: pin.ponto[0], lat: pin.ponto[1] },
+				icon: {
+					url:
+						"data:image/svg+xml," +
+						encodeURIComponent(
+							'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32"><path d="M12 31C9 23 2 18 2 12a10 10 0 1120 0c0 6-7 12-10 19" fill="#338948" stroke="white" stroke-width="2"/>' +
+								(pin.centro ?
+									'<path d="m12 5 2 4 5 1-3.5 3.5.8 5-4.3-2.4-4.3 2.4.8-5L5 10l5-1z" fill="white"/>'
+								:	'<circle cx="12" cy="12" r="4" fill="white"/>') +
+								"</svg>",
+						),
+					scaledSize: new google.maps.Size(24, 32),
+					anchor: new google.maps.Point(12, 31),
+					labelOrigin: new google.maps.Point(12, -8),
+				},
+				label:
+					pin.nome ?
+						{ text: pin.nome, className: "crm-pin-titulo", color: "white", fontSize: "12px" }
+					:	undefined,
+			});
+			marcador.addListener("click", () => {
+				escolherPin(pin);
+				nomearPin(pin.nome);
+				editar(null);
+				balao.current?.close();
+				balao.current = null;
+			});
+			return marcador;
+		});
+		const canvas = mapa.getDiv();
+		let inicio: { x: number; y: number } | null = null;
+		const pressionar = (evento: PointerEvent) => {
+			inicio = { x: evento.clientX, y: evento.clientY };
+		};
+		const soltar = (evento: PointerEvent) => {
+			if (
+				!inicio ||
+				evento.button !== 0 ||
+				Math.hypot(evento.clientX - inicio.x, evento.clientY - inicio.y) > 5
+			)
+				return;
+			if ((evento.target as Element)?.closest(".gm-style-iw,button,a")) return;
+			if (desenhar || editando || modoPin) return;
+			if (balao.current) {
+				balao.current.close();
+				balao.current = null;
+			} else editar(null);
+		};
+		canvas.addEventListener("pointerdown", pressionar, true);
+		canvas.addEventListener("pointerup", soltar, true);
+		const mudarZoom = mapa.addListener("zoom_changed", () => lerZoom(mapa.getZoom() ?? 15));
+		const direito = mapa.addListener("rightclick", () => {
+			if (desenhar) {
+				desenho(false);
+				editar(null);
+			}
+		});
+		mapa.setOptions({ draggableCursor: desenhar || modoPin ? "crosshair" : null });
+
 		const evento =
 			modoPin ?
-				mapa.addListener("click", async (e: google.maps.MapMouseEvent) => {
-					if (!e.latLng || !nomePin.trim()) return;
+				mapa.addListener("click", (evento: google.maps.MapMouseEvent) => {
+					if (!evento.latLng) return;
 					marcarPin(false);
-					try {
-						const r = await fetch("/api/mapeamento/pins", {
-							method: "POST",
-							headers: { "Content-Type": "application/json" },
-							body: JSON.stringify({ nome: nomePin, ponto: [e.latLng.lng(), e.latLng.lat()] }),
-						});
-						if (!r.ok) throw Error("Falha ao salvar o pin.");
-						await carregarPins();
-						nomearPin("");
-						avisar("Pin salvo.");
-					} catch (e) {
-						avisar(String(e));
-					}
+					editar(null);
+					nomearPin("");
+					escolherPin({
+						nome: "",
+						ponto: [evento.latLng.lng(), evento.latLng.lat()],
+						centro: false,
+						editavel: true,
+					});
 				})
 			:	undefined;
 		return () => {
 			evento?.remove();
-			fechar.remove();
-			marcadores.forEach((m) => m.setMap(null));
+			canvas.removeEventListener("pointerdown", pressionar, true);
+			canvas.removeEventListener("pointerup", soltar, true);
+			mudarZoom.remove();
+			direito.remove();
+			marcadores.forEach((marcador) => {
+				google.maps.event.clearInstanceListeners(marcador);
+				marcador.setMap(null);
+			});
 		};
-	}, [mapa, pins, modoPin, nomePin]);
+	}, [mapa, pins, modoPin, pinEscolhido, desenhar, editando]);
 	function resumo(item: FichaArea, pos: google.maps.LatLng | null) {
 		if (!mapa) return;
 		balao.current?.close();
-		const info = new google.maps.InfoWindow();
+		const info = new google.maps.InfoWindow({ disableAutoPan: true });
 		balao.current = info;
 		const caixa = document.createElement("div");
 		caixa.className = "crm-balao-area";
@@ -145,10 +226,14 @@ export default function EditorAreas({
 		]) {
 			const linha = document.createElement("p");
 			linha.textContent = rotulo + ": " + (dado || "Não informado");
+			if (rotulo === "Descrição") linha.className = "crm-balao-descricao";
 			caixa.append(linha);
 		}
 		info.setContent(caixa);
 		info.setPosition(pos ?? { lng: item.pontos[0]![0], lat: item.pontos[0]![1] });
+		info.addListener("closeclick", () => {
+			if (balao.current === info) balao.current = null;
+		});
 		info.open({ map: mapa });
 	}
 	const painel = useRef<HTMLDivElement>(null);
@@ -156,16 +241,30 @@ export default function EditorAreas({
 		const r = await fetch("/api/mapeamento", { cache: "no-store" });
 		if (!r.ok) throw Error("Falha ao carregar áreas.");
 		const json = await r.json();
-		listar(fichaArea.array().parse(json.dados));
+		const itens = fichaArea.array().parse(json.dados);
+		listar(itens);
+		const params = new URLSearchParams(location.search);
+		const escolhido = itens.find((x) => x.id === params.get("area"));
+		if (params.get("vinculoPendente"))
+			avisar("Imóvel criado. Selecione-o em Imóveis vinculados para concluir o vínculo.");
+		if (escolhido) {
+			editar(escolhido);
+			if (params.get("editar") === "1" && escolhido.editavel)
+				location.replace("/mapeamento/" + escolhido.id + "/editar");
+		}
 	}
 	useEffect(() => {
-		void carregar().catch((e) => avisar(String(e)));
+		const atualizar = () => void carregar().catch((e) => avisar(String(e)));
+		atualizar();
+		window.addEventListener("areas-importadas", atualizar);
+		return () => window.removeEventListener("areas-importadas", atualizar);
 	}, []);
 	function selecionar(item: FichaArea) {
 		editar(item);
 		guardar([]);
 		refazer([]);
-		historico([]);
+		escolherPin(null);
+		modoEdicao(false);
 		desenho(false);
 	}
 	useEffect(() => {
@@ -188,7 +287,7 @@ export default function EditorAreas({
 		);
 	}, [entrada]);
 	useEffect(() => {
-		if (!painel.current) return;
+		if (!painel.current || new URLSearchParams(location.search).get("editar") === "1") return;
 		let cancelado = false;
 		const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 		if (!key) {
@@ -204,7 +303,8 @@ export default function EditorAreas({
 							center: { lat: -7.1, lng: -34.85 },
 							zoom: 15,
 							mapTypeId: "satellite",
-							mapTypeControlOptions: { mapTypeIds: ["roadmap", "satellite"] },
+							mapTypeControl: false,
+							fullscreenControl: false,
 							tilt: 0,
 							streetViewControl: false,
 							cameraControl: false,
@@ -291,24 +391,34 @@ export default function EditorAreas({
 			for (let i = 1; i < (desenhar ? path.length : path.length + 1) && path.length >= 2; i++) {
 				const a = path[i - 1]!,
 					b = path[i % path.length]!;
+				const rad = Math.PI / 180,
+					dy =
+						(Math.log(Math.tan(Math.PI / 4 + (b.lat * rad) / 2)) -
+							Math.log(Math.tan(Math.PI / 4 + (a.lat * rad) / 2))) /
+						rad;
+				let ang = (Math.atan2(-dy, b.lng - a.lng) * 180) / Math.PI;
+				if (ang > 90) ang -= 180;
+				if (ang < -90) ang += 180;
+				const font = Math.min(12, Math.max(6, zoom - 8)),
+					dist = lados[i - 1]!.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m";
+				const svg =
+					'<svg xmlns="http://www.w3.org/2000/svg" width="110" height="110"><g transform="rotate(' +
+					ang +
+					' 55 55)"><text x="55" y="50" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="' +
+					font +
+					'" stroke="#493400" stroke-width="2.5" paint-order="stroke" fill="white">' +
+					dist +
+					"</text></g></svg>";
 				vertices.push(
 					new google.maps.Marker({
 						map: mapa,
 						position: { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 },
-						clickable: false,
 						icon: {
-							path: google.maps.SymbolPath.CIRCLE,
-							scale: 0,
-							labelOrigin: new google.maps.Point(0, -14),
+							url: "data:image/svg+xml," + encodeURIComponent(svg),
+							anchor: new google.maps.Point(55, 55),
 						},
-						label: {
-							text:
-								lados[i - 1]!.toLocaleString("pt-BR", {
-									minimumFractionDigits: 2,
-									maximumFractionDigits: 2,
-								}) + " m",
-							className: "crm-medida-lado",
-						},
+						clickable: false,
+						zIndex: 2,
 					}),
 				);
 			}
@@ -347,7 +457,7 @@ export default function EditorAreas({
 				strokeColor: item.ficha?.linha ?? item.cor,
 				fillColor: item.cor,
 				fillOpacity: item.opacidade / 100,
-				editable: ativo && item.editavel && !desenhar,
+				editable: false,
 				clickable: !desenhar,
 			});
 			objetos.push(poly);
@@ -357,7 +467,27 @@ export default function EditorAreas({
 					resumo(item, e.latLng);
 				}),
 			);
-			if (ativo) {
+			if (ativo && editando) {
+				for (const [i, [lng, lat]] of item.pontos.entries()) {
+					const m = new google.maps.Marker({
+						map: mapa,
+						position: { lat, lng },
+						draggable: true,
+						icon: {
+							path: google.maps.SymbolPath.CIRCLE,
+							scale: 5,
+							fillColor: "#fff",
+							fillOpacity: 1,
+							strokeColor: item.cor,
+							strokeWeight: 2,
+						},
+					});
+					vertices.push(m);
+					m.addListener("dragend", (e: google.maps.MapMouseEvent) => {
+						if (e.latLng)
+							pontos(item.pontos.map((p, k) => (k === i ? [e.latLng!.lng(), e.latLng!.lat()] : p)));
+					});
+				}
 				const path = poly.getPath();
 				const mudar = () => pontos(path.getArray().map((pos) => [pos.lng(), pos.lat()]));
 				for (const tipo of ["insert_at", "remove_at", "set_at"])
@@ -379,7 +509,7 @@ export default function EditorAreas({
 			eventos.forEach((x) => x.remove());
 			objetos.forEach((x) => x.setMap(null));
 		};
-	}, [mapa, area, lista, desenhar, anterior]);
+	}, [mapa, area, lista, desenhar, anterior, editando, zoom]);
 	async function salvar(fechando = false) {
 		if (!area) return;
 		if ((!fechando && !area.nome.trim()) || area.pontos.length < 3) {
@@ -417,325 +547,258 @@ export default function EditorAreas({
 			mapa.fitBounds(bounds, 100);
 		}
 	}
+
+	async function gravarPin(evento: React.SubmitEvent<HTMLFormElement>) {
+		evento.preventDefault();
+		if (!pinEscolhido?.editavel || !nomePin.trim() || salvando.current) return;
+		salvando.current = true;
+		try {
+			const resposta = await fetch(
+				"/api/mapeamento/pins" + (pinEscolhido.id ? "/" + pinEscolhido.id : ""),
+				{
+					method: pinEscolhido.id ? "PUT" : "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ nome: nomePin.trim(), ponto: pinEscolhido.ponto }),
+				},
+			);
+			if (!resposta.ok) throw Error("Não foi possível salvar o pin.");
+			await carregarPins();
+			escolherPin(null);
+			avisar("Pin salvo.");
+		} catch (erro) {
+			avisar(String(erro));
+		} finally {
+			salvando.current = false;
+		}
+	}
+	async function apagarPin() {
+		if (!pinEscolhido?.id || !pinEscolhido.editavel || !confirm("Excluir este pin de localização?"))
+			return;
+		try {
+			const resposta = await fetch("/api/mapeamento/pins/" + pinEscolhido.id, {
+				method: "DELETE",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ confirmar: true }),
+			});
+			if (!resposta.ok) throw Error("Não foi possível excluir o pin.");
+			escolherPin(null);
+			await carregarPins();
+			avisar("Pin excluído.");
+		} catch (erro) {
+			avisar(String(erro));
+		}
+	}
 	return (
 		<section className="crm-mapping-card">
-			<header className="crm-mapping-tools">
-				<h2>Mapa das áreas</h2>
-				<button
-					title="Desenhar nova área"
-					aria-label="Desenhar nova área"
-					onClick={() => {
-						marcarPin(false);
-						balao.current?.close();
-						selecionar(nova());
-						desenho(true);
-						avisar("");
-					}}
-				>
-					<svg width="22" height="20" viewBox="0 0 24 18" aria-hidden="true">
-						<rect x="1" y="3" width="22" height="12" rx="2" fill="none" stroke="currentColor" />
-						<path d="M5 3v6m4-6v4m4-4v6m4-6v4" stroke="currentColor" />
-					</svg>
-				</button>
-				<button
-					onClick={() => {
-						desenho(false);
-						marcarPin(!modoPin);
-					}}
-				>
-					Adicionar pin
-				</button>
-				<label className="crm-mapa-toggle">
-					<input
-						role="switch"
-						type="checkbox"
-						checked={arquivo}
-						onChange={(e) => mostrarArquivo(e.target.checked)}
-					/>{" "}
-					Mostrar Arquivo
-				</label>
-			</header>
-			{modoPin && (
-				<label>
-					Nome do pin <input value={nomePin} onChange={(e) => nomearPin(e.target.value)} /> Depois
-					de nomear, clique no endereço no mapa.
-				</label>
-			)}
-			<div ref={painel} className="crm-mapping-canvas" aria-label="Mapa das áreas" />
-			{mapa && <VistaRua mapa={mapa} />}
-			{arquivo && mapa && <PontosArquivo mapa={mapa} />}
-			{desenhar && (
-				<p role="status">
-					Clique nos cantos do terreno. Para salvar, clique novamente no primeiro ponto.{" "}
-					{area?.pontos.length ?? 0} vértices marcados.
-					<button
-						onClick={() => {
-							desenho(false);
-							editar(null);
-						}}
-					>
-						Cancelar medição
-					</button>
-				</p>
-			)}
-			<p role="status">{aviso}</p>
-			<h3>Áreas cadastradas ({lista.length})</h3>
-			<button disabled={!lista.length} onClick={() => exportarAreas(lista)}>
-				Exportar áreas cadastradas
-			</button>
-			<label>
-				Ir para uma área{" "}
+			<label className="crm-mapa-seletor">
+				Selecione a área
 				<select
-					value={area?.versao ? area.id : ""}
-					onChange={(e) => {
-						const item = lista.find((x) => x.id === e.target.value);
-						if (item) focar(item);
+					aria-label="Selecione a área"
+					value={pinEscolhido?.id ?? area?.id ?? pins[0]?.id ?? ""}
+					onChange={(evento) => {
+						const pin = pins.find((item) => item.id === evento.target.value);
+						balao.current?.close();
+						balao.current = null;
+						if (pin) {
+							editar(null);
+							escolherPin(pin);
+							nomearPin(pin.nome);
+							mapa?.setCenter({ lng: pin.ponto[0], lat: pin.ponto[1] });
+							mapa?.setZoom(16);
+						} else {
+							const item = lista.find((item) => item.id === evento.target.value);
+							if (item) focar(item);
+						}
 					}}
 				>
-					<option value="">Selecione uma área</option>
+					{pins.map((pin) => (
+						<option key={pin.id} value={pin.id}>
+							{pin.nome}
+						</option>
+					))}
 					{lista.map((item) => (
 						<option key={item.id} value={item.id}>
-							{item.pasta && item.pasta + " / "}
 							{item.nome}
 						</option>
 					))}
 				</select>
 			</label>
-			{area && (
-				<fieldset className="crm-ficha-mapeamento">
-					<legend>Ficha da área</legend>
-					<p>Medidas aproximadas · {resumoMedidas(area.pontos)}</p>
-					<details>
-						<summary>Medidas dos lados</summary>
-						{medidasArea(area.pontos).lados.map((lado, indice) => (
-							<p key={indice}>
-								Lado {indice + 1} · {lado.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} m
-							</p>
-						))}
-					</details>
-					{!desenhar && (
-						<div className="crm-mapa-dados">
-							{(["proprietario", "captador", "descricao"] as const).map((campo, indice) => (
-								<label key={campo}>
-									{["Proprietário", "Captador", "Descrição"][indice]}
-									<input
-										disabled={!area.editavel}
-										value={area.ficha?.[campo] ?? ""}
-										onChange={(e) =>
-											editar({ ...area, ficha: { ...area.ficha, [campo]: e.target.value } })
-										}
-									/>
-								</label>
-							))}
-							<label>
-								Valor (R$)
-								<input
-									type="number"
-									min="0"
-									step=".01"
-									disabled={!area.editavel}
-									value={area.ficha?.valor ?? ""}
-									onChange={(e) =>
-										editar({
-											...area,
-											ficha: {
-												...area.ficha,
-												valor: e.target.value ? Number(e.target.value) : undefined,
-											},
-										})
-									}
-								/>
-							</label>
-						</div>
-					)}
-					{area.versao > 0 && <VinculosArea area={area} />}
-					{entrada && area.editavel && (
-						<label>
-							Comparar com área existente{" "}
-							<select
-								defaultValue=""
-								onChange={(e) => {
-									const base = lista.find((x) => x.id === e.target.value);
-									if (base)
-										selecionar({
-											...base,
-											...entrada,
-											ficha: { ...base?.ficha, ...entrada.ficha },
-											id: base?.id ?? crypto.randomUUID(),
-										});
-								}}
-							>
-								<option value="">Escolha uma área</option>
-								{lista
-									.filter((x) => x.editavel)
-									.map((x) => (
-										<option key={x.id} value={x.id}>
-											{x.nome}
-										</option>
-									))}
-							</select>
-						</label>
-					)}
-					{entrada && lista.some((x) => x.id === area.id) && (
-						<p>
-							Cadastro atual: {lista.find((x) => x.id === area.id)?.nome} ·{" "}
-							{lista.find((x) => x.id === area.id)?.pontos.length} vértices. Proposta: {area.nome} ·{" "}
-							{area.pontos.length} vértices.
-						</p>
-					)}
-					{entrada && area.versao > 0 && (
-						<details>
-							<summary>Conferir coordenadas anteriores e recebidas</summary>
-							<div className="grid grid-cols-2 gap-3">
-								<div>
-									Cadastro atual
-									<pre>
-										{lista
-											.find((x) => x.id === area.id)
-											?.pontos.map((p) => p.join(", "))
-											.join("\n")}
-									</pre>
-								</div>
-								<div>
-									Recebido no KML<pre>{entrada.pontos.map((p) => p.join(", ")).join("\n")}</pre>
-								</div>
-							</div>
-							<button
-								onClick={() => {
-									const antigo = lista.find((x) => x.id === area.id);
-									if (antigo) {
-										selecionar(antigo);
-										avisar("Cadastro anterior mantido.");
-									}
-								}}
-							>
-								Manter cadastro anterior
-							</button>
-						</details>
-					)}
-					<label>
-						Nome da área{" "}
-						<input
-							maxLength={200}
-							disabled={!area.editavel}
-							value={area.nome}
-							onChange={(e) => editar({ ...area, nome: e.target.value })}
-						/>
-					</label>
-					<label>
-						Pasta{" "}
-						<input
-							disabled={!area.editavel}
-							value={area.pasta}
-							onChange={(e) => editar({ ...area, pasta: e.target.value })}
-						/>
-					</label>
-					{!desenhar && (
-						<div className="crm-mapa-estilo">
-							<label>
-								Cor{" "}
-								<input
-									type="color"
-									disabled={!area.editavel}
-									value={area.cor}
-									onChange={(e) =>
-										editar({
-											...area,
-											cor: e.target.value,
-											ficha: { ...area.ficha, linha: e.target.value },
-										})
-									}
-								/>
-							</label>
-							<label>
-								Opacidade {area.opacidade}%{" "}
-								<input
-									type="range"
-									disabled={!area.editavel}
-									value={area.opacidade}
-									onChange={(e) => editar({ ...area, opacidade: Number(e.target.value) })}
-								/>
-							</label>
-						</div>
-					)}
-					<label>
-						<input
-							type="checkbox"
-							disabled={!area.editavel}
-							checked={area.compartilhada}
-							onChange={(e) => editar({ ...area, compartilhada: e.target.checked })}
-						/>{" "}
-						Compartilhar com a equipe
-					</label>
-					{area.editavel && (
-						<div>
-							<button
-								onClick={() => {
-									if (desenhar) void salvar(true);
-									else desenho(true);
-								}}
-							>
-								{desenhar ? "Concluir desenho" : "Adicionar vértices"}
-							</button>{" "}
-							<button
-								disabled={!anterior.length}
-								onClick={() => {
-									refazer([...posterior, area.pontos]);
-									editar({ ...area, pontos: anterior.at(-1)! });
-									guardar(anterior.slice(0, -1));
-								}}
-							>
-								Desfazer vértice
-							</button>{" "}
-							<button
-								disabled={!posterior.length}
-								onClick={() => {
-									guardar([...anterior, area.pontos]);
-									editar({ ...area, pontos: posterior.at(-1)! });
-									refazer(posterior.slice(0, -1));
-								}}
-							>
-								Refazer vértice
-							</button>{" "}
-							<button disabled={desenhar} onClick={() => void salvar()}>
-								Salvar área
-							</button>
-						</div>
-					)}
-					<button onClick={() => editar(null)}>Fechar ficha</button>
-					{area.versao > 0 && area.editavel && (
+			<div ref={moldura} className="crm-mapa-moldura">
+				<header className="crm-mapping-tools crm-ferramentas-mapa">
+					{["roadmap", "satellite"].map((tipoItem) => (
 						<button
-							onClick={async () => {
-								try {
-									const r = await fetch("/api/mapeamento/" + area.id + "/historico");
-									if (!r.ok) throw Error("Histórico indisponível");
-									const json = await r.json();
-									historico(
-										json.dados.map(
-											(x: { versao: number; data: string; dados: FichaArea }) =>
-												"Versão " +
-												x.versao +
-												" · " +
-												new Date(x.data).toLocaleString("pt-BR") +
-												" · " +
-												x.dados.nome +
-												" · " +
-												x.dados.pontos.length +
-												" vértices",
-										),
-									);
-								} catch (e) {
-									avisar(String(e));
-								}
+							type="button"
+							key={tipoItem}
+							aria-pressed={tipo === tipoItem}
+							onClick={() => {
+								tipoMapa(tipoItem);
+								mapa?.setMapTypeId(tipoItem);
 							}}
 						>
-							Histórico da área
+							{tipoItem === "roadmap" ? "Mapa" : "Satélite"}
 						</button>
-					)}
-					{revisoes.map((x) => (
-						<p key={x}>{x}</p>
 					))}
-				</fieldset>
+					<button
+						type="button"
+						title="Desenhar nova área"
+						aria-label="Desenhar nova área"
+						aria-pressed={desenhar}
+						onClick={() => {
+							if (desenhar) {
+								desenho(false);
+								editar(null);
+								return;
+							}
+							marcarPin(false);
+							balao.current?.close();
+							selecionar(nova());
+							desenho(true);
+							avisar("");
+						}}
+					>
+						<svg width="22" height="22" viewBox="0 0 24 18" aria-hidden="true">
+							<rect x="1" y="3" width="22" height="12" rx="2" fill="none" stroke="currentColor" />
+							<path d="M5 3v6m4-6v4m4-4v6m4-6v4" stroke="currentColor" />
+						</svg>
+					</button>
+					<button
+						type="button"
+						title="Adicionar pin"
+						aria-label="Adicionar pin"
+						aria-pressed={modoPin}
+						onClick={() => {
+							desenho(false);
+							modoEdicao(false);
+							marcarPin(!modoPin);
+							escolherPin(null);
+						}}
+					>
+						<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+							<path
+								fill="none"
+								stroke="currentColor"
+								strokeWidth="2"
+								d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"
+							/>
+							<circle cx="12" cy="9" r="2" fill="currentColor" />
+						</svg>
+					</button>
+					<button
+						type="button"
+						title={editando ? "Salvar polígono" : "Editar polígono"}
+						aria-label={editando ? "Salvar polígono" : "Editar polígono"}
+						aria-pressed={editando}
+						disabled={!area?.editavel || desenhar}
+						onClick={() => {
+							if (editando) void salvar();
+							else {
+								marcarPin(false);
+								modoEdicao(true);
+							}
+						}}
+					>
+						{editando ?
+							"✓"
+						:	<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+								<path
+									d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14Z"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2"
+								/>
+							</svg>
+						}
+					</button>
+					<span ref={definirFerramentaRua} className="crm-rua-ferramenta" />
+					<label className="crm-mapa-toggle">
+						<input
+							role="switch"
+							type="checkbox"
+							checked={arquivo}
+							onChange={(evento) => mostrarArquivo(evento.target.checked)}
+						/>
+						Mostrar Arquivo
+					</label>
+				</header>
+				<button
+					type="button"
+					className="crm-mapa-fullscreen"
+					title="Expandir ou minimizar mapa"
+					aria-label="Tela cheia"
+					onClick={() => {
+						if (document.fullscreenElement) void document.exitFullscreen();
+						else void moldura.current?.requestFullscreen();
+					}}
+				>
+					<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+						<path
+							d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="2"
+						/>
+					</svg>
+				</button>
+				<div ref={painel} className="crm-mapping-canvas" aria-label="Mapa das áreas" />
+				{mapa && <VistaRua mapa={mapa} ferramenta={ferramentaRua} />}
+				{arquivo && mapa && <PontosArquivo mapa={mapa} />}
+			</div>
+			{aviso && <p role="status">{aviso}</p>}
+			{pinEscolhido && (
+				<form className="crm-sheet crm-pin-ficha" onSubmit={gravarPin}>
+					<header>
+						<h2>{pinEscolhido.id ? pinEscolhido.nome : "Novo pin"}</h2>
+						<button
+							type="button"
+							className="crm-area-fechar"
+							aria-label="Fechar pin"
+							onClick={() => escolherPin(null)}
+						>
+							×
+						</button>
+					</header>
+					<label>
+						Nome do pin
+						<input
+							required
+							maxLength={200}
+							autoFocus={!pinEscolhido.id}
+							disabled={!pinEscolhido.editavel}
+							value={nomePin}
+							onChange={(evento) => nomearPin(evento.target.value)}
+						/>
+					</label>
+					{pinEscolhido.editavel && (
+						<div className="crm-pin-acoes">
+							<button type="submit" className="crm-primary">
+								Salvar pin
+							</button>
+							{pinEscolhido.id && (
+								<button type="button" className="crm-danger" onClick={() => void apagarPin()}>
+									Excluir pin
+								</button>
+							)}
+						</div>
+					)}
+				</form>
+			)}
+			{area && !desenhar && (
+				<FichaAreaMapa
+					key={area.id + ":" + area.versao}
+					area={area}
+					fechar={() => {
+						balao.current?.close();
+						balao.current = null;
+						editar(null);
+						modoEdicao(false);
+					}}
+					excluir={() => void excluir()}
+				/>
+			)}
+			{entrada && area?.editavel && (
+				<button type="button" onClick={() => void salvar(true)}>
+					Confirmar importação
+				</button>
 			)}
 		</section>
 	);

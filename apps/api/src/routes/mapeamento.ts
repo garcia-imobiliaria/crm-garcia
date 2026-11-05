@@ -19,6 +19,29 @@ router.post("/street-view", async (_req, res) => {
 router.get("/street-view", autorizar("administrador"), async (_req, res) =>
 	res.json(await dados.avisosVistaRua()),
 );
+router.put("/pins/:id", validarId, async (req, res) => {
+	const nome = req.body?.nome;
+	if (typeof nome !== "string" || !nome.trim() || nome.length > 200) {
+		res.status(400).json({ mensagem: "Informe um nome de até 200 caracteres." });
+		return;
+	}
+	if (!(await dados.alterarPin(req.usuario!, String(req.params.id), nome.trim()))) {
+		res.status(404).json({ mensagem: "Pin indisponível para edição." });
+		return;
+	}
+	res.json({ sucesso: true });
+});
+router.delete("/pins/:id", validarId, async (req, res) => {
+	if (req.body?.confirmar !== true) {
+		res.status(400).json({ mensagem: "Confirme a exclusão." });
+		return;
+	}
+	if (!(await dados.excluirPin(req.usuario!, String(req.params.id)))) {
+		res.status(404).json({ mensagem: "Pin indisponível para exclusão." });
+		return;
+	}
+	res.status(204).end();
+});
 router.get("/pins", async (req, res) => res.json({ dados: await dados.listarPins(req.usuario!) }));
 router.post("/pins", async (req, res) => {
 	const { nome, ponto } = req.body ?? {};
@@ -32,11 +55,21 @@ router.post("/pins", async (req, res) => {
 		Math.abs(ponto[0]) > 180 ||
 		Math.abs(ponto[1]) > 90
 	) {
-		res.sendStatus(400);
+		res.status(400).json({ sucesso: false, mensagem: "Dados inválidos." });
 		return;
 	}
 	await dados.criarPin(req.usuario!, nome.trim(), [ponto[0], ponto[1]]);
-	res.sendStatus(201);
+	res.status(201).json({ sucesso: true });
+});
+router.get("/equipe", async (req, res) => res.json(await dados.equipe(req.usuario!)));
+router.delete("/:id", validarId, async (req, res) => {
+	if (req.body?.confirmar !== true || !Number.isInteger(req.body.versao)) {
+		res.status(400).json({ sucesso: false, mensagem: "Dados inválidos." });
+		return;
+	}
+	res.sendStatus(
+		(await dados.excluirArea(req.usuario!, String(req.params.id), req.body.versao)) ? 204 : 409,
+	);
 });
 router.get("/", async (req, res) => {
 	res.json({ dados: await dados.areas(req.usuario!) });
@@ -54,7 +87,7 @@ router.put("/:id/imoveis", validarId, async (req, res) => {
 		!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(imovel) ||
 		typeof incluir !== "boolean"
 	) {
-		res.sendStatus(400);
+		res.status(400).json({ sucesso: false, mensagem: "Dados inválidos." });
 		return;
 	}
 	const ok = await dados.vincular(req.usuario!, String(req.params.id), imovel, incluir);

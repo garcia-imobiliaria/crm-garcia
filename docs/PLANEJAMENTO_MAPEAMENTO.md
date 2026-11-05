@@ -1,5 +1,14 @@
 # Planejamento — Arquivo, Mapeamento e Imóveis
 
+## Atualização de interface — 04/11/2026
+
+- O mapa inicia em satélite. A barra interna contém mapa/satélite, régua, pin, edição do polígono, Street view e, por último, Mostrar Arquivo. Tela cheia permanece separada no canto superior direito.
+- A seleção inclui áreas e pins, com o ponto central da imobiliária primeiro. Um pin novo é posicionado antes de receber nome; pins existentes oferecem renomear e excluir, respeitando criador/administrador e confirmação de exclusão.
+- A ficha abaixo do mapa é informativa, com cards de valores/medidas, descrição, responsáveis, imóveis vinculados e histórico. Sua edição abre uma página própria com cards e barra de salvar, como no cadastro de imóveis.
+- Os seletores de imóveis e de pessoas com acesso adicionam cartões removíveis. Administradores e criador continuam obrigatórios. Proprietários vêm dos imóveis vinculados.
+- Retirada a opção de imagens históricas; não existe seleção de data de imagem nesta entrega.
+- O usuário adiou a ativação do faturamento do Google. Por isso `NEXT_PUBLIC_STREET_VIEW_ENABLED` fica falso por padrão: o controle de arraste pode ser testado, mas não consulta panoramas nem reserva eventos enquanto estiver desativado. A ativação futura exige configurar o Google Cloud e recompilar o painel; as cotas existentes continuam aplicáveis.
+
 Registro das instruções de Hermano em 31/10/2026. Documento de intenção, não descrição de funcionalidade entregue. Ainda será complementado pelo usuário.
 
 ## Limite desta etapa

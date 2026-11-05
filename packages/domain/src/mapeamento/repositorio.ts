@@ -10,20 +10,26 @@ import type { Usuario } from "../comum/tipos";
 export async function opcoes(usuario: Usuario, id: string) {
 	const area = (
 		await pool.query(
-			"SELECT pontos FROM areas_mapeadas WHERE id=$1 AND (criador_id=$2 OR compartilhada OR $3)",
-			[id, usuario.id, ["administrador", "gerente"].includes(usuario.perfil)],
+			"SELECT pontos FROM areas_mapeadas WHERE id=$1 AND (criador_id=$2::uuid OR $4 OR CASE WHEN ficha ? 'acessos' THEN (ficha->'acessos') ? $2::text ELSE compartilhada OR $3 END)",
+			[
+				id,
+				usuario.id,
+				["administrador", "gerente"].includes(usuario.perfil),
+				usuario.perfil === "administrador",
+			],
 		)
 	).rows[0];
 	if (!area) return [];
 	const itens = (
 		await pool.query(
-			"SELECT i.id,concat_ws(' · ',nullif(i.titulo,''),i.logradouro,i.numero,i.complemento) nome,i.longitude,i.latitude, v.imovel_id IS NOT NULL vinculado FROM imoveis i LEFT JOIN areas_imoveis v ON v.imovel_id=i.id AND v.area_id=$1 WHERE $2 OR i.criado_por=$3 OR i.visivel_corretores ORDER BY nome",
+			"SELECT i.id,concat_ws(' · ',nullif(i.titulo,''),i.logradouro,i.numero,i.complemento) nome,i.longitude,i.latitude,(SELECT f.url FROM imovel_fotos f WHERE f.imovel_id=i.id ORDER BY f.is_capa DESC,f.ordem,f.id LIMIT 1) foto, v.imovel_id IS NOT NULL vinculado FROM imoveis i LEFT JOIN areas_imoveis v ON v.imovel_id=i.id AND v.area_id=$1 WHERE $2 OR i.criado_por=$3 OR i.visivel_corretores ORDER BY nome",
 			[id, usuario.perfil !== "corretor", usuario.id],
 		)
 	).rows;
 	return itens.map((i) => ({
 		id: i.id,
 		nome: i.nome,
+		foto: i.foto,
 		vinculado: i.vinculado,
 		sugerido:
 			i.latitude != null &&
@@ -51,13 +57,13 @@ export async function vincular(usuario: Usuario, id: string, imovel: string, inc
 		return true;
 	});
 }
-const campos = "id,ficha,nome,pasta,cor,opacidade,pontos,compartilhada,versao";
+const campos = "id,criador_id,ficha,nome,pasta,cor,opacidade,pontos,compartilhada,versao";
 export async function areas(usuario: Usuario) {
 	return (
 		await pool.query(
 			"SELECT " +
 				campos +
-				", (criador_id=$1 OR $2) AS editavel FROM areas_mapeadas WHERE compartilhada OR criador_id=$1 OR $3 ORDER BY nome,id",
+				", (criador_id=$1 OR $2) AS editavel FROM areas_mapeadas WHERE criador_id=$1::uuid OR $2 OR CASE WHEN ficha ? 'acessos' THEN (ficha->'acessos') ? $1::text ELSE compartilhada OR $3 END ORDER BY nome,id",
 			[
 				usuario.id,
 				usuario.perfil === "administrador",
@@ -69,13 +75,32 @@ export async function areas(usuario: Usuario) {
 export async function historico(usuario: Usuario, id: string) {
 	return (
 		await pool.query(
-			"SELECT r.versao,r.data,r.dados FROM revisoes_mapeamento r JOIN areas_mapeadas a ON a.id=r.area_id WHERE a.id=$1 AND (a.criador_id=$2 OR $3) ORDER BY r.versao DESC",
-			[id, usuario.id, ["administrador", "gerente"].includes(usuario.perfil)],
+			"SELECT r.versao,r.data,r.dados FROM revisoes_mapeamento r JOIN areas_mapeadas a ON a.id=r.area_id WHERE a.id=$1 AND (a.criador_id=$2 OR $3 OR ($4 AND NOT (a.ficha ? 'acessos'))) ORDER BY r.versao DESC",
+			[id, usuario.id, usuario.perfil === "administrador", usuario.perfil === "gerente"],
 		)
 	).rows;
 }
 export async function salvar(usuario: Usuario, dados: Omit<FichaArea, "editavel">) {
 	return transacao(async (cliente) => {
+		let acessos = dados.ficha?.acessos;
+		if (acessos === undefined) {
+			if (!dados.versao) {
+				acessos = await padrao(usuario.id, cliente);
+			} else {
+				const antiga = await cliente.query(
+					"SELECT ficha FROM areas_mapeadas WHERE id=$1 AND (criador_id=$2 OR $3)",
+					[dados.id, usuario.id, usuario.perfil === "administrador"],
+				);
+				acessos = antiga.rows[0]?.ficha?.acessos;
+			}
+		}
+		if (acessos) {
+			const validos = await cliente.query(
+				"SELECT id FROM usuarios WHERE ativo AND perfil IN ('gerente','corretor') AND id=ANY($1::uuid[]) ORDER BY id",
+				[acessos],
+			);
+			dados = { ...dados, ficha: { ...dados.ficha, acessos: validos.rows.map((x) => x.id) } };
+		}
 		const valores = [
 			dados.id,
 			usuario.id,
@@ -116,8 +141,8 @@ export async function salvar(usuario: Usuario, dados: Omit<FichaArea, "editavel"
 export async function listarPins(usuario: Usuario) {
 	return (
 		await pool.query(
-			"SELECT id,nome,ponto,centro FROM pins_mapa WHERE centro OR criador_id=$1 OR $2 ORDER BY centro DESC,nome",
-			[usuario.id, usuario.perfil !== "corretor"],
+			"SELECT id,nome,ponto,centro,(criador_id=$1 OR $3) editavel FROM pins_mapa WHERE centro OR criador_id=$1 OR $2 ORDER BY centro DESC,nome,id",
+			[usuario.id, usuario.perfil !== "corretor", usuario.perfil === "administrador"],
 		)
 	).rows;
 }
@@ -156,4 +181,62 @@ export async function avisosVistaRua() {
 			(_, i) => 4000 + i * 100,
 		),
 	};
+}
+
+async function padrao(
+	criador: string,
+	executor: Pick<typeof pool, "query"> = pool,
+): Promise<string[]> {
+	const r = await executor.query(
+		"SELECT ficha->'acessos' grupo FROM areas_mapeadas WHERE criador_id=$1 AND ficha ? 'acessos' GROUP BY ficha->'acessos' ORDER BY count(*) DESC,max(id::text) DESC LIMIT 1",
+		[criador],
+	);
+	return r.rows[0]?.grupo ?? [];
+}
+export async function equipe(usuario: Usuario) {
+	return {
+		usuario: usuario.id,
+		nome: usuario.nome,
+		padrao: await padrao(usuario.id),
+		usuarios: (
+			await pool.query(
+				"SELECT id,nome,perfil FROM usuarios WHERE ativo AND perfil IN ('administrador','gerente','corretor') ORDER BY nome",
+			)
+		).rows,
+	};
+}
+export async function excluirArea(usuario: Usuario, id: string, versao: number) {
+	return transacao(async (cliente) => {
+		const area = await cliente.query(
+			"SELECT id FROM areas_mapeadas WHERE id=$1 AND versao=$2 AND (criador_id=$3 OR $4) FOR UPDATE",
+			[id, versao, usuario.id, usuario.perfil === "administrador"],
+		);
+		if (!area.rowCount) return false;
+		for (const tabela of ["areas_imoveis", "revisoes_mapeamento"])
+			await cliente.query("DELETE FROM " + tabela + " WHERE area_id=$1", [id]);
+		await cliente.query("DELETE FROM areas_mapeadas WHERE id=$1", [id]);
+		return true;
+	});
+}
+
+export async function alterarPin(usuario: Usuario, id: string, nome: string) {
+	return (
+		(
+			await pool.query(
+				"UPDATE pins_mapa SET nome=$3 WHERE id=$1 AND (criador_id=$2 OR $4) RETURNING id",
+				[id, usuario.id, nome, usuario.perfil === "administrador"],
+			)
+		).rowCount === 1
+	);
+}
+export async function excluirPin(usuario: Usuario, id: string) {
+	return (
+		(
+			await pool.query("DELETE FROM pins_mapa WHERE id=$1 AND (criador_id=$2 OR $3) RETURNING id", [
+				id,
+				usuario.id,
+				usuario.perfil === "administrador",
+			])
+		).rowCount === 1
+	);
 }

@@ -3,9 +3,12 @@ import * as z from "zod";
 export const dadosArea = z.object({
 	ficha: z
 		.object({
-			proprietario: z.string().max(200).optional(),
+			acessos: z.array(z.uuid()).max(500).optional(),
+			proprietarios: z.array(z.uuid()).max(100).optional(),
+			proprietario: z.string().max(3000).optional(),
+			captador_id: z.uuid().optional(),
 			captador: z.string().max(200).optional(),
-			descricao: z.string().max(4000).optional(),
+			descricao: z.string().max(30000).optional(),
 			valor: z.number().nonnegative().optional(),
 			linha: z
 				.string()
@@ -31,5 +34,8 @@ export const gravacaoArea = dadosArea.extend({
 	id: z.uuid(),
 	versao: z.number().int().nonnegative(),
 });
-export const fichaArea = gravacaoArea.extend({ editavel: z.boolean() });
+export const fichaArea = gravacaoArea.extend({
+	criador_id: z.uuid().optional(),
+	editavel: z.boolean(),
+});
 export type FichaArea = z.infer<typeof fichaArea>;

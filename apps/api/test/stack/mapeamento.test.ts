@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { como, db, novoImovel } from "../support/stack";
+import { como, db, idDe, novoImovel } from "../support/stack";
 
 test("protege áreas privadas, conserva vínculos e não duplica versões idênticas", async () => {
 	const dono = como("corretor"),
@@ -23,7 +23,7 @@ test("protege áreas privadas, conserva vínculos e não duplica versões idênt
 	const rota = "/api/mapeamento",
 		links = rota + "/" + area.id + "/imoveis";
 	expect((await dono.post(rota, area)).status).toBe(200);
-	expect(JSON.stringify((await gerente.get(rota)).json)).toContain(area.id);
+	expect(JSON.stringify((await gerente.get(rota)).json)).not.toContain(area.id);
 	expect(JSON.stringify((await admin.get(rota)).json)).toContain(area.id);
 	expect((await como("marketing").get(rota)).status).toBe(403);
 	expect((await como("financeiro").get(rota)).status).toBe(403);
@@ -31,11 +31,19 @@ test("protege áreas privadas, conserva vínculos e não duplica versões idênt
 	expect((await dono.put(links, { imovel: casa.id, incluir: true })).status).toBe(204);
 	expect((await gerente.post(rota, { ...area, versao: 1, nome: "Outro" })).status).toBe(409);
 	expect((await dono.post(rota, { ...area, versao: 1 })).status).toBe(200);
-	expect((await dono.post(rota, { ...area, versao: 1, compartilhada: true })).status).toBe(200);
+	expect(
+		(await dono.post(rota, { ...area, versao: 1, ficha: { acessos: [await idDe("gerente")] } }))
+			.status,
+	).toBe(200);
 	expect(JSON.stringify((await gerente.get(rota)).json)).toContain(area.id);
 	expect(JSON.stringify((await dono.get(links)).json)).toContain(casa.id);
 	expect((await dono.get(rota + "/" + area.id + "/historico")).status).toBe(200);
 	expect((await dono.post(rota, { ...area, versao: 1, nome: "Atrasada" })).status).toBe(409);
+	expect((await dono.get(rota + "/equipe")).status).toBe(200);
+	expect((await dono.delete(rota + "/" + area.id, { confirmar: true, versao: 2 })).status).toBe(
+		204,
+	);
+	expect((await dono.get("/api/imoveis/" + casa.id)).status).toBe(200);
 });
 
 test("pins e limite mensal do Street View", async () => {
@@ -61,4 +69,34 @@ test("pins e limite mensal do Street View", async () => {
 		eventos: 5000,
 		avisos: [4000, 4100, 4200, 4300, 4400, 4500, 4600, 4700, 4800, 4900, 5000],
 	});
+});
+
+test("renomeia e exclui pins somente com permissão e confirmação", async () => {
+	const gerente = como("gerente"),
+		admin = como("administrador"),
+		corretor = como("corretor"),
+		rota = "/api/mapeamento/pins";
+	const nome = "Pin " + crypto.randomUUID();
+	expect((await corretor.post(rota, { nome, ponto: [-35, -7] })).status).toBe(201);
+	const pin = (
+		(await corretor.get(rota)).json as { dados: { id: string; nome: string; editavel: boolean }[] }
+	).dados.find((item) => item.nome === nome)!;
+	expect(pin.editavel).toBe(true);
+	const endereco = rota + "/" + pin.id;
+	expect((await gerente.put(endereco, { nome: "Não permitido" })).status).toBe(404);
+	expect((await gerente.delete(endereco, { confirmar: true })).status).toBe(404);
+	for (const perfil of ["marketing", "financeiro"] as const) {
+		expect((await como(perfil).put(endereco, { nome: "Não permitido" })).status).toBe(403);
+		expect((await como(perfil).delete(endereco, { confirmar: true })).status).toBe(403);
+	}
+	expect((await corretor.put(endereco, { nome: "" })).status).toBe(400);
+	expect((await corretor.delete(endereco, {})).status).toBe(400);
+	expect((await corretor.put(endereco, { nome: "Pin atualizado" })).status).toBe(200);
+	expect((await admin.put(endereco, { nome: "Referência atualizada" })).status).toBe(200);
+	const exclusoes = await Promise.all([
+		admin.delete(endereco, { confirmar: true }),
+		corretor.delete(endereco, { confirmar: true }),
+	]);
+	expect(exclusoes.map((resposta) => resposta.status).sort()).toEqual([204, 404]);
+	expect((await admin.put(rota + "/" + crypto.randomUUID(), { nome: "Ausente" })).status).toBe(404);
 });
