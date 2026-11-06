@@ -43,6 +43,7 @@ export const propertyDetailsSchema = z
 			.optional(),
 		alto_padrao: z.boolean().optional(),
 		aceita_permuta: z.boolean().optional(),
+		aceita_financiamento: z.boolean().optional(),
 		esquina: z.boolean().optional(),
 		visita_acompanhada: z.boolean().optional(),
 		exibir_valor_venda: z.boolean().optional(),

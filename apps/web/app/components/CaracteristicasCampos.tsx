@@ -132,8 +132,8 @@ export default function CaracteristicasCampos({
 				);
 				const grupos = [...new Set(visiveis.map((caracteristica) => caracteristica.grupo))];
 				return (
-					<fieldset key={categoria} className="border rounded p-4 mb-4">
-						<legend className="font-semibold px-1">{titulo}</legend>
+					<details key={categoria} className="border rounded p-4 mb-4">
+						<summary className="font-semibold cursor-pointer">{titulo}</summary>
 						{grupos.map((grupo) => (
 							<div key={grupo} className="mb-3 last:mb-0">
 								<p className="text-xs uppercase tracking-wide text-gray-500 mb-2">{grupo}</p>
@@ -198,7 +198,7 @@ export default function CaracteristicasCampos({
 								</label>
 							</div>
 						)}
-					</fieldset>
+					</details>
 				);
 			})}
 			{!catalogo.dados.length && (
