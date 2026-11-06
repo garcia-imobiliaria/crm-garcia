@@ -1,3 +1,4 @@
+import { iconeMedida } from "./apresentacao-area";
 import { medidasArea } from "./medidas-area";
 
 import type { FichaArea } from "@crm/shared";
@@ -27,7 +28,7 @@ export function etiquetasArea(mapa: google.maps.Map, area: FichaArea) {
 		if (angulo > 90) angulo -= 180;
 		if (angulo < -90) angulo += 180;
 		const texto = `${lados[indice].toLocaleString("pt-BR", { maximumFractionDigits: 2 })} m`;
-		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="110" height="110"><g transform="rotate(${angulo} 55 55)"><rect x="16" y="43" width="78" height="22" rx="3" fill="black" fill-opacity="0.5"/><text x="55" y="59" text-anchor="middle" font-family="sans-serif" font-size="${font}" fill="white">${texto}</text></g></svg>`;
+		const svg = iconeMedida(texto, font, angulo);
 		const local = {
 			lng: (inicio[0] + fim[0]) / 2 + ((sinal * vertical) / comprimento) * deslocamento,
 			lat:

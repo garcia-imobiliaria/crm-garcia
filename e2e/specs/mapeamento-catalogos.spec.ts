@@ -88,6 +88,10 @@ test("Imóveis e Arquivo separam áreas e sincronizam estoque, contorno e modali
 	await expect(page.locator(".crm-property")).toHaveCount(3);
 	await expect(page.getByText("Imóvel atual", { exact: true })).toHaveCount(2);
 	await expect(contorno).toHaveCount(1);
+	await page.getByRole("button", { name: "Exibir mapeamento", exact: true }).click();
+	await expect(contorno).toHaveCount(2);
+	await page.getByRole("button", { name: "Exibir mapeamento", exact: true }).click();
+	await expect(contorno).toHaveCount(1);
 	await contorno.click();
 	await expect(page.getByRole("link", { name: "Abrir área ↗" })).toHaveAttribute(
 		"href",

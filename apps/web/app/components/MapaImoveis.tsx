@@ -281,7 +281,7 @@ export default function MapaImoveis({
 										});
 									lista.appendChild(link);
 								}
-								info = new InfoWindow({ content: lista, disableAutoPan: true });
+								info = new InfoWindow({ content: lista, disableAutoPan: false });
 								info.open({ map: mapa, anchor: marcador, shouldFocus: false });
 							};
 							if (!varios)
@@ -441,7 +441,7 @@ export default function MapaImoveis({
 					</p>
 				</div>
 			)}
-			{quantidade === 0 && (
+			{quantidade === 0 && !areaSelecionada && (
 				<div className="crm-map-empty-note" role="status">
 					Nenhum imóvel deste filtro tem coordenadas.
 				</div>

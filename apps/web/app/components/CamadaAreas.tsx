@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { pontaNorte } from "@/lib/apresentacao-area";
 import { conteudoArea } from "@/lib/balao-area";
 import { etiquetasArea } from "@/lib/etiquetas-area";
 import { listaMapeamento } from "@/lib/mapeamento-client";
@@ -23,10 +24,10 @@ export default function CamadaAreas({
 	selecionar: (area: FichaArea | null) => void;
 	ferramenta: HTMLSpanElement | null;
 }) {
-	const [visivel, alternar] = useState(true),
+	const [visivel, alternar] = useState(!arquivo),
 		[erro, avisar] = useState("");
 	useEffect(() => {
-		if (!visivel) return;
+		if (!visivel && !arquivo) return;
 		const abort = new AbortController(),
 			poligonos: google.maps.Polygon[] = [];
 		async function carregar() {
@@ -35,7 +36,9 @@ export default function CamadaAreas({
 				if (!resposta.ok) throw new Error("Áreas indisponíveis.");
 				const lista = listaMapeamento.parse(await resposta.json()).dados;
 				abort.signal.throwIfAborted();
-				for (const item of lista.filter((item) => Boolean(item.negociada) === arquivo)) {
+				for (const item of lista.filter((item) =>
+					arquivo ? Boolean(item.negociada) || visivel : !item.negociada && visivel,
+				)) {
 					const poligono = new google.maps.Polygon({
 						map: mapa,
 						paths: item.pontos.map(([lng, lat]) => ({ lng, lat })),
@@ -60,8 +63,12 @@ export default function CamadaAreas({
 		};
 	}, [mapa, arquivo, visivel, selecionar]);
 	useEffect(() => {
-		if (!area || !visivel) return;
-		const info = new google.maps.InfoWindow({ headerDisabled: true, disableAutoPan: true });
+		if (!area || (!visivel && !(arquivo && area.negociada))) return;
+		const info = new google.maps.InfoWindow({
+			headerDisabled: true,
+			disableAutoPan: false,
+			maxWidth: 280,
+		});
 		let aberto = true;
 		info.setContent(
 			conteudoArea(area, () => {
@@ -69,7 +76,7 @@ export default function CamadaAreas({
 				aberto = false;
 			}),
 		);
-		info.setPosition({ lng: area.pontos[0][0], lat: area.pontos[0][1] });
+		info.setPosition(pontaNorte(area.pontos));
 		info.open({ map: mapa });
 		let medidas = etiquetasArea(mapa, area);
 		const zoom = mapa.addListener("zoom_changed", () => {
@@ -88,7 +95,7 @@ export default function CamadaAreas({
 			fora.remove();
 			medidas.forEach((item) => item.setMap(null));
 		};
-	}, [area, mapa, visivel, selecionar]);
+	}, [area, mapa, visivel, selecionar, arquivo]);
 	return (
 		<>
 			{ferramenta &&
@@ -100,7 +107,7 @@ export default function CamadaAreas({
 						aria-pressed={visivel}
 						onClick={() => {
 							alternar(!visivel);
-							selecionar(null);
+							if (!area?.negociada) selecionar(null);
 						}}
 					>
 						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -120,7 +127,7 @@ export default function CamadaAreas({
 					<a href={`/mapeamento?area=${area.id}`}>Abrir área ↗</a>
 				</div>
 			)}
-			{erro && (
+			{erro && !area && (
 				<p role="status" className="crm-area-link-mapa">
 					{erro}
 				</p>

@@ -6416,3 +6416,40 @@ button:disabled {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
+
+/* Resumos compactos e controles alinhados nas três telas de mapas. */
+.crm-balao-area {
+	min-width: 190px;
+	max-width: 250px;
+	font-size: 12px;
+	line-height: 1.35;
+	padding: 0;
+}
+.crm-balao-area header {
+	font-size: 13px;
+	gap: 8px;
+}
+.crm-balao-area p {
+	margin: 4px 0;
+}
+.crm-balao-area .crm-balao-descricao {
+	padding: 7px;
+	margin-top: 7px;
+	-webkit-line-clamp: 3;
+	font-size: 12px;
+}
+.crm-ferramentas-mapa {
+	align-items: center;
+}
+.crm-ferramentas-mapa > span {
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
+}
+.crm-ferramentas-mapa button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	vertical-align: middle;
+}
+

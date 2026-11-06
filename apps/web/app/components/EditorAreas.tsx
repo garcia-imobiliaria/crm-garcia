@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { fichaArea } from "@crm/shared";
 
+import { iconeMedida, pontaNorte } from "@/lib/apresentacao-area";
 import { conteudoArea } from "@/lib/balao-area";
 import { medidasArea } from "@/lib/medidas-area";
 
@@ -201,17 +202,21 @@ export default function EditorAreas({
 			});
 		};
 	}, [mapa, pins, modoPin, pinEscolhido, desenhar, editando]);
-	function resumo(item: FichaArea, pos: google.maps.LatLng | null) {
+	function resumo(item: FichaArea) {
 		if (!mapa) return;
 		balao.current?.close();
-		const info = new google.maps.InfoWindow({ disableAutoPan: true, headerDisabled: true });
+		const info = new google.maps.InfoWindow({
+			disableAutoPan: false,
+			headerDisabled: true,
+			maxWidth: 280,
+		});
 		balao.current = info;
 		const caixa = conteudoArea(item, () => {
 			info.close();
 			if (balao.current === info) balao.current = null;
 		});
 		info.setContent(caixa);
-		info.setPosition(pos ?? { lng: item.pontos[0]![0], lat: item.pontos[0]![1] });
+		info.setPosition(pontaNorte(item.pontos));
 		info.addListener("closeclick", () => {
 			if (balao.current === info) balao.current = null;
 		});
@@ -288,6 +293,7 @@ export default function EditorAreas({
 							mapTypeControl: false,
 							fullscreenControl: false,
 							tilt: 0,
+							gestureHandling: "greedy",
 							streetViewControl: false,
 							cameraControl: false,
 						}),
@@ -397,14 +403,7 @@ export default function EditorAreas({
 					((sinal * horizontal) / comprimento) *
 						deslocamento *
 						Math.cos(((a.lat + b.lat) / 2) * rad);
-				const svg =
-					'<svg xmlns="http://www.w3.org/2000/svg" width="110" height="110"><g transform="rotate(' +
-					ang +
-					' 55 55)"><rect x="16" y="43" width="78" height="22" rx="3" fill="black" fill-opacity="0.5"/><text x="55" y="59" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="' +
-					font +
-					'" stroke="#493400" stroke-width="2.5" paint-order="stroke" fill="white">' +
-					dist +
-					"</text></g></svg>";
+				const svg = iconeMedida(dist, font, ang);
 				vertices.push(
 					new google.maps.Marker({
 						map: mapa,
@@ -461,9 +460,9 @@ export default function EditorAreas({
 			});
 			objetos.push(poly);
 			eventos.push(
-				poly.addListener("click", (e: google.maps.PolyMouseEvent) => {
+				poly.addListener("click", () => {
 					selecionar(item);
-					resumo(item, e.latLng);
+					resumo(item);
 				}),
 			);
 			if (ativo && editando) {
