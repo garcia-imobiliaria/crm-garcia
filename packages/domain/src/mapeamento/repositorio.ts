@@ -1,11 +1,12 @@
+import { ErroDominio } from "../comum/erros";
 import pool from "../comum/pool";
 import transacao from "../comum/transacao";
 
-import { areaAbrangePin } from "./contorno";
+import { areaProximaPin } from "./contorno";
 
 import type { FichaArea } from "@crm/shared";
 
-import type { Usuario } from "../comum/tipos";
+import type { Executor, Usuario } from "../comum/tipos";
 
 export async function opcoes(usuario: Usuario, id: string) {
 	const area = (
@@ -34,16 +35,26 @@ export async function opcoes(usuario: Usuario, id: string) {
 		sugerido:
 			i.latitude != null &&
 			i.longitude != null &&
-			areaAbrangePin(area.pontos, [Number(i.longitude), Number(i.latitude)]),
+			areaProximaPin(area.pontos, [Number(i.longitude), Number(i.latitude)]),
 	}));
 }
 export async function vincular(usuario: Usuario, id: string, imovel: string, incluir: boolean) {
 	return transacao(async (cliente) => {
 		const permitido = await cliente.query(
-			"SELECT a.id FROM areas_mapeadas a JOIN imoveis i ON i.id=$2 WHERE a.id=$1 AND (a.criador_id=$3 OR $4) AND ($5 OR i.criado_por=$3 OR i.visivel_corretores) FOR UPDATE OF a",
+			"SELECT a.id,a.pontos,i.longitude,i.latitude FROM areas_mapeadas a JOIN imoveis i ON i.id=$2 WHERE a.id=$1 AND (a.criador_id=$3 OR $4) AND ($5 OR i.criado_por=$3 OR i.visivel_corretores) FOR UPDATE OF a",
 			[id, imovel, usuario.id, usuario.perfil === "administrador", usuario.perfil !== "corretor"],
 		);
 		if (!permitido.rowCount) return false;
+		const local = permitido.rows[0];
+		if (
+			incluir &&
+			(local.longitude == null ||
+				local.latitude == null ||
+				!areaProximaPin(local.pontos, [Number(local.longitude), Number(local.latitude)]))
+		)
+			throw new ErroDominio(
+				"O imóvel precisa ter localização dentro da área ou a até 50 metros da borda.",
+			);
 		if (incluir)
 			await cliente.query(
 				"INSERT INTO areas_imoveis(area_id,imovel_id) VALUES ($1,$2) ON CONFLICT DO NOTHING",
@@ -57,7 +68,8 @@ export async function vincular(usuario: Usuario, id: string, imovel: string, inc
 		return true;
 	});
 }
-const campos = "id,criador_id,ficha,nome,pasta,cor,opacidade,pontos,compartilhada,versao";
+const campos =
+	"id,criador_id,ficha,nome,pasta,cor,opacidade,pontos,compartilhada,versao,(ficha ? 'negociacao') AS negociada";
 export async function areas(usuario: Usuario) {
 	return (
 		await pool.query(
@@ -82,6 +94,43 @@ export async function historico(usuario: Usuario, id: string) {
 }
 export async function salvar(usuario: Usuario, dados: Omit<FichaArea, "editavel">) {
 	return transacao(async (cliente) => {
+		if (dados.versao > 0) {
+			const bloqueio = await cliente.query(
+				"SELECT id FROM areas_mapeadas WHERE id=$1 AND versao=$2 AND (criador_id=$3 OR $4) FOR UPDATE",
+				[dados.id, dados.versao, usuario.id, usuario.perfil === "administrador"],
+			);
+			if (!bloqueio.rowCount) return undefined;
+		}
+		if (dados.imoveis !== undefined && dados.imoveis.length) {
+			const locais = await cliente.query(
+				"SELECT id,latitude,longitude FROM imoveis WHERE id=ANY($1::uuid[]) AND ($2 OR criado_por=$3 OR visivel_corretores) FOR SHARE",
+				[dados.imoveis, usuario.perfil !== "corretor", usuario.id],
+			);
+			if (
+				locais.rowCount !== dados.imoveis.length ||
+				locais.rows.some(
+					(item) =>
+						item.latitude == null ||
+						item.longitude == null ||
+						!areaProximaPin(dados.pontos, [Number(item.longitude), Number(item.latitude)]),
+				)
+			)
+				throw new ErroDominio(
+					"Vincule somente imóveis com localização dentro da área ou a até 50 metros da borda.",
+				);
+		}
+		const anteriores =
+			dados.imoveis === undefined ?
+				[]
+			:	(
+					await cliente.query(
+						"SELECT imovel_id FROM areas_imoveis WHERE area_id=$1 ORDER BY imovel_id",
+						[dados.id],
+					)
+				).rows.map((item) => item.imovel_id);
+		const mudouVinculos =
+			dados.imoveis !== undefined &&
+			JSON.stringify([...dados.imoveis].sort()) !== JSON.stringify(anteriores);
 		let acessos = dados.ficha?.acessos;
 		if (acessos === undefined) {
 			if (!dados.versao) {
@@ -119,8 +168,8 @@ export async function salvar(usuario: Usuario, dados: Omit<FichaArea, "editavel"
 					valores,
 				)
 			:	await cliente.query(
-					"UPDATE areas_mapeadas SET nome=$3,pasta=$4,cor=$5,opacidade=$6,pontos=$7::jsonb,compartilhada=$8,ficha=$9::jsonb,versao=versao+1 WHERE id=$1 AND (criador_id=$2 OR $10) AND versao=$11 AND (nome,pasta,cor,opacidade,pontos,compartilhada,ficha) IS DISTINCT FROM ($3,$4,$5,$6,$7::jsonb,$8,$9::jsonb) RETURNING versao",
-					[...valores, usuario.perfil === "administrador", dados.versao],
+					"UPDATE areas_mapeadas SET nome=$3,pasta=$4,cor=$5,opacidade=$6,pontos=$7::jsonb,compartilhada=$8,ficha=$9::jsonb || CASE WHEN ficha ? 'negociacao' THEN jsonb_build_object('negociacao',ficha->'negociacao') ELSE '{}'::jsonb END,versao=versao+1 WHERE id=$1 AND (criador_id=$2 OR $10) AND versao=$11 AND ($12 OR (nome,pasta,cor,opacidade,pontos,compartilhada,ficha) IS DISTINCT FROM ($3,$4,$5,$6,$7::jsonb,$8,$9::jsonb)) RETURNING versao",
+					[...valores, usuario.perfil === "administrador", dados.versao, mudouVinculos],
 				);
 		if (!resultado.rowCount) {
 			const atual = await cliente.query(
@@ -128,6 +177,16 @@ export async function salvar(usuario: Usuario, dados: Omit<FichaArea, "editavel"
 				[dados.id, usuario.id, usuario.perfil === "administrador", dados.versao],
 			);
 			return atual.rows[0]?.versao as number | undefined;
+		}
+		if (dados.imoveis !== undefined) {
+			await cliente.query(
+				"DELETE FROM areas_imoveis WHERE area_id=$1 AND NOT (imovel_id=ANY($2::uuid[]))",
+				[dados.id, dados.imoveis],
+			);
+			await cliente.query(
+				"INSERT INTO areas_imoveis(area_id,imovel_id) SELECT $1,unnest($2::uuid[]) ON CONFLICT DO NOTHING",
+				[dados.id, dados.imoveis],
+			);
 		}
 		const versao = Number(resultado.rows[0].versao);
 		await cliente.query(
@@ -238,5 +297,47 @@ export async function excluirPin(usuario: Usuario, id: string) {
 				usuario.perfil === "administrador",
 			])
 		).rowCount === 1
+	);
+}
+
+/** Trava a área e seus vínculos antes do fechamento em lote. */
+export async function prepararVenda(
+	executor: Executor,
+	usuario: Usuario,
+	id: string,
+	versao: number,
+	comprador: string,
+) {
+	const resultado = await executor.query(
+		"SELECT id,ficha,versao FROM areas_mapeadas WHERE id=$1 AND (criador_id=$2 OR $3) FOR UPDATE",
+		[id, usuario.id, usuario.perfil === "administrador"],
+	);
+	const area = resultado.rows[0];
+	if (!area) throw new ErroDominio("Área indisponível para negociação.", 404);
+	if (area.versao !== versao || area.ficha?.negociacao)
+		throw new ErroDominio("A área mudou ou já foi negociada. Atualize a ficha.", 409);
+	const contato = await executor.query("SELECT id FROM contatos WHERE id=$1", [comprador]);
+	if (!contato.rowCount) throw new ErroDominio("Comprador não encontrado.");
+	return (
+		await executor.query(
+			"SELECT imovel_id FROM areas_imoveis WHERE area_id=$1 ORDER BY imovel_id",
+			[id],
+		)
+	).rows.map((item) => String(item.imovel_id));
+}
+/** Conclui a área e registra a revisão na mesma transação dos imóveis. */
+export async function concluirVenda(
+	executor: Executor,
+	usuario: Usuario,
+	id: string,
+	negociacao: unknown,
+) {
+	await executor.query(
+		"UPDATE areas_mapeadas SET ficha=jsonb_set(ficha,'{negociacao}',$2::jsonb),versao=versao+1 WHERE id=$1",
+		[id, JSON.stringify(negociacao)],
+	);
+	await executor.query(
+		"INSERT INTO revisoes_mapeamento(area_id,versao,dados,autor_id) SELECT id,versao,jsonb_build_object('nome',nome,'negociacao',ficha->'negociacao'),$2 FROM areas_mapeadas WHERE id=$1",
+		[id, usuario.id],
 	);
 }

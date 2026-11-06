@@ -31,11 +31,38 @@ export const dadosArea = z.object({
 	compartilhada: z.boolean(),
 });
 export const gravacaoArea = dadosArea.extend({
+	imoveis: z
+		.array(z.uuid())
+		.max(500)
+		.refine((ids) => new Set(ids).size === ids.length, "Imóveis repetidos.")
+		.optional(),
 	id: z.uuid(),
 	versao: z.number().int().nonnegative(),
 });
 export const fichaArea = gravacaoArea.extend({
+	negociada: z.boolean().optional(),
 	criador_id: z.uuid().optional(),
 	editavel: z.boolean(),
 });
 export type FichaArea = z.infer<typeof fichaArea>;
+
+/** Venda da área, incluindo o fechamento individual de todos os imóveis vinculados. */
+export const vendaArea = z.object({
+	versao: z.number().int().positive(),
+	data: z.iso.date(),
+	comprador: z.uuid(),
+	imoveis: z
+		.array(
+			z.object({
+				id: z.uuid(),
+				valor: z.number().positive().max(999999999999.99),
+				atualizado_em: z.iso.datetime({ offset: true }),
+			}),
+		)
+		.min(1)
+		.max(500)
+		.refine(
+			(itens) => new Set(itens.map((item) => item.id)).size === itens.length,
+			"Imóveis repetidos.",
+		),
+});

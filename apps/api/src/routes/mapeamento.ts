@@ -1,8 +1,10 @@
 import express from "express";
 
 import * as dados from "@crm/domain/mapeamento/repositorio";
+import { negociar } from "@crm/domain/mapeamento/servico";
 import { gravacaoArea } from "@crm/shared";
 
+import { tratarErroDominio } from "../controllers/erros";
 import autorizar from "../middlewares/autorizar";
 import validarId from "../middlewares/validarId";
 
@@ -74,13 +76,25 @@ router.delete("/:id", validarId, async (req, res) => {
 router.get("/", async (req, res) => {
 	res.json({ dados: await dados.areas(req.usuario!) });
 });
+router.post(
+	"/:id/venda",
+	autorizar("administrador", "gerente"),
+	validarId,
+	async (req, res, next) => {
+		try {
+			res.json(await negociar(req.usuario!, String(req.params.id), req.body));
+		} catch (erro) {
+			tratarErroDominio(erro, res, next);
+		}
+	},
+);
 router.get("/:id/historico", validarId, async (req, res) => {
 	res.json({ dados: await dados.historico(req.usuario!, String(req.params.id)) });
 });
 router.get("/:id/imoveis", validarId, async (req, res) => {
 	res.json({ dados: await dados.opcoes(req.usuario!, String(req.params.id)) });
 });
-router.put("/:id/imoveis", validarId, async (req, res) => {
+router.put("/:id/imoveis", validarId, async (req, res, next) => {
 	const { imovel, incluir } = req.body ?? {};
 	if (
 		typeof imovel !== "string" ||
@@ -90,23 +104,31 @@ router.put("/:id/imoveis", validarId, async (req, res) => {
 		res.status(400).json({ sucesso: false, mensagem: "Dados inválidos." });
 		return;
 	}
-	const ok = await dados.vincular(req.usuario!, String(req.params.id), imovel, incluir);
-	res.sendStatus(ok ? 204 : 403);
+	try {
+		const ok = await dados.vincular(req.usuario!, String(req.params.id), imovel, incluir);
+		res.sendStatus(ok ? 204 : 403);
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
 });
-router.post("/", async (req, res) => {
+router.post("/", async (req, res, next) => {
 	const entrada = gravacaoArea.safeParse(req.body);
 	if (!entrada.success) {
 		res.status(400).json({ sucesso: false, mensagem: "Revise os dados e o contorno da área." });
 		return;
 	}
-	const versao = await dados.salvar(req.usuario!, entrada.data);
-	if (!versao) {
-		res.status(409).json({
-			sucesso: false,
-			mensagem: "Área indisponível para esta alteração. Recarregue a ficha.",
-		});
-		return;
+	try {
+		const versao = await dados.salvar(req.usuario!, entrada.data);
+		if (!versao) {
+			res.status(409).json({
+				sucesso: false,
+				mensagem: "Área indisponível para esta alteração. Recarregue a ficha.",
+			});
+			return;
+		}
+		res.json({ versao });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
 	}
-	res.json({ versao });
 });
 export default router;

@@ -5690,7 +5690,7 @@ button:disabled {
 }
 .crm-eyebrow {
 	font-size: 11px;
-	color: #62776a;
+	color: #52665a;
 	letter-spacing: 0.09em;
 	font-weight: 600;
 }
@@ -6206,4 +6206,213 @@ button:disabled {
 	.crm-area-partes {
 		grid-template-columns: 1fr;
 	}
+}
+
+/* Mapping toolbar aligned with the map edge. */
+.crm-ferramentas-mapa {
+	top: 0;
+	left: 0;
+	font-size: 12.6px;
+	padding: 4px;
+	gap: 3px;
+	border-radius: 0 0 8px 0;
+}
+.crm-ferramentas-mapa button {
+	min-width: 32px;
+	height: 32px;
+	padding: 5px 8px;
+}
+.crm-ferramentas-mapa button svg {
+	width: 20px;
+	height: 20px;
+}
+.crm-mapa-seletor > .crm-search-select {
+	width: min(100%, 480px);
+}
+.crm-area-valores {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.crm-area-valores + section {
+	margin-top: 18px;
+}
+
+.crm-balao-area {
+	font-size: 14px;
+	line-height: 1.5;
+	min-width: 240px;
+	max-width: 330px;
+	padding: 4px;
+}
+.crm-balao-area header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	font-size: 16px;
+}
+.crm-balao-area header button {
+	border: 0;
+	background: transparent;
+	font-size: 24px;
+	line-height: 1;
+	padding: 4px;
+	cursor: pointer;
+}
+.crm-balao-area p {
+	margin: 7px 0;
+}
+.crm-balao-descricao {
+	background: #f1f4f2;
+	border: 1px solid #dce4df;
+	border-radius: 7px;
+	padding: 10px;
+	margin-top: 12px;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 4;
+	overflow: hidden;
+}
+.crm-money-field {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	border: 1px solid #d3ddd6;
+	background: white;
+	border-radius: 8px;
+	padding: 0 10px;
+}
+.crm-money-field > input {
+	min-width: 0;
+	width: 100%;
+	border: 0;
+	background: transparent;
+}
+.crm-area-responsavel {
+	display: grid;
+	grid-template-columns: 36px minmax(90px, 1fr) 56px minmax(90px, 1fr);
+	gap: 10px;
+	align-items: center;
+	overflow-wrap: anywhere;
+}
+.crm-area-responsavel img {
+	object-fit: cover;
+	border-radius: 5px;
+}
+@media (max-width: 600px) {
+	.crm-area-responsavel {
+		grid-template-columns: 32px 1fr;
+	}
+	.crm-area-valores {
+		grid-template-columns: 1fr;
+	}
+}
+
+.crm-mapa-integrado {
+	position: relative;
+	height: 100%;
+	min-height: 420px;
+	background: #eef2ef;
+}
+.crm-mapa-integrado:fullscreen {
+	height: 100vh;
+	width: 100vw;
+}
+.crm-mapa-tela-cheia {
+	position: absolute;
+	right: 10px;
+	top: 10px;
+	width: 40px;
+	height: 40px;
+	background: white;
+	border: 0;
+	border-radius: 3px;
+	font-size: 28px;
+	z-index: 4;
+}
+.crm-area-link-mapa {
+	position: absolute;
+	left: 10px;
+	bottom: 25px;
+	background: white;
+	padding: 8px 12px;
+	border-radius: 7px;
+	max-width: calc(100% - 20px);
+	z-index: 3;
+	font-size: 12px;
+}
+.crm-modalidades-rapidas {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+.crm-modalidades-rapidas button {
+	border: 1px solid currentColor;
+	border-radius: 16px;
+	padding: 5px 10px;
+	opacity: 0.55;
+	background: transparent;
+}
+.crm-modalidades-rapidas button[aria-pressed="true"] {
+	opacity: 1;
+	background: #e5eef8;
+}
+.crm-modalidade-venda {
+	color: #225f9b;
+}
+.crm-modalidade-aluguel {
+	color: #ae4b20;
+}
+.crm-modalidade-temporada {
+	color: #765091;
+}
+.crm-modalidades-rapidas .crm-modalidade-aluguel[aria-pressed="true"] {
+	background: #fff0e5;
+}
+.crm-registro-origem {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	padding: 3px 8px;
+	background: #21495e;
+	color: white;
+	border-radius: 10px;
+	font-size: 11px;
+}
+.crm-map-pane > .crm-mapa-integrado {
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+}
+.crm-mapa-integrado > .crm-map-canvas {
+	min-height: 0;
+	height: 100%;
+}
+.crm-catalog .crm-catalog-meta {
+	justify-content: flex-start;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.crm-catalog .crm-catalog-meta > div:last-child {
+	margin-left: auto;
+}
+.crm-catalog .crm-catalog-meta > .crm-modalidades-rapidas {
+	flex-wrap: nowrap;
+	justify-content: flex-start;
+	gap: 6px;
+}
+.crm-catalog-meta .crm-modalidades-rapidas button {
+	text-decoration: none;
+}
+.crm-catalog-meta .crm-modalidades-rapidas .crm-modalidade-venda {
+	color: #225f9b;
+}
+.crm-catalog-meta .crm-modalidades-rapidas .crm-modalidade-aluguel {
+	color: #ae4b20;
+}
+.crm-catalog-meta .crm-modalidades-rapidas .crm-modalidade-temporada {
+	color: #765091;
+}
+.crm-balao-area header strong {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }

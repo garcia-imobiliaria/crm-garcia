@@ -2,6 +2,48 @@ import { expect, test } from "vitest";
 
 import { como, db, idDe, novoImovel } from "../support/stack";
 
+test("salva vínculos junto da ficha e rejeita distância sem gravar parcialmente", async () => {
+	const dono = como("corretor"),
+		casa = await novoImovel("corretor");
+	await db.query("UPDATE imoveis SET latitude=-7.0002,longitude=-34.9998 WHERE id=$1", [casa.id]);
+	const area = {
+		id: crypto.randomUUID(),
+		versao: 0,
+		nome: "Vínculos atômicos",
+		cor: "#ff0000",
+		pasta: "",
+		opacidade: 100,
+		compartilhada: false,
+		pontos: [
+			[-35, -7],
+			[-34.999, -7],
+			[-35, -7.001],
+		],
+		imoveis: [casa.id],
+	};
+	expect((await dono.post("/api/mapeamento", area)).status).toBe(200);
+	const links = `/api/mapeamento/${area.id}/imoveis`;
+	expect((await dono.get(links)).json).toMatchObject({
+		dados: expect.arrayContaining([expect.objectContaining({ id: casa.id, vinculado: true })]),
+	});
+	await db.query("UPDATE imoveis SET latitude=-8 WHERE id=$1", [casa.id]);
+	expect(
+		(await dono.post("/api/mapeamento", { ...area, versao: 1, nome: "Não gravar" })).status,
+	).toBe(400);
+	expect(JSON.stringify((await dono.get("/api/mapeamento")).json)).not.toContain("Não gravar");
+	expect((await dono.post("/api/mapeamento", { ...area, versao: 1, imoveis: [] })).status).toBe(
+		200,
+	);
+	expect((await dono.get(links)).json).toMatchObject({
+		dados: expect.arrayContaining([expect.objectContaining({ id: casa.id, vinculado: false })]),
+	});
+	const conflitos = await Promise.all([
+		dono.post("/api/mapeamento", { ...area, versao: 2, imoveis: [], nome: "Primeira" }),
+		dono.post("/api/mapeamento", { ...area, versao: 2, imoveis: [], nome: "Segunda" }),
+	]);
+	expect(conflitos.map((item) => item.status).sort()).toEqual([200, 409]);
+});
+
 test("protege áreas privadas, conserva vínculos e não duplica versões idênticas", async () => {
 	const dono = como("corretor"),
 		gerente = como("gerente"),
@@ -28,6 +70,7 @@ test("protege áreas privadas, conserva vínculos e não duplica versões idênt
 	expect((await como("marketing").get(rota)).status).toBe(403);
 	expect((await como("financeiro").get(rota)).status).toBe(403);
 	const casa = await novoImovel("corretor");
+	await db.query("UPDATE imoveis SET latitude=-7.0002,longitude=-35.0002 WHERE id=$1", [casa.id]);
 	expect((await dono.put(links, { imovel: casa.id, incluir: true })).status).toBe(204);
 	expect((await gerente.post(rota, { ...area, versao: 1, nome: "Outro" })).status).toBe(409);
 	expect((await dono.post(rota, { ...area, versao: 1 })).status).toBe(200);

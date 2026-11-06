@@ -1,7 +1,7 @@
 import { entrar, expect, test } from "../fixtures";
 
 test("confere um contorno e identifica um ponto importado", async ({ page }) => {
- page.on("dialog", dialog => dialog.accept());
+	page.on("dialog", (dialog) => dialog.accept());
 	await entrar(page, "gerente");
 	await page.goto("/mapeamento?config=dados");
 	await page.getByLabel("Arquivo KML").setInputFiles({
@@ -49,10 +49,10 @@ test("mapa e controles de desenho estão disponíveis ao entrar", async ({ page 
 	await entrar(page, "gerente");
 	await page.goto("/mapeamento");
 	await expect(page.getByLabel("Mapa das áreas", { exact: true })).toBeVisible();
-	const arquivo = page.getByRole("switch", { name: "Mostrar Arquivo" });
-	await arquivo.check();
-	await expect(arquivo).toBeChecked();
-	await arquivo.uncheck();
+	const arquivo = page.getByRole("button", { name: "Exibir arquivos" });
+	await arquivo.click();
+	await expect(arquivo).toHaveAttribute("aria-pressed", "true");
+	await arquivo.click();
 	await page.getByRole("button", { name: "Desenhar nova área" }).click();
 	await expect(page.getByRole("button", { name: "Desenhar nova área" })).toHaveAttribute(
 		"aria-pressed",

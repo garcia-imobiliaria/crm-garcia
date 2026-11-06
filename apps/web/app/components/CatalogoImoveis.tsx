@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { carregarAcervo, dentroArea } from "@/lib/acervo-mapa";
 import { areaReferencia, enderecoCard, tituloImovel } from "@/lib/apresentacao-imovel";
 import { lerPaginaCatalogo } from "@/lib/catalogo";
 import { BOOLEANOS, FAIXAS, MINIMOS, STATUS } from "@/lib/filtros-imoveis";
@@ -15,6 +16,8 @@ import { PrecosCard, TagsImovel } from "./ResumoCard";
 import { mensagemDeErro } from "./tipos";
 
 import type { SubmitEvent } from "react";
+
+import type { FichaArea } from "@crm/shared";
 
 import type { Usuario } from "@/lib/tipos";
 
@@ -53,6 +56,8 @@ export default function CatalogoImoveis({
 	mapsKey: string;
 	arquivo?: boolean;
 }) {
+	const [areaSelecionada, selecionarArea] = useState<FichaArea | null>(null),
+		[exibirAtuais, alternarAtuais] = useState(false);
 	const [local, abrirLocal] = useState<string | null>(null);
 	const endpoint = arquivo ? "/api/arquivo" : "/api/imoveis",
 		base = arquivo ? "/arquivo" : "/",
@@ -67,6 +72,7 @@ export default function CatalogoImoveis({
 	if (mapa && bounds && consulta.get("localizacao") !== "sem")
 		Object.entries(bounds).forEach(([chave, valor]) => consulta.set(chave, String(valor)));
 	const query = consulta.toString();
+	const chaveConsulta = query + "|" + (areaSelecionada?.id ?? "") + "|" + exibirAtuais;
 	const [resultado, setResultado] = useState<ResultadoCatalogo>(inicial),
 		[carregando, setCarregando] = useState(false),
 		[erro, setErro] = useState(
@@ -89,6 +95,15 @@ export default function CatalogoImoveis({
 			if (pagina === 1)
 				setResultado({ sucesso: true, dados: [], total: 0, page: 1, total_paginas: 0 });
 			try {
+				if (areaSelecionada || exibirAtuais) {
+					const itens = await carregarAcervo(endpoint, query, controller.signal, exibirAtuais);
+					const dados = itens.filter(
+						(item) => !areaSelecionada || dentroArea(areaSelecionada, item),
+					);
+					if (!controller.signal.aborted)
+						setResultado({ sucesso: true, dados, total: dados.length, page: 1, total_paginas: 1 });
+					return;
+				}
 				const res = await fetch(`${endpoint}?${query}&page=${pagina}`, {
 					signal: controller.signal,
 				});
@@ -118,16 +133,16 @@ export default function CatalogoImoveis({
 				}
 			}
 		},
-		[query, endpoint],
+		[query, endpoint, areaSelecionada, exibirAtuais],
 	);
 	useEffect(() => {
-		if (atual.current !== query) {
-			atual.current = query;
+		if (atual.current !== chaveConsulta) {
+			atual.current = chaveConsulta;
 			lista.current?.scrollTo(0, 0);
 			void carregar();
 		}
 		return () => request.current?.abort();
-	}, [query, carregar]);
+	}, [chaveConsulta, carregar]);
 	useEffect(() => {
 		if (!sentinel.current || carregando || erro || resultado.page >= resultado.total_paginas)
 			return;
@@ -156,17 +171,28 @@ export default function CatalogoImoveis({
 		const parametros = new URLSearchParams();
 		for (const [chave, valor] of new FormData(evento.currentTarget))
 			if (typeof valor === "string" && valor) parametros.append(chave, valor);
+		if (!parametros.get("finalidade") && params.has("modalidades"))
+			parametros.set("modalidades", params.get("modalidades")!);
 		if (!parametros.has("status")) parametros.set("status", arquivo ? "todos" : "disponivel");
 		setFiltros(parametros.toString());
 		setAvancados(false);
 	}
 	const params = new URLSearchParams(filtros);
-	function semCoordenadas() {
-		const parametros = new URLSearchParams(filtros);
-		parametros.set("localizacao", params.get("localizacao") === "sem" ? "" : "sem");
-		setFiltros(parametros.toString());
-		setBounds(null);
+	const modalidades =
+		params.has("modalidades") ?
+			params.get("modalidades")!.split(",")
+		:	(params.get("finalidade")?.split("_") ?? ["venda", "aluguel", "temporada"]);
+	function alternarModalidade(modalidade: string) {
+		const novos =
+			modalidades.includes(modalidade) ?
+				modalidades.filter((item) => item !== modalidade)
+			:	[...modalidades.filter((item) => item !== "nenhuma"), modalidade];
+		const consulta = new URLSearchParams(filtros);
+		consulta.delete("finalidade");
+		consulta.set("modalidades", novos.join(",") || "nenhuma");
+		setFiltros(consulta.toString());
 	}
+
 	return (
 		<div className={`crm-catalog ${mapa ? "" : "crm-catalog-wide"}`}>
 			{arquivo && (
@@ -213,6 +239,23 @@ export default function CatalogoImoveis({
 				)}
 			</form>
 			<div className="crm-catalog-meta">
+				<div className="crm-modalidades-rapidas">
+					{[
+						["venda", "Venda"],
+						["aluguel", "Aluguel"],
+						["temporada", "Temporada"],
+					].map(([valor, rotulo]) => (
+						<button
+							type="button"
+							key={valor}
+							className={`crm-modalidade-${valor}`}
+							aria-pressed={modalidades.includes(valor!)}
+							onClick={() => alternarModalidade(valor!)}
+						>
+							{rotulo}
+						</button>
+					))}
+				</div>
 				<span aria-live="polite">
 					{carregando ?
 						"Atualizando…"
@@ -230,11 +273,7 @@ export default function CatalogoImoveis({
 							Visão geral
 						</button>
 					)}
-					{usuario.perfil !== "marketing" && (
-						<button onClick={semCoordenadas}>
-							{params.get("localizacao") === "sem" ? "Ver todos" : "Sem coordenadas"}
-						</button>
-					)}
+
 					<button
 						onClick={() => {
 							setMapa(!mapa);
@@ -259,19 +298,25 @@ export default function CatalogoImoveis({
 						</div>
 					)}
 					<div className="crm-compact-grid">
-						{(arquivo ? recentesPorLocal(resultado.dados) : resultado.dados).map((item) => (
+						{(arquivo ?
+							[
+								...recentesPorLocal(resultado.dados.filter((item) => !item.registro_atual)),
+								...resultado.dados.filter((item) => item.registro_atual),
+							]
+						:	resultado.dados
+						).map((item) => (
 							<Link
 								onClick={(evento) => {
-									if (arquivo && !evento.ctrlKey && !evento.metaKey) {
+									if (arquivo && !item.registro_atual && !evento.ctrlKey && !evento.metaKey) {
 										evento.preventDefault();
 										abrirLocal(chaveLocal(item));
 									}
 								}}
 								className="crm-property"
-								href={`${destino}/${item.id}`}
+								href={`${arquivo && "registro_atual" in item && item.registro_atual ? "/imovel" : destino}/${item.id}`}
 								key={item.id}
 							>
-								{arquivo && (
+								{arquivo && !("registro_atual" in item && item.registro_atual) && (
 									<small className="crm-archive-date">
 										{new Date(item.data_evento ?? "").toLocaleDateString("pt-BR", {
 											timeZone: "UTC",
@@ -293,6 +338,11 @@ export default function CatalogoImoveis({
 										</div>
 									}
 									<TagsImovel imovel={item} />
+									{arquivo && (
+										<span className="crm-registro-origem">
+											{"registro_atual" in item && item.registro_atual ? "Imóvel atual" : "Arquivo"}
+										</span>
+									)}
 								</div>
 								<div className="crm-property-info">
 									<h2 title={tituloImovel(item)}>{tituloImovel(item)}</h2>
@@ -342,6 +392,11 @@ export default function CatalogoImoveis({
 				{mapa && (!arquivo || !local) && (
 					<aside className="crm-map-pane" aria-label="Mapa de imóveis">
 						<MapaImoveis
+							areaSelecionada={areaSelecionada}
+							onArea={selecionarArea}
+							exibirAtuais={exibirAtuais}
+							onAtuais={arquivo ? alternarAtuais : undefined}
+							permitirAreas={["administrador", "gerente", "corretor"].includes(usuario.perfil)}
 							mapsKey={usuario.perfil === "marketing" ? "" : mapsKey}
 							filtros={filtros}
 							onBounds={setBounds}
@@ -432,14 +487,7 @@ export default function CatalogoImoveis({
 													["false", "Não"],
 												],
 											]),
-											[
-												"localizacao",
-												"Localização",
-												[
-													["com", "Com coordenadas"],
-													["sem", "Sem coordenadas"],
-												],
-											],
+											["localizacao", "Localização", [["com", "Com coordenadas"]]],
 										] as [string, string, [string, string][]][]
 									).map(([campo, nome, opcoes]) => (
 										<label key={campo}>
@@ -447,7 +495,20 @@ export default function CatalogoImoveis({
 											<select
 												form="filtros-catalogo"
 												name={campo}
-												defaultValue={params.get(campo) || ""}
+												defaultValue={
+													params.get(campo) ||
+													(campo === "finalidade" && modalidades.length === 1 ? modalidades[0] : "")
+												}
+												onChange={
+													campo === "finalidade" ?
+														(evento) => {
+															const consulta = new URLSearchParams(filtros);
+															consulta.delete("modalidades");
+															consulta.set("finalidade", evento.target.value);
+															setFiltros(consulta.toString());
+														}
+													:	undefined
+												}
 											>
 												{campo !== "status" && <option value="">Todos</option>}
 												{campo === "finalidade" && params.get(campo)?.includes("_") && (

@@ -1,9 +1,20 @@
+import { propertyCreatedResponse } from "@crm/shared";
+import { buildProperty, checked } from "@crm/testing";
+
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 import { mapaLocal } from "../support/mapa-local";
 
 test("ficha abre edição em página própria e oferece seleção por cartões", async ({ page, api }) => {
 	const sessao = await api.como("gerente"),
 		id = crypto.randomUUID();
+	const casa = checked(
+		await sessao.post(
+			"/api/imoveis",
+			buildProperty({ finalidade: "venda", latitude: -7.0002, longitude: -34.9998 }),
+		),
+		201,
+		propertyCreatedResponse,
+	).dados;
 	const r = await sessao.post("/api/mapeamento", {
 		id,
 		versao: 0,
@@ -40,7 +51,7 @@ test("ficha abre edição em página própria e oferece seleção por cartões",
 	const opcoes = (await sessao.get(`/api/mapeamento/${id}/imoveis`)).json as {
 		dados: { id: string; nome: string }[];
 	};
-	const imovel = opcoes.dados[0];
+	const imovel = opcoes.dados.find((item) => item.id === casa.id);
 	if (!imovel) throw Error("Imóvel de teste ausente");
 	await page.getByRole("button", { name: "Adicionar · Imóveis vinculados", exact: true }).click();
 	await page
@@ -50,11 +61,24 @@ test("ficha abre edição em página própria e oferece seleção por cartões",
 	await expect(
 		page.getByRole("button", { name: `Remover ${imovel.nome}`, exact: true }),
 	).toBeVisible();
+	expect((await sessao.get(`/api/mapeamento/${id}/imoveis`)).json).toMatchObject({
+		dados: expect.arrayContaining([expect.objectContaining({ id: casa.id, vinculado: false })]),
+	});
 	await page.getByLabel("Descrição", { exact: true }).fill("Descrição completa da área de teste.");
 	await page.getByLabel("Valor", { exact: true }).fill("12000000");
 	await page.getByRole("slider", { name: "Opacidade" }).fill("0");
 	await expect(page.getByRole("slider", { name: "Opacidade" })).toHaveValue("0");
 	await page.getByRole("slider", { name: "Opacidade" }).fill("100");
+	await page.getByRole("link", { name: /Cadastrar imóvel para esta área/ }).click();
+	await page.getByRole("link", { name: "← Voltar para ficha da Área" }).click();
+	await expect(page).toHaveURL(new RegExp(`/mapeamento/${id}/editar$`));
+	await expect(page.getByRole("textbox", { name: "Descrição", exact: true })).toHaveValue(
+		"Descrição completa da área de teste.",
+		{ timeout: 15000 },
+	);
+	await expect(
+		page.getByRole("button", { name: `Remover ${imovel.nome}`, exact: true }),
+	).toBeVisible();
 	await page.getByRole("button", { name: "Salvar área", exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(`/mapeamento\\?area=${id}$`));
 	await expect(
@@ -81,6 +105,7 @@ test("marca o pin antes de nomear e arrasta Street view sem consumir eventos", a
 	await expect(page.getByText("Pin salvo.", { exact: true })).toBeVisible();
 	const admin = await api.como("administrador");
 	const antes = (await admin.get("/api/mapeamento/street-view")).json;
+	await page.getByRole("button", { name: "Street view", exact: true }).scrollIntoViewIfNeeded();
 	const boneco = await page.getByRole("button", { name: "Street view", exact: true }).boundingBox();
 	const caixa = await mapa.boundingBox();
 	if (!boneco || !caixa) throw Error("Controles não visíveis");
@@ -121,7 +146,8 @@ test("pins exigem autorização, confirmação e preservam os outros registros",
 	expect((await dono.put(endereco, { nome: "Ponto de encontro" })).status).toBe(200);
 	await entrar(page, "corretor");
 	await page.goto("/mapeamento");
-	await page.getByLabel("Selecione a área", { exact: true }).selectOption(pin.id);
+	await page.getByRole("button", { name: "Selecione a área", exact: true }).click();
+	await page.getByRole("option", { name: "Ponto de encontro", exact: true }).click();
 	await expect(page.getByLabel("Nome do pin", { exact: true })).toHaveValue("Ponto de encontro");
 	await page.getByLabel("Nome do pin", { exact: true }).fill("Referência revisada");
 	await page.getByRole("button", { name: "Salvar pin" }).click();

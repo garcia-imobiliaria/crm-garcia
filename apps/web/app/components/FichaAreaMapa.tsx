@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { historicoMapeamento, imoveisMapeamento } from "@/lib/mapeamento-client";
 import { medidasArea } from "@/lib/medidas-area";
 
+import NegociarArea from "./NegociarArea";
+
 import type { FichaArea } from "@crm/shared";
 
 /** Read-only area file, linked properties and revision history. */
@@ -26,6 +28,7 @@ export default function FichaAreaMapa({
 		),
 		[aviso, avisar] = useState("");
 	useEffect(() => {
+		if (!area.id) return;
 		const abort = new AbortController();
 		void (async () => {
 			try {
@@ -52,6 +55,7 @@ export default function FichaAreaMapa({
 		area.ficha?.proprietario || area.ficha?.descricao || area.ficha?.valor != null,
 	);
 	async function lerHistorico() {
+		if (!area.id) return;
 		try {
 			const resposta = await fetch(`/api/mapeamento/${area.id}/historico`);
 			if (!resposta.ok) throw new Error("Histórico indisponível.");
@@ -88,14 +92,16 @@ export default function FichaAreaMapa({
 						{completo ? "Editar ficha" : "Adicionar dados"}
 					</a>
 				)}
-				<button
-					className="crm-area-fechar"
-					title="Fechar ficha"
-					aria-label="Fechar ficha"
-					onClick={fechar}
-				>
-					×
-				</button>
+				{area.id && (
+					<button
+						className="crm-area-fechar"
+						title="Fechar ficha"
+						aria-label="Fechar ficha"
+						onClick={fechar}
+					>
+						×
+					</button>
+				)}
 			</header>
 			<div className="crm-area-ficha-grid">
 				<div className="crm-area-principal">
@@ -107,7 +113,11 @@ export default function FichaAreaMapa({
 								<strong>{dinheiro(area.ficha?.valor)}</strong>
 							</div>
 							<div>
-								<small>Valor do m²</small>
+								<small>Área</small>
+								<strong>{area.id ? `${numero(medidas.area)} m²` : "—"}</strong>
+							</div>
+							<div>
+								<small>m²</small>
 								<strong>
 									{medidas.area && area.ficha?.valor != null ?
 										dinheiro(area.ficha.valor / medidas.area)
@@ -115,18 +125,8 @@ export default function FichaAreaMapa({
 								</strong>
 							</div>
 						</div>
-						<dl className="crm-area-medidas">
-							<div>
-								<dt>Área</dt>
-								<dd>{numero(medidas.area)} m²</dd>
-							</div>
-							<div>
-								<dt>Perímetro</dt>
-								<dd>{numero(medidas.perimetro)} m</dd>
-							</div>
-						</dl>
-						<details>
-							<summary>Medidas dos lados</summary>
+						<section aria-label="Medidas dos lados">
+							<h4>Medidas dos lados</h4>
 							<div
 								className="crm-area-lados"
 								style={{
@@ -140,7 +140,7 @@ export default function FichaAreaMapa({
 									</div>
 								))}
 							</div>
-						</details>
+						</section>
 					</section>
 					<section className="crm-sheet">
 						<h3>Descrição</h3>
@@ -172,6 +172,7 @@ export default function FichaAreaMapa({
 					</section>
 				</aside>
 			</div>
+			<NegociarArea area={area} />
 			<section className="crm-sheet">
 				<details
 					onToggle={(evento) => {

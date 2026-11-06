@@ -1,98 +1,130 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
-import { fichaArea } from "@crm/shared";
+import { conteudoArea } from "@/lib/balao-area";
+import { etiquetasArea } from "@/lib/etiquetas-area";
+import { listaMapeamento } from "@/lib/mapeamento-client";
 
 import type { FichaArea } from "@crm/shared";
 
-export default function CamadaAreas({ mapa }: { mapa: google.maps.Map }) {
+/** Camada somente de consulta: Arquivo mostra negociadas; Imóveis mostra disponíveis. */
+export default function CamadaAreas({
+	mapa,
+	arquivo,
+	area,
+	selecionar,
+	ferramenta,
+}: {
+	mapa: google.maps.Map;
+	arquivo: boolean;
+	area: FichaArea | null;
+	selecionar: (area: FichaArea | null) => void;
+	ferramenta: HTMLSpanElement | null;
+}) {
 	const [visivel, alternar] = useState(true),
-		[area, selecionar] = useState<FichaArea | null>(null),
-		[erro, avisar] = useState(""),
-		[links, vinculos] = useState<{ id: string; nome: string }[]>([]);
+		[erro, avisar] = useState("");
 	useEffect(() => {
 		if (!visivel) return;
-		const abort = new AbortController();
-		const poligonos: google.maps.Polygon[] = [];
-		fetch("/api/mapeamento", { signal: abort.signal })
-			.then(async (r) => {
-				if (!r.ok) throw Error("Áreas indisponíveis.");
-				const lista = fichaArea.array().parse((await r.json()).dados);
+		const abort = new AbortController(),
+			poligonos: google.maps.Polygon[] = [];
+		async function carregar() {
+			try {
+				const resposta = await fetch("/api/mapeamento", { signal: abort.signal });
+				if (!resposta.ok) throw new Error("Áreas indisponíveis.");
+				const lista = listaMapeamento.parse(await resposta.json()).dados;
 				abort.signal.throwIfAborted();
-				for (const item of lista) {
-					const poly = new google.maps.Polygon({
+				for (const item of lista.filter((item) => Boolean(item.negociada) === arquivo)) {
+					const poligono = new google.maps.Polygon({
 						map: mapa,
-						paths: item.pontos.map(([lng, lat]) => ({ lat, lng })),
-						strokeColor: item.ficha?.linha??item.cor,
+						paths: item.pontos.map(([lng, lat]) => ({ lng, lat })),
+						strokeColor: item.ficha?.linha ?? item.cor,
 						fillColor: item.cor,
 						fillOpacity: item.opacidade / 100,
 					});
-					poly.addListener("click", () => selecionar(item));
-					poligonos.push(poly);
+					poligono.addListener("click", () => selecionar(item));
+					poligonos.push(poligono);
 				}
-			})
-			.catch((e) => {
-				if (!abort.signal.aborted) avisar(String(e));
-			});
+			} catch (falha) {
+				if (!abort.signal.aborted) avisar(String(falha));
+			}
+		}
+		void carregar();
 		return () => {
 			abort.abort();
-			poligonos.forEach((p) => {
-				google.maps.event.clearInstanceListeners(p);
-				p.setMap(null);
-			});
+			for (const poligono of poligonos) {
+				google.maps.event.clearInstanceListeners(poligono);
+				poligono.setMap(null);
+			}
 		};
-	}, [visivel, mapa]);
+	}, [mapa, arquivo, visivel, selecionar]);
 	useEffect(() => {
-		vinculos([]);
-		if (!area) return;
-		const abort = new AbortController();
-		fetch("/api/mapeamento/" + area.id + "/imoveis", { signal: abort.signal })
-			.then(async (r) => {
-				if (!r.ok) throw Error("Vínculos indisponíveis.");
-				const json = await r.json();
-				abort.signal.throwIfAborted();
-				vinculos(json.dados.filter((x: { vinculado: boolean }) => x.vinculado));
-			})
-			.catch((e) => {
-				if (!abort.signal.aborted) avisar(String(e));
-			});
-		return () => abort.abort();
-	}, [area]);
+		if (!area || !visivel) return;
+		const info = new google.maps.InfoWindow({ headerDisabled: true, disableAutoPan: true });
+		let aberto = true;
+		info.setContent(
+			conteudoArea(area, () => {
+				info.close();
+				aberto = false;
+			}),
+		);
+		info.setPosition({ lng: area.pontos[0][0], lat: area.pontos[0][1] });
+		info.open({ map: mapa });
+		let medidas = etiquetasArea(mapa, area);
+		const zoom = mapa.addListener("zoom_changed", () => {
+			medidas.forEach((item) => item.setMap(null));
+			medidas = etiquetasArea(mapa, area);
+		});
+		const fora = mapa.addListener("click", () => {
+			if (aberto) {
+				info.close();
+				aberto = false;
+			} else selecionar(null);
+		});
+		return () => {
+			info.close();
+			zoom.remove();
+			fora.remove();
+			medidas.forEach((item) => item.setMap(null));
+		};
+	}, [area, mapa, visivel, selecionar]);
 	return (
-		<div
-			style={{
-				position: "absolute",
-				left: 10,
-				bottom: 26,
-				zIndex: 2,
-				background: "white",
-				padding: 8,
-			}}
-		>
-			<label>
-				<input
-					type="checkbox"
-					checked={visivel}
-					onChange={(e) => {
-						alternar(e.target.checked);
-						selecionar(null);
-					}}
-				/>{" "}
-				Mostrar mapeamento
-			</label>
+		<>
+			{ferramenta &&
+				createPortal(
+					<button
+						type="button"
+						title="Exibir mapeamento"
+						aria-label="Exibir mapeamento"
+						aria-pressed={visivel}
+						onClick={() => {
+							alternar(!visivel);
+							selecionar(null);
+						}}
+					>
+						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+							<path
+								d="m3 5 7-2 11 5-4 13-13-3Z"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth="2"
+							/>
+						</svg>
+					</button>,
+					ferramenta,
+				)}
 			{area && (
-				<div>
-					<strong>{area.nome}</strong>
-					{links.map((x) => (
-						<p key={x.id}>
-							<a href={"/imovel/" + x.id}>{x.nome}</a>
-						</p>
-					))}
-					<button onClick={() => selecionar(null)}>Fechar resumo</button>
+				<div className="crm-area-link-mapa">
+					Para mais informações, abra o Mapeamento.{" "}
+					<a href={`/mapeamento?area=${area.id}`}>Abrir área ↗</a>
 				</div>
 			)}
-			{erro && <small>{erro}</small>}
-		</div>
+			{erro && (
+				<p role="status" className="crm-area-link-mapa">
+					{erro}
+				</p>
+			)}
+		</>
 	);
 }

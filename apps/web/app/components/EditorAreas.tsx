@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { fichaArea } from "@crm/shared";
 
+import { conteudoArea } from "@/lib/balao-area";
 import { medidasArea } from "@/lib/medidas-area";
 
 import FichaAreaMapa from "./FichaAreaMapa";
 import { carregarGoogle } from "./MapaImoveis";
 import PontosArquivo from "./PontosArquivo";
+import SeletorBusca from "./SeletorBusca";
 import VistaRua from "./VistaRua";
 
 import type { FichaArea } from "@crm/shared";
@@ -116,7 +118,9 @@ export default function EditorAreas({
 					url:
 						"data:image/svg+xml," +
 						encodeURIComponent(
-							'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32"><path d="M12 31C9 23 2 18 2 12a10 10 0 1120 0c0 6-7 12-10 19" fill="#338948" stroke="white" stroke-width="2"/>' +
+							'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32"><path d="M12 31C9 23 2 18 2 12a10 10 0 1120 0c0 6-7 12-10 19" fill="' +
+								(pin.centro ? "#338948" : "#d32f2f") +
+								'" stroke="white" stroke-width="2"/>' +
 								(pin.centro ?
 									'<path d="m12 5 2 4 5 1-3.5 3.5.8 5-4.3-2.4-4.3 2.4.8-5L5 10l5-1z" fill="white"/>'
 								:	'<circle cx="12" cy="12" r="4" fill="white"/>') +
@@ -200,35 +204,12 @@ export default function EditorAreas({
 	function resumo(item: FichaArea, pos: google.maps.LatLng | null) {
 		if (!mapa) return;
 		balao.current?.close();
-		const info = new google.maps.InfoWindow({ disableAutoPan: true });
+		const info = new google.maps.InfoWindow({ disableAutoPan: true, headerDisabled: true });
 		balao.current = info;
-		const caixa = document.createElement("div");
-		caixa.className = "crm-balao-area";
-		const titulo = document.createElement("strong");
-		titulo.textContent = item.nome;
-		caixa.append(titulo);
-		const m = medidasArea(item.pontos),
-			f = item.ficha ?? {},
-			moeda = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-		for (const [rotulo, dado] of [
-			["Proprietário", f.proprietario],
-			["Captador", f.captador],
-			["Valor", f.valor != null ? moeda(f.valor) : null],
-			["Área", m.area.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m²"],
-			[
-				"Lados",
-				m.lados
-					.map((x) => x.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m")
-					.join(" · "),
-			],
-			["Valor do m²", f.valor != null && m.area ? moeda(f.valor / m.area) : null],
-			["Descrição", f.descricao],
-		]) {
-			const linha = document.createElement("p");
-			linha.textContent = rotulo + ": " + (dado || "Não informado");
-			if (rotulo === "Descrição") linha.className = "crm-balao-descricao";
-			caixa.append(linha);
-		}
+		const caixa = conteudoArea(item, () => {
+			info.close();
+			if (balao.current === info) balao.current = null;
+		});
 		info.setContent(caixa);
 		info.setPosition(pos ?? { lng: item.pontos[0]![0], lat: item.pontos[0]![1] });
 		info.addListener("closeclick", () => {
@@ -248,6 +229,7 @@ export default function EditorAreas({
 		if (params.get("vinculoPendente"))
 			avisar("Imóvel criado. Selecione-o em Imóveis vinculados para concluir o vínculo.");
 		if (escolhido) {
+			if (escolhido.negociada) mostrarArquivo(true);
 			editar(escolhido);
 			if (params.get("editar") === "1" && escolhido.editavel)
 				location.replace("/mapeamento/" + escolhido.id + "/editar");
@@ -399,12 +381,26 @@ export default function EditorAreas({
 				let ang = (Math.atan2(-dy, b.lng - a.lng) * 180) / Math.PI;
 				if (ang > 90) ang -= 180;
 				if (ang < -90) ang += 180;
-				const font = Math.min(12, Math.max(6, zoom - 8)),
+				const font = Math.min(12, Math.max(6, zoom - 8)) * 1.1,
 					dist = lados[i - 1]!.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m";
+				const orientacao = area.pontos.reduce((total, atual, indice) => {
+					const proximo = area.pontos[(indice + 1) % area.pontos.length]!;
+					return total + atual[0] * proximo[1] - proximo[0] * atual[1];
+				}, 0);
+				const horizontal = b.lng - a.lng,
+					comprimento = Math.hypot(horizontal, dy) || 1;
+				const deslocamento = (360 / (256 * 2 ** zoom)) * (font + 8);
+				const sinal = orientacao >= 0 ? 1 : -1;
+				const longitude = (a.lng + b.lng) / 2 + ((sinal * dy) / comprimento) * deslocamento;
+				const latitude =
+					(a.lat + b.lat) / 2 -
+					((sinal * horizontal) / comprimento) *
+						deslocamento *
+						Math.cos(((a.lat + b.lat) / 2) * rad);
 				const svg =
 					'<svg xmlns="http://www.w3.org/2000/svg" width="110" height="110"><g transform="rotate(' +
 					ang +
-					' 55 55)"><text x="55" y="50" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="' +
+					' 55 55)"><rect x="16" y="43" width="78" height="22" rx="3" fill="black" fill-opacity="0.5"/><text x="55" y="59" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="' +
 					font +
 					'" stroke="#493400" stroke-width="2.5" paint-order="stroke" fill="white">' +
 					dist +
@@ -412,7 +408,7 @@ export default function EditorAreas({
 				vertices.push(
 					new google.maps.Marker({
 						map: mapa,
-						position: { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 },
+						position: { lat: latitude, lng: longitude },
 						icon: {
 							url: "data:image/svg+xml," + encodeURIComponent(svg),
 							anchor: new google.maps.Point(55, 55),
@@ -448,7 +444,10 @@ export default function EditorAreas({
 		}
 		const objetos: google.maps.Polygon[] = [];
 		const eventos: google.maps.MapsEventListener[] = [];
-		for (const item of [...lista.filter((x) => x.id !== area?.id), ...(area ? [area] : [])]) {
+		for (const item of [
+			...lista.filter((x) => x.id !== area?.id && (arquivo || !x.negociada)),
+			...(area ? [area] : []),
+		]) {
 			if (item.pontos.length < 3 || (item === area && desenhar)) continue;
 			const ativo = item === area;
 			const poly = new google.maps.Polygon({
@@ -509,7 +508,7 @@ export default function EditorAreas({
 			eventos.forEach((x) => x.remove());
 			objetos.forEach((x) => x.setMap(null));
 		};
-	}, [mapa, area, lista, desenhar, anterior, editando, zoom]);
+	}, [mapa, area, lista, desenhar, anterior, editando, zoom, arquivo]);
 	async function salvar(fechando = false) {
 		if (!area) return;
 		if ((!fechando && !area.nome.trim()) || area.pontos.length < 3) {
@@ -590,39 +589,6 @@ export default function EditorAreas({
 	}
 	return (
 		<section className="crm-mapping-card">
-			<label className="crm-mapa-seletor">
-				Selecione a área
-				<select
-					aria-label="Selecione a área"
-					value={pinEscolhido?.id ?? area?.id ?? pins[0]?.id ?? ""}
-					onChange={(evento) => {
-						const pin = pins.find((item) => item.id === evento.target.value);
-						balao.current?.close();
-						balao.current = null;
-						if (pin) {
-							editar(null);
-							escolherPin(pin);
-							nomearPin(pin.nome);
-							mapa?.setCenter({ lng: pin.ponto[0], lat: pin.ponto[1] });
-							mapa?.setZoom(16);
-						} else {
-							const item = lista.find((item) => item.id === evento.target.value);
-							if (item) focar(item);
-						}
-					}}
-				>
-					{pins.map((pin) => (
-						<option key={pin.id} value={pin.id}>
-							{pin.nome}
-						</option>
-					))}
-					{lista.map((item) => (
-						<option key={item.id} value={item.id}>
-							{item.nome}
-						</option>
-					))}
-				</select>
-			</label>
 			<div ref={moldura} className="crm-mapa-moldura">
 				<header className="crm-mapping-tools crm-ferramentas-mapa">
 					{["roadmap", "satellite"].map((tipoItem) => (
@@ -710,15 +676,28 @@ export default function EditorAreas({
 						}
 					</button>
 					<span ref={definirFerramentaRua} className="crm-rua-ferramenta" />
-					<label className="crm-mapa-toggle">
-						<input
-							role="switch"
-							type="checkbox"
-							checked={arquivo}
-							onChange={(evento) => mostrarArquivo(evento.target.checked)}
-						/>
-						Mostrar Arquivo
-					</label>
+					<button
+						type="button"
+						title="Exibir arquivos"
+						aria-label="Exibir arquivos"
+						aria-pressed={arquivo}
+						onClick={() => {
+							mostrarArquivo(!arquivo);
+							if (arquivo && area?.negociada) {
+								balao.current?.close();
+								editar(null);
+							}
+						}}
+					>
+						<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+							<path
+								d="M3 4h18v5H3zM5 9v12h14V9M9 13h6"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth="2"
+							/>
+						</svg>
+					</button>
 				</header>
 				<button
 					type="button"
@@ -742,6 +721,32 @@ export default function EditorAreas({
 				<div ref={painel} className="crm-mapping-canvas" aria-label="Mapa das áreas" />
 				{mapa && <VistaRua mapa={mapa} ferramenta={ferramentaRua} />}
 				{arquivo && mapa && <PontosArquivo mapa={mapa} />}
+			</div>
+			<div className="crm-mapa-seletor">
+				<SeletorBusca
+					label="Selecione a área"
+					valor={pinEscolhido?.id ?? area?.id ?? pins[0]?.id ?? ""}
+					opcoes={[...pins, ...lista.filter((item) => arquivo || !item.negociada)].map((item) => ({
+						value: item.id,
+						label: item.nome,
+					}))}
+					onChange={(valor) => {
+						const pin = pins.find((item) => item.id === valor);
+						balao.current?.close();
+						balao.current = null;
+						if (pin) {
+							editar(null);
+							escolherPin(pin);
+							nomearPin(pin.nome);
+							mapa?.setCenter({ lng: pin.ponto[0], lat: pin.ponto[1] });
+							mapa?.setZoom(16);
+						} else {
+							const item = lista.find((item) => item.id === valor);
+							if (item) focar(item);
+						}
+					}}
+					placeholder="Pesquisar área ou pin"
+				/>
 			</div>
 			{aviso && <p role="status">{aviso}</p>}
 			{pinEscolhido && (
@@ -782,10 +787,22 @@ export default function EditorAreas({
 					)}
 				</form>
 			)}
-			{area && !desenhar && (
+			{!desenhar && (
 				<FichaAreaMapa
-					key={area.id + ":" + area.versao}
-					area={area}
+					key={area ? area.id + ":" + area.versao : "vazio"}
+					area={
+						area ?? {
+							id: "",
+							versao: 0,
+							nome: "Nenhuma área selecionada",
+							pontos: [],
+							cor: "#ff0000",
+							opacidade: 100,
+							pasta: "",
+							compartilhada: false,
+							editavel: false,
+						}
+					}
 					fechar={() => {
 						balao.current?.close();
 						balao.current = null;

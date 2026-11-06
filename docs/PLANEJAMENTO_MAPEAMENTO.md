@@ -93,3 +93,15 @@ O mapa abre automaticamente. Desenhar nova área inicia a marcação dos vértic
 O mapa começa em satélite no pin central da Garcia. A régua mostra a distância entre vértices consecutivos. Após marcar pelo menos três vértices, clicar novamente em um vértice anterior fecha e salva a área. A área nova começa vermelha, com preenchimento a 100%. Contornos do Earth conservam as cores de linha e preenchimento. A ficha permite registrar os dados apresentados no balão, inclusive valor, proprietário, captador e descrição.
 
 Ver rua procura cobertura próxima ao centro do mapa. O CRM reserva um evento antes de criar o visualizador e o reutiliza na tela. A contagem mensal usa o fuso do Pacífico. O administrador recebe avisos no painel aos 4.000 eventos e a cada 100 até 5.000. A partir de 5.000, o servidor bloqueia novas reservas. A contagem local não inclui outros sistemas da mesma conta Google. Reservas feitas antes de uma falha de inicialização são conservadas para não subestimar o consumo.
+
+
+## Revisão confirmada e implementada em 06/11/2026
+
+- Imóveis apresenta áreas disponíveis; Arquivo apresenta áreas negociadas. O controle “Exibir imóveis” do Arquivo acrescenta o estoque disponível, identificado como “Imóvel atual”, mantendo os registros históricos.
+- A seleção de uma área nos catálogos limita os imóveis aos pontos dentro do contorno, com resumo, medidas e ligação direta à ficha do Mapeamento. Os filtros rápidos de venda, aluguel e temporada compartilham a seleção com os filtros avançados.
+- Para cadastrar vínculos, o imóvel precisa ter coordenadas dentro ou a até 50 metros da borda. Essa tolerância serve ao cadastro; o filtro visual pelo contorno usa somente o interior e a borda.
+- A ficha edita vínculos em rascunho. Somente Salvar confirma ficha e vínculos juntos. Criar um imóvel a partir da área retorna à edição da ficha, preservando temporariamente o rascunho; o novo cadastro de imóvel existe independentemente de salvar seu vínculo.
+- Proprietários e captadores vêm de cada imóvel, em apresentação somente de leitura. Valor utiliza máscara monetária; cores da linha e do preenchimento são independentes.
+- Negociar uma área significa vendê-la. A gestão informa data, comprador e valor individual de todos os imóveis vinculados. A operação reutiliza o fechamento existente e é atômica: conflito, imóvel indisponível ou dado inválido desfaz todo o conjunto. Os imóveis vendidos saem da publicação e geram registros no Arquivo, sem substituir os preços anunciados.
+- Ficha vazia permanece abaixo do mapa. O balão separa descrição e dados, e as medidas são alinhadas às linhas pelo lado exterior. Pins comuns são vermelhos; o da Garcia mantém a identificação própria.
+- Street View permanece desativado pela configuração enquanto o faturamento Google estiver adiado. Os controles estão disponíveis, mas não reservam eventos nem abrem o serviço nessa condição.

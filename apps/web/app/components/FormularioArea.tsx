@@ -3,12 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import {
-	equipeMapeamento,
-	erroMapeamento,
-	imoveisMapeamento,
-	listaMapeamento,
-} from "@/lib/mapeamento-client";
+import { equipeMapeamento, erroMapeamento, listaMapeamento } from "@/lib/mapeamento-client";
 
 import SelecaoMultipla from "./SelecaoMultipla";
 import VinculosArea from "./VinculosArea";
@@ -70,10 +65,20 @@ export default function FormularioArea({ id }: { id: string }) {
 				if (!item?.editavel) throw new Error("Área indisponível para edição.");
 				const acessos = equipeMapeamento.parse(await pessoas.json());
 				setEquipe(acessos);
-				editar({
-					...item,
-					ficha: { ...item.ficha, acessos: item.ficha?.acessos ?? acessos.padrao },
-				});
+				const salvo = sessionStorage.getItem(`crm-area-rascunho-${id}`);
+				let rascunho: FichaArea | undefined;
+				if (salvo) {
+					const validado = listaMapeamento.safeParse({ dados: [JSON.parse(salvo)] });
+					if (validado.success && validado.data.dados[0]?.versao === item.versao)
+						rascunho = validado.data.dados[0];
+					sessionStorage.removeItem(`crm-area-rascunho-${id}`);
+				}
+				editar(
+					rascunho ?? {
+						...item,
+						ficha: { ...item.ficha, acessos: item.ficha?.acessos ?? acessos.padrao },
+					},
+				);
 			} catch (falha) {
 				if (!abort.signal.aborted) avisar(String(falha));
 			}
@@ -86,13 +91,7 @@ export default function FormularioArea({ id }: { id: string }) {
 		avisar("");
 		ocupar(true);
 		try {
-			const resposta = await fetch(`/api/mapeamento/${id}/imoveis`);
-			if (!resposta.ok) throw new Error("Não foi possível conferir os imóveis vinculados.");
-			if (
-				!imoveisMapeamento
-					.parse(await resposta.json())
-					.dados.some((item: { vinculado: boolean }) => item.vinculado)
-			)
+			if (!area.imoveis?.length)
 				throw new Error("Vincule ou cadastre um imóvel no bloco Imóveis e responsáveis.");
 			const resultado = await fetch("/api/mapeamento", {
 				method: "POST",
@@ -101,6 +100,7 @@ export default function FormularioArea({ id }: { id: string }) {
 			});
 			if (!resultado.ok)
 				throw new Error(await erroMapeamento(resultado, "Não foi possível salvar."));
+			sessionStorage.removeItem(`crm-area-rascunho-${id}`);
 			router.push(`/mapeamento?area=${id}`);
 		} catch (falha) {
 			avisar(falha instanceof Error ? falha.message : "Erro ao salvar.");
@@ -114,8 +114,7 @@ export default function FormularioArea({ id }: { id: string }) {
 				{erro || "Carregando ficha…"}
 			</div>
 		);
-	const definirCor = (cor: string) =>
-		editar({ ...area, cor, ficha: { ...area.ficha, linha: cor } });
+	const definirCor = (cor: string) => editar({ ...area, cor });
 	const fixos =
 		equipe?.usuarios
 			.filter((usuario) => usuario.perfil === "administrador" || usuario.id === area.criador_id)
@@ -170,6 +169,16 @@ export default function FormularioArea({ id }: { id: string }) {
 							/>
 						</label>
 					</details>
+					<label className="crm-field">
+						Cor da borda
+						<input
+							type="color"
+							value={area.ficha?.linha ?? area.cor}
+							onChange={(evento) =>
+								editar({ ...area, ficha: { ...area.ficha, linha: evento.target.value } })
+							}
+						/>
+					</label>
 					<label className="crm-area-opacidade">
 						Opacidade <output>{area.opacidade}%</output>
 						<input
@@ -191,6 +200,8 @@ export default function FormularioArea({ id }: { id: string }) {
 				</header>
 				<VinculosArea
 					area={area}
+					selecionar={(imoveis) => editar((atual) => (atual ? { ...atual, imoveis } : null))}
+					rascunho={() => sessionStorage.setItem(`crm-area-rascunho-${id}`, JSON.stringify(area))}
 					atualizar={(ficha) =>
 						editar((atual) => (atual ? { ...atual, ficha: { ...atual.ficha, ...ficha } } : null))
 					}
@@ -203,26 +214,33 @@ export default function FormularioArea({ id }: { id: string }) {
 				</header>
 				<label className="crm-field crm-area-preco">
 					Valor
-					<input
-						inputMode="numeric"
-						value={
-							area.ficha?.valor == null ?
-								""
-							:	area.ficha.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-						}
-						onChange={(evento) =>
-							editar({
-								...area,
-								ficha: {
-									...area.ficha,
-									valor:
-										evento.target.value ?
-											Number(evento.target.value.replaceAll(/\D/g, "")) / 100
-										:	undefined,
-								},
-							})
-						}
-					/>
+					<span className="crm-money-field">
+						<span aria-hidden="true">R$</span>
+						<input
+							aria-label="Valor"
+							inputMode="numeric"
+							value={
+								area.ficha?.valor == null ?
+									""
+								:	area.ficha.valor.toLocaleString("pt-BR", {
+										minimumFractionDigits: 2,
+										maximumFractionDigits: 2,
+									})
+							}
+							onChange={(evento) =>
+								editar({
+									...area,
+									ficha: {
+										...area.ficha,
+										valor:
+											evento.target.value ?
+												Number(evento.target.value.replaceAll(/\D/g, "")) / 100
+											:	undefined,
+									},
+								})
+							}
+						/>
+					</span>
 				</label>
 				<label className="crm-field">
 					Descrição
