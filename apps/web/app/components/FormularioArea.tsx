@@ -91,8 +91,6 @@ export default function FormularioArea({ id }: { id: string }) {
 		avisar("");
 		ocupar(true);
 		try {
-			if (!area.imoveis?.length)
-				throw new Error("Vincule ou cadastre um imóvel no bloco Imóveis e responsáveis.");
 			const resultado = await fetch("/api/mapeamento", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
@@ -141,44 +139,44 @@ export default function FormularioArea({ id }: { id: string }) {
 					/>
 				</label>
 				<div className="crm-area-aparencia">
-					<details className="crm-cor-picker">
-						<summary>
-							<span style={{ background: area.cor }} />
-							Cor da demarcação <span aria-hidden="true">⌄</span>
-						</summary>
-						<div className="crm-paleta">
-							{CORES.map((cor) => (
-								<button
-									type="button"
-									key={cor}
-									aria-label={`Cor ${cor}`}
-									aria-pressed={area.cor === cor}
-									style={{ background: cor }}
-									onClick={() => definirCor(cor)}
-								>
-									{area.cor === cor ? "✓" : ""}
-								</button>
-							))}
-						</div>
-						<label>
-							Cor personalizada
-							<input
-								type="color"
-								value={area.cor}
-								onChange={(evento) => definirCor(evento.target.value)}
-							/>
-						</label>
-					</details>
-					<label className="crm-field">
-						Cor da borda
-						<input
-							type="color"
-							value={area.ficha?.linha ?? area.cor}
-							onChange={(evento) =>
-								editar({ ...area, ficha: { ...area.ficha, linha: evento.target.value } })
-							}
-						/>
-					</label>
+					{(["demarcacao", "borda"] as const).map((tipo) => {
+						const corAtual = tipo === "demarcacao" ? area.cor : (area.ficha?.linha ?? area.cor);
+						const mudar = (cor: string) =>
+							tipo === "demarcacao" ?
+								definirCor(cor)
+							:	editar({ ...area, ficha: { ...area.ficha, linha: cor } });
+						return (
+							<details className="crm-cor-picker" key={tipo}>
+								<summary>
+									<span style={{ background: corAtual }} />
+									{tipo === "demarcacao" ? "Cor da demarcação" : "Cor da borda"}
+									<span aria-hidden="true">⌄</span>
+								</summary>
+								<div className="crm-paleta">
+									{CORES.map((cor) => (
+										<button
+											type="button"
+											key={cor}
+											aria-label={`Cor ${cor}`}
+											aria-pressed={corAtual === cor}
+											style={{ background: cor }}
+											onClick={() => mudar(cor)}
+										>
+											{corAtual === cor ? "✓" : ""}
+										</button>
+									))}
+								</div>
+								<label>
+									Cor personalizada
+									<input
+										type="color"
+										value={corAtual}
+										onChange={(evento) => mudar(evento.target.value)}
+									/>
+								</label>
+							</details>
+						);
+					})}
 					<label className="crm-area-opacidade">
 						Opacidade <output>{area.opacidade}%</output>
 						<input
@@ -196,20 +194,6 @@ export default function FormularioArea({ id }: { id: string }) {
 			<section className="crm-form-card">
 				<header>
 					<span>02</span>
-					<h2>Imóveis e responsáveis</h2>
-				</header>
-				<VinculosArea
-					area={area}
-					selecionar={(imoveis) => editar((atual) => (atual ? { ...atual, imoveis } : null))}
-					rascunho={() => sessionStorage.setItem(`crm-area-rascunho-${id}`, JSON.stringify(area))}
-					atualizar={(ficha) =>
-						editar((atual) => (atual ? { ...atual, ficha: { ...atual.ficha, ...ficha } } : null))
-					}
-				/>
-			</section>
-			<section className="crm-form-card">
-				<header>
-					<span>03</span>
 					<h2>Valor e descrição</h2>
 				</header>
 				<label className="crm-field crm-area-preco">
@@ -253,6 +237,20 @@ export default function FormularioArea({ id }: { id: string }) {
 						}
 					/>
 				</label>
+			</section>
+			<section className="crm-form-card">
+				<header>
+					<span>03</span>
+					<h2>Imóveis e responsáveis</h2>
+				</header>
+				<VinculosArea
+					area={area}
+					selecionar={(imoveis) => editar((atual) => (atual ? { ...atual, imoveis } : null))}
+					rascunho={() => sessionStorage.setItem(`crm-area-rascunho-${id}`, JSON.stringify(area))}
+					atualizar={(ficha) =>
+						editar((atual) => (atual ? { ...atual, ficha: { ...atual.ficha, ...ficha } } : null))
+					}
+				/>
 			</section>
 			<section className="crm-form-card">
 				<header>

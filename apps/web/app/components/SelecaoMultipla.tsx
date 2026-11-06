@@ -4,6 +4,8 @@ import Image from "next/image";
 
 import SeletorBusca from "./SeletorBusca";
 
+import type { ReactNode } from "react";
+
 /** One selectable card, optionally mandatory. */
 export interface ItemSelecao {
 	id: string;
@@ -20,12 +22,14 @@ export default function SelecaoMultipla({
 	selecionados,
 	alterar,
 	ocupado = false,
+	renderizar,
 }: {
 	titulo: string;
 	itens: ItemSelecao[];
 	selecionados: string[];
 	alterar: (ids: string[]) => void;
 	ocupado?: boolean;
+	renderizar?: (item: ItemSelecao, remover: () => void) => ReactNode;
 }) {
 	const marcados = itens.filter((item) => selecionados.includes(item.id));
 	const imagem = (item: ItemSelecao) =>
@@ -39,21 +43,29 @@ export default function SelecaoMultipla({
 			<legend>{titulo}</legend>
 			<div className="crm-selecao-escolhidos">
 				{marcados.map((item) => (
-					<div className="crm-selecao-item" key={item.id}>
-						{imagem(item)}
-						<span>
-							<strong>{item.nome}</strong>
-							{item.detalhe && <small>{item.detalhe}</small>}
-						</span>
-						{item.fixo ?
-							<span className="crm-selecao-fixo">Obrigatório</span>
-						:	<button
-								type="button"
-								aria-label={`Remover ${item.nome}`}
-								onClick={() => alterar(selecionados.filter((id) => id !== item.id))}
-							>
-								×
-							</button>
+					<div
+						className={renderizar ? "crm-area-imovel-unificado" : "crm-selecao-item"}
+						key={item.id}
+					>
+						{renderizar ?
+							renderizar(item, () => alterar(selecionados.filter((id) => id !== item.id)))
+						:	<>
+								{imagem(item)}
+								<span>
+									<strong>{item.nome}</strong>
+									{item.detalhe && <small>{item.detalhe}</small>}
+								</span>
+								{item.fixo ?
+									<span className="crm-selecao-fixo">Obrigatório</span>
+								:	<button
+										type="button"
+										aria-label={`Remover ${item.nome}`}
+										onClick={() => alterar(selecionados.filter((id) => id !== item.id))}
+									>
+										×
+									</button>
+								}
+							</>
 						}
 					</div>
 				))}

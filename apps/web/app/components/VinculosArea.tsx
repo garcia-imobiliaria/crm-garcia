@@ -109,19 +109,6 @@ export default function VinculosArea({
 		marcar(novos);
 		selecionar(novos);
 	}
-	function pessoa(nome: string, item: PropertyFile) {
-		const opcao = itens.find((opcao) => opcao.id === item.id);
-		return (
-			<div className="crm-contact-item crm-area-responsavel" key={item.id + nome}>
-				<span className="crm-selecao-avatar">{nome.slice(0, 1)}</span>
-				<strong>{nome}</strong>
-				{opcao?.foto ?
-					<Image unoptimized src={opcao.foto} alt="" width={56} height={42} />
-				:	<span aria-hidden="true">⌂</span>}
-				<span>{opcao?.nome}</span>
-			</div>
-		);
-	}
 	return (
 		<div className="crm-area-vinculos">
 			<SelecaoMultipla
@@ -139,6 +126,36 @@ export default function VinculosArea({
 					}))}
 				selecionados={ids}
 				alterar={mudar}
+				renderizar={(item, remover) => {
+					const detalhe = detalhes.find((dado) => dado.id === item.id);
+					return (
+						<>
+							{item.foto ?
+								<Image unoptimized src={item.foto} alt="" width={96} height={72} />
+							:	<span className="crm-selecao-avatar" aria-hidden="true">
+									⌂
+								</span>
+							}
+							<div>
+								<small>Imóvel</small>
+								<strong>{item.nome}</strong>
+							</div>
+							<div>
+								<small>Proprietário</small>
+								<span>
+									{detalhe?.proprietarios?.map((dono) => dono.nome).join(", ") || "Não informado"}
+								</span>
+							</div>
+							<div>
+								<small>Captador</small>
+								<span>{detalhe?.responsaveis?.captador || "Não informado"}</span>
+							</div>
+							<button type="button" aria-label={`Remover ${item.nome}`} onClick={remover}>
+								×
+							</button>
+						</>
+					);
+				}}
 			/>
 			<p className="crm-muted">
 				Somente imóveis dentro da área ou a até 50 metros da borda. Cadastre a localização do imóvel
@@ -151,24 +168,6 @@ export default function VinculosArea({
 			>
 				＋ Cadastrar imóvel para esta área
 			</Link>
-			<div className="crm-area-partes">
-				<section>
-					<h3>Proprietários</h3>
-					{detalhes.length ?
-						detalhes.flatMap((item) =>
-							item.proprietarios?.length ?
-								item.proprietarios.map((dono) => pessoa(dono.nome, item))
-							:	[pessoa("Não informado", item)],
-						)
-					:	<p className="crm-muted">Selecione um imóvel para mostrar seus proprietários.</p>}
-				</section>
-				<section>
-					<h3>Captadores</h3>
-					{detalhes.length ?
-						detalhes.map((item) => pessoa(item.responsaveis?.captador || "Não informado", item))
-					:	<p className="crm-muted">Selecione um imóvel para mostrar seu captador.</p>}
-				</section>
-			</div>
 			<p role="status">{aviso}</p>
 		</div>
 	);

@@ -38,6 +38,13 @@ test("ficha abre edição em página própria e oferece seleção por cartões",
 	await expect(page.getByLabel("Título", { exact: true })).toHaveValue("Terreno da interface");
 	await expect(page.getByText("Permissão de visualizar", { exact: true })).toBeVisible();
 	await expect(page.locator("select[multiple]")).toHaveCount(0);
+	await expect(page.locator(".crm-form-card > header h2")).toHaveText([
+		"Identificação e aparência",
+		"Valor e descrição",
+		"Imóveis e responsáveis",
+		"Permissão de visualizar",
+	]);
+	await expect(page.locator("details.crm-cor-picker")).toHaveCount(2);
 	await expect(page.getByRole("button", { name: "Excluir área" })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Salvar área" })).toBeVisible();
 	await expectAccessible(page);
@@ -64,6 +71,14 @@ test("ficha abre edição em página própria e oferece seleção por cartões",
 	expect((await sessao.get(`/api/mapeamento/${id}/imoveis`)).json).toMatchObject({
 		dados: expect.arrayContaining([expect.objectContaining({ id: casa.id, vinculado: false })]),
 	});
+	await expect(page.locator(".crm-area-imovel-unificado")).toHaveCount(1);
+	await page
+		.locator(".crm-area-imovel-unificado")
+		.screenshot({ path: "test-results/ficha-vinculo-mobile.png" });
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page
+		.locator(".crm-area-imovel-unificado")
+		.screenshot({ path: "test-results/ficha-vinculo-desktop.png" });
 	await page.getByLabel("Descrição", { exact: true }).fill("Descrição completa da área de teste.");
 	await page.getByLabel("Valor", { exact: true }).fill("12000000");
 	await page.getByRole("slider", { name: "Opacidade" }).fill("0");

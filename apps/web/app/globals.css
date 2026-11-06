@@ -6453,3 +6453,63 @@ button:disabled {
 	vertical-align: middle;
 }
 
+.crm-area-imovel-unificado {
+	display: grid;
+	grid-template-columns: 96px minmax(100px, 1fr) minmax(120px, 1fr) minmax(100px, 1fr) 40px;
+	align-items: center;
+	gap: 14px;
+	padding: 16px;
+	background: #edf3f0;
+	border: 1px solid #dce6e0;
+	border-radius: 12px;
+	width: 100%;
+}
+.crm-area-imovel-unificado img {
+	width: 96px;
+	height: 72px;
+	object-fit: cover;
+	border-radius: 8px;
+}
+.crm-area-imovel-unificado div {
+	display: grid;
+	gap: 5px;
+	overflow-wrap: anywhere;
+	min-width: 0;
+}
+.crm-area-imovel-unificado small {
+	font-size: 12px;
+	color: #53665c;
+}
+.crm-area-imovel-unificado button {
+	border: 0;
+	border-radius: 50%;
+	background: #dce7e0;
+	width: 36px;
+	height: 36px;
+	font-size: 24px;
+	cursor: pointer;
+}
+.crm-area-vinculos .crm-selecao-escolhidos {
+	display: grid;
+	grid-template-columns: 1fr;
+}
+@media (max-width: 760px) {
+	.crm-area-imovel-unificado {
+		grid-template-columns: 64px minmax(0, 1fr) 36px;
+		gap: 10px;
+		padding: 12px;
+	}
+	.crm-area-imovel-unificado img {
+		width: 64px;
+		height: 56px;
+	}
+	.crm-area-imovel-unificado > div:nth-of-type(2),
+	.crm-area-imovel-unificado > div:nth-of-type(3) {
+		grid-column: 2;
+	}
+	.crm-area-imovel-unificado button {
+		grid-column: 3;
+		grid-row: 1;
+	}
+}
+
