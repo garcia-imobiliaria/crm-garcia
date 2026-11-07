@@ -243,6 +243,20 @@ test("venda da área inteira não exige imóvel e valida data e valor", async ({
 	await page.getByRole("combobox", { name: "Pesquisar Comprador" }).fill(contato.nome);
 	await page.getByRole("option", { name: contato.nome, exact: true }).click();
 	await page.getByLabel(/Valor total da área/).fill("12000000");
+	await page.getByRole("button", { name: "Adicionar comprador", exact: true }).click();
+	const dialogo = page.getByRole("dialog", { name: "Novo comprador" });
+	await dialogo.getByRole("button", { name: "Cancelar", exact: true }).click();
+	await expect(page.getByLabel("Data da venda")).toHaveValue(venda.data);
+	await page.getByRole("button", { name: "Adicionar comprador", exact: true }).click();
+	const nomeNovo = `Comprador Teste ${Date.now()}`;
+	await dialogo.getByLabel("Nome completo", { exact: true }).fill(nomeNovo);
+	await dialogo.getByRole("button", { name: "Salvar contato", exact: true }).click();
+	await expect(dialogo).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Comprador", exact: true })).toContainText(
+		nomeNovo,
+	);
+	await expect(page.getByLabel(/Valor total da área/)).toHaveValue("120.000,00");
+
 	await expectAccessible(page);
 	await page.screenshot({ path: "test-results/negociacao-area-desktop.png", fullPage: true });
 	await page.setViewportSize({ width: 390, height: 844 });

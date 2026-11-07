@@ -24,3 +24,10 @@
 - Dados fictícios e banco descartável; nenhum cadastro real negociado ou importado.
 - API Google configurada para enquadrar automaticamente os balões. Testes de interação usam mapa simulado; não certificam a renderização final sobre satélite real. Faturamento/Street View continuam adiados.
 - Sem push. Commits separados por tarefa, conforme solicitado.
+
+## Complemento — medidas, alinhamento e comprador
+
+- Fonte das medidas ampliada em 10% sobre o tamanho anterior, com a mesma função em Mapeamento, Imóveis e Arquivo.
+- Barra compartilhada passou a usar flex: o teste reproduziu um desnível de 6,7 px e agora verifica centros alinhados em Imóveis e Arquivo.
+- Botão + ao lado do comprador, tanto para a área quanto por imóvel. Abre cadastro de contato em diálogo; salvar seleciona o novo contato, cancelar mantém a negociação.
+- Três testes unitários e dois cenários de navegador passaram. O fluxo de comprador verifica cancelamento, criação real no banco descartável, seleção automática e preservação de data/valor. Build passou; lint dos componentes alterados sem erros, com avisos de documentação. Nenhuma alteração de cliente real.

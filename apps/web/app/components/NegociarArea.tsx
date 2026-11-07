@@ -6,7 +6,7 @@ import { formOptions, propertyDetailResponse } from "@crm/shared";
 
 import { equipeMapeamento, erroMapeamento, imoveisMapeamento } from "@/lib/mapeamento-client";
 
-import SeletorBusca from "./SeletorBusca";
+import CompradorArea from "./CompradorArea";
 
 import type { FichaArea } from "@crm/shared";
 
@@ -145,11 +145,17 @@ export default function NegociarArea({ area }: { area: FichaArea }) {
 								/>
 							</label>
 							{modo === "area" && (
-								<SeletorBusca
+								<CompradorArea
 									label="Comprador"
 									valor={comprador}
-									opcoes={contatos.map((item) => ({ value: item.id, label: item.nome }))}
-									onChange={selecionar}
+									contatos={contatos}
+									adicionar={(contato) =>
+										listar((atuais) => [
+											...atuais.filter((item) => item.id !== contato.id),
+											contato,
+										])
+									}
+									selecionar={selecionar}
 								/>
 							)}
 							{!itens.length && (
@@ -176,11 +182,17 @@ export default function NegociarArea({ area }: { area: FichaArea }) {
 							{itens.map((item) => (
 								<div className="crm-area-venda-imovel" key={item.id}>
 									{modo === "imoveis" && (
-										<SeletorBusca
+										<CompradorArea
 											label={`Comprador · ${item.nome}`}
 											valor={item.comprador}
-											opcoes={contatos.map((pessoa) => ({ value: pessoa.id, label: pessoa.nome }))}
-											onChange={(comprador) =>
+											contatos={contatos}
+											adicionar={(contato) =>
+												listar((atuais) => [
+													...atuais.filter((item) => item.id !== contato.id),
+													contato,
+												])
+											}
+											selecionar={(comprador) =>
 												definir(
 													itens.map((atual) =>
 														atual.id === item.id ? { ...atual, comprador } : atual,
