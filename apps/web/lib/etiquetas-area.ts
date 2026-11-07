@@ -1,4 +1,4 @@
-import { iconeMedida } from "./apresentacao-area";
+import { fonteMedida, iconeMedida } from "./apresentacao-area";
 import { medidasArea } from "./medidas-area";
 
 import type { FichaArea } from "@crm/shared";
@@ -7,7 +7,7 @@ import type { FichaArea } from "@crm/shared";
 export function etiquetasArea(mapa: google.maps.Map, area: FichaArea) {
 	const pontos = area.pontos,
 		zoom = mapa.getZoom() ?? 16,
-		font = Math.min(12, Math.max(6, zoom - 8)) * 1.1,
+		font = fonteMedida(zoom),
 		rad = Math.PI / 180;
 	const orientacao = pontos.reduce((total, atual, indice) => {
 		const proximo = pontos[(indice + 1) % pontos.length];

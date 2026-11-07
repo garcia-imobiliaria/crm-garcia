@@ -6540,3 +6540,10 @@ button:disabled {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* Both direct controls and portalled icons share the same flex axis. */
+.crm-ferramentas-mapa {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+}

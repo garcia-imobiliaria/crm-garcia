@@ -75,6 +75,13 @@ test("Imóveis e Arquivo separam áreas e sincronizam estoque, contorno e modali
 		.locator("[data-poligono]")
 		.filter({ hasText: "Selecionar contorno de teste" });
 	await expect(contorno).toHaveCount(1);
+	const centros = await page.locator(".crm-ferramentas-mapa button").evaluateAll((botoes) =>
+		botoes.map((botao) => {
+			const caixa = botao.getBoundingClientRect();
+			return caixa.y + caixa.height / 2;
+		}),
+	);
+	expect(Math.max(...centros) - Math.min(...centros)).toBeLessThan(2);
 	await contorno.click();
 	await expect(page.getByRole("link", { name: "Abrir área ↗" })).toHaveAttribute(
 		"href",
@@ -83,6 +90,14 @@ test("Imóveis e Arquivo separam áreas e sincronizam estoque, contorno e modali
 	await expect(page.locator(".crm-property")).toHaveCount(1);
 	await page.screenshot({ path: "test-results/mapeamento-catalogo-desktop.png", fullPage: true });
 	await page.goto(`/arquivo?busca=${prefixo}&status=todos`);
+	await expect(page.getByRole("button", { name: "Street view", exact: true })).toBeVisible();
+	const centrosArquivo = await page.locator(".crm-ferramentas-mapa button").evaluateAll((botoes) =>
+		botoes.map((botao) => {
+			const caixa = botao.getBoundingClientRect();
+			return caixa.y + caixa.height / 2;
+		}),
+	);
+	expect(Math.max(...centrosArquivo) - Math.min(...centrosArquivo)).toBeLessThan(2);
 	await expect(page.locator(".crm-property")).toHaveCount(1);
 	await page.getByRole("button", { name: "Exibir imóveis", exact: true }).click();
 	await expect(page.locator(".crm-property")).toHaveCount(3);

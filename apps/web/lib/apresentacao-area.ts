@@ -10,3 +10,14 @@ export function iconeMedida(texto: string, fonte: number, angulo: number) {
 		altura = fonte * 1.2 + 2;
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="110" height="110"><g transform="rotate(${angulo} 55 55)"><rect x="${55 - largura / 2}" y="${55 - altura / 2}" width="${largura}" height="${altura}" rx="2" fill="black" fill-opacity="0.5"/><text x="55" y="55" dominant-baseline="central" text-anchor="middle" font-family="monospace" font-size="${fonte}" fill="white">${texto}</text></g></svg>`;
 }
+
+/**
+ * Escala comum das medidas, dez por cento maior que a versão anterior.
+ *
+ * @param zoom - Nível de aproximação do mapa.
+ *
+ * @returns Tamanho da fonte em pixels.
+ */
+export function fonteMedida(zoom: number) {
+	return Math.min(12, Math.max(6, zoom - 8)) * 1.21;
+}

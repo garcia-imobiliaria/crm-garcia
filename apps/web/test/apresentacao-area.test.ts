@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { iconeMedida, pontaNorte } from "../lib/apresentacao-area";
+import { fonteMedida, iconeMedida, pontaNorte } from "../lib/apresentacao-area";
 
 test("fundo da medida diminui com a fonte e acompanha o texto", () => {
 	const largura = (svg: string) => Number(/<rect[^>]*width="([\d.]+)"/.exec(svg)?.[1]);
@@ -16,4 +16,9 @@ test("balão aponta ao vértice mais ao norte independente da ordem", () => {
 	];
 	expect(pontaNorte(pontos)).toEqual({ lng: -34.9, lat: -6.9 });
 	expect(pontaNorte([...pontos].reverse())).toEqual({ lng: -34.9, lat: -6.9 });
+});
+
+test("medidas aumentam dez por cento em cada zoom", () => {
+	for (const zoom of [10, 16, 20])
+		expect(fonteMedida(zoom)).toBeCloseTo(Math.min(12, Math.max(6, zoom - 8)) * 1.1 * 1.1);
 });

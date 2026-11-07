@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { fichaArea } from "@crm/shared";
 
-import { iconeMedida, pontaNorte } from "@/lib/apresentacao-area";
+import { fonteMedida, iconeMedida, pontaNorte } from "@/lib/apresentacao-area";
 import { conteudoArea } from "@/lib/balao-area";
 import { medidasArea } from "@/lib/medidas-area";
 
@@ -387,7 +387,7 @@ export default function EditorAreas({
 				let ang = (Math.atan2(-dy, b.lng - a.lng) * 180) / Math.PI;
 				if (ang > 90) ang -= 180;
 				if (ang < -90) ang += 180;
-				const font = Math.min(12, Math.max(6, zoom - 8)) * 1.1,
+				const font = fonteMedida(zoom),
 					dist = lados[i - 1]!.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m";
 				const orientacao = area.pontos.reduce((total, atual, indice) => {
 					const proximo = area.pontos[(indice + 1) % area.pontos.length]!;
