@@ -13,10 +13,26 @@ export async function negociar(usuario: Usuario, id: string, entrada: unknown) {
 	if (!["administrador", "gerente"].includes(usuario.perfil))
 		throw new ErroDominio("Somente a gestão pode registrar a venda.", 403);
 	const validado = vendaArea.safeParse(entrada);
-	if (!validado.success) throw new ErroDominio("Informe data, comprador e valor de cada imóvel.");
+	if (!validado.success)
+		throw new ErroDominio("Informe data válida, comprador e valores da venda.");
 	const dados = validado.data;
+	const hoje = new Intl.DateTimeFormat("en-CA", {
+		timeZone: "America/Sao_Paulo",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).format(new Date());
+	if (dados.data > hoje) throw new ErroDominio("A data da venda não pode ser futura.");
+	const compradorDe = (item: (typeof dados.imoveis)[number]) =>
+		dados.modo === "area" ? (dados.comprador ?? "") : (item.comprador ?? "");
 	return emTransacao(async ({ banco, executor }) => {
-		const ids = await prepararVenda(executor, usuario, id, dados.versao, dados.comprador);
+		const ids = await prepararVenda(
+			executor,
+			usuario,
+			id,
+			dados.versao,
+			dados.modo === "area" ? [dados.comprador ?? ""] : dados.imoveis.map(compradorDe),
+		);
 		if (JSON.stringify(ids) !== JSON.stringify(dados.imoveis.map((item) => item.id).sort()))
 			throw new ErroDominio(
 				"Confira os valores de todos os imóveis vinculados. A lista de vínculos pode ter mudado.",
@@ -32,13 +48,17 @@ export async function negociar(usuario: Usuario, id: string, entrada: unknown) {
 				valor: item.valor,
 				atualizado_em: item.atualizado_em,
 			});
-			eventos.push({ ...item, ...evento });
+			eventos.push({ ...item, comprador: compradorDe(item), ...evento });
 		}
 		await concluirVenda(executor, usuario, id, {
 			data: dados.data,
+			modo: dados.modo,
 			comprador: dados.comprador,
 			imoveis: eventos,
-			valor: dados.imoveis.reduce((total, item) => total + Math.round(item.valor * 100), 0) / 100,
+			valor:
+				dados.imoveis.length ?
+					dados.imoveis.reduce((total, item) => total + Math.round(item.valor * 100), 0) / 100
+				:	dados.valor,
 		});
 		return { sucesso: true };
 	});

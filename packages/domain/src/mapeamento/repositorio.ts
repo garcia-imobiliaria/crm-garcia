@@ -306,7 +306,7 @@ export async function prepararVenda(
 	usuario: Usuario,
 	id: string,
 	versao: number,
-	comprador: string,
+	compradores: string[],
 ) {
 	const resultado = await executor.query(
 		"SELECT id,ficha,versao FROM areas_mapeadas WHERE id=$1 AND (criador_id=$2 OR $3) FOR UPDATE",
@@ -316,8 +316,11 @@ export async function prepararVenda(
 	if (!area) throw new ErroDominio("Área indisponível para negociação.", 404);
 	if (area.versao !== versao || area.ficha?.negociacao)
 		throw new ErroDominio("A área mudou ou já foi negociada. Atualize a ficha.", 409);
-	const contato = await executor.query("SELECT id FROM contatos WHERE id=$1", [comprador]);
-	if (!contato.rowCount) throw new ErroDominio("Comprador não encontrado.");
+	const unicos = [...new Set(compradores)];
+	const contato = await executor.query("SELECT id FROM contatos WHERE id=ANY($1::uuid[])", [
+		unicos,
+	]);
+	if (contato.rowCount !== unicos.length) throw new ErroDominio("Comprador não encontrado.");
 	return (
 		await executor.query(
 			"SELECT imovel_id FROM areas_imoveis WHERE area_id=$1 ORDER BY imovel_id",

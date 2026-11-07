@@ -717,7 +717,12 @@ export default function EditorAreas({
 						/>
 					</svg>
 				</button>
-				<div ref={painel} className="crm-mapping-canvas" aria-label="Mapa das áreas" />
+				<div
+					ref={painel}
+					className="crm-mapping-canvas"
+					role="region"
+					aria-label="Mapa das áreas"
+				/>
 				{mapa && <VistaRua mapa={mapa} ferramenta={ferramentaRua} />}
 				{arquivo && mapa && <PontosArquivo mapa={mapa} />}
 			</div>

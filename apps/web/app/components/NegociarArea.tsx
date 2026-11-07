@@ -16,9 +16,11 @@ export default function NegociarArea({ area }: { area: FichaArea }) {
 		[aberto, abrir] = useState(false),
 		[contatos, listar] = useState<{ id: string; nome: string }[]>([]),
 		[itens, definir] = useState<
-			{ id: string; nome: string; valor: string; atualizado_em: string }[]
+			{ id: string; nome: string; valor: string; comprador: string; atualizado_em: string }[]
 		>([]),
 		[comprador, selecionar] = useState(""),
+		[modo, mudarModo] = useState("area"),
+		[valor, mudarValor] = useState(""),
 		[data, alterarData] = useState(""),
 		[erro, avisar] = useState(""),
 		[ocupado, ocupar] = useState(false);
@@ -53,7 +55,6 @@ export default function NegociarArea({ area }: { area: FichaArea }) {
 			const links = imoveisMapeamento
 				.parse(await resposta.json())
 				.dados.filter((item) => item.vinculado);
-			if (!links.length) throw new Error("Vincule os imóveis antes de registrar a venda.");
 			const detalhes = await Promise.all(
 				links.map(async (item) => {
 					const resposta = await fetch(`/api/imoveis/${item.id}`);
@@ -63,6 +64,7 @@ export default function NegociarArea({ area }: { area: FichaArea }) {
 						id: item.id,
 						nome: item.nome,
 						valor: "",
+						comprador: "",
 						atualizado_em: ficha.atualizado_em ?? "",
 					};
 				}),
@@ -87,9 +89,12 @@ export default function NegociarArea({ area }: { area: FichaArea }) {
 				body: JSON.stringify({
 					versao: area.versao,
 					data,
-					comprador,
+					comprador: modo === "area" ? comprador : undefined,
+					modo,
+					valor: itens.length ? undefined : Number(valor.replaceAll(/\D/g, "")) / 100,
 					imoveis: itens.map((item) => ({
 						...item,
+						comprador: modo === "imoveis" ? item.comprador : undefined,
 						valor: Number(item.valor.replaceAll(/\D/g, "")) / 100,
 					})),
 				}),
@@ -120,7 +125,16 @@ export default function NegociarArea({ area }: { area: FichaArea }) {
 						</button>
 					)}
 					{aberto && (
-						<form onSubmit={salvar}>
+						<form onSubmit={salvar} className="crm-area-venda-form">
+							<label className="crm-field">
+								Tipo de venda
+								<select value={modo} onChange={(evento) => mudarModo(evento.target.value)}>
+									<option value="area">Venda da área inteira</option>
+									<option value="imoveis" disabled={!itens.length}>
+										Venda por imóvel
+									</option>
+								</select>
+							</label>
 							<label className="crm-field">
 								Data da venda
 								<input
@@ -130,43 +144,92 @@ export default function NegociarArea({ area }: { area: FichaArea }) {
 									onChange={(evento) => alterarData(evento.target.value)}
 								/>
 							</label>
-							<SeletorBusca
-								label="Comprador"
-								valor={comprador}
-								opcoes={contatos.map((item) => ({ value: item.id, label: item.nome }))}
-								onChange={selecionar}
-							/>
-							{itens.map((item) => (
-								<label className="crm-field" key={item.id}>
-									Valor da venda · {item.nome}
+							{modo === "area" && (
+								<SeletorBusca
+									label="Comprador"
+									valor={comprador}
+									opcoes={contatos.map((item) => ({ value: item.id, label: item.nome }))}
+									onChange={selecionar}
+								/>
+							)}
+							{!itens.length && (
+								<label className="crm-field">
+									Valor total da área
 									<span className="crm-money-field">
 										<span>R$</span>
 										<input
 											required
 											inputMode="numeric"
-											value={item.valor}
-											onChange={(evento) => {
-												const numero = Number(evento.target.value.replaceAll(/\D/g, "")) / 100;
-												definir(
-													itens.map((atual) =>
-														atual.id === item.id ?
-															{
-																...atual,
-																valor: numero.toLocaleString("pt-BR", {
-																	minimumFractionDigits: 2,
-																	maximumFractionDigits: 2,
-																}),
-															}
-														:	atual,
+											value={valor}
+											onChange={(evento) =>
+												mudarValor(
+													(Number(evento.target.value.replaceAll(/\D/g, "")) / 100).toLocaleString(
+														"pt-BR",
+														{ minimumFractionDigits: 2, maximumFractionDigits: 2 },
 													),
-												);
-											}}
+												)
+											}
 										/>
 									</span>
 								</label>
+							)}
+							{itens.map((item) => (
+								<div className="crm-area-venda-imovel" key={item.id}>
+									{modo === "imoveis" && (
+										<SeletorBusca
+											label={`Comprador · ${item.nome}`}
+											valor={item.comprador}
+											opcoes={contatos.map((pessoa) => ({ value: pessoa.id, label: pessoa.nome }))}
+											onChange={(comprador) =>
+												definir(
+													itens.map((atual) =>
+														atual.id === item.id ? { ...atual, comprador } : atual,
+													),
+												)
+											}
+										/>
+									)}
+									<label className="crm-field" key={item.id}>
+										Valor da venda · {item.nome}
+										<span className="crm-money-field">
+											<span>R$</span>
+											<input
+												required
+												inputMode="numeric"
+												value={item.valor}
+												onChange={(evento) => {
+													const numero = Number(evento.target.value.replaceAll(/\D/g, "")) / 100;
+													definir(
+														itens.map((atual) =>
+															atual.id === item.id ?
+																{
+																	...atual,
+																	valor: numero.toLocaleString("pt-BR", {
+																		minimumFractionDigits: 2,
+																		maximumFractionDigits: 2,
+																	}),
+																}
+															:	atual,
+														),
+													);
+												}}
+											/>
+										</span>
+									</label>
+								</div>
 							))}
-							<p>Ao confirmar, todos os imóveis vinculados serão vendidos e enviados ao Arquivo.</p>
-							<button type="submit" className="crm-primary" disabled={ocupado || !comprador}>
+							<p className="crm-area-venda-aviso">
+								{itens.length ?
+									"Ao confirmar, todos os imóveis vinculados serão vendidos e enviados ao Arquivo."
+								:	"Ao confirmar, a venda da área será registrada no Arquivo."}
+							</p>
+							<button
+								type="submit"
+								className="crm-primary"
+								disabled={
+									ocupado || (modo === "area" ? !comprador : itens.some((item) => !item.comprador))
+								}
+							>
 								Confirmar venda
 							</button>{" "}
 							<button type="button" onClick={() => abrir(false)} disabled={ocupado}>

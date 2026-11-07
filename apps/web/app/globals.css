@@ -6513,3 +6513,30 @@ button:disabled {
 	}
 }
 
+.crm-area-venda-form {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(210px, 280px));
+	gap: 14px;
+	align-items: end;
+}
+.crm-area-venda-form input[type="date"] {
+	max-width: 180px;
+}
+.crm-area-venda-form .crm-money-field {
+	max-width: 220px;
+}
+.crm-area-venda-imovel {
+	display: grid;
+	gap: 12px;
+	padding: 12px;
+	background: #edf3f0;
+	border-radius: 10px;
+}
+.crm-area-venda-aviso {
+	grid-column: 1/-1;
+}
+@media (max-width: 500px) {
+	.crm-area-venda-form {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

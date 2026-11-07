@@ -44,25 +44,52 @@ export const fichaArea = gravacaoArea.extend({
 	criador_id: z.uuid().optional(),
 	editavel: z.boolean(),
 });
+
+/** Ficha visível ao usuário autenticado. */
 export type FichaArea = z.infer<typeof fichaArea>;
 
 /** Venda da área, incluindo o fechamento individual de todos os imóveis vinculados. */
-export const vendaArea = z.object({
-	versao: z.number().int().positive(),
-	data: z.iso.date(),
-	comprador: z.uuid(),
-	imoveis: z
-		.array(
-			z.object({
-				id: z.uuid(),
-				valor: z.number().positive().max(999999999999.99),
-				atualizado_em: z.iso.datetime({ offset: true }),
-			}),
+export const vendaArea = z
+	.object({
+		modo: z.enum(["area", "imoveis"]).default("area"),
+		valor: z.number().positive().max(999999999999.99).optional(),
+		versao: z.number().int().positive(),
+		data: z.iso.date(),
+		comprador: z.uuid().optional(),
+		imoveis: z
+			.array(
+				z.object({
+					id: z.uuid(),
+					comprador: z.uuid().optional(),
+					valor: z.number().positive().max(999999999999.99),
+					atualizado_em: z.iso.datetime({ offset: true }),
+				}),
+			)
+			.max(500)
+			.refine(
+				(itens) => new Set(itens.map((item) => item.id)).size === itens.length,
+				"Imóveis repetidos.",
+			),
+	})
+	.superRefine((dados, contexto) => {
+		const erro = (mensagem: string) => {
+			contexto.addIssue({ code: "custom", message: mensagem });
+		};
+		if (dados.modo === "area" && !dados.comprador) erro("Informe o comprador da área.");
+		if (
+			dados.modo === "imoveis" &&
+			(!dados.imoveis.length || dados.imoveis.some((item) => !item.comprador))
 		)
-		.min(1)
-		.max(500)
-		.refine(
-			(itens) => new Set(itens.map((item) => item.id)).size === itens.length,
-			"Imóveis repetidos.",
-		),
-});
+			erro("Informe o comprador de cada imóvel.");
+		if (!dados.imoveis.length && !dados.valor) erro("Informe o valor da área.");
+		for (const valor of [dados.valor, ...dados.imoveis.map((item) => item.valor)])
+			if (valor !== undefined && Math.abs(valor * 100 - Math.round(valor * 100)) > 0.001)
+				erro("Use valores com até duas casas decimais.");
+		if (
+			dados.valor !== undefined &&
+			dados.imoveis.length &&
+			Math.round(dados.valor * 100) !==
+				dados.imoveis.reduce((total, item) => total + Math.round(item.valor * 100), 0)
+		)
+			erro("O total deve corresponder à soma dos imóveis.");
+	});
