@@ -18,7 +18,11 @@ test("balão aponta ao vértice mais ao norte independente da ordem", () => {
 	expect(pontaNorte([...pontos].reverse())).toEqual({ lng: -34.9, lat: -6.9 });
 });
 
-test("medidas aumentam dez por cento em cada zoom", () => {
+test("medidas aumentam mais quinze por cento em cada zoom", () => {
 	for (const zoom of [10, 16, 20])
-		expect(fonteMedida(zoom)).toBeCloseTo(Math.min(12, Math.max(6, zoom - 8)) * 1.1 * 1.1);
+		expect(fonteMedida(zoom)).toBeCloseTo(Math.min(12, Math.max(6, zoom - 8)) * 1.21 * 1.15);
+});
+
+test("fundo preto tem opacidade de 75%", () => {
+	expect(iconeMedida("50 m", 12, 0)).toContain('fill-opacity="0.75"');
 });
