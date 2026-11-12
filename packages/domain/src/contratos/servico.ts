@@ -197,7 +197,12 @@ export async function listarContratos(usuario: Usuario, modalidade?: string) {
 				}
 			:	{}),
 			// Sem dados importados, a administração usa a taxa padrão da imobiliária.
-			...(!conteudo.gestao && conteudo.com_administracao ? { administracao_percentual: "10" } : {}),
+			...(conteudo.gestao?.administracao_percentual === undefined && conteudo.com_administracao ?
+				{ administracao_percentual: "10" }
+			:	{}),
+			...(conteudo.administracao_valor != null ?
+				{ administracao_valor: conteudo.administracao_valor }
+			:	{}),
 		};
 		const fimPadrao = "fim" in conteudo ? conteudo.fim : "";
 		linhas.push({
@@ -510,4 +515,28 @@ export async function documentoVistoria(
 	return formato === "pdf" ?
 			{ conteudo: await pdfDePlanilha(planilha), mime: "application/pdf", nome: "Vistoria.pdf" }
 		:	{ conteudo: planilha, mime: XLSX, nome: "Vistoria.xlsx" };
+}
+
+/**
+ * Exclui um anexo confirmado, serializando a operação com os envios do mesmo contrato.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param id - Contrato.
+ * @param arquivoId - Anexo a excluir.
+ * @param confirmado - Confirmação explícita da exclusão.
+ */
+export async function excluirArquivo(
+	usuario: Usuario,
+	id: string,
+	arquivoId: string,
+	confirmado: boolean,
+): Promise<void> {
+	if (!gestao(usuario)) throw new ErroContrato("Acesso negado.", 403);
+	if (!confirmado) throw new ErroContrato("Confirme a exclusão do documento.");
+	if (!UUID.test(arquivoId)) throw new ErroContrato("Arquivo não encontrado.", 404);
+	await emTransacao(async (conexao) => {
+		const contrato = await obter(conexao, usuario, id, true);
+		if (!(await repositorio.excluirArquivo(conexao.banco, contrato.id, arquivoId)))
+			throw new ErroContrato("Arquivo não encontrado.", 404);
+	});
 }

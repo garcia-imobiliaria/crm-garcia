@@ -7,6 +7,7 @@ import { agreementDetailResponse, agreementFileResponse } from "@crm/shared";
 
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
 
+import DownloadContratoBase from "./DownloadContratoBase";
 import DownloadDocumento from "./DownloadDocumento";
 import { mensagemDeErro } from "./tipos";
 
@@ -121,8 +122,7 @@ export default function DocumentosContrato({
 	onChange: (c: AgreementDetail) => void;
 }) {
 	const [categoria, setCategoria] = useState<AgreementDocumentCategory>("contrato");
-	const [arquivo, setArquivo] = useState<File | null>(null),
-		[busy, setBusy] = useState(false),
+	const [busy, setBusy] = useState(false),
 		[erro, setErro] = useState(""),
 		[sucesso, setSucesso] = useState("");
 	const input = useRef<HTMLInputElement>(null);
@@ -140,10 +140,26 @@ export default function DocumentosContrato({
 		);
 	const links = (categoriaDocumento: AgreementDocumentCategory) =>
 		gestor ?
-			<Arquivos c={contrato} categoria={categoriaDocumento} arquivo={atual(categoriaDocumento)} />
-		:	<p>Downloads disponíveis para a gestão.</p>;
-	async function anexar() {
-		if (!arquivo || busy) return;
+			<>
+				<Arquivos c={contrato} categoria={categoriaDocumento} arquivo={atual(categoriaDocumento)} />
+				{atual(categoriaDocumento) && (
+					<button
+						type="button"
+						className="crm-text-button crm-document-delete"
+						disabled={busy}
+						onClick={() => {
+							const arquivo = atual(categoriaDocumento);
+							if (arquivo) void excluir(arquivo);
+						}}
+						aria-label={`Excluir ${nomes[categoriaDocumento]}`}
+					>
+						Excluir 🗑
+					</button>
+				)}
+			</>
+		:	<p>Downloads disponíveis para anexo gestão.</p>;
+	async function anexar(arquivo: File) {
+		if (busy) return;
 		setBusy(true);
 		setErro("");
 		setSucesso("");
@@ -157,9 +173,36 @@ export default function DocumentosContrato({
 				method: "GET",
 			});
 			if (resposta) onChange(resposta.dados);
-			setArquivo(null);
-			if (input.current) input.current.value = "";
 			setSucesso("Documento atualizado. O anterior continua no histórico.");
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
+		} finally {
+			if (input.current) input.current.value = "";
+			setBusy(false);
+		}
+	}
+	async function excluir(arquivo: AgreementFile) {
+		if (
+			busy ||
+			!window.confirm(
+				`Excluir “${arquivo.nome}”? Este arquivo será removido. Se houver uma versão anterior, ela voltará a ser exibida.`,
+			)
+		)
+			return;
+		setBusy(true);
+		setErro("");
+		setSucesso("");
+		try {
+			await enviarApi(
+				`/contratos/${contrato.id}/documentos/${arquivo.id}?confirmar=true`,
+				agreementFileResponse,
+				{ method: "DELETE" },
+			);
+			const resposta = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
+				method: "GET",
+			});
+			if (resposta) onChange(resposta.dados);
+			setSucesso("Documento excluído.");
 		} catch (falha) {
 			setErro(mensagemDeErro(falha));
 		} finally {
@@ -168,6 +211,11 @@ export default function DocumentosContrato({
 	}
 	return (
 		<>
+			{gestor && contrato.dados.modalidade !== "temporada" && (
+				<div className="crm-document-models">
+					<DownloadContratoBase modalidade={contrato.dados.modalidade} />
+				</div>
+			)}
 			<div className="crm-agreement-minicards crm-document-grid">
 				<article>
 					<h3>Contrato</h3>
@@ -208,6 +256,26 @@ export default function DocumentosContrato({
 					</div>
 				)}
 			</div>
+			{gestor && contrato.arquivos.some((anexo) => atual(anexo.categoria)?.id !== anexo.id) && (
+				<details className="crm-document-history">
+					<summary>Documentos anteriores</summary>
+					{contrato.arquivos
+						.filter((anexo) => atual(anexo.categoria)?.id !== anexo.id)
+						.map((atual) => (
+							<div key={atual.id}>
+								<span>{atual.nome}</span>
+								<button
+									type="button"
+									className="crm-text-button crm-document-delete"
+									disabled={busy}
+									onClick={() => void excluir(atual)}
+								>
+									Excluir {atual.nome}
+								</button>
+							</div>
+						))}
+				</details>
+			)}
 			{gestor && (
 				<fieldset disabled={busy} className="crm-document-upload">
 					<legend>Adicionar documento</legend>
@@ -224,8 +292,16 @@ export default function DocumentosContrato({
 							))}
 						</select>
 					</label>
-					<label className="crm-secondary crm-file-button">
-						Selecionar PDF ou Word
+					<button
+						type="button"
+						className="crm-primary"
+						disabled={busy}
+						onClick={() => input.current?.click()}
+					>
+						{busy ? "Enviando…" : "Adicionar documento"}
+					</button>
+					<label className="sr-only">
+						Adicionar documento (PDF ou Word)
 						<input
 							ref={input}
 							type="file"
@@ -239,23 +315,13 @@ export default function DocumentosContrato({
 									(arquivoEscolhido.size > 10485760 ||
 										!/\.(pdf|docx)$/i.test(arquivoEscolhido.name))
 								) {
-									setArquivo(null);
 									setErro("Selecione PDF ou Word de até 10 MB.");
 									return;
 								}
-								setArquivo(arquivoEscolhido ?? null);
+								if (arquivoEscolhido) void anexar(arquivoEscolhido);
 							}}
 						/>
 					</label>
-					<button
-						type="button"
-						className="crm-primary"
-						disabled={!arquivo || busy}
-						onClick={() => void anexar()}
-					>
-						{busy ? "Enviando…" : "Adicionar documento"}
-					</button>
-					{arquivo && <p>{arquivo.name}</p>}
 					{erro && (
 						<p role="alert" className="crm-field-error">
 							{erro}
