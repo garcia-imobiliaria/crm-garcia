@@ -6,6 +6,7 @@ import { campoDe } from "../comum/registro";
 import * as alterar from "../imoveis/alterarImovel";
 import { buscarCaracteristicas } from "../imoveis/caracteristicas";
 import * as complementosImovel from "../imoveis/complementosImovel";
+import { garantirExcluivel } from "../imoveis/exclusao";
 import * as imoveisRepositorio from "../imoveis/repositorio";
 import { validarDadosImovel } from "../imoveis/validacaoImovel";
 
@@ -303,6 +304,7 @@ export async function revisarExclusao(usuario: Usuario, id: string, decisao: unk
 		const pedido = await repositorio.travarExclusao(banco, id);
 		if (pedido?.status !== "pendente" || !pedido.imovel_id)
 			throw new ErroDominio("Esta solicitação já foi resolvida.", 409);
+		if (status === "aprovada") await garantirExcluivel(banco, pedido.imovel_id);
 		await repositorio.resolverExclusao(banco, id, status, usuario.id);
 		if (status === "aprovada") await repositorio.excluirImovel(banco, pedido.imovel_id);
 		return { status };
