@@ -174,7 +174,8 @@ export async function registrarFechamento(usuario: Usuario, imovelId: string, en
 }
 
 /**
- * Reabre um registro do Arquivo. Com imóvel vinculado, devolve esse imóvel ao estoque; sem, cria
+ * Reabre um registro do Arquivo. Com imóvel vinculado, devolve esse imóvel ao estoque, desde que
+ * nenhum fechamento mais recente da imobiliária o tenha encerrado; sem, cria
  * um cadastro novo com os dados revisados enviados (fotos do registro quando não vierem outras).
  *
  * @param usuario - Gestão ou o autor do registro.
@@ -199,8 +200,15 @@ export async function reabrir(usuario: Usuario, eventoId: string, entrada: unkno
 					"Este registro já possui cadastro vinculado. Abra a ficha para editar.",
 					409,
 				);
-			if (!["disponivel", "reservado"].includes(imovel.status) || imovel.ativo === false)
+			if (!["disponivel", "reservado"].includes(imovel.status) || imovel.ativo === false) {
+				const ultimo = await repositorio.ultimoFechamento(banco, imovel.id);
+				if (ultimo && ultimo !== evento.id)
+					throw new ErroDominio(
+						"Um fechamento mais recente encerrou este imóvel. Reabra pelo registro dele no Arquivo.",
+						409,
+					);
 				await repositorio.reativarImovel(banco, imovel.id);
+			}
 			await repositorio.marcarReaberto(banco, evento.id, imovel.id);
 			return { id: imovel.id };
 		}

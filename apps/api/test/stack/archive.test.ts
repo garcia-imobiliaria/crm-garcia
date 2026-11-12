@@ -4,6 +4,7 @@ import {
 	archiveDetailResponse,
 	archiveListResponse,
 	archiveWriteResponse,
+	closingResponse,
 	contactWriteResponse,
 	createdIdResponse,
 	failureEnvelope,
@@ -206,4 +207,35 @@ test("Arquivo: validação responde a lista e a mensagem; edição e registro al
 		404,
 		failureEnvelope,
 	);
+});
+
+test("reabertura: só o fechamento mais recente devolve o imóvel ao estoque", async () => {
+	const gerente = como("gerente");
+	const imovel = await novoImovel("gerente", { finalidade: "aluguel", valor_aluguel: 2000 });
+	const fechar = async (data_evento: string) =>
+		checked(
+			await gerente.post(`/api/imoveis/${imovel.id}/fechamento`, {
+				modalidade: "aluguel",
+				data_evento,
+				valor: 1900,
+				atualizado_em: (await ficha("gerente", imovel.id)).atualizado_em,
+			}),
+			201,
+			closingResponse,
+		).evento_id;
+	const reabrir = (evento: string) => gerente.post(`/api/arquivo/${evento}/reabrir`, {});
+
+	const antigo = await fechar("2025-03-10");
+	checked(await reabrir(antigo), 200, createdIdResponse);
+	expect((await ficha("gerente", imovel.id)).status).toBe("disponivel");
+	const atual = await fechar("2026-03-10");
+
+	const bloqueado = await reabrir(antigo);
+	expect(checked(bloqueado, 409, failureEnvelope).mensagem).toBe(
+		"Um fechamento mais recente encerrou este imóvel. Reabra pelo registro dele no Arquivo.",
+	);
+	expect((await ficha("gerente", imovel.id)).status).toBe("alugado");
+
+	expect(checked(await reabrir(atual), 200, createdIdResponse).dados.id).toBe(imovel.id);
+	expect((await ficha("gerente", imovel.id)).status).toBe("disponivel");
 });
