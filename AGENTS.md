@@ -67,3 +67,17 @@ Write the test before the code, every time: **red** (write a test for the behavi
 
 - Commit `.env*` (except `.env.example`), uploads, database dumps, spreadsheets with client data, or generated output (code graphs such as `graphify-out/`, screenshots, build output).
 - Run the Imobzi scripts in `apps/api/scripts/imobzi/` unless asked. They change real data.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `NivaldoFarias/crm-garcia` (`gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md`, with decisions in `docs/plan/decisions/`. See `docs/agents/domain.md`.
