@@ -72,6 +72,12 @@ Em Settings → Secrets and variables → Actions do repositório:
 
    As variáveis exatas estão em `packages/domain/src/usuarios/administradorInicial.ts`. As prévias criadas depois copiam os usuários do `dev`. Prévias que já existiam não recebem o novo usuário: feche e reabra o PR, ou apague o branch `preview/<branch>` no Neon e publique de novo.
 3. Hermano e os demais entram com usuários do próprio app, criados pelo administrador.
+4. Opcional, até a importação anonimizada (F-17): preencha a homologação vazia com dados fictícios. Sem fotos, porque a Vercel ainda não guarda arquivos (F-02). As prévias criadas depois copiam esses dados.
+
+   ```bash
+   SEED_BASE_URL='https://<prefixo>-staging.vercel.app' SEED_ADMIN_EMAIL='...' SEED_ADMIN_PASSWORD='...' \
+     bun run db:seed --no-photos
+   ```
 
 ## 2. Uso diário
 
@@ -88,12 +94,15 @@ Em Settings → Secrets and variables → Actions do repositório:
 | Fotos e documentos enviados se perdem (disco da função) e a Vercel limita o corpo a 4,5 MB. | F-02 (R2) |
 | PDF de contratos: sem LibreOffice na Vercel. Use o Word. | F-04 (Gotenberg) |
 | O limite de tentativas de login vale por instância, e a exclusão automática de documentos de contatos não roda. | F-03 |
-| Dados do Imobzi: até a importação anonimizada, o `dev` tem só o que for criado à mão. | F-17 |
+| Dados do Imobzi: até a importação anonimizada, o `dev` tem só o que for criado à mão ou pelo seed (1.5). | F-17 |
 
-## 4. A confirmar na primeira publicação
+## 4. Primeira publicação
 
-- A conta Hobby consegue criar o alias `<prefixo>-<branch>.vercel.app`. Se o nome estiver em uso, troque `PREVIEW_PREFIX`.
-- `vercel deploy` a partir da raiz do repositório respeita o Root Directory de cada projeto.
-- A API sobe com a entrada `src/app.ts`, que é o arquivo que importa o `express`.
+Feita em 23/11/2026 (PR #16, commit `031653a`):
 
-Registre aqui o resultado e a data.
+- A conta Hobby criou os endereços `<prefixo>-<branch>.vercel.app` e `<prefixo>-staging.vercel.app`.
+- `vercel deploy` a partir da raiz do repositório respeitou o Root Directory de cada projeto.
+- A API subiu com a entrada `src/app.ts`.
+- Na prévia do PR, logo depois da publicação, o painel respondeu 503 duas vezes antes de alcançar a API. O workflow tenta de novo sozinho.
+
+Falta confirmar: o valor de `NODE_ENV` nas funções da Vercel e a geração de um contrato na nuvem.
