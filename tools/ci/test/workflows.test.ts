@@ -222,6 +222,12 @@ describe("preview.yml", () => {
 		expect(triggers.push?.branches).toEqual(["dev"]);
 	});
 
+	test("every run step fails when any command in a pipe fails", () => {
+		// GitHub's default `bash -e {0}` has no pipefail: `vercel deploy | tail -n 1` would hide a
+		// failed build behind the URL the CLI prints before building. `shell: bash` adds pipefail.
+		expect(preview().defaults?.run?.shell).toBe("bash");
+	});
+
 	test("one deployment per branch at a time", () => {
 		expect(preview().concurrency?.group).toContain("github.head_ref || github.ref_name");
 	});

@@ -21,6 +21,11 @@ concurrency:
   group: preview-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
+# `shell: bash` runs with pipefail, so a failed `vercel deploy | tail` fails the step.
+defaults:
+  run:
+    shell: bash
+
 env:
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
   VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
