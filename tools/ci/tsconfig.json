@@ -1,15 +1,5 @@
 {
-    "compilerOptions": {
-        "target": "ESNext",
-        "module": "ESNext",
-        "moduleResolution": "bundler",
-        "lib": ["ESNext"],
-        "types": ["node", "bun"],
-        "strict": true,
-        "noUncheckedIndexedAccess": true,
-        "noEmit": true,
-        "skipLibCheck": true,
-        "verbatimModuleSyntax": true
-    },
-    "include": ["src", "test", "vitest.config.ts", "eslint.config.mjs"]
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": { "types": ["node", "bun"] },
+    "include": ["src", "test", "vitest.config.ts"]
 }

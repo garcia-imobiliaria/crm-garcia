@@ -1,6 +1,7 @@
 // Mantém o ambiente de teste (schema descartável + API + painel compilado) no ar até
 // SIGINT/SIGTERM. Usado pelo Playwright como webServer e para QA manual.
 import { seedBaseline, StackClient, summarizeSeed } from "@crm/testing";
+
 import { subirAmbiente } from "./ambiente";
 
 const porta = Number(process.env.E2E_PORTA ?? "3201");

@@ -1,9 +1,17 @@
 "use client";
-import type { ImovelCompleto } from "./tipos";
-import { mensagemDeErro } from "./tipos";
-import { useState, type ChangeEvent } from "react";
-import { enviarApi } from "@/lib/api-client";
+
+import { useState } from "react";
+
 import { failureEnvelope, messageResponse } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+
+import { mensagemDeErro } from "./tipos";
+
+import type { ChangeEvent } from "react";
+
+import type { ImovelCompleto } from "./tipos";
+
 const nomes = {
 	termo_venda: "Termo de Venda",
 	termo_locacao: "Termo de Locação",
@@ -33,9 +41,9 @@ export default function DocumentosImovel({
 	const [tipo, setTipo] = useState("ficha_cadastral"),
 		[busy, setBusy] = useState(false),
 		[erro, setErro] = useState("");
-	async function anexar(e: ChangeEvent<HTMLInputElement>) {
-		const file = e.target.files?.[0];
-		e.target.value = "";
+	async function anexar(evento: ChangeEvent<HTMLInputElement>) {
+		const file = evento.target.files?.[0];
+		evento.target.value = "";
 		if (!file) return;
 		if (file.size > 10485760) {
 			setErro("O limite é 10 MB por PDF.");
@@ -44,7 +52,7 @@ export default function DocumentosImovel({
 		setBusy(true);
 		setErro("");
 		try {
-			const r = await fetch(`/api/imoveis/${imovel.id}/documentos?tipo=${tipo}`, {
+			const resposta = await fetch(`/api/imoveis/${imovel.id}/documentos?tipo=${tipo}`, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/pdf",
@@ -52,12 +60,12 @@ export default function DocumentosImovel({
 				},
 				body: file,
 			});
-			const falha = failureEnvelope.safeParse(await r.json());
-			if (!r.ok)
-				throw Error((falha.success && falha.data.mensagem) || "Falha ao anexar documento.");
+			const falha = failureEnvelope.safeParse(await resposta.json());
+			if (!resposta.ok)
+				throw new Error((falha.success && falha.data.mensagem) || "Falha ao anexar documento.");
 			await onRefresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
@@ -69,79 +77,80 @@ export default function DocumentosImovel({
 		try {
 			await enviarApi(`/documentos/${id}`, messageResponse, { method: "DELETE" });
 			await onRefresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
 	}
-	const q = imovel.qualidade_documental ?? { percentual: 0, aplicaveis: [] };
+	const qualidade = imovel.qualidade_documental ?? { percentual: 0, aplicaveis: [] };
 	return (
 		<details className="crm-sheet crm-documents-collapsible">
 			<summary>
-				Documentos <span>{q.percentual}% preenchido · ⌄</span>
+				Documentos <span>{qualidade.percentual}% preenchido · ⌄</span>
 			</summary>
-			{!imovel.acesso_documentos ? (
+			{!imovel.acesso_documentos ?
 				<p className="crm-muted">Acesso reservado ao responsável e à gestão.</p>
-			) : (
-				<>
+			:	<>
 					<div className="crm-doc-quality">
 						<span>Qualidade documental</span>
-						<strong>{q.percentual}%</strong>
-						<progress max="100" value={q.percentual} />
+						<strong>{qualidade.percentual}%</strong>
+						<progress max="100" value={qualidade.percentual} />
 						<small>
 							Considera os documentos aplicáveis à modalidade, tipo e situação do imóvel.
 						</small>
 					</div>
 					<div className="crm-document-list">
 						{Object.entries(nomes)
-							.filter(([t]) => q.aplicaveis.includes(t))
-							.map(([t, n]) => {
-								const docs = (imovel.documentos ?? []).filter((d) => d.tipo === t);
+							.filter(([tipo]) => qualidade.aplicaveis.includes(tipo))
+							.map(([tipo, rotulo]) => {
+								const documentosTipo = (imovel.documentos ?? []).filter(
+									(documento) => documento.tipo === tipo,
+								);
 								return (
-									<div key={t}>
+									<div key={tipo}>
 										<h3>
-											▤ {n} {!q.aplicaveis.includes(t) && <small>Opcional neste contexto</small>}
+											▤ {rotulo}{" "}
+											{!qualidade.aplicaveis.includes(tipo) && (
+												<small>Opcional neste contexto</small>
+											)}
 										</h3>
-										{docs.length ? (
-											docs.map((d) => (
-												<div className="crm-document" key={d.id}>
-													{t === "contrato" && !imovel.pode_baixar_contrato ? (
-														<span>{d.nome} · download pela gestão</span>
-													) : (
-														<a href={`/api/documentos/${d.id}`} download>
-															{d.nome} ↗
+										{documentosTipo.length ?
+											documentosTipo.map((documento) => (
+												<div className="crm-document" key={documento.id}>
+													{tipo === "contrato" && !imovel.pode_baixar_contrato ?
+														<span>{documento.nome} · download pela gestão</span>
+													:	<a href={`/api/documentos/${documento.id}`} download>
+															{documento.nome} ↗
 														</a>
-													)}
+													}
 													<button
 														disabled={busy}
 														className="crm-text-button"
-														aria-label={`Remover ${d.nome}`}
-														onClick={() => remover(d.id)}
+														aria-label={`Remover ${documento.nome}`}
+														onClick={() => remover(documento.id)}
 													>
 														Remover
 													</button>
 												</div>
 											))
-										) : (
-											<span className="crm-empty-tag">Não informado</span>
-										)}
+										:	<span className="crm-empty-tag">Não informado</span>}
 									</div>
 								);
 							})}
 					</div>
 					{(imovel.documentos ?? [])
-						.filter((d) => d.tipo === "outros")
-						.map((d) => (
-							<div className="crm-document" key={d.id}>
-								<a href={`/api/documentos/${d.id}`} download>
-									▤ {d.nome} ↗
+						.filter((documento) => documento.tipo === "outros")
+						.map((documento) => (
+							<div className="crm-document" key={documento.id}>
+								<a href={`/api/documentos/${documento.id}`} download>
+									▤ {documento.nome} ↗
 								</a>
 								<button
 									type="button"
 									disabled={busy}
 									className="crm-text-button"
-									onClick={() => remover(d.id)}
+									onClick={() => remover(documento.id)}
 								>
 									Remover
 								</button>
@@ -150,12 +159,16 @@ export default function DocumentosImovel({
 					<div className="crm-doc-upload">
 						<label>
 							Tipo de documento
-							<select disabled={busy} value={tipo} onChange={(e) => setTipo(e.target.value)}>
+							<select
+								disabled={busy}
+								value={tipo}
+								onChange={(evento) => setTipo(evento.target.value)}
+							>
 								{Object.entries(nomes)
-									.filter(([k]) => q.aplicaveis.includes(k) || k === "outros")
-									.map(([k, n]) => (
-										<option value={k} key={k}>
-											{n}
+									.filter(([chave]) => qualidade.aplicaveis.includes(chave) || chave === "outros")
+									.map(([chave, rotulo]) => (
+										<option value={chave} key={chave}>
+											{rotulo}
 										</option>
 									))}
 							</select>
@@ -173,7 +186,7 @@ export default function DocumentosImovel({
 						<small>PDF · até 10 MB · máximo de 50 documentos</small>
 					</div>
 				</>
-			)}
+			}
 			{erro && <p role="alert">{erro}</p>}
 		</details>
 	);

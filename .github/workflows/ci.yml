@@ -17,16 +17,16 @@ jobs:
   guard:
     name: Test-first guard
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -40,14 +40,14 @@ jobs:
 
   verify:
     name: Format, lint, types, unit tests, build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -57,12 +57,21 @@ jobs:
       - run: bun run lint
       - run: bun run check
       - run: bun run test
+      # The schema in packages/database is the source of truth: a change needs its generated migration.
+      - name: Schema changes have a committed migration
+        run: |
+          bun run db:generate
+          test -z "$(git status --porcelain packages/database/migrations)" || {
+            git status --porcelain packages/database/migrations
+            echo "Run bun run db:generate and commit the new migration."
+            exit 1
+          }
       - run: bun run build
 
   integration:
     name: Stack, in-process and smoke tests
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       postgres:
@@ -98,18 +107,46 @@ jobs:
       DB_PASSWORD: postgres
       DB_NAME: crm_imobiliario
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
+      # The .deb files are cached per runner image, so a slow Ubuntu mirror only costs the first
+      # run after an image update.
+      - name: Imagem do runner
+        id: imagem
+        run: echo "versao=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Pacotes do LibreOffice em cache
+        id: apt
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/apt-pacotes
+          key: apt-libreoffice-${{ steps.imagem.outputs.versao }}-v1
       - name: LibreOffice e pdftotext (PDF dos contratos)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation poppler-utils
+        run: |
+          pasta="$HOME/apt-pacotes"
+          opcoes=(-o Acquire::Retries=5 -o Acquire::http::Timeout=30)
+          if ! compgen -G "$pasta/*.deb" > /dev/null; then
+            mkdir -p "$pasta/partial"
+            sudo apt-get "${opcoes[@]}" update
+            sudo apt-get "${opcoes[@]}" install -y --no-install-recommends --download-only \
+              -o Dir::Cache::Archives="$pasta" libreoffice-writer-nogui fonts-liberation poppler-utils
+            sudo rm -rf "$pasta/partial" "$pasta/lock"
+            sudo chown -R "$USER" "$pasta"
+          fi
+          sudo apt-get install -y --no-install-recommends "$pasta"/*.deb
+      - name: Guarda os pacotes do LibreOffice
+        if: steps.apt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/apt-pacotes
+          key: apt-libreoffice-${{ steps.imagem.outputs.versao }}-v1
       - run: bun run build
       - run: bun run --filter @crm/api test:stack
       - run: bun run --filter @crm/api test:integration
@@ -118,7 +155,7 @@ jobs:
   e2e:
     name: Browser tests (Playwright)
     needs: integration
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       postgres:
@@ -154,25 +191,29 @@ jobs:
       DB_PASSWORD: postgres
       DB_NAME: crm_imobiliario
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install --with-deps chromium firefox
         working-directory: e2e
+      # The specs replace Google Maps with a local fake (e2e/support/mapa-local.ts); the key only
+      # turns the map code on in the build.
       - run: bun run build
+        env:
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: e2e-mapa-local
       - run: bun run --filter @crm/e2e test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report

@@ -1,15 +1,21 @@
 "use client";
+
 import Image from "next/image";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState } from "react";
+
 import {
 	CONTACT_DOCUMENT_MAX_BYTES,
 	CONTACT_DOCUMENT_TYPES,
 	CONTACT_DOCUMENTS_MAX,
 	CONTACT_PHOTO_MAX_BYTES,
 	CONTACT_PHOTO_TYPES,
-	type ContactDocumentRecord,
 } from "@crm/shared";
+
 import EnquadrarFotoContato from "./EnquadrarFotoContato";
+
+import type { Dispatch, SetStateAction } from "react";
+
+import type { ContactDocumentRecord } from "@crm/shared";
 
 /** Document chosen before the contact exists; it is sent after the contact is saved. */
 export interface DocumentoPendente {
@@ -25,7 +31,8 @@ export const CATEGORIAS_DOCUMENTO: Record<ContactDocumentRecord["tipo"], string>
 	outros: "Outros documentos",
 };
 
-const ehCategoria = (v: string): v is ContactDocumentRecord["tipo"] => v in CATEGORIAS_DOCUMENTO;
+const ehCategoria = (valor: string): valor is ContactDocumentRecord["tipo"] =>
+	valor in CATEGORIAS_DOCUMENTO;
 const aceita = (tipos: readonly string[], arquivo: File) => tipos.includes(arquivo.type);
 
 /**
@@ -56,15 +63,15 @@ export function FotoContatoCampo({
 	useEffect(() => {
 		const criadas = urls.current;
 		return () => {
-			criadas.forEach((u) => {
-				URL.revokeObjectURL(u);
+			criadas.forEach((url) => {
+				URL.revokeObjectURL(url);
 			});
 		};
 	}, []);
 	const urlDe = (arquivo: File) => {
-		const u = URL.createObjectURL(arquivo);
-		urls.current.push(u);
-		return u;
+		const url = URL.createObjectURL(arquivo);
+		urls.current.push(url);
+		return url;
 	};
 	const atual = preview || fotoAtual;
 	return (
@@ -73,35 +80,33 @@ export function FotoContatoCampo({
 				<EnquadrarFotoContato
 					imagem={recorte}
 					onCancelar={() => setRecorte("")}
-					onConfirmar={(f) => {
-						setFoto(f);
-						setPreview(urlDe(f));
+					onConfirmar={(arquivoEnquadrado) => {
+						setFoto(arquivoEnquadrado);
+						setPreview(urlDe(arquivoEnquadrado));
 						setRecorte("");
 					}}
 				/>
 			)}
 			<div className="crm-photo-contact">
 				<label className="crm-photo-pick" title="Selecionar ou trocar foto">
-					{atual ? (
+					{atual ?
 						<Image unoptimized src={atual} alt="Foto do contato" width={90} height={120} />
-					) : (
-						<span aria-hidden="true">＋</span>
-					)}
+					:	<span aria-hidden="true">＋</span>}
 					<b aria-hidden="true">✎</b>
 					<input
 						aria-label="Foto do contato"
 						type="file"
 						accept={CONTACT_PHOTO_TYPES.join(",")}
-						onChange={(e) => {
-							const f = e.target.files?.[0];
-							e.target.value = "";
-							if (!f) return;
-							if (f.size > CONTACT_PHOTO_MAX_BYTES || !aceita(CONTACT_PHOTO_TYPES, f)) {
+						onChange={(evento) => {
+							const arquivo = evento.target.files?.[0];
+							evento.target.value = "";
+							if (!arquivo) return;
+							if (arquivo.size > CONTACT_PHOTO_MAX_BYTES || !aceita(CONTACT_PHOTO_TYPES, arquivo)) {
 								setErro("Foto: use JPEG, PNG ou WebP de até 2 MB.");
 								return;
 							}
 							setErro("");
-							setRecorte(urlDe(f));
+							setRecorte(urlDe(arquivo));
 						}}
 					/>
 				</label>
@@ -154,13 +159,13 @@ export function DocumentosPendentes({
 					Categoria
 					<select
 						value={tipo}
-						onChange={(e) => {
-							if (ehCategoria(e.target.value)) setTipo(e.target.value);
+						onChange={(evento) => {
+							if (ehCategoria(evento.target.value)) setTipo(evento.target.value);
 						}}
 					>
-						{Object.entries(CATEGORIAS_DOCUMENTO).map(([v, n]) => (
-							<option key={v} value={v}>
-								{v === "outros" ? "Outros" : n}
+						{Object.entries(CATEGORIAS_DOCUMENTO).map(([valor, rotulo]) => (
+							<option key={valor} value={valor}>
+								{valor === "outros" ? "Outros" : rotulo}
 							</option>
 						))}
 					</select>
@@ -171,34 +176,38 @@ export function DocumentosPendentes({
 						type="file"
 						multiple
 						accept={CONTACT_DOCUMENT_TYPES.join(",")}
-						onChange={(e) => {
-							const novos = [...(e.target.files ?? [])];
-							e.target.value = "";
+						onChange={(evento) => {
+							const novos = [...(evento.target.files ?? [])];
+							evento.target.value = "";
 							if (
 								arquivos.length + novos.length > CONTACT_DOCUMENTS_MAX ||
 								novos.some(
-									(f) => f.size > CONTACT_DOCUMENT_MAX_BYTES || !aceita(CONTACT_DOCUMENT_TYPES, f),
+									(arquivo) =>
+										arquivo.size > CONTACT_DOCUMENT_MAX_BYTES ||
+										!aceita(CONTACT_DOCUMENT_TYPES, arquivo),
 								)
 							) {
 								setErro("Envie até 50 arquivos PDF ou imagens, de até 10 MB cada.");
 								return;
 							}
 							setErro("");
-							setArquivos((a) => [...a, ...novos.map((arquivo) => ({ arquivo, tipo }))]);
+							setArquivos((atual) => [...atual, ...novos.map((arquivo) => ({ arquivo, tipo }))]);
 						}}
 					/>
 				</label>
 			</div>
 			<ul className="crm-person-links">
-				{arquivos.map((d, i) => (
-					<li key={`${d.arquivo.name}-${String(i)}`}>
-						{d.arquivo.name}
-						<span>{CATEGORIAS_DOCUMENTO[d.tipo]}</span>
+				{arquivos.map((anexo, posicao) => (
+					<li key={`${anexo.arquivo.name}-${String(posicao)}`}>
+						{anexo.arquivo.name}
+						<span>{CATEGORIAS_DOCUMENTO[anexo.tipo]}</span>
 						<button
 							type="button"
 							className="crm-text-button"
-							aria-label={`Remover ${d.arquivo.name}`}
-							onClick={() => setArquivos((a) => a.filter((_, j) => j !== i))}
+							aria-label={`Remover ${anexo.arquivo.name}`}
+							onClick={() =>
+								setArquivos((atual) => atual.filter((_, posicaoAnexo) => posicaoAnexo !== posicao))
+							}
 						>
 							Remover
 						</button>

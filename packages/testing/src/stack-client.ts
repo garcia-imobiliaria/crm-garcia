@@ -1,4 +1,5 @@
 import * as z from "zod";
+
 import { recordHit } from "./route-coverage";
 
 /** Response of a stack request: the raw body next to its text, for parsing with a contract. */
@@ -82,12 +83,12 @@ export class Session {
 			redirect: "manual",
 			headers: {
 				Origin: this.baseUrl,
-				...(body !== undefined
-					? {
-							"Content-Type":
-								contentType ?? (bruto ? "application/octet-stream" : "application/json"),
-						}
-					: {}),
+				...(body !== undefined ?
+					{
+						"Content-Type":
+							contentType ?? (bruto ? "application/octet-stream" : "application/json"),
+					}
+				:	{}),
 				...(this.cookie !== undefined ? { Cookie: `${NOME_COOKIE}=${this.cookie}` } : {}),
 				...headers,
 			},
@@ -162,9 +163,9 @@ export class Session {
 		return this.request("POST", path, {
 			body: bytes,
 			contentType,
-			...(fileName === undefined
-				? {}
-				: { headers: { "X-File-Name": encodeURIComponent(fileName) } }),
+			...(fileName === undefined ?
+				{}
+			:	{ headers: { "X-File-Name": encodeURIComponent(fileName) } }),
 		});
 	}
 }

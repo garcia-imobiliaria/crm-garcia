@@ -5,8 +5,8 @@ Confirmado pelo proprietário: domínio **garciaimoveis.com.br**, registrado no 
 ## Destinos propostos
 
 - `garciaimoveis.com.br` e `www`: vitrine pública após homologação.
-- `crm.garciaimoveis.com.br`: painel autenticado, num servidor próprio com Docker Compose e Caddy (decisão D1, 13/10/2026; roteiro em `deploy/RUNBOOK.md`). A API fica na rede interna do servidor, sem endereço público; o painel a chama.
-- PostgreSQL e fotos em volumes do mesmo servidor, com backup diário fora dele (M1-05).
+- `crm.garciaimoveis.com.br`: painel autenticado. A hospedagem de produção ainda será decidida (D1 revista em 23/11/2026). Até lá, prévias e homologação rodam na Vercel e no Neon com dados anonimizados (`deploy/RUNBOOK.md`).
+- PostgreSQL gerenciado e fotos em armazenamento de objetos (F-02), com backup diário (F-06).
 - Fotos públicas da vitrine e do feed: armazenamento público próprio, a definir no M3.
 
 Não é necessário comprar outro domínio. Durante a transição, usar endereço de homologação da hospedagem. Verificar onde estão os servidores DNS autoritativos: estar registrado no Registro.br não significa necessariamente que o DNS seja administrado lá. Preservar registros de e-mail (MX, SPF, DKIM e DMARC).

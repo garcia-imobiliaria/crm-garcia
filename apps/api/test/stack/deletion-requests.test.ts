@@ -1,6 +1,13 @@
-import { createdIdResponse, deletionRequestListResponse, reviewResponse } from "@crm/shared";
-import { checked } from "@crm/testing";
 import { expect, test } from "vitest";
+
+import {
+	createdIdResponse,
+	deletionRequestListResponse,
+	failureEnvelope,
+	reviewResponse,
+} from "@crm/shared";
+import { checked, faker } from "@crm/testing";
+
 import { como, db, novoImovel } from "../support/stack";
 
 /**
@@ -33,9 +40,9 @@ test("corretor solicita; gerente nega ou aprova; histórico sobrevive à exclus�
 
 	const segunda = checked(await corretor.post(pedidos, {}), 201, createdIdResponse).dados.id;
 	const respostas = await Promise.all(
-		(["gerente", "administrador"] as const).map((p) => revisar(p, segunda, "aprovar")),
+		(["gerente", "administrador"] as const).map((perfil) => revisar(perfil, segunda, "aprovar")),
 	);
-	expect(respostas.map((r) => r.status).sort()).toEqual([200, 409]);
+	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([200, 409]);
 	expect((await como("financeiro").get(`/api/imoveis/${imovel.id}`)).status).toBe(404);
 	const fotos = await db.query<{ n: number }>(
 		"SELECT count(*)::int AS n FROM imovel_fotos WHERE imovel_id = $1",
@@ -46,7 +53,7 @@ test("corretor solicita; gerente nega ou aprova; histórico sobrevive à exclus�
 		await corretor.get("/api/solicitacoes-exclusao?status=aprovada"),
 		200,
 		deletionRequestListResponse,
-	).dados.find((s) => s.id === segunda);
+	).dados.find((solicitacao) => solicitacao.id === segunda);
 	expect(historico).toBeDefined();
 	expect(historico?.imovel_id).toBeNull();
 	expect(historico?.titulo_imovel).toBe(imovel.titulo);
@@ -62,4 +69,30 @@ test("exclusão direta resolve pedido pendente e impede segunda decisão", async
 	).dados;
 	expect((await como("gerente").delete(`/api/imoveis/${imovel.id}`)).status).toBe(204);
 	expect((await revisar("administrador", pedido.id, "negar")).status).toBe(409);
+});
+
+test("pedidos de exclusão: motivo longo, imóvel invisível, pedido inexistente e filtros inválidos", async () => {
+	const oculto = await novoImovel("gerente", { visivel_corretores: false });
+	const pedidos = `/api/imoveis/${oculto.id}/solicitacoes-exclusao`;
+	checked(await como("corretor").post(pedidos, {}), 404, failureEnvelope);
+	const proprio = await novoImovel("corretor");
+	checked(
+		await como("corretor").post(`/api/imoveis/${proprio.id}/solicitacoes-exclusao`, {
+			motivo: "x".repeat(2001),
+		}),
+		400,
+		failureEnvelope,
+	);
+	const inexistente = await revisar("gerente", faker.string.uuid(), "negar");
+	checked(inexistente, 404, failureEnvelope);
+	expect(Object.keys(JSON.parse(inexistente.text) as object).sort()).toEqual([
+		"mensagem",
+		"sucesso",
+	]);
+	for (const consulta of ["status=arquivada", "page=0", "page=abc"])
+		checked(
+			await como("gerente").get(`/api/solicitacoes-exclusao?${consulta}`),
+			400,
+			failureEnvelope,
+		);
 });

@@ -1,12 +1,8 @@
 import type * as z from "zod";
-import type {
-	showcaseDetailResponse,
-	showcaseListResponse,
-	showcaseRegion,
-	showcaseRegionGroup,
-} from "@crm/shared";
+
 import type {
 	ArchiveEventRecord,
+	ContactRole,
 	ContactSnapshot,
 	DeletionRequestRecord,
 	EditRequestRecord,
@@ -14,12 +10,15 @@ import type {
 	FormOptions,
 	PhotoRecord,
 	PropertyDetails,
-	PropertyStatus,
 	PropertySnapshotJson,
+	PropertyStatus,
 	Purpose,
-	ContactRole,
 	RequestStatus,
 	SessionUser,
+	showcaseDetailResponse,
+	showcaseListResponse,
+	showcaseRegion,
+	showcaseRegionGroup,
 } from "@crm/shared";
 
 /** Logged-in user as the panel shows it. */

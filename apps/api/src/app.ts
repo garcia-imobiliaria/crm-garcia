@@ -1,10 +1,17 @@
-import express from "express";
-import type { NextFunction, Request, Response } from "express";
 import cors from "cors";
+import express from "express";
+
+import { confiancaProxy, origensCors } from "./configuracao";
+import * as grupoOlxController from "./controllers/grupoOlxController";
+import * as vitrine from "./controllers/vitrineController";
 import imovelRoutes from "./routes/imovelRoutes";
 import usuarioRoutes from "./routes/usuarioRoutes";
+
+import type { NextFunction, Request, Response } from "express";
+
 import type { ErroComCodigo } from "./controllers/erros";
-import { confiancaProxy, origensCors } from "./configuracao";
+// `req.usuario`: Vercel type-checks from this entry alone, so the augmentation is imported here.
+import type {} from "./express";
 
 const app = express();
 // Express 5 usa o parser "simple" por padrão; mantemos o "extended" (qs) para que `page[]=1` e similares sigam sendo validados.
@@ -23,8 +30,7 @@ app.use("/api", (req, res, next) => {
 	next();
 });
 app.get("/health", (req, res) => res.json({ status: "ok" }));
-import * as vitrine from "./controllers/vitrineController";
-import * as grupoOlxController from "./controllers/grupoOlxController";
+
 app.get("/publico/imoveis", vitrine.listar);
 app.get("/publico/imoveis/:id", vitrine.buscar);
 app.get("/publico/fotos/:nome", vitrine.foto);

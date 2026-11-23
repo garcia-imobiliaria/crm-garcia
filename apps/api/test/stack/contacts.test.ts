@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import {
 	acknowledgement,
 	contactAccessUsersResponse,
@@ -9,7 +11,7 @@ import {
 	propertyWriteResponse,
 } from "@crm/shared";
 import { checked, item, parsed, rawData } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, db, ficha, idDe, novoImovel, stack } from "../support/stack";
 
 /**
@@ -25,39 +27,39 @@ async function idsListados(query: string): Promise<string[]> {
 		200,
 		contactListResponse,
 	);
-	return lista.dados.map((c) => c.id);
+	return lista.dados.map((contato) => contato.id);
 }
 
 test("contatos únicos em vários papéis, percentuais e edição de cônjuge", async () => {
 	const corretor = como("corretor");
-	const a = checked(
+	const primeiro = checked(
 		await corretor.post("/api/contatos", { nome: "Contato A", conjuge_nome: "Cônjuge A" }),
 		201,
 		contactWriteResponse,
 	).dados;
-	const b = checked(
+	const segundo = checked(
 		await corretor.post("/api/contatos", { nome: "Contato B", tipo_pessoa: "juridica" }),
 		201,
 		contactWriteResponse,
 	).dados;
-	const i = await novoImovel("corretor", {
+	const imovel = await novoImovel("corretor", {
 		proprietarios: [
-			{ id: a.id, percentual: 50 },
-			{ id: b.id, percentual: 50 },
+			{ id: primeiro.id, percentual: 50 },
+			{ id: segundo.id, percentual: 50 },
 		],
 		dados_complementares: {
-			captador_contato_id: a.id,
-			corretores: [a.id, b.id],
+			captador_contato_id: primeiro.id,
+			corretores: [primeiro.id, segundo.id],
 		},
 	});
-	const url = `/api/imoveis/${i.id}`;
-	const salvo = await ficha("corretor", i.id);
+	const url = `/api/imoveis/${imovel.id}`;
+	const salvo = await ficha("corretor", imovel.id);
 	expect(salvo.proprietarios).toHaveLength(2);
 	expect(salvo.responsaveis?.corretor).toBe("Contato A, Contato B");
 	expect(salvo.responsaveis?.captador).toBe("Contato A");
 	for (const corpo of [
-		{ proprietarios: [{ id: a.id, percentual: 40 }] },
-		{ dados_complementares: { corretores: [a.id, a.id] } },
+		{ proprietarios: [{ id: primeiro.id, percentual: 40 }] },
+		{ dados_complementares: { corretores: [primeiro.id, primeiro.id] } },
 	])
 		expect((await corretor.put(url, corpo)).status).toBe(400);
 
@@ -73,7 +75,7 @@ test("contatos únicos em vários papéis, percentuais e edição de cônjuge", 
 		(await corretor.put(`/api/contatos/${privado.id}`, { nome: "Não autorizado" })).status,
 	).toBe(404);
 	checked(
-		await corretor.put(`/api/contatos/${a.id}`, {
+		await corretor.put(`/api/contatos/${primeiro.id}`, {
 			nome: "Contato A revisado",
 			conjuge_nome: "Novo cônjuge",
 		}),
@@ -81,11 +83,13 @@ test("contatos únicos em vários papéis, percentuais e edição de cônjuge", 
 		contactWriteResponse,
 	);
 	const opcoes = checked(await corretor.get("/api/opcoes-cadastro"), 200, formOptionsResponse);
-	expect(opcoes.contatos.find((c) => c.id === a.id)?.conjuge_nome).toBe("Novo cônjuge");
+	expect(opcoes.contatos.find((contato) => contato.id === primeiro.id)?.conjuge_nome).toBe(
+		"Novo cônjuge",
+	);
 
 	checked(
 		await corretor.put(url, {
-			proprietarios: [{ id: b.id, percentual: 100 }],
+			proprietarios: [{ id: segundo.id, percentual: 100 }],
 			dados_complementares: {
 				corretores: [],
 				captador_contato_id: null,
@@ -94,15 +98,15 @@ test("contatos únicos em vários papéis, percentuais e edição de cônjuge", 
 		200,
 		propertyWriteResponse,
 	);
-	const final = await ficha("corretor", i.id);
+	const final = await ficha("corretor", imovel.id);
 	expect(final.proprietarios).toHaveLength(1);
-	expect(item(final.proprietarios ?? []).id).toBe(b.id);
+	expect(item(final.proprietarios ?? []).id).toBe(segundo.id);
 	expect(final.responsaveis?.corretor).toBeNull();
 });
 
 test("contatos: duplicidade normalizada, concorrência, edição parcial e dados antigos preservados", async () => {
 	const gerente = como("gerente");
-	const c = checked(
+	const contato = checked(
 		await gerente.post("/api/contatos", {
 			nome: "Identidade Única",
 			telefone: "(83) 98888-1122",
@@ -124,79 +128,89 @@ test("contatos: duplicidade normalizada, concorrência, edição parcial e dados
 				.status,
 		).toBe(409);
 	const simultaneos = await Promise.all(
-		[1, 2].map((n) =>
+		[1, 2].map((tentativa) =>
 			gerente.post("/api/contatos", {
-				nome: `Concorrente ${String(n)}`,
+				nome: `Concorrente ${String(tentativa)}`,
 				email: "concorrencia@exemplo.test",
 			}),
 		),
 	);
-	expect(simultaneos.map((r) => r.status).sort()).toEqual([201, 409]);
+	expect(simultaneos.map((resposta) => resposta.status).sort()).toEqual([201, 409]);
 	checked(
-		await gerente.put(`/api/contatos/${c.id}`, { nome: "Nome revisado" }),
+		await gerente.put(`/api/contatos/${contato.id}`, { nome: "Nome revisado" }),
 		200,
 		contactWriteResponse,
 	);
 	const detalhe = checked(
-		await gerente.get(`/api/contatos/${c.id}`),
+		await gerente.get(`/api/contatos/${contato.id}`),
 		200,
 		contactDetailResponse,
 	).dados;
-	expect(detalhe.telefone).toBe(c.telefone);
-	expect(detalhe.cpf).toBe(c.cpf);
+	expect(detalhe.telefone).toBe(contato.telefone);
+	expect(detalhe.cpf).toBe(contato.cpf);
 	expect(detalhe.historico.length).toBeGreaterThanOrEqual(2);
-	expect((await como("corretor").get(`/api/contatos/${c.id}`)).status).toBe(404);
+	expect((await como("corretor").get(`/api/contatos/${contato.id}`)).status).toBe(404);
 	expect((await como("marketing").get("/api/contatos")).status).toBe(403);
 	// Papéis não são gravados pela API; leads vêm de importações, que gravam o papel direto.
-	expect(await idsListados("tipo=lead&busca=Nome")).not.toContain(c.id);
-	await db.query("UPDATE contatos SET papeis=ARRAY['lead'] WHERE id=$1", [c.id]);
-	expect(await idsListados("tipo=lead&busca=Nome")).toContain(c.id);
-	expect(await idsListados("tipo=recentes&busca=Nome%20revisado")).toContain(c.id);
+	expect(await idsListados("tipo=lead&busca=Nome")).not.toContain(contato.id);
+	await db.query("UPDATE contatos SET papeis=ARRAY['lead'] WHERE id=$1", [contato.id]);
+	expect(await idsListados("tipo=lead&busca=Nome")).toContain(contato.id);
+	expect(await idsListados("tipo=recentes&busca=Nome%20revisado")).toContain(contato.id);
 	checked(
-		await gerente.post(`/api/contatos/${c.id}/historico`, { texto: "Ligação de acompanhamento" }),
+		await gerente.post(`/api/contatos/${contato.id}/historico`, {
+			texto: "Ligação de acompanhamento",
+		}),
 		201,
 		acknowledgement,
 	);
 
-	const im = await novoImovel("gerente", { titulo: "Imóvel do inquilino" });
-	const vinculos = `/api/contatos/${c.id}/vinculos`;
+	const imovelInquilino = await novoImovel("gerente", { titulo: "Imóvel do inquilino" });
+	const vinculos = `/api/contatos/${contato.id}/vinculos`;
 	checked(
-		await gerente.post(vinculos, { imovel_id: im.id, papel: "inquilino" }),
+		await gerente.post(vinculos, { imovel_id: imovelInquilino.id, papel: "inquilino" }),
 		200,
 		acknowledgement,
 	);
-	expect(await idsListados("tipo=inquilino&busca=Nome%20revisado")).toContain(c.id);
+	expect(await idsListados("tipo=inquilino&busca=Nome%20revisado")).toContain(contato.id);
 	const ficha = checked(
-		await gerente.get(`/api/contatos/${c.id}`),
+		await gerente.get(`/api/contatos/${contato.id}`),
 		200,
 		contactDetailResponse,
 	).dados;
-	expect(ficha.imoveis.some((x) => x.id === im.id && x.papeis.includes("inquilino"))).toBe(true);
-	expect(ficha.historico.some((x) => x.texto === "Ligação de acompanhamento")).toBe(true);
+	expect(
+		ficha.imoveis.some(
+			(item) => item.id === imovelInquilino.id && item.papeis.includes("inquilino"),
+		),
+	).toBe(true);
+	expect(ficha.historico.some((item) => item.texto === "Ligação de acompanhamento")).toBe(true);
 	checked(
-		await gerente.post(vinculos, { imovel_id: im.id, papel: "inquilino", remover: true }),
+		await gerente.post(vinculos, {
+			imovel_id: imovelInquilino.id,
+			papel: "inquilino",
+			remover: true,
+		}),
 		200,
 		acknowledgement,
 	);
 	const depois = checked(
-		await gerente.get(`/api/contatos/${c.id}`),
+		await gerente.get(`/api/contatos/${contato.id}`),
 		200,
 		contactDetailResponse,
 	).dados;
-	expect(depois.imoveis.some((x) => x.id === im.id)).toBe(false);
+	expect(depois.imoveis.some((item) => item.id === imovelInquilino.id)).toBe(false);
 });
 
 test("contato vinculado como interessado aparece na lista e na ficha conforme o contrato", async () => {
 	const gerente = como("gerente");
-	const c = checked(
+	const contato = checked(
 		await gerente.post("/api/contatos", { nome: "Interessado no imóvel" }),
 		201,
 		contactWriteResponse,
 	).dados;
-	const im = await novoImovel("gerente", { titulo: "Imóvel de interesse" });
+	const imovelInteresse = await novoImovel("gerente", { titulo: "Imóvel de interesse" });
 	checked(
-		await gerente.post(`/api/contatos/${c.id}/vinculos`, {
-			imovel_id: im.id,
+		await gerente.post(`/api/contatos/${contato.id}/vinculos`, {
+			imovel_id: imovelInteresse.id,
 			papel: "interessado",
 		}),
 		200,
@@ -207,9 +221,9 @@ test("contato vinculado como interessado aparece na lista e na ficha conforme o 
 		200,
 		contactListResponse,
 	).dados;
-	expect(lista.find((x) => x.id === c.id)?.papeis).toEqual(["interessado"]);
+	expect(lista.find((item) => item.id === contato.id)?.papeis).toEqual(["interessado"]);
 	const detalhe = checked(
-		await gerente.get(`/api/contatos/${c.id}`),
+		await gerente.get(`/api/contatos/${contato.id}`),
 		200,
 		contactDetailResponse,
 	).dados;
@@ -235,7 +249,7 @@ test("contatos completos: telefones, privacidade, bancos e vínculos recíprocos
 	const gerente = como("gerente"),
 		corretor = como("corretor"),
 		idCorretor = await idDe("corretor");
-	const c = await criarContato("gerente", {
+	const contato = await criarContato("gerente", {
 		nome: "Contato completo QA",
 		sexo: "feminino",
 		privado: true,
@@ -248,11 +262,11 @@ test("contatos completos: telefones, privacidade, bancos e vínculos recíprocos
 			pix: "teste@exemplo.test",
 		},
 	});
-	expect(c.telefone).toBe("+5583977773311");
-	expect(c.telefones).toEqual([{ numero: "+5583977773311" }, { numero: "+558332261188" }]);
-	expect(c.endereco?.numero).toBe("25");
-	expect(c.dados_bancarios?.conta).toBe("222-1");
-	expect(c.sexo).toBe("feminino");
+	expect(contato.telefone).toBe("+5583977773311");
+	expect(contato.telefones).toEqual([{ numero: "+5583977773311" }, { numero: "+558332261188" }]);
+	expect(contato.endereco?.numero).toBe("25");
+	expect(contato.dados_bancarios?.conta).toBe("222-1");
+	expect(contato.sexo).toBe("feminino");
 	// Telefones adicionais também são únicos entre contatos.
 	expect(
 		(
@@ -272,24 +286,30 @@ test("contatos completos: telefones, privacidade, bancos e vínculos recíprocos
 	).toBe(409);
 
 	// Privado: só gestão, criador e quem foi liberado.
-	expect((await corretor.get(`/api/contatos/${c.id}`)).status).toBe(404);
+	expect((await corretor.get(`/api/contatos/${contato.id}`)).status).toBe(404);
 	checked(
-		await gerente.put(`/api/contatos/${c.id}`, { nome: c.nome, acesso_usuarios: [idCorretor] }),
+		await gerente.put(`/api/contatos/${contato.id}`, {
+			nome: contato.nome,
+			acesso_usuarios: [idCorretor],
+		}),
 		200,
 		contactWriteResponse,
 	);
-	const liberado = await corretor.get(`/api/contatos/${c.id}`);
+	const liberado = await corretor.get(`/api/contatos/${contato.id}`);
 	expect(checked(liberado, 200, contactDetailResponse).dados.gerenciar_acesso).toBe(false);
 	for (const oculto of ["dados_bancarios", "acesso_usuarios", "bloqueados"])
 		expect(rawData(liberado)).not.toHaveProperty(oculto);
 	// Só a gestão e o criador alteram privacidade e dados bancários.
 	for (const corpo of [{ privado: false }, { dados_bancarios: { pix: "alterado" } }]) {
-		const negado = await corretor.put(`/api/contatos/${c.id}`, { nome: c.nome, ...corpo });
+		const negado = await corretor.put(`/api/contatos/${contato.id}`, {
+			nome: contato.nome,
+			...corpo,
+		});
 		expect(negado.status, JSON.stringify(corpo)).toBe(403);
 		parsed(negado, failureEnvelope);
 	}
 	// Mesmos valores não são alteração: o corretor liberado edita o restante do cadastro.
-	const editado = await corretor.put(`/api/contatos/${c.id}`, {
+	const editado = await corretor.put(`/api/contatos/${contato.id}`, {
 		nome: "Contato completo QA",
 		privado: true,
 	});
@@ -298,31 +318,42 @@ test("contatos completos: telefones, privacidade, bancos e vínculos recíprocos
 
 	// Compartilhado, mas bloqueado para o corretor.
 	checked(
-		await gerente.put(`/api/contatos/${c.id}`, {
-			nome: c.nome,
+		await gerente.put(`/api/contatos/${contato.id}`, {
+			nome: contato.nome,
 			privado: false,
 			bloqueados: [idCorretor],
 		}),
 		200,
 		contactWriteResponse,
 	);
-	expect((await corretor.get(`/api/contatos/${c.id}`)).status).toBe(404);
+	expect((await corretor.get(`/api/contatos/${contato.id}`)).status).toBe(404);
 	const opcoes = checked(await corretor.get("/api/opcoes-cadastro"), 200, formOptionsResponse);
-	expect(opcoes.contatos.some((x) => x.id === c.id)).toBe(false);
+	expect(opcoes.contatos.some((item) => item.id === contato.id)).toBe(false);
 
 	// Vínculos pessoais aparecem nas duas fichas e são removidos dos dois lados.
-	const b = await criarContato("gerente", { nome: "Parente QA" });
+	const parente = await criarContato("gerente", { nome: "Parente QA" });
 	checked(
-		await gerente.post(`/api/contatos/${c.id}/relacoes`, { contato_id: b.id, tipo: "irma" }),
+		await gerente.post(`/api/contatos/${contato.id}/relacoes`, {
+			contato_id: parente.id,
+			tipo: "irma",
+		}),
 		200,
 		acknowledgement,
 	);
-	const deB = checked(await gerente.get(`/api/contatos/${b.id}`), 200, contactDetailResponse).dados;
+	const deB = checked(
+		await gerente.get(`/api/contatos/${parente.id}`),
+		200,
+		contactDetailResponse,
+	).dados;
 	expect(deB.relacoes).toHaveLength(1);
-	expect(item(deB.relacoes)).toMatchObject({ contato_id: c.id, origem: c.id, tipo: "irma" });
+	expect(item(deB.relacoes)).toMatchObject({
+		contato_id: contato.id,
+		origem: contato.id,
+		tipo: "irma",
+	});
 	checked(
-		await gerente.post(`/api/contatos/${b.id}/relacoes`, {
-			contato_id: c.id,
+		await gerente.post(`/api/contatos/${parente.id}/relacoes`, {
+			contato_id: contato.id,
 			tipo: "irma",
 			remover: true,
 		}),
@@ -330,13 +361,14 @@ test("contatos completos: telefones, privacidade, bancos e vínculos recíprocos
 		acknowledgement,
 	);
 	expect(
-		checked(await gerente.get(`/api/contatos/${c.id}`), 200, contactDetailResponse).dados.relacoes,
+		checked(await gerente.get(`/api/contatos/${contato.id}`), 200, contactDetailResponse).dados
+			.relacoes,
 	).toEqual([]);
 
 	// Ao sair da lista, o número fica livre para outro contato.
 	checked(
-		await gerente.put(`/api/contatos/${c.id}`, {
-			nome: c.nome,
+		await gerente.put(`/api/contatos/${contato.id}`, {
+			nome: contato.nome,
 			telefones: [{ numero: "+5583977773311" }],
 		}),
 		200,
@@ -348,24 +380,27 @@ test("contatos completos: telefones, privacidade, bancos e vínculos recíprocos
 	});
 	// Papéis enviados pelo formulário são ignorados: vêm dos vínculos.
 	checked(
-		await gerente.put(`/api/contatos/${c.id}`, { nome: c.nome, papeis: ["proprietario", "lead"] }),
+		await gerente.put(`/api/contatos/${contato.id}`, {
+			nome: contato.nome,
+			papeis: ["proprietario", "lead"],
+		}),
 		200,
 		contactWriteResponse,
 	);
 	expect(
-		checked(await gerente.get(`/api/contatos/${c.id}`), 200, contactDetailResponse).dados
+		checked(await gerente.get(`/api/contatos/${contato.id}`), 200, contactDetailResponse).dados
 			.papeis_efetivos,
 	).toEqual([]);
 });
 
 test("contato compartilhado aparece aos corretores sem os dados bancários", async () => {
-	const c = await criarContato("gerente", {
+	const contato = await criarContato("gerente", {
 		nome: "Contato compartilhado QA",
 		privado: false,
 		dados_bancarios: { banco: "Banco QA", conta: "123-4" },
 	});
 	const corretor = como("corretor");
-	const ficha = await corretor.get(`/api/contatos/${c.id}`);
+	const ficha = await corretor.get(`/api/contatos/${contato.id}`);
 	expect(checked(ficha, 200, contactDetailResponse).dados.privado).toBe(false);
 	expect(rawData(ficha)).not.toHaveProperty("dados_bancarios");
 	const lista = checked(
@@ -373,7 +408,7 @@ test("contato compartilhado aparece aos corretores sem os dados bancários", asy
 		200,
 		contactListResponse,
 	).dados;
-	expect(lista.map((x) => x.id)).toContain(c.id);
+	expect(lista.map((item) => item.id)).toContain(contato.id);
 	// Sem `privado`, a API mantém o padrão do banco: privado.
 	const padrao = await criarContato("gerente", { nome: "Contato padrão QA" });
 	expect(padrao.privado).toBe(true);
@@ -395,8 +430,8 @@ test("contato compartilhado aparece aos corretores sem os dados bancários", asy
 test("contatos completos rejeitam dados inválidos", async () => {
 	const gerente = como("gerente");
 	const idMarketing = await idDe("marketing");
-	const doze = Array.from({ length: 11 }, (_, n) => ({
-		numero: `+55 83 9${String(n).padStart(4, "0")}-0000`,
+	const doze = Array.from({ length: 11 }, (_, numero) => ({
+		numero: `+55 83 9${String(numero).padStart(4, "0")}-0000`,
 	}));
 	for (const corpo of [
 		{ sexo: "indefinido" },
@@ -431,12 +466,12 @@ test("usuários para o controle de acesso: perfis do painel e o usuário atual",
 			200,
 			contactAccessUsersResponse,
 		).dados;
-		const atual = lista.filter((u) => u.atual);
+		const atual = lista.filter((usuario) => usuario.atual);
 		expect(
-			atual.map((u) => u.id),
+			atual.map((usuario) => usuario.id),
 			perfil,
 		).toEqual([await idDe(perfil)]);
-		expect(new Set(lista.map((u) => u.perfil))).toEqual(
+		expect(new Set(lista.map((usuario) => usuario.perfil))).toEqual(
 			new Set(["administrador", "gerente", "corretor"]),
 		);
 	}
@@ -444,12 +479,12 @@ test("usuários para o controle de acesso: perfis do painel e o usuário atual",
 
 test("vínculos pessoais: validação, acesso por perfil e contato inexistente", async () => {
 	const gerente = como("gerente");
-	const a = await criarContato("gerente", { nome: "Vínculo A QA" });
-	const b = await criarContato("gerente", { nome: "Vínculo B QA" });
-	const url = `/api/contatos/${a.id}/relacoes`;
+	const contatoOrigem = await criarContato("gerente", { nome: "Vínculo A QA" });
+	const vinculado = await criarContato("gerente", { nome: "Vínculo B QA" });
+	const url = `/api/contatos/${contatoOrigem.id}/relacoes`;
 	for (const corpo of [
-		{ contato_id: a.id, tipo: "conjuge" },
-		{ contato_id: b.id, tipo: "primo" },
+		{ contato_id: contatoOrigem.id, tipo: "conjuge" },
+		{ contato_id: vinculado.id, tipo: "primo" },
 		{ contato_id: "nao-e-uuid", tipo: "pai" },
 		{},
 	]) {
@@ -457,7 +492,7 @@ test("vínculos pessoais: validação, acesso por perfil e contato inexistente",
 		expect(resposta.status, JSON.stringify(corpo)).toBe(400);
 		parsed(resposta, failureEnvelope);
 	}
-	const corpo = { contato_id: b.id, tipo: "socio" };
+	const corpo = { contato_id: vinculado.id, tipo: "socio" };
 	expect((await stack.anonymous().post(url, corpo)).status).toBe(401);
 	for (const perfil of ["marketing", "financeiro"] as const)
 		expect((await como(perfil).post(url, corpo)).status, perfil).toBe(403);
@@ -466,7 +501,7 @@ test("vínculos pessoais: validação, acesso por perfil e contato inexistente",
 	expect(
 		(
 			await como("corretor").post(`/api/contatos/${doCorretor.id}/relacoes`, {
-				contato_id: a.id,
+				contato_id: contatoOrigem.id,
 				tipo: "socio",
 			})
 		).status,
@@ -478,30 +513,41 @@ test("vínculos pessoais: validação, acesso por perfil e contato inexistente",
 	for (const perfil of ["administrador", "gerente"] as const)
 		checked(await como(perfil).post(url, corpo), 200, acknowledgement);
 	expect(
-		checked(await gerente.get(`/api/contatos/${a.id}`), 200, contactDetailResponse).dados.relacoes,
+		checked(await gerente.get(`/api/contatos/${contatoOrigem.id}`), 200, contactDetailResponse)
+			.dados.relacoes,
 	).toHaveLength(1);
 });
 
 test("vínculo pessoal e telefones reservados resistem a gravações simultâneas", async () => {
 	const gerente = como("gerente");
-	const a = await criarContato("gerente", { nome: "Simultâneo A QA" });
-	const b = await criarContato("gerente", { nome: "Simultâneo B QA" });
+	const concorrente = await criarContato("gerente", { nome: "Simultâneo A QA" });
+	const simultaneo = await criarContato("gerente", { nome: "Simultâneo B QA" });
 	const respostas = await Promise.all([
-		gerente.post(`/api/contatos/${a.id}/relacoes`, { contato_id: b.id, tipo: "conjuge" }),
-		gerente.post(`/api/contatos/${b.id}/relacoes`, { contato_id: a.id, tipo: "conjuge" }),
+		gerente.post(`/api/contatos/${concorrente.id}/relacoes`, {
+			contato_id: simultaneo.id,
+			tipo: "conjuge",
+		}),
+		gerente.post(`/api/contatos/${simultaneo.id}/relacoes`, {
+			contato_id: concorrente.id,
+			tipo: "conjuge",
+		}),
 	]);
-	expect(respostas.map((r) => r.status)).toEqual([200, 200]);
+	expect(respostas.map((resposta) => resposta.status)).toEqual([200, 200]);
 	expect(
-		checked(await gerente.get(`/api/contatos/${a.id}`), 200, contactDetailResponse).dados.relacoes,
+		checked(await gerente.get(`/api/contatos/${concorrente.id}`), 200, contactDetailResponse).dados
+			.relacoes,
 	).toHaveLength(1);
 
 	const telefones = [{ numero: "+55 83 98123-4567" }, { numero: "+55 83 3333-7788" }];
 	const criados = await Promise.all(
-		[1, 2].map((n) =>
-			gerente.post("/api/contatos", { nome: `Telefone simultâneo ${String(n)} QA`, telefones }),
+		[1, 2].map((tentativa) =>
+			gerente.post("/api/contatos", {
+				nome: `Telefone simultâneo ${String(tentativa)} QA`,
+				telefones,
+			}),
 		),
 	);
-	expect(criados.map((r) => r.status).sort()).toEqual([201, 409]);
+	expect(criados.map((resposta) => resposta.status).sort()).toEqual([201, 409]);
 });
 
 test("ficha do imóvel não mostra ao corretor o proprietário que ele não acessa", async () => {
@@ -512,7 +558,9 @@ test("ficha do imóvel não mostra ao corretor o proprietário que ele não aces
 	const imovel = await novoImovel("corretor", {
 		proprietarios: [{ id: dono.id, percentual: 100 }],
 	});
-	expect((await ficha("corretor", imovel.id)).proprietarios?.map((p) => p.id)).toEqual([dono.id]);
+	expect(
+		(await ficha("corretor", imovel.id)).proprietarios?.map((proprietario) => proprietario.id),
+	).toEqual([dono.id]);
 	checked(
 		await como("gerente").put(`/api/contatos/${dono.id}`, {
 			nome: dono.nome,
@@ -522,5 +570,45 @@ test("ficha do imóvel não mostra ao corretor o proprietário que ele não aces
 		contactWriteResponse,
 	);
 	expect((await ficha("corretor", imovel.id)).proprietarios).toEqual([]);
-	expect((await ficha("gerente", imovel.id)).proprietarios?.map((p) => p.id)).toEqual([dono.id]);
+	expect(
+		(await ficha("gerente", imovel.id)).proprietarios?.map((proprietario) => proprietario.id),
+	).toEqual([dono.id]);
+});
+
+test("papéis vêm dos vínculos com imóveis e conflitos de identidade aparecem na ficha", async () => {
+	const dono = await criarContato("gerente", { nome: "Dono com papéis QA" });
+	const possuido = await novoImovel("gerente", {
+		proprietarios: [{ id: dono.id, percentual: 100 }],
+	});
+	const captado = await novoImovel("gerente", {
+		dados_complementares: { captador_contato_id: dono.id },
+	});
+	const detalhe = checked(
+		await como("gerente").get(`/api/contatos/${dono.id}`),
+		200,
+		contactDetailResponse,
+	).dados;
+	expect(detalhe.papeis_efetivos).toEqual(["captador", "proprietario"]);
+	expect(detalhe.imoveis.find((imovel) => imovel.id === possuido.id)?.papeis).toEqual([
+		"proprietario",
+	]);
+	expect(detalhe.imoveis.find((imovel) => imovel.id === captado.id)?.papeis).toEqual(["captador"]);
+	expect(detalhe.conflitos).toEqual([]);
+
+	// Os gatilhos impedem identificadores repetidos; dados antigos podem tê-los.
+	const email = `conflito.${dono.id}@example.com`;
+	const outro = await criarContato("gerente", { nome: "Outro com o mesmo e-mail QA" });
+	await db.query("ALTER TABLE contatos DISABLE TRIGGER USER");
+	try {
+		await db.query("UPDATE contatos SET email = $1 WHERE id = ANY($2)", [
+			email,
+			[dono.id, outro.id],
+		]);
+	} finally {
+		await db.query("ALTER TABLE contatos ENABLE TRIGGER USER");
+	}
+	expect(
+		checked(await como("gerente").get(`/api/contatos/${dono.id}`), 200, contactDetailResponse).dados
+			.conflitos,
+	).toEqual(["email"]);
 });

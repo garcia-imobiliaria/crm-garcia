@@ -1,9 +1,21 @@
-import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import pool from "../db/pool";
-import type { Usuario } from "../tipos";
 
-/** Valida o Bearer JWT e anexa `req.usuario`; rejeita contas inativas e sessões revogadas pela versão da sessão. */
+import { contaDaSessao } from "@crm/domain/src/usuarios/servico";
+
+import { segredoJwt } from "../configuracao";
+
+import type { NextFunction, Request, Response } from "express";
+
+/**
+ * Valida o Bearer JWT e anexa `req.usuario`; rejeita contas inativas e sessões revogadas pela
+ * versão da sessão.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Segue para a rota, ou leva erros inesperados ao tratador do Express.
+ *
+ * @returns A resposta de erro enviada, ou nada quando a requisição segue.
+ */
 async function autenticar(req: Request, res: Response, next: NextFunction) {
 	const cabecalho = req.headers.authorization;
 	if (typeof cabecalho !== "string" || !/^Bearer \S+$/i.test(cabecalho)) {
@@ -11,7 +23,7 @@ async function autenticar(req: Request, res: Response, next: NextFunction) {
 	}
 	let dados: { id: string; versao_sessao?: number };
 	try {
-		const decodificado = jwt.verify(cabecalho.split(" ")[1] ?? "", process.env.JWT_SECRET!, {
+		const decodificado = jwt.verify(cabecalho.split(" ")[1] ?? "", segredoJwt(), {
 			algorithms: ["HS256"],
 		});
 		if (
@@ -27,16 +39,11 @@ async function autenticar(req: Request, res: Response, next: NextFunction) {
 	}
 	try {
 		// O perfil atual e a desativação passam a valer mesmo para tokens já emitidos.
-		const { rows } = await pool.query<Usuario & { versao_sessao: number }>(
-			"SELECT id, nome, email, perfil, versao_sessao FROM usuarios WHERE id = $1 AND ativo = TRUE",
-			[dados.id],
-		);
-		const [registro] = rows;
-		if (registro?.versao_sessao !== (dados.versao_sessao ?? 0) || !registro)
+		const usuario = await contaDaSessao(dados.id, dados.versao_sessao ?? 0);
+		if (!usuario)
 			return res
 				.status(401)
 				.json({ sucesso: false, mensagem: "Sessão inválida ou expirada. Entre novamente." });
-		const { versao_sessao, ...usuario } = registro;
 		req.usuario = usuario;
 		next();
 		return;

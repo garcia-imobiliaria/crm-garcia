@@ -1,6 +1,8 @@
-import type { ArchiveEventInput } from "@crm/shared";
 import { faker } from "../faker";
+
 import { buildProperty } from "./property";
+
+import type { ArchiveEventInput } from "@crm/shared";
 
 /**
  * An archive event body: a past deal with its origin and a snapshot of the property.

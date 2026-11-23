@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import {
 	acknowledgement,
 	contactDetailResponse,
@@ -8,7 +10,7 @@ import {
 	formOptionsResponse,
 } from "@crm/shared";
 import { checked, parsed } from "@crm/testing";
-import { expect, test } from "vitest";
+
 import { como, stack } from "../support/stack";
 
 const inexistente = "00000000-0000-4000-8000-000000000000";
@@ -31,29 +33,37 @@ async function criar(nome: string, extra: Record<string, unknown> = {}) {
 
 test("qualificação do contato: nacionalidade, estado civil, profissão e órgão expedidor", async () => {
 	const gerente = como("gerente");
-	const c = await criar("Qualificação QA", {
+	const contato = await criar("Qualificação QA", {
 		rg: "1234567",
 		orgao_expedidor: " SSP/PB ",
 		nacionalidade: "Brasileira",
 		estado_civil: "casada",
 		profissao: "Professora",
 	});
-	expect(c).toMatchObject({
+	expect(contato).toMatchObject({
 		orgao_expedidor: "SSP/PB",
 		nacionalidade: "Brasileira",
 		estado_civil: "casada",
 		profissao: "Professora",
 	});
-	const ficha = checked(await gerente.get(`/api/contatos/${c.id}`), 200, contactDetailResponse);
+	const ficha = checked(
+		await gerente.get(`/api/contatos/${contato.id}`),
+		200,
+		contactDetailResponse,
+	);
 	expect(ficha.dados.profissao).toBe("Professora");
 
 	// Edição parcial preserva o que não veio; texto vazio limpa o campo.
 	checked(
-		await gerente.put(`/api/contatos/${c.id}`, { nome: c.nome, profissao: "" }),
+		await gerente.put(`/api/contatos/${contato.id}`, { nome: contato.nome, profissao: "" }),
 		200,
 		contactWriteResponse,
 	);
-	const editado = checked(await gerente.get(`/api/contatos/${c.id}`), 200, contactDetailResponse);
+	const editado = checked(
+		await gerente.get(`/api/contatos/${contato.id}`),
+		200,
+		contactDetailResponse,
+	);
 	expect(editado.dados.profissao).toBeNull();
 	expect(editado.dados.nacionalidade).toBe("Brasileira");
 
@@ -62,48 +72,51 @@ test("qualificação do contato: nacionalidade, estado civil, profissão e órg�
 		{ nome: "Inválido QA", nacionalidade: 10 },
 		{ nome: "Inválido QA", orgao_expedidor: ["SSP"] },
 	]) {
-		const r = await gerente.post("/api/contatos", corpo);
-		expect(r.status, JSON.stringify(corpo)).toBe(400);
-		parsed(r, failureEnvelope);
+		const resposta = await gerente.post("/api/contatos", corpo);
+		expect(resposta.status, JSON.stringify(corpo)).toBe(400);
+		parsed(resposta, failureEnvelope);
 	}
 });
 
 test("cônjuge: um por contato, opções livres e liberação ao remover o vínculo", async () => {
 	const gerente = como("gerente");
-	const a = await criar("Cônjuge A QA");
-	const b = await criar("Cônjuge B QA");
-	const c = await criar("Cônjuge C QA");
+	const conjugeA = await criar("Cônjuge A QA");
+	const conjugeB = await criar("Cônjuge B QA");
+	const conjugeC = await criar("Cônjuge C QA");
 	const empresa = await criar("Cônjuge Empresa QA", { tipo_pessoa: "juridica" });
 
 	const livre = checked(
-		await gerente.get(`/api/contatos/${a.id}/conjuges`),
+		await gerente.get(`/api/contatos/${conjugeA.id}/conjuges`),
 		200,
 		contactSpouseResponse,
 	).dados;
 	expect(livre).toMatchObject({ conjuge_id: null, possui_conjuge: false, sem_acesso: false });
-	const opcoes = livre.opcoes.map((o) => o.id);
-	expect(opcoes).toEqual(expect.arrayContaining([b.id, c.id]));
-	expect(opcoes).not.toContain(a.id);
+	const opcoes = livre.opcoes.map((opcao) => opcao.id);
+	expect(opcoes).toEqual(expect.arrayContaining([conjugeB.id, conjugeC.id]));
+	expect(opcoes).not.toContain(conjugeA.id);
 	expect(opcoes).not.toContain(empresa.id);
 
 	checked(
-		await gerente.post(`/api/contatos/${a.id}/relacoes`, { contato_id: b.id, tipo: "conjuge" }),
+		await gerente.post(`/api/contatos/${conjugeA.id}/relacoes`, {
+			contato_id: conjugeB.id,
+			tipo: "conjuge",
+		}),
 		200,
 		acknowledgement,
 	);
 	const casado = checked(
-		await gerente.get(`/api/contatos/${a.id}/conjuges`),
+		await gerente.get(`/api/contatos/${conjugeA.id}/conjuges`),
 		200,
 		contactSpouseResponse,
 	).dados;
-	expect(casado).toMatchObject({ conjuge_id: b.id, possui_conjuge: true, opcoes: [] });
+	expect(casado).toMatchObject({ conjuge_id: conjugeB.id, possui_conjuge: true, opcoes: [] });
 	expect(
 		checked(
-			await gerente.get(`/api/contatos/${c.id}/conjuges`),
+			await gerente.get(`/api/contatos/${conjugeC.id}/conjuges`),
 			200,
 			contactSpouseResponse,
-		).dados.opcoes.map((o) => o.id),
-	).not.toEqual(expect.arrayContaining([a.id]));
+		).dados.opcoes.map((opcao) => opcao.id),
+	).not.toEqual(expect.arrayContaining([conjugeA.id]));
 
 	// Lista e opções do formulário marcam quem já tem cônjuge.
 	const lista = checked(
@@ -111,33 +124,36 @@ test("cônjuge: um por contato, opções livres e liberação ao remover o vínc
 		200,
 		contactListResponse,
 	).dados;
-	expect(lista.find((x) => x.id === a.id)?.possui_conjuge).toBe(true);
-	expect(lista.find((x) => x.id === c.id)?.possui_conjuge).toBe(false);
+	expect(lista.find((item) => item.id === conjugeA.id)?.possui_conjuge).toBe(true);
+	expect(lista.find((item) => item.id === conjugeC.id)?.possui_conjuge).toBe(false);
 	const form = checked(await gerente.get("/api/opcoes-cadastro"), 200, formOptionsResponse);
-	expect(form.contatos.find((x) => x.id === b.id)?.possui_conjuge).toBe(true);
+	expect(form.contatos.find((item) => item.id === conjugeB.id)?.possui_conjuge).toBe(true);
 
 	// Segundo cônjuge, por qualquer lado do par, é recusado.
 	for (const [origem, destino] of [
-		[a.id, c.id],
-		[c.id, b.id],
+		[conjugeA.id, conjugeC.id],
+		[conjugeC.id, conjugeB.id],
 	]) {
-		const r = await gerente.post(`/api/contatos/${origem}/relacoes`, {
+		const resposta = await gerente.post(`/api/contatos/${origem}/relacoes`, {
 			contato_id: destino,
 			tipo: "conjuge",
 		});
-		expect(r.status).toBe(409);
-		expect(parsed(r, failureEnvelope).mensagem).toMatch(/cônjuge/);
+		expect(resposta.status).toBe(409);
+		expect(parsed(resposta, failureEnvelope).mensagem).toMatch(/cônjuge/);
 	}
 	// Outros vínculos com a mesma pessoa continuam livres.
 	checked(
-		await gerente.post(`/api/contatos/${a.id}/relacoes`, { contato_id: c.id, tipo: "irmao" }),
+		await gerente.post(`/api/contatos/${conjugeA.id}/relacoes`, {
+			contato_id: conjugeC.id,
+			tipo: "irmao",
+		}),
 		200,
 		acknowledgement,
 	);
 
 	checked(
-		await gerente.post(`/api/contatos/${b.id}/relacoes`, {
-			contato_id: a.id,
+		await gerente.post(`/api/contatos/${conjugeB.id}/relacoes`, {
+			contato_id: conjugeA.id,
 			tipo: "conjuge",
 			remover: true,
 		}),
@@ -145,14 +161,17 @@ test("cônjuge: um por contato, opções livres e liberação ao remover o vínc
 		acknowledgement,
 	);
 	checked(
-		await gerente.post(`/api/contatos/${a.id}/relacoes`, { contato_id: c.id, tipo: "conjuge" }),
+		await gerente.post(`/api/contatos/${conjugeA.id}/relacoes`, {
+			contato_id: conjugeC.id,
+			tipo: "conjuge",
+		}),
 		200,
 		acknowledgement,
 	);
 	expect(
-		checked(await gerente.get(`/api/contatos/${c.id}/conjuges`), 200, contactSpouseResponse).dados
-			.conjuge_id,
-	).toBe(a.id);
+		checked(await gerente.get(`/api/contatos/${conjugeC.id}/conjuges`), 200, contactSpouseResponse)
+			.dados.conjuge_id,
+	).toBe(conjugeA.id);
 });
 
 test("cônjuges: perfis, contato sem acesso e cônjuge oculto ao corretor", async () => {
@@ -189,18 +208,24 @@ test("cônjuges: perfis, contato sem acesso e cônjuge oculto ao corretor", asyn
 
 test("cônjuges simultâneos para a mesma pessoa: um vínculo vence, o outro é recusado", async () => {
 	const gerente = como("gerente");
-	const a = await criar("Disputa A QA");
-	const b = await criar("Disputa B QA");
-	const c = await criar("Disputa C QA");
+	const disputaA = await criar("Disputa A QA");
+	const disputaB = await criar("Disputa B QA");
+	const disputaC = await criar("Disputa C QA");
 	const respostas = await Promise.all([
-		gerente.post(`/api/contatos/${a.id}/relacoes`, { contato_id: b.id, tipo: "conjuge" }),
-		gerente.post(`/api/contatos/${a.id}/relacoes`, { contato_id: c.id, tipo: "conjuge" }),
+		gerente.post(`/api/contatos/${disputaA.id}/relacoes`, {
+			contato_id: disputaB.id,
+			tipo: "conjuge",
+		}),
+		gerente.post(`/api/contatos/${disputaA.id}/relacoes`, {
+			contato_id: disputaC.id,
+			tipo: "conjuge",
+		}),
 	]);
-	expect(respostas.map((r) => r.status).sort()).toEqual([200, 409]);
+	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([200, 409]);
 	const relacoes = checked(
-		await gerente.get(`/api/contatos/${a.id}`),
+		await gerente.get(`/api/contatos/${disputaA.id}`),
 		200,
 		contactDetailResponse,
-	).dados.relacoes.filter((r) => r.tipo === "conjuge");
+	).dados.relacoes.filter((relacao) => relacao.tipo === "conjuge");
 	expect(relacoes).toHaveLength(1);
 });

@@ -1,5 +1,6 @@
 import { propertyCreatedResponse } from "@crm/shared";
 import { buildProperty, checked, faker, png, presente } from "@crm/testing";
+
 import { expect, test } from "../fixtures";
 
 test("vitrine pública abre sem login @smoke", async ({ page }) => {

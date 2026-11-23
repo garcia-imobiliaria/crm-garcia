@@ -1,29 +1,35 @@
 "use client";
-import type { ImovelCompleto } from "./tipos";
-import {
-	CatalogoCaracteristicas,
-	DadosComplementaresForm,
-	OpcoesVinculos,
-	RegistroArquivo,
-	VinculoProprietario,
-	dadosDaResposta,
-	mensagemDeErro,
-} from "./tipos";
-import { useCallback, useState, type SubmitEvent, type InputHTMLAttributes } from "react";
-import VinculosContatos from "./VinculosContatos";
+
 import { useRouter } from "next/navigation";
-import { enviarApi } from "@/lib/api-client";
-import { FINALIDADES } from "@/lib/finalidades";
-import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
-import LocalizacaoImovel from "./LocalizacaoImovel";
-import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
-import EnderecoCampos from "./EnderecoCampos";
+import { useCallback, useState } from "react";
+
 import {
 	archiveWriteResponse,
 	createdIdResponse,
 	propertyCreatedResponse,
 	propertyWriteResponse,
 } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+import { FINALIDADES } from "@/lib/finalidades";
+
+import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
+import EnderecoCampos from "./EnderecoCampos";
+import GeocodificacaoEndereco from "./GeocodificacaoEndereco";
+import LocalizacaoImovel from "./LocalizacaoImovel";
+import { dadosDaResposta, mensagemDeErro } from "./tipos";
+import VinculosContatos from "./VinculosContatos";
+
+import type { InputHTMLAttributes, SubmitEvent } from "react";
+
+import type {
+	CatalogoCaracteristicas,
+	DadosComplementaresForm,
+	ImovelCompleto,
+	OpcoesVinculos,
+	RegistroArquivo,
+	VinculoProprietario,
+} from "./tipos";
 
 /** Estado do formulário: textos e valores monetários como string, para edição. */
 interface DadosForm {
@@ -107,57 +113,66 @@ const bools = [
 	"exclusividade_venda",
 ];
 const numeroExtra = [
+	"lavabos",
+	"quintais",
 	"salas",
 	"cozinhas",
 	"varandas",
+	"terracos",
 	"areas_servico",
 	"dependencias",
 	"area_construida",
 	"taxas_extras",
 ];
-const monetario = (n: unknown) =>
-	n === null || n === undefined || n === ""
-		? ""
-		: Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-function iniciar(v: Partial<ImovelCompleto>, padrao = false): DadosForm {
-	const campos: Record<string, unknown> = v;
+const monetario = (valor: unknown) =>
+	valor === null || valor === undefined || valor === "" ?
+		""
+	:	Number(valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function iniciar(imovel: Partial<ImovelCompleto>, padrao = false): DadosForm {
+	const campos: Record<string, unknown> = imovel;
 	return {
-		...Object.fromEntries(textos.map((c) => [c, campos[c] ?? ""])),
-		...Object.fromEntries(numeros.map((c) => [c, campos[c] ?? ""])),
-		...Object.fromEntries(moedas.map((c) => [c, monetario(campos[c])])),
-		...Object.fromEntries(bools.map((c) => [c, campos[c] ?? false])),
-		tipo_imovel: v.tipo_imovel || "apartamento",
-		finalidade: v.finalidade || "venda",
-		status: v.ativo === false ? "inativo" : v.status || "disponivel",
-		situacao: v.situacao ?? (padrao ? "pronto" : ""),
-		em_condominio: v.em_condominio ?? null,
-		caracteristicas: v.caracteristicas ?? [],
-		proprietarios: (v.proprietarios ?? []).map((p) => ({
-			id: p.id,
-			percentual: p.percentual == null ? null : Number(p.percentual),
+		...Object.fromEntries(textos.map((campo) => [campo, campos[campo] ?? ""])),
+		...Object.fromEntries(numeros.map((campo) => [campo, campos[campo] ?? ""])),
+		...Object.fromEntries(moedas.map((campo) => [campo, monetario(campos[campo])])),
+		...Object.fromEntries(bools.map((campo) => [campo, campos[campo] ?? false])),
+		tipo_imovel: imovel.tipo_imovel || "apartamento",
+		finalidade: imovel.finalidade || "venda",
+		status: imovel.ativo === false ? "inativo" : imovel.status || "disponivel",
+		situacao: imovel.situacao ?? (padrao ? "pronto" : ""),
+		em_condominio: imovel.em_condominio ?? null,
+		caracteristicas: imovel.caracteristicas ?? [],
+		proprietarios: (imovel.proprietarios ?? []).map((proprietario) => ({
+			id: proprietario.id,
+			percentual: proprietario.percentual == null ? null : Number(proprietario.percentual),
 		})),
 		dados_complementares: {
 			...(padrao ? { uso: "residencial" } : {}),
-			...v.dados_complementares,
+			...imovel.dados_complementares,
 		},
 	} as DadosForm;
 }
 function normalizar(dados: DadosForm): Payload {
-	const d: Record<string, unknown> = { ...dados };
+	const bruto: Record<string, unknown> = { ...dados };
 	return {
 		...dados,
-		...Object.fromEntries(numeros.map((c) => [c, d[c] === "" ? null : Number(d[c])])),
 		...Object.fromEntries(
-			moedas.map((c) => [
-				c,
-				d[c] === "" ? null : Number(String(d[c]).replaceAll(".", "").replace(",", ".")),
+			numeros.map((campo) => [campo, bruto[campo] === "" ? null : Number(bruto[campo])]),
+		),
+		...Object.fromEntries(
+			moedas.map((campo) => [
+				campo,
+				bruto[campo] === "" ?
+					null
+				:	Number(String(bruto[campo]).replaceAll(".", "").replace(",", ".")),
 			]),
 		),
 		situacao: dados.situacao === "" ? null : dados.situacao,
 		dados_complementares: Object.fromEntries(
-			Object.entries(dados.dados_complementares).map(([k, v]) => [
-				k,
-				v === "" ? null : numeroExtra.includes(k) ? Number(v) : v,
+			Object.entries(dados.dados_complementares).map(([chave, valor]) => [
+				chave,
+				valor === "" ? null
+				: numeroExtra.includes(chave) ? Number(valor)
+				: valor,
 			]),
 		),
 	};
@@ -201,7 +216,7 @@ export default function ImovelForm({
 		[dados, setDados] = useState(() => iniciar(valoresIniciais, !imovelId && !registroArquivo)),
 		[originais] = useState(() => iniciar(valoresIniciais, !imovelId && !registroArquivo)),
 		[arquivo, setArquivo] = useState(!!registroArquivo || arquivoInicial),
-		[evento, setEvento] = useState<EventoForm>({
+		[eventoArquivo, setEventoArquivo] = useState<EventoForm>({
 			data_evento: registroArquivo?.data_evento.slice(0, 10) || "",
 			origem: registroArquivo?.origem || "imobiliaria",
 			imovel_id: registroArquivo?.imovel_id || "",
@@ -215,53 +230,60 @@ export default function ImovelForm({
 		[],
 	);
 	const registro: Record<string, unknown> = { ...dados },
-		d = dados.dados_complementares,
+		complementos = dados.dados_complementares,
 		terreno = /terreno|lote/i.test(dados.tipo_imovel),
-		comercial = d.uso?.includes("comercial") || /comercial|galpao|loja/.test(dados.tipo_imovel),
+		comercial =
+			complementos.uso?.includes("comercial") || /comercial|galpao|loja/.test(dados.tipo_imovel),
 		selecionadas = dados.finalidade.split("_"),
 		incomp = incompatibilidadesCaracteristicas(catalogo, dados);
-	const set = (c: string, v: unknown) => setDados((a) => ({ ...a, [c]: v })),
-		extra = (c: string, v: unknown) =>
-			setDados((a) => ({ ...a, dados_complementares: { ...a.dados_complementares, [c]: v } }));
+	const set = (campo: string, valor: unknown) =>
+			setDados((atual) => ({ ...atual, [campo]: valor })),
+		extra = (campo: string, valor: unknown) =>
+			setDados((atual) => ({
+				...atual,
+				dados_complementares: { ...atual.dados_complementares, [campo]: valor },
+			}));
 	function campo(
-		c: string,
-		n: string,
-		t = "text",
-		ext = false,
+		chave: string,
+		rotulo: string,
+		tipo = "text",
+		complementar = false,
 		props: InputHTMLAttributes<HTMLInputElement> = {},
 	) {
-		const v = (ext ? d : registro)[c];
+		const valor = (complementar ? complementos : registro)[chave];
 		return (
-			<label className="crm-field" key={c}>
-				<span>{n}</span>
+			<label className="crm-field" key={chave}>
+				<span>{rotulo}</span>
 				<input
-					type={t}
-					min={t === "number" ? 0 : undefined}
-					step={t === "number" ? "any" : undefined}
-					value={String(v ?? "")}
-					onChange={(e) => (ext ? extra : set)(c, e.target.value)}
+					type={tipo}
+					min={tipo === "number" ? 0 : undefined}
+					step={tipo === "number" ? "any" : undefined}
+					value={String(valor ?? "")}
+					onChange={(evento) => (complementar ? extra : set)(chave, evento.target.value)}
 					{...props}
 				/>
 			</label>
 		);
 	}
-	function select(c: string, n: string, opts: string[][], ext = false) {
+	function select(campo: string, rotulo: string, opcoes: string[][], complementar = false) {
 		return (
-			<label className="crm-field" key={c}>
-				<span>{n}</span>
+			<label className="crm-field" key={campo}>
+				<span>{rotulo}</span>
 				<select
-					value={String((ext ? d : registro)[c] ?? "")}
-					onChange={(e) =>
-						(ext ? extra : set)(
-							c,
-							e.target.value ||
-								(["tipo_imovel", "status"].includes(c) ? (ext ? d : registro)[c] : null),
+					value={String((complementar ? complementos : registro)[campo] ?? "")}
+					onChange={(evento) =>
+						(complementar ? extra : set)(
+							campo,
+							evento.target.value ||
+								(["tipo_imovel", "status"].includes(campo) ?
+									(complementar ? complementos : registro)[campo]
+								:	null),
 						)
 					}
 				>
-					{!["tipo_imovel", "status"].includes(c) && <option value="">Não informado</option>}
-					{opts.map(([v, label]) => (
-						<option key={v} value={v}>
+					{!["tipo_imovel", "status"].includes(campo) && <option value="">Não informado</option>}
+					{opcoes.map(([valor, label]) => (
+						<option key={valor} value={valor}>
 							{label}
 						</option>
 					))}
@@ -269,41 +291,41 @@ export default function ImovelForm({
 			</label>
 		);
 	}
-	function toggle(c: string, n: string, ext = false) {
+	function toggle(campo: string, rotulo: string, complementar = false) {
 		return (
-			<div className="crm-toggle-row crm-compact-toggle" key={c}>
-				<span>{n}</span>
+			<div className="crm-toggle-row crm-compact-toggle" key={campo}>
+				<span>{rotulo}</span>
 				<input
-					aria-label={n}
+					aria-label={rotulo}
 					type="checkbox"
 					role="switch"
-					checked={!!(ext ? d : registro)[c]}
-					onChange={(e) => (ext ? extra : set)(c, e.target.checked)}
+					checked={!!(complementar ? complementos : registro)[campo]}
+					onChange={(evento) => (complementar ? extra : set)(campo, evento.target.checked)}
 				/>
 			</div>
 		);
 	}
-	function dinheiro(c: string, n: string) {
+	function dinheiro(campo: string, rotulo: string) {
 		return (
-			<label className="crm-field" key={c}>
-				<span>{n}</span>
+			<label className="crm-field" key={campo}>
+				<span>{rotulo}</span>
 				<div className="crm-money-input">
 					<span>R$</span>
 					<input
 						inputMode="numeric"
 						maxLength={20}
-						value={String(registro[c] ?? "")}
-						onChange={(e) => {
-							const dig = e.target.value.replace(/\D/g, "");
-							set(c, dig ? monetario(Number(dig) / 100) : "");
+						value={String(registro[campo] ?? "")}
+						onChange={(evento) => {
+							const dig = evento.target.value.replaceAll(/\D/g, "");
+							set(campo, dig ? monetario(Number(dig) / 100) : "");
 						}}
 					/>
 				</div>
 			</label>
 		);
 	}
-	async function salvar(e: SubmitEvent<HTMLFormElement>) {
-		e.preventDefault();
+	async function salvar(evento: SubmitEvent<HTMLFormElement>) {
+		evento.preventDefault();
 		if (geoBusy) {
 			setErro("Aguarde a busca de coordenadas terminar.");
 			return;
@@ -325,53 +347,61 @@ export default function ImovelForm({
 		try {
 			const novos = normalizar(dados),
 				antes = normalizar(originais);
-			const payload: Record<string, unknown> = imovelId
-				? Object.fromEntries(
+			const payload: Record<string, unknown> =
+				imovelId ?
+					Object.fromEntries(
 						Object.entries(novos).filter(
-							([k, v]) => JSON.stringify(v) !== JSON.stringify(antes[k]),
+							([campo, valor]) => JSON.stringify(valor) !== JSON.stringify(antes[campo]),
 						),
 					)
-				: novos;
+				:	novos;
 			if (solicitarAprovacao && payload.dados_complementares)
 				payload.dados_complementares = Object.fromEntries(
 					Object.entries(payload.dados_complementares as Record<string, unknown>).filter(
-						([k, v]) => JSON.stringify(v) !== JSON.stringify(antes.dados_complementares[k]),
+						([campo, valor]) =>
+							JSON.stringify(valor) !== JSON.stringify(antes.dados_complementares[campo]),
 					),
 				);
 			if (origemArquivo) {
-				const r = await enviarApi(`/arquivo/${origemArquivo}/reabrir`, createdIdResponse, {
+				const resposta = await enviarApi(`/arquivo/${origemArquivo}/reabrir`, createdIdResponse, {
 					method: "POST",
 					body: { dados: novos },
 				});
-				router.push(`/imovel/${dadosDaResposta(r).id}`);
+				router.push(`/imovel/${dadosDaResposta(resposta).id}`);
 			} else if (arquivo) {
 				await enviarApi(
 					registroArquivo ? `/arquivo/${registroArquivo.id}` : "/arquivo",
 					archiveWriteResponse,
 					{
 						method: registroArquivo ? "PUT" : "POST",
-						body: { dados: novos, ...evento },
+						body: { dados: novos, ...eventoArquivo },
 					},
 				);
 				router.push("/arquivo");
 			} else {
-				if (!Object.keys(payload).length) throw Error("Nenhuma alteração para salvar.");
+				if (!Object.keys(payload).length) throw new Error("Nenhuma alteração para salvar.");
 				if (imovelId) {
-					const r = await enviarApi(`/imoveis/${imovelId}`, propertyWriteResponse, {
+					const resposta = await enviarApi(`/imoveis/${imovelId}`, propertyWriteResponse, {
 						method: "PUT",
 						body: payload,
 					});
 					router.push(
-						r && "pendente" in r ? "/solicitacoes-edicao?enviado=1" : `/imovel/${imovelId}`,
+						resposta && "pendente" in resposta ?
+							"/solicitacoes-edicao?enviado=1"
+						:	`/imovel/${imovelId}`,
 					);
 				} else {
-					const r = await enviarApi("/imoveis", propertyCreatedResponse, { body: payload });
-					router.push(`/imovel/${dadosDaResposta(r).id}`);
+					const resposta = await enviarApi("/imoveis", propertyCreatedResponse, { body: payload });
+					const criado = dadosDaResposta(resposta).id,
+						area = new URLSearchParams(location.search).get("area");
+					if (area && /^[a-f0-9-]{36}$/i.test(area)) {
+						router.push(`/mapeamento/${area}/editar?imovel=${criado}`);
+					} else router.push(`/imovel/${criado}`);
 				}
 			}
 			router.refresh();
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setEnviando(false);
 		}
@@ -380,10 +410,12 @@ export default function ImovelForm({
 		const nome = proximo.trim();
 		if (
 			nome &&
-			!(d.proximidades ?? []).some((x) => x.toLocaleLowerCase() === nome.toLocaleLowerCase()) &&
-			(d.proximidades ?? []).length < 30
+			!(complementos.proximidades ?? []).some(
+				(item) => item.toLocaleLowerCase() === nome.toLocaleLowerCase(),
+			) &&
+			(complementos.proximidades ?? []).length < 30
 		)
-			extra("proximidades", [...(d.proximidades ?? []), nome]);
+			extra("proximidades", [...(complementos.proximidades ?? []), nome]);
 		setProximo("");
 	}
 	const tipos = [
@@ -399,7 +431,7 @@ export default function ImovelForm({
 			"loja",
 			"rural",
 			dados.tipo_imovel,
-			...catalogo.tipos.map((t) => t.valor),
+			...catalogo.tipos.map((tipo) => tipo.valor),
 		]),
 	];
 	return (
@@ -419,7 +451,7 @@ export default function ImovelForm({
 					aria-label="Tipo de cadastro"
 					disabled={!!imovelId || !!registroArquivo || !!origemArquivo}
 					value={arquivo ? "sim" : "nao"}
-					onChange={(e) => setArquivo(e.target.value === "sim")}
+					onChange={(evento) => setArquivo(evento.target.value === "sim")}
 				>
 					<option value="nao">Novo imóvel</option>
 					<option value="sim">Imóvel para arquivo</option>
@@ -431,15 +463,19 @@ export default function ImovelForm({
 							<input
 								type="date"
 								required
-								value={evento.data_evento}
-								onChange={(e) => setEvento((a) => ({ ...a, data_evento: e.target.value }))}
+								value={eventoArquivo.data_evento}
+								onChange={(evento) =>
+									setEventoArquivo((atual) => ({ ...atual, data_evento: evento.target.value }))
+								}
 							/>
 						</label>
 						<label className="crm-field">
 							Origem
 							<select
-								value={evento.origem}
-								onChange={(e) => setEvento((a) => ({ ...a, origem: e.target.value }))}
+								value={eventoArquivo.origem}
+								onChange={(evento) =>
+									setEventoArquivo((atual) => ({ ...atual, origem: evento.target.value }))
+								}
 							>
 								<option value="imobiliaria">Nossa imobiliária</option>
 								<option value="concorrente">Concorrente</option>
@@ -449,13 +485,15 @@ export default function ImovelForm({
 						<label className="crm-field">
 							Vincular ao imóvel (opcional)
 							<select
-								value={evento.imovel_id}
-								onChange={(e) => setEvento((a) => ({ ...a, imovel_id: e.target.value }))}
+								value={eventoArquivo.imovel_id}
+								onChange={(evento) =>
+									setEventoArquivo((atual) => ({ ...atual, imovel_id: evento.target.value }))
+								}
 							>
 								<option value="">Sem vínculo</option>
-								{(opcoes.imoveis ?? []).map((i) => (
-									<option key={i.id} value={i.id}>
-										{i.titulo || i.tipo_imovel} · cód. {i.codigo_referencia}
+								{(opcoes.imoveis ?? []).map((imovel) => (
+									<option key={imovel.id} value={imovel.id}>
+										{imovel.titulo || imovel.tipo_imovel} · cód. {imovel.codigo_referencia}
 									</option>
 								))}
 							</select>
@@ -466,15 +504,23 @@ export default function ImovelForm({
 				<GeocodificacaoEndereco
 					imovel={dados}
 					onBusy={setGeoBusy}
-					onChange={(p) =>
-						setDados((a) => ({ ...a, latitude: p.lat.toFixed(7), longitude: p.lng.toFixed(7) }))
+					onChange={(ponto) =>
+						setDados((atual) => ({
+							...atual,
+							latitude: ponto.lat.toFixed(7),
+							longitude: ponto.lng.toFixed(7),
+						}))
 					}
 				/>
 				<LocalizacaoImovel
 					imovel={dados}
 					editar
-					onChange={(p) =>
-						setDados((a) => ({ ...a, latitude: p.lat.toFixed(7), longitude: p.lng.toFixed(7) }))
+					onChange={(ponto) =>
+						setDados((atual) => ({
+							...atual,
+							latitude: ponto.lat.toFixed(7),
+							longitude: ponto.lng.toFixed(7),
+						}))
 					}
 				/>
 				<details>
@@ -494,7 +540,7 @@ export default function ImovelForm({
 					<button
 						type="button"
 						className="crm-text-button"
-						onClick={() => setDados((a) => ({ ...a, latitude: "", longitude: "" }))}
+						onClick={() => setDados((atual) => ({ ...atual, latitude: "", longitude: "" }))}
 					>
 						Limpar coordenadas
 					</button>
@@ -522,9 +568,10 @@ export default function ImovelForm({
 					{select(
 						"tipo_imovel",
 						"Tipo",
-						tipos.map((t) => [
-							t,
-							ROTULOS_TIPO[t] || t.replaceAll("_", " ").replace(/^./, (x) => x.toUpperCase()),
+						tipos.map((tipo) => [
+							tipo,
+							ROTULOS_TIPO[tipo] ||
+								tipo.replaceAll("_", " ").replace(/^./, (letra) => letra.toUpperCase()),
 						]),
 					)}
 					{select("situacao", "Etapa da construção", [
@@ -542,17 +589,18 @@ export default function ImovelForm({
 							["alugado", "Alugado"],
 							["inativo", "Inativo"],
 						].filter(
-							([v]) =>
+							([valor]) =>
 								arquivo ||
 								!imovelId ||
-								!["vendido", "alugado"].includes(v) ||
-								v === originais.status,
+								!["vendido", "alugado"].includes(valor) ||
+								valor === originais.status,
 						),
 					)}
 				</div>
 				<div className="crm-form-toggles">
 					{toggle("alto_padrao", "Alto padrão", true)}
 					{toggle("aceita_permuta", "Aceita permuta", true)}
+					{toggle("aceita_financiamento", "Aceita financiamento", true)}
 				</div>
 			</section>
 			<section className="crm-form-card">
@@ -564,32 +612,34 @@ export default function ImovelForm({
 				</header>
 				<fieldset className="crm-modality">
 					<legend>Modalidades do negócio</legend>
-					{FINALIDADES.map((f) => (
-						<label key={f.codigo}>
+					{FINALIDADES.map((finalidade) => (
+						<label key={finalidade.codigo}>
 							<input
 								type="checkbox"
-								checked={selecionadas.includes(f.codigo)}
-								onChange={(e) =>
+								checked={selecionadas.includes(finalidade.codigo)}
+								onChange={(evento) =>
 									set(
 										"finalidade",
-										FINALIDADES.filter((x) =>
-											x.codigo === f.codigo ? e.target.checked : selecionadas.includes(x.codigo),
+										FINALIDADES.filter((item) =>
+											item.codigo === finalidade.codigo ?
+												evento.target.checked
+											:	selecionadas.includes(item.codigo),
 										)
-											.map((x) => x.codigo)
+											.map((item) => item.codigo)
 											.join("_"),
 									)
 								}
 							/>
-							{f.nome}
+							{finalidade.nome}
 						</label>
 					))}
 				</fieldset>
 				<div className="crm-form-grid">
-					{FINALIDADES.filter((f) => selecionadas.includes(f.codigo)).map((f) =>
-						dinheiro(f.campo, f.rotuloValor),
+					{FINALIDADES.filter((finalidade) => selecionadas.includes(finalidade.codigo)).map(
+						(finalidade) => dinheiro(finalidade.campo, finalidade.rotuloValor),
 					)}
-					{dinheiro("valor_iptu", "IPTU anual")}
 					{dados.em_condominio !== false && dinheiro("valor_condominio", "Condomínio")}
+					{dinheiro("valor_iptu", "IPTU anual")}
 					{campo("taxas_extras", "Taxas extras (R$)", "number", true, { step: "0.01" })}
 				</div>
 			</section>
@@ -610,6 +660,19 @@ export default function ImovelForm({
 								{campo("banheiros", "Banheiros", "number", false, { step: 1 })}
 								{campo("vagas_garagem", "Vagas", "number", false, { step: 1 })}
 								{campo("varandas", "Varandas", "number", true, { step: 1 })}
+								{campo("terracos", "Terraços", "number", true, { step: 1 })}
+								{[
+									["salas", "Salas"],
+									["cozinhas", "Cozinhas"],
+									["areas_servico", "Áreas de serviço"],
+									["dependencias", "Dependências"],
+									["lavabos", "Lavabos (incluídos nos banheiros)"],
+									["quintais", "Quintais"],
+								].map(([chave, rotulo]) => (
+									<span key={chave}>
+										{campo(chave, rotulo, "number", true, { step: 1, min: 0, max: 50 })}
+									</span>
+								))}
 								{campo("area_util", "Área útil (m²)", "number", false, { step: "0.01" })}
 								{campo("area_construida", "Área construída (m²)", "number", true, { step: "0.01" })}
 							</>
@@ -625,7 +688,7 @@ export default function ImovelForm({
 							"orientacao_solar",
 							"☀ Posição do sol",
 							["norte", "sul", "leste", "oeste", "nordeste", "noroeste", "sudeste", "sudoeste"].map(
-								(x) => [x, `Face ${x}`],
+								(face) => [face, `Face ${face}`],
 							),
 							true,
 						)}
@@ -649,10 +712,10 @@ export default function ImovelForm({
 							maxLength={100}
 							placeholder="Ex.: Supermercado Manaíra"
 							value={proximo}
-							onChange={(e) => setProximo(e.target.value)}
-							onKeyDown={(e) => {
-								if (e.key === "Enter") {
-									e.preventDefault();
+							onChange={(evento) => setProximo(evento.target.value)}
+							onKeyDown={(evento) => {
+								if (evento.key === "Enter") {
+									evento.preventDefault();
 									adicionarProximo();
 								}
 							}}
@@ -661,22 +724,22 @@ export default function ImovelForm({
 							className="crm-secondary"
 							type="button"
 							onClick={adicionarProximo}
-							disabled={!proximo.trim() || (d.proximidades ?? []).length >= 30}
+							disabled={!proximo.trim() || (complementos.proximidades ?? []).length >= 30}
 						>
 							Adicionar
 						</button>
 					</div>
 					<div className="crm-proximity-tags">
-						{(d.proximidades ?? []).map((p) => (
-							<span className="crm-room-chip" key={p}>
-								{p}
+						{(complementos.proximidades ?? []).map((proximidade) => (
+							<span className="crm-room-chip" key={proximidade}>
+								{proximidade}
 								<button
 									type="button"
-									aria-label={`Remover ${p}`}
+									aria-label={`Remover ${proximidade}`}
 									onClick={() =>
 										extra(
 											"proximidades",
-											(d.proximidades ?? []).filter((v) => v !== p),
+											(complementos.proximidades ?? []).filter((item) => item !== proximidade),
 										)
 									}
 								>
@@ -697,7 +760,7 @@ export default function ImovelForm({
 						</div>
 					</header>
 					<VinculosContatos
-						dados={d}
+						dados={complementos}
 						extra={extra}
 						proprietarios={dados.proprietarios}
 						alterarProprietarios={(lista) => set("proprietarios", lista)}
@@ -713,18 +776,16 @@ export default function ImovelForm({
 							"chave_local",
 							"Localização da chave",
 							["imobiliaria", "portaria", "proprietario", "caseiro", "vizinho", "outros"].map(
-								(x) => [
-									x,
-									x === "imobiliaria"
-										? "Imobiliária"
-										: x === "proprietario"
-											? "Proprietário"
-											: x.charAt(0).toUpperCase() + x.slice(1),
+								(item) => [
+									item,
+									item === "imobiliaria" ? "Imobiliária"
+									: item === "proprietario" ? "Proprietário"
+									: item.charAt(0).toUpperCase() + item.slice(1),
 								],
 							),
 							true,
 						)}
-						{d.chave_local && d.chave_local !== "imobiliaria" && (
+						{complementos.chave_local && complementos.chave_local !== "imobiliaria" && (
 							<>
 								{campo("chave_nome", "Responsável pela chave", "text", true, { maxLength: 160 })}
 								{campo("chave_telefone", "Telefone do responsável", "tel", true, { maxLength: 30 })}
@@ -736,8 +797,8 @@ export default function ImovelForm({
 						<textarea
 							rows={4}
 							maxLength={10000}
-							value={d.observacoes_internas || ""}
-							onChange={(e) => extra("observacoes_internas", e.target.value)}
+							value={complementos.observacoes_internas || ""}
+							onChange={(evento) => extra("observacoes_internas", evento.target.value)}
 						/>
 					</label>
 				</section>
@@ -759,7 +820,7 @@ export default function ImovelForm({
 						rows={8}
 						maxLength={50000}
 						value={dados.descricao}
-						onChange={(e) => set("descricao", e.target.value)}
+						onChange={(evento) => set("descricao", evento.target.value)}
 					/>
 				</label>
 				{!arquivo && !solicitarAprovacao && (
@@ -780,9 +841,9 @@ export default function ImovelForm({
 									/>
 								</div>
 								<small>
-									{dados.publicar_portais
-										? "Cota pendente de conexão ao integrador."
-										: "Ative a publicação no Grupo OLX para solicitar destaque."}
+									{dados.publicar_portais ?
+										"Cota pendente de conexão ao integrador."
+									:	"Ative a publicação no Grupo OLX para solicitar destaque."}
 								</small>
 							</div>
 							{toggle("exibir_valor_venda", "Exibir preço de venda", true)}
@@ -803,22 +864,22 @@ export default function ImovelForm({
 			<footer className="crm-form-save">
 				{erro && <p role="alert">{erro}</p>}
 				<span>
-					{arquivo
-						? "Registro histórico separado do portfólio"
-						: solicitarAprovacao
-							? "Alteração sujeita à aprovação"
-							: "As alterações só serão gravadas ao salvar"}
+					{arquivo ?
+						"Registro histórico separado do portfólio"
+					: solicitarAprovacao ?
+						"Alteração sujeita à aprovação"
+					:	"As alterações só serão gravadas ao salvar"}
 				</span>
 				<button className="crm-primary" disabled={enviando || geoBusy || incomp.length > 0}>
-					{geoBusy
-						? "Localizando endereço…"
-						: enviando
-							? "Salvando…"
-							: arquivo
-								? "Salvar no Arquivo"
-								: solicitarAprovacao
-									? "Enviar para aprovação"
-									: "Salvar imóvel"}
+					{geoBusy ?
+						"Localizando endereço…"
+					: enviando ?
+						"Salvando…"
+					: arquivo ?
+						"Salvar no Arquivo"
+					: solicitarAprovacao ?
+						"Enviar para aprovação"
+					:	"Salvar imóvel"}
 				</button>
 			</footer>
 		</form>

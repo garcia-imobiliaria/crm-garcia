@@ -1,4 +1,7 @@
 import * as z from "zod";
+
+import { archiveEventRecord, archiveListItem } from "./archive";
+import { sessionUser } from "./auth";
 import { formOptions } from "./catalog";
 import {
 	contactAccessUser,
@@ -7,14 +10,12 @@ import {
 	contactListItem,
 	contactSpouse,
 } from "./contacts";
-import { archiveEventRecord, archiveListItem } from "./archive";
-import { deletionRequestRecord, editRequestRecord } from "./requests";
+import { failureEnvelope, paginatedEnvelope, successEnvelope } from "./envelope";
 import { featureRecord, photoRecord, propertyRecord } from "./properties";
 import { propertyFile } from "./property-file";
-import { sessionUser } from "./auth";
-import { createdUser } from "./users";
 import { geocodingResult } from "./public";
-import { failureEnvelope, paginatedEnvelope, successEnvelope } from "./envelope";
+import { deletionRequestRecord, editRequestRecord } from "./requests";
+import { createdUser } from "./users";
 
 /**
  * Role-dependent presentation: the API omits some property fields for certain

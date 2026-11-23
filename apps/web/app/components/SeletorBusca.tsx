@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+
+import { useEffect, useId, useRef, useState } from "react";
+
+import type { ReactNode } from "react";
 
 /** Option of the picker. */
 export interface OpcaoBusca {
@@ -8,7 +11,7 @@ export interface OpcaoBusca {
 	icone?: ReactNode;
 }
 
-const normalizar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const normalizar = (texto: string) => texto.normalize("NFD").replaceAll(/[̀-ͯ]/g, "").toLowerCase();
 
 /**
  * Picker with a search box for long lists (countries, banks). Opens a popup with a combobox that
@@ -49,17 +52,17 @@ export default function SeletorBusca({
 		id = useId();
 	useEffect(() => {
 		if (!aberto) return;
-		const fechar = (e: PointerEvent) => {
-			if (e.target instanceof Node && !root.current?.contains(e.target)) setAberto(false);
+		const fechar = (evento: PointerEvent) => {
+			if (evento.target instanceof Node && !root.current?.contains(evento.target)) setAberto(false);
 		};
 		document.addEventListener("pointerdown", fechar);
 		return () => {
 			document.removeEventListener("pointerdown", fechar);
 		};
 	}, [aberto]);
-	const lista = opcoes.filter((o) => normalizar(o.label).includes(normalizar(busca)));
-	const escolher = (o: OpcaoBusca) => {
-		onChange(o.value);
+	const lista = opcoes.filter((opcao) => normalizar(opcao.label).includes(normalizar(busca)));
+	const escolher = (opcao: OpcaoBusca) => {
+		onChange(opcao.value);
 		setAberto(false);
 		setBusca("");
 		setAtivo(0);
@@ -68,19 +71,19 @@ export default function SeletorBusca({
 		<div
 			ref={root}
 			className={`crm-search-select ${compacto ? "crm-country-picker" : ""}`}
-			onKeyDown={(e) => {
-				if (e.key === "Escape") setAberto(false);
-				if (e.key === "ArrowDown") {
-					e.preventDefault();
-					setAtivo((a) => Math.min(a + 1, lista.length - 1));
+			onKeyDown={(evento) => {
+				if (evento.key === "Escape") setAberto(false);
+				if (evento.key === "ArrowDown") {
+					evento.preventDefault();
+					setAtivo((atual) => Math.min(atual + 1, lista.length - 1));
 				}
-				if (e.key === "ArrowUp") {
-					e.preventDefault();
-					setAtivo((a) => Math.max(a - 1, 0));
+				if (evento.key === "ArrowUp") {
+					evento.preventDefault();
+					setAtivo((atual) => Math.max(atual - 1, 0));
 				}
 				const escolhida = lista.at(ativo);
-				if (e.key === "Enter" && aberto && escolhida) {
-					e.preventDefault();
+				if (evento.key === "Enter" && aberto && escolhida) {
+					evento.preventDefault();
 					escolher(escolhida);
 				}
 			}}
@@ -97,12 +100,12 @@ export default function SeletorBusca({
 				aria-controls={id}
 				aria-haspopup="listbox"
 				onClick={() => {
-					setAberto((a) => !a);
+					setAberto((atual) => !atual);
 					setBusca("");
 					setAtivo(0);
 				}}
 			>
-				{icone ?? (opcoes.find((o) => o.value === valor)?.label || valor || "Selecione")}
+				{icone ?? (opcoes.find((opcao) => opcao.value === valor)?.label || valor || "Selecione")}
 				<span aria-hidden="true">⌄</span>
 			</button>
 			{aberto && (
@@ -117,22 +120,22 @@ export default function SeletorBusca({
 						aria-activedescendant={lista[ativo] ? `${id}-${String(ativo)}` : undefined}
 						value={busca}
 						placeholder={placeholder}
-						onChange={(e) => {
-							setBusca(e.target.value);
+						onChange={(evento) => {
+							setBusca(evento.target.value);
 							setAtivo(0);
 						}}
 					/>
 					<ul role="listbox" id={id} aria-label={label}>
-						{lista.map((o, i) => (
+						{lista.map((opcao, posicao) => (
 							<li
 								role="option"
-								aria-selected={i === ativo}
-								id={`${id}-${String(i)}`}
-								key={o.value}
-								onClick={() => escolher(o)}
+								aria-selected={posicao === ativo}
+								id={`${id}-${String(posicao)}`}
+								key={opcao.value}
+								onClick={() => escolher(opcao)}
 							>
-								{o.icone}
-								{o.label}
+								{opcao.icone}
+								{opcao.label}
 							</li>
 						))}
 					</ul>

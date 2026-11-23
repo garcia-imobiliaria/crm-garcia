@@ -1,5 +1,7 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
+
+import { test } from "vitest";
+
 test("cartões usam título alternativo e evitam duplicar o edifício", async () => {
 	const { tituloImovel, enderecoCard } = await import("../lib/apresentacao-imovel");
 	assert.equal(
@@ -8,7 +10,7 @@ test("cartões usam título alternativo e evitam duplicar o edifício", async ()
 	);
 	assert.equal(tituloImovel({ tipo_imovel: "casa", codigo_referencia: "52" }), "Casa cód. 52");
 	assert.equal(tituloImovel({ titulo: "FLAMBOYANT", codigo_referencia: "2" }), "FLAMBOYANT");
-	const i = {
+	const imovel = {
 		tipo_imovel: "apartamento",
 		titulo: "FLAMBOYANT",
 		nome_condominio: "Flamboyant",
@@ -16,8 +18,8 @@ test("cartões usam título alternativo e evitam duplicar o edifício", async ()
 		numero: "406",
 		numero_apartamento: "201",
 	};
-	assert.equal(enderecoCard(i), "Rua das Flores, 406, apt 201");
-	assert.equal(enderecoCard({ ...i, titulo: "Vista para o mar" }), "Flamboyant, 406, apt 201");
+	assert.equal(enderecoCard(imovel), "Rua das Flores, 406, apt 201");
+	assert.equal(enderecoCard({ ...imovel, titulo: "Vista para o mar" }), "Flamboyant, 406, apt 201");
 });
 test("imagem maior preserva uploads, URLs assinadas e outros hosts", async () => {
 	const { fotoAmpliada } = await import("../lib/foto-url");

@@ -1,12 +1,22 @@
 import "server-only";
+
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+
+import { meResponse } from "@crm/shared";
+
+import { cabecalhosDaApi } from "./configuracao";
+
 import type * as z from "zod";
-import { meResponse, type Perfil, type SessionUser } from "@crm/shared";
+
+import type { Perfil, SessionUser } from "@crm/shared";
 
 export const COOKIE_SESSAO = "crm_sessao";
 export const API_URL = (process.env.API_URL || "http://localhost:3000").replace(/\/$/, "");
+
+/** Headers every call to the API carries (the Vercel protection bypass, when set). */
+export const CABECALHOS_API = cabecalhosDaApi(process.env);
 
 /**
  * Reads the API with the user's session and parses the body with `schema`.
@@ -30,7 +40,7 @@ export async function buscarApi<S extends z.ZodType>(
 	let resposta: Response;
 	try {
 		resposta = await fetch(`${API_URL}/api${caminho}`, {
-			headers: { Authorization: `Bearer ${token}` },
+			headers: { ...CABECALHOS_API, Authorization: `Bearer ${token}` },
 			cache: "no-store",
 			signal: AbortSignal.timeout(20000),
 		});
@@ -97,6 +107,7 @@ export async function buscarApiPublica<S extends z.ZodType>(
 	let resposta: Response;
 	try {
 		resposta = await fetch(`${API_URL}/api${caminho}`, {
+			headers: CABECALHOS_API,
 			cache: "no-store",
 			signal: AbortSignal.timeout(8000),
 		});

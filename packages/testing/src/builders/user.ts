@@ -1,6 +1,8 @@
-import type { CreateUserInput, Perfil } from "@crm/shared";
 import { faker } from "../faker";
+
 import { uniqueEmail } from "./contact";
+
+import type { CreateUserInput, Perfil } from "@crm/shared";
 
 /**
  * A user body for creation with a strong random password.

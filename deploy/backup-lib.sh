@@ -1,4 +1,5 @@
-# Funções puras usadas por backup.sh e restore.sh (testes: tools/ci/test/backup-lib.test.ts).
+# Funções puras dos antigos backup.sh e restore.sh da VM, mantidas para os backups do F-06
+# (testes: tools/ci/test/backup-lib.test.ts).
 # shellcheck shell=bash
 #
 # Cada backup é uma pasta com o nome AAAA-MM-DD_HHMMSS (hora local do servidor). Uma pasta em

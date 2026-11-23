@@ -1,7 +1,10 @@
 "use client";
+
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+
 import { CONTACT_PHOTO_MAX_BYTES } from "@crm/shared";
+
 import { mensagemDeErro } from "./tipos";
 
 /** Frame of the crop, in CSS pixels (3:4, like the photo on the contact file). */
@@ -39,19 +42,22 @@ export default function EnquadrarFotoContato({
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
 	useEffect(() => {
-		const d = dialog.current;
-		if (d && !d.open) d.showModal();
+		const dialogo = dialog.current;
+		if (dialogo && !dialogo.open) dialogo.showModal();
 		return () => {
-			d?.close();
+			dialogo?.close();
 		};
 	}, []);
 	const base = dim ? Math.max(QUADRO.w / dim.w, QUADRO.h / dim.h) : 1,
 		escala = base * zoom;
 	// Mantém a imagem cobrindo todo o quadro.
-	const limitar = (p: { x: number; y: number }, z = zoom) => {
-		const sx = Math.max(0, ((dim?.w ?? QUADRO.w) * base * z - QUADRO.w) / 2),
-			sy = Math.max(0, ((dim?.h ?? QUADRO.h) * base * z - QUADRO.h) / 2);
-		return { x: Math.max(-sx, Math.min(sx, p.x)), y: Math.max(-sy, Math.min(sy, p.y)) };
+	const limitar = (posicao: { x: number; y: number }, escala = zoom) => {
+		const folgaHorizontal = Math.max(0, ((dim?.w ?? QUADRO.w) * base * escala - QUADRO.w) / 2),
+			folgaVertical = Math.max(0, ((dim?.h ?? QUADRO.h) * base * escala - QUADRO.h) / 2);
+		return {
+			x: Math.max(-folgaHorizontal, Math.min(folgaHorizontal, posicao.x)),
+			y: Math.max(-folgaVertical, Math.min(folgaVertical, posicao.y)),
+		};
 	};
 	async function aplicar() {
 		const imagemCarregada = img.current;
@@ -62,7 +68,7 @@ export default function EnquadrarFotoContato({
 			canvas.width = SAIDA.w;
 			canvas.height = SAIDA.h;
 			const ctx = canvas.getContext("2d");
-			if (!ctx) throw Error("Não foi possível preparar a foto. Tente outra imagem.");
+			if (!ctx) throw new Error("Não foi possível preparar a foto. Tente outra imagem.");
 			ctx.fillStyle = "#fff";
 			ctx.fillRect(0, 0, SAIDA.w, SAIDA.h);
 			ctx.drawImage(
@@ -80,10 +86,10 @@ export default function EnquadrarFotoContato({
 				canvas.toBlob(resolve, "image/jpeg", 0.92);
 			});
 			if (!blob || blob.size > CONTACT_PHOTO_MAX_BYTES)
-				throw Error("Não foi possível preparar a foto. Tente outra imagem.");
+				throw new Error("Não foi possível preparar a foto. Tente outra imagem.");
 			onConfirmar(new File([blob], "foto-contato.jpg", { type: "image/jpeg" }));
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setBusy(false);
 		}
@@ -93,8 +99,8 @@ export default function EnquadrarFotoContato({
 			ref={dialog}
 			className="crm-photo-crop"
 			aria-labelledby="crm-crop-title"
-			onCancel={(e) => {
-				e.preventDefault();
+			onCancel={(evento) => {
+				evento.preventDefault();
 				if (!busy) onCancelar();
 			}}
 		>
@@ -102,17 +108,17 @@ export default function EnquadrarFotoContato({
 			<p>Arraste a foto para enquadrar o rosto.</p>
 			<div
 				className="crm-photo-crop-frame"
-				onPointerDown={(e) => {
-					e.currentTarget.setPointerCapture(e.pointerId);
-					drag.current = { x: e.clientX, y: e.clientY, pos };
+				onPointerDown={(evento) => {
+					evento.currentTarget.setPointerCapture(evento.pointerId);
+					drag.current = { x: evento.clientX, y: evento.clientY, pos };
 				}}
-				onPointerMove={(e) => {
+				onPointerMove={(evento) => {
 					const inicio = drag.current;
 					if (inicio)
 						setPos(
 							limitar({
-								x: inicio.pos.x + e.clientX - inicio.x,
-								y: inicio.pos.y + e.clientY - inicio.y,
+								x: inicio.pos.x + evento.clientX - inicio.x,
+								y: inicio.pos.y + evento.clientY - inicio.y,
 							}),
 						);
 				}}
@@ -132,19 +138,19 @@ export default function EnquadrarFotoContato({
 					width={dim?.w ?? QUADRO.w}
 					height={dim?.h ?? QUADRO.h}
 					alt="Prévia do recorte"
-					onLoad={(e) =>
-						setDim({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })
+					onLoad={(evento) =>
+						setDim({ w: evento.currentTarget.naturalWidth, h: evento.currentTarget.naturalHeight })
 					}
 					onError={() => setErro("Não foi possível abrir a imagem.")}
 					style={
-						dim
-							? {
-									width: dim.w * escala,
-									height: dim.h * escala,
-									left: QUADRO.w / 2 - (dim.w * escala) / 2 + pos.x,
-									top: QUADRO.h / 2 - (dim.h * escala) / 2 + pos.y,
-								}
-							: { visibility: "hidden" }
+						dim ?
+							{
+								width: dim.w * escala,
+								height: dim.h * escala,
+								left: QUADRO.w / 2 - (dim.w * escala) / 2 + pos.x,
+								top: QUADRO.h / 2 - (dim.h * escala) / 2 + pos.y,
+							}
+						:	{ visibility: "hidden" }
 					}
 				/>
 			</div>
@@ -156,10 +162,10 @@ export default function EnquadrarFotoContato({
 					max="3"
 					step="0.01"
 					value={zoom}
-					onChange={(e) => {
-						const z = Number(e.target.value);
-						setZoom(z);
-						setPos(limitar(pos, z));
+					onChange={(evento) => {
+						const novaEscala = Number(evento.target.value);
+						setZoom(novaEscala);
+						setPos(limitar(pos, novaEscala));
 					}}
 				/>
 			</label>

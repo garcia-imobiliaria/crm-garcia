@@ -7,17 +7,19 @@
  */
 export function fotoAmpliada(url: string) {
 	try {
-		const u = new URL(url);
+		const endereco = new URL(url);
 		if (
-			u.protocol === "https:" &&
-			/^lh[1-6]\.googleusercontent\.com$/.test(u.hostname) &&
-			!u.search &&
-			!u.hash &&
-			!u.username &&
-			!u.password &&
-			/^\/[A-Za-z0-9_-]+$/.test(u.pathname)
+			endereco.protocol === "https:" &&
+			/^lh[1-6]\.googleusercontent\.com$/.test(endereco.hostname) &&
+			!endereco.search &&
+			!endereco.hash &&
+			!endereco.username &&
+			!endereco.password &&
+			/^\/[A-Za-z0-9_-]+$/.test(endereco.pathname)
 		)
 			return `${url}=s1600`;
-	} catch {}
+	} catch {
+		// Not a valid URL: keep it as given.
+	}
 	return url;
 }

@@ -1,4 +1,6 @@
-import { ehPerfil, type Perfil } from "@crm/shared";
+import { ehPerfil } from "@crm/shared";
+
+import type { Perfil } from "@crm/shared";
 
 /**
  * Serializes the session cookie of each profile, to hand logged-in sessions from a global setup

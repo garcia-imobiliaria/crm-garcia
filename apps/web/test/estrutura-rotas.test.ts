@@ -1,7 +1,9 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import path from "node:path";
+
+import { test } from "vitest";
+
 import { problemasDeEstrutura } from "../lib/estrutura-rotas";
 
 test("páginas do painel dentro de (painel) e rotas públicas fora não têm problemas", () => {
@@ -41,8 +43,8 @@ test("um carregamento na raiz de app/ cobre o menu e a página inteira", () => {
 
 test("o app/ deste repositório segue a estrutura", () => {
 	const raiz = path.resolve(import.meta.dirname, "../app");
-	const arquivos = readdirSync(raiz, { recursive: true, encoding: "utf8" }).map((a) =>
-		a.split(path.sep).join("/"),
+	const arquivos = readdirSync(raiz, { recursive: true, encoding: "utf8" }).map((arquivo) =>
+		arquivo.split(path.sep).join("/"),
 	);
 	assert.deepEqual(problemasDeEstrutura(arquivos), []);
 });

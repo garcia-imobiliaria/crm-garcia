@@ -2,34 +2,43 @@
 
 Internal real-estate CRM (listings, contacts, closings, public showcase) for a single agency. User-facing text and domain code are in Brazilian Portuguese (pt-BR); keep that language for identifiers, messages, and UI. Tooling, contributor docs, and commits are in English.
 
-**Not live yet.** There is no production deployment and no backwards-compatibility requirement. Schema, API contracts, routes, file layout, and dependencies may change freely when the work justifies it. Prefer the clean change over a shim, alias, or deprecation path.
+**Not live yet.** There is no production deployment and no backwards-compatibility requirement. Schema, API contracts, routes, file layout, and dependencies may change freely when the work justifies it. Prefer the clean change over a shim, alias, or deprecation path. Exception: keep the mapping in the Imobzi import scripts working, since it migrates real agency data. Remove this paragraph when the system goes live.
 
 ## Layout
 
 ```text
-apps/api            # Express 5 + pg, TypeScript ESM (Bun)
+apps/api            # Express 5 + pg, TypeScript ESM (Bun); see apps/api/AGENTS.md
 apps/web            # Next.js 16 (App Router); see apps/web/AGENTS.md
-packages/database   # SQL migrations (schema.sql, NNN_*.sql)
-docs/               # scope, backlog, delivery notes (pt-BR)
+packages/shared     # zod contracts shared by the API, the panel and the tests
+packages/testing    # builders, seed and stack client for tests
+packages/database   # Drizzle schema, generated migrations, db:migrate
+packages/domain     # business rules by module (contratos, imoveis, contatos, ...); no HTTP or UI
+e2e                 # Playwright specs
+tools/ci            # CI guards and workflow tests
+deploy              # Dockerfiles and runbook
+docs/               # scope, roadmap (docs/plan), QA (docs/qa); pt-BR except docs/plan and docs/qa/README.md
 ```
 
 ## Commands
 
-Bun >= 1.3 (runtime and package manager, workspaces). Install once at the root with `bun install`.
+Bun (version in `.bun-version`) is the runtime and package manager, with workspaces. Install once at the root with `bun install`.
 
-| Command                                | Purpose                                    |
-| -------------------------------------- | ------------------------------------------ |
-| `bun run dev:api` / `bun run dev:web`  | Dev servers                                |
-| `bun run lint`                         | ESLint (all workspaces)                    |
-| `bunx prettier --check .`               | Formatting                                 |
-| `bun run check`                        | Type-check (all workspaces)                |
-| `bun run test`                             | Unit tests                                 |
-| `bun run test:integration` | Panel + API over `/api/*` (`test/stack`) and in-process cases (builds first, needs PostgreSQL and Mailpit from `bun run db:up`) |
-| `bun run test:smoke`       | Built panel + API over HTTP (builds first, needs PostgreSQL) |
-| `bun run test:e2e`         | Playwright browser flows (builds first, needs PostgreSQL) |
-| `bun run --filter @crm/api db:migrate`       | Apply pending migrations                   |
+| Command | Purpose |
+| --- | --- |
+| `bun run dev:api` / `bun run dev:web` | Dev servers (panel on http://localhost:3001) |
+| `bun run db:up` / `bun run db:seed` | PostgreSQL and Mailpit in Docker / realistic local data |
+| `bun run format:check` | Formatting (`bun fmt`, reads `prettier.config.mjs`) |
+| `bun run lint` | ESLint (all workspaces) |
+| `bun run check` | Type-check (`bun check`, all workspaces) |
+| `bun run test` | Unit tests |
+| `bun run test:integration` | Panel + API over `/api/*` (`test/stack`) and in-process cases (builds first, needs `db:up`) |
+| `bun run test:smoke` | Built panel + API over HTTP (builds first, needs `db:up`) |
+| `bun run test:e2e` | Playwright browser flows (builds first, needs `db:up`) |
+| `bun run test:ambiente` | Built panel with seeded data on http://localhost:3201 for looking at the app ([docs/qa/README.md](docs/qa/README.md)) |
+| `bun run db:migrate` | Apply pending migrations (an empty database gets the whole schema) |
+| `bun run db:generate` | Generate the SQL migration for a schema change in `packages/database/src/schema` |
 
-Before finishing a change, run lint, the format check, and the tests that cover it.
+Before finishing a change, run lint, the format check, the type-check, and the tests that cover it. Report done with proof (the command and its result, or the diff), not a summary.
 
 ## Test-first (TDD)
 
@@ -39,19 +48,39 @@ Write the test before the code, every time: **red** (write a test for the behavi
 - A new or changed endpoint starts with a stack test: success, validation failure (400), the permission matrix (each role), not found, and a concurrency case where state is shared. Parse responses with the shared contract (`checked`); read the raw body to assert a field is absent.
 - A user-visible flow starts with an e2e spec (role and accessible-name selectors, setup through the API). A new page is added to the accessibility spec.
 - New tooling is a small pure function with unit tests first, then the wiring.
+- No tautological tests: never compute the expected value with the code under test, and never assert only that a mock was called. Every test checks observable behavior (response, persisted row, rendered text).
 - The stack run (`test:stack`) fails if a route of the panel has no test. Never delete or weaken an assertion to get green. A change that touches `apps/api/src`, `apps/web/app/api` or `packages/shared/src/contracts` without a test change is blocked by CI.
 
 ## Conventions
 
+- Use the domain terms in `GLOSSARY.md`; do not invent synonyms. Add a row when a new concept appears.
+- Choose the simplest code that meets the current requirement. Exception: the database schema and API contracts (`packages/shared/src/contracts`) are designed for the long term, even though they may still change. Fix the cause, not the symptom.
 - Commits: English Conventional Commits (`feat(api): ...`), one logical change each. Do not commit unless asked.
-- Migrations: add `NNN_name.sql`; applied ones are checksum-verified. Before go-live they may be rewritten or squashed, but say so first, since local databases then need re-initializing.
+- Branches: work on a branch from `dev` and merge through a PR into `dev`; `main` only takes PRs from `dev` (`docs/plan/decisions/branches.md`). Never push to `main`.
+- Migrations: change the Drizzle schema in `packages/database/src/schema`, run `bun run db:generate`, review and commit the generated SQL (CI fails without it). Never edit an applied migration. Functions, triggers and data go in a custom migration (`drizzle-kit generate --custom`). Before go-live migrations may be squashed into a new baseline, but say so first, since local databases then need re-creating.
 - API layering: routes wire HTTP, controllers parse requests and shape responses, services hold business rules, SQL stays parameterized.
 - API errors use `{ sucesso: false, mensagem }`. Handle errors at the boundary; do not catch just to log and rethrow.
-- Check for an existing dependency or platform API before adding a package.
+- Readable code, enforced in every workspace by the root `eslint.config.mjs`: names of at least three characters that say what the value is (`evento`, not `e`; `contato`, not `c`; `ctx`, `req`, `res`, `id`, `db` are fine), no index loops when an array method or `for...of` reads better, `async`/`await` with `try`/`catch` instead of `.then()`/`.catch()` chains, `catch (erro)` (or `falha` where `erro` is already a React state), named columns instead of `SELECT *`. `eslint-disable` comments are ignored and reported.
+- Check for an existing dependency or platform API before adding a package. Read a library's docs before deciding it cannot do something.
 - Pure file moves or renames: `git mv`, not read/write/delete.
 - Keep docs in sync with behavior; no speculative docs.
+- Seeing the app: for a visual check or review, follow [docs/qa/README.md](docs/qa/README.md) (Playwright MCP over the seeded stack).
 
 ## Never
 
-- Commit `.env*` (except `.env.example`), uploads, database dumps, or spreadsheets with client data.
-- Run `db:init` on a non-empty database, or the Imobzi scripts in `apps/api/scripts/imobzi/`, unless asked. They change real data.
+- Commit `.env*` (except `.env.example`), uploads, database dumps, spreadsheets with client data, or generated output (code graphs such as `graphify-out/`, screenshots, build output).
+- Run the Imobzi scripts in `apps/api/scripts/imobzi/` unless asked. They change real data. Cloud environments get Imobzi data only through the anonymizing import workflow, never by running the scripts against a Neon branch.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on `NivaldoFarias/crm-garcia` (`gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md`, with decisions in `docs/plan/decisions/`. See `docs/agents/domain.md`.

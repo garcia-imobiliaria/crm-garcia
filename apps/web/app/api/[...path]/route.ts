@@ -1,9 +1,12 @@
-import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import * as z from "zod";
-import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
-import { arquivoBinario, pdfDeContrato, ROTAS_API } from "@/lib/rotas-api";
+
 import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+
+import { API_URL, CABECALHOS_API, COOKIE_SESSAO } from "@/lib/api-server";
+import { arquivoBinario, pdfDeContrato, ROTAS_API } from "@/lib/rotas-api";
+
+import type { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
 
@@ -52,20 +55,22 @@ async function encaminhar(
 		return json({ sucesso: false, mensagem: "Faça login para continuar." }, 401);
 	let body;
 	let contentType = "application/json";
-	if (["POST", "PUT"].includes(request.method)) {
+	if (
+		["POST", "PUT"].includes(request.method) ||
+		(request.method === "DELETE" && caminho.startsWith("mapeamento/"))
+	) {
 		const documento = request.method === "POST" && caminho.endsWith("/documentos");
 		const upload =
 			(request.method === "PUT" && caminho.endsWith("/foto")) ||
 			(request.method === "POST" && (caminho.endsWith("/fotos") || documento));
 		contentType = request.headers.get("content-type")?.toLowerCase().split(";")[0] || "";
 		// Documentos de contatos aceitam também imagens (RG, comprovantes fotografados).
-		const formatos: readonly string[] = documento
-			? caminho.startsWith("contratos/")
-				? AGREEMENT_FILE_TYPES
-				: caminho.startsWith("contatos/")
-					? CONTACT_DOCUMENT_TYPES
-					: ["application/pdf"]
-			: CONTACT_PHOTO_TYPES;
+		const formatos: readonly string[] =
+			documento ?
+				caminho.startsWith("contratos/") ? AGREEMENT_FILE_TYPES
+				: caminho.startsWith("contatos/") ? CONTACT_DOCUMENT_TYPES
+				: ["application/pdf"]
+			:	CONTACT_PHOTO_TYPES;
 		if (upload ? !formatos.includes(contentType) : contentType !== "application/json")
 			return json(
 				{
@@ -107,6 +112,7 @@ async function encaminhar(
 		const resposta = await fetch(`${API_URL}/api/${caminho}${new URL(request.url).search}`, {
 			method: request.method,
 			headers: {
+				...CABECALHOS_API,
 				...(encaminhadoPara ? { "X-Forwarded-For": encaminhadoPara } : {}),
 				"Content-Type": contentType,
 				"X-File-Name": request.headers.get("x-file-name") || "Documento.pdf",

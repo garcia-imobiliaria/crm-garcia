@@ -1,0 +1,27 @@
+{
+	"name": "@crm/database",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"main": "src/index.ts",
+	"module": "src/index",
+	"types": "src/index.ts",
+	"scripts": {
+		"check": "bun check --no-script",
+		"lint": "eslint --max-warnings=0",
+		"test": "bun --bun vitest run --passWithNoTests",
+		"generate": "drizzle-kit generate",
+		"migrate": "bun src/cli/migrar.ts"
+	},
+	"dependencies": {
+		"@crm/shared": "workspace:*",
+		"drizzle-orm": "^0.45.4",
+		"pg": "^8"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.4.4",
+		"@types/pg": "^8.23.1",
+		"drizzle-kit": "^0.31.11",
+		"vitest": "^4.1.11"
+	}
+}

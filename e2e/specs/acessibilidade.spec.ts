@@ -1,6 +1,8 @@
 import { archiveWriteResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
-import { buildArchiveEvent, buildContact, buildProperty, checked, png } from "@crm/testing";
+import { buildArchiveEvent, buildContact, buildProperty, checked, faker, png } from "@crm/testing";
+
 import { entrar, expect, expectAccessible, test } from "../fixtures";
+import { mapaLocal } from "../support/mapa-local";
 
 test.describe("páginas públicas", () => {
 	for (const [nome, caminho, titulo] of [
@@ -39,7 +41,7 @@ test.describe("páginas públicas", () => {
 	});
 });
 
-test("painel do gerente: listagem, formulários, ficha, mídia e contatos", async ({ page, api }) => {
+test("painel do gerente: listagem, formulários, ficha e mídia do imóvel", async ({ page, api }) => {
 	const gerente = await api.como("gerente");
 	const imovel = checked(
 		await gerente.post("/api/imoveis", buildProperty({ tipo_imovel: "casa", finalidade: "venda" })),
@@ -49,11 +51,6 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 	expect((await gerente.upload(`/api/imoveis/${imovel.id}/fotos`, png(), "image/png")).status).toBe(
 		201,
 	);
-	const contato = checked(
-		await gerente.post("/api/contatos", buildContact()),
-		201,
-		contactWriteResponse,
-	).dados;
 	await entrar(page, "gerente");
 	await expectAccessible(page);
 
@@ -61,7 +58,31 @@ test("painel do gerente: listagem, formulários, ficha, mídia e contatos", asyn
 		["/imovel/novo", "Novo imóvel"],
 		[`/imovel/${imovel.id}`, imovel.titulo ?? ""],
 		[`/imovel/${imovel.id}/editar`, "Editar imóvel"],
+		[`/imovel/${imovel.id}/editar?vistoria=1`, "Características para vistoria"],
 		[`/imovel/${imovel.id}/midia`, "Editar mídia"],
+	];
+	for (const [caminho, titulo] of paginas) {
+		await page.goto(caminho);
+		await expect(page.getByRole("heading", { name: titulo }).first()).toBeVisible();
+		await expectAccessible(page);
+	}
+});
+
+// Separado do imóvel para caber no tempo de um teste.
+test("painel do gerente: contatos", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const contato = checked(
+		await gerente.post(
+			"/api/contatos",
+			// Nome único: um nome sorteado pode coincidir com um contato da semente.
+			buildContact({ nome: `Acessibilidade ${faker.string.alphanumeric(6)}` }),
+		),
+		201,
+		contactWriteResponse,
+	).dados;
+	await entrar(page, "gerente");
+
+	const paginas: [string, string][] = [
 		["/contatos", "Contatos"],
 		[`/contatos/${contato.id}`, contato.nome],
 		[`/contatos/${contato.id}?editar=1`, "Editar contato"],
@@ -95,6 +116,7 @@ test("painel do gerente: contratos", async ({ page }) => {
 	await entrar(page, "gerente");
 	const paginas: [string, string][] = [
 		["/contratos", "Contratos"],
+		["/administracao/imoveis-proprios", "Imóveis próprios"],
 		["/contratos?modalidade=venda", "Contratos · Venda"],
 		["/contratos/configuracao", "Configuração padrão"],
 		["/contratos/novo?modalidade=venda", "Adicionar contrato de compra e venda · Venda"],
@@ -122,6 +144,41 @@ test("painel: arquivo, Grupo OLX e solicitações", async ({ page, api }) => {
 		["/solicitacoes-edicao", "Pedidos de alteração"],
 		["/solicitacoes-exclusao", "Solicitações de exclusão"],
 		["/administracao", "Gerente"],
+	];
+	for (const [caminho, titulo] of paginas) {
+		await page.goto(caminho);
+		await expect(page.getByRole("heading", { name: titulo }).first()).toBeVisible();
+		await expectAccessible(page);
+	}
+});
+
+test("painel: mapeamento, inserção de dados e ficha da área", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const area = crypto.randomUUID();
+	expect(
+		(
+			await gerente.post("/api/mapeamento", {
+				id: area,
+				versao: 0,
+				nome: `Área ${faker.string.alpha(8)}`,
+				pasta: "",
+				cor: "#287244",
+				opacidade: 40,
+				compartilhada: true,
+				pontos: [
+					[-35, -7],
+					[-34.999, -7],
+					[-35, -7.001],
+				],
+			})
+		).status,
+	).toBe(200);
+	await entrar(page, "gerente");
+	await mapaLocal(page);
+	const paginas: [string, string][] = [
+		["/mapeamento", "Mapeamento"],
+		["/mapeamento?config=dados", "Inserção de dados"],
+		[`/mapeamento/${area}/editar`, "Editar ficha da área"],
 	];
 	for (const [caminho, titulo] of paginas) {
 		await page.goto(caminho);

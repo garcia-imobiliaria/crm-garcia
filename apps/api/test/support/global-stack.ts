@@ -1,7 +1,8 @@
-// Sobe uma única pilha (painel compilado + API + schema descartável) para todos os testes `stack`.
+// Sobe uma única pilha (painel compilado + API + banco descartável) para todos os testes `stack`.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
 import { PERFIS } from "@crm/shared";
 import {
 	emailTeste,
@@ -10,19 +11,22 @@ import {
 	seedBaseline,
 	SENHA_TESTE,
 	StackClient,
-	type SeedManifest,
 	summarizeSeed,
 	uncoveredRoutes,
 } from "@crm/testing";
+
 import type { TestProject } from "vitest/node";
+
+import type { SeedManifest } from "@crm/testing";
+
 import type { Ambiente } from "./ambiente";
 
 declare module "vitest" {
 	export interface ProvidedContext {
 		baseUrl: string;
 		jwtSecret: string;
-		/** Name of the disposable schema holding the stack's data. */
-		schema: string;
+		/** Name of the disposable database holding the stack's data. */
+		banco: string;
 		/** Folder where the API stores uploaded photos. */
 		uploadDir: string;
 		/** What the baseline seed created. */
@@ -57,7 +61,7 @@ export async function setup(project: TestProject): Promise<void> {
 	ambiente = await subirAmbiente();
 	project.provide("baseUrl", ambiente.base);
 	project.provide("jwtSecret", ambiente.jwtSecret);
-	project.provide("schema", ambiente.schema);
+	project.provide("banco", ambiente.banco);
 	project.provide("uploadDir", ambiente.uploadDir);
 	// Um login por perfil para todos os arquivos: o limitador de login é por IP.
 	const cliente = new StackClient(ambiente.base);
@@ -93,8 +97,10 @@ export async function teardown(): Promise<void> {
 	const faltando = uncoveredRoutes(ROTAS_API, hits);
 	if (faltando.length > 0)
 		throw new Error(
-			`Rotas do painel sem teste de pilha (${String(faltando.length)}):\n` +
-				faltando.map(([metodo, padrao]) => `  ${metodo} ${padrao.source}`).join("\n") +
-				"\nEscreva o teste antes de acrescentar ou alterar a rota (AGENTS.md, Test-first).",
+			`Rotas do painel sem teste de pilha (${String(faltando.length)}):\n${faltando
+				.map(([metodo, padrao]) => `  ${metodo} ${padrao.source}`)
+				.join(
+					"\n",
+				)}\nEscreva o teste antes de acrescentar ou alterar a rota (AGENTS.md, Test-first).`,
 		);
 }

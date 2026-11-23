@@ -5,6 +5,7 @@
 !package.json
 !bun.lock
 !.bun-version
+!tsconfig.base.json
 !apps/*/package.json
 !packages/*/package.json
 !tools/*/package.json
@@ -12,9 +13,11 @@
 
 !apps/api/src/
 !apps/api/scripts/
-!apps/api/modelos/
+!packages/domain/src/
+!packages/domain/modelos/
 !apps/web/
 !packages/shared/src/
+!packages/database/src/
 !packages/database/migrations/
 
 **/node_modules/
@@ -23,7 +26,6 @@
 **/*.test.ts
 **/*.test.tsx
 **/vitest.config.ts
-**/eslint.config.mjs
 **/.env*
 **/uploads/
 **/*.tsbuildinfo

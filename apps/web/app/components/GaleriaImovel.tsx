@@ -1,10 +1,16 @@
 "use client";
-import { galleryAnswer } from "@crm/shared";
-import { useRef, useState, useTransition, type ChangeEvent } from "react";
-import { useRouter } from "next/navigation";
+
 import Image from "next/image";
-import type { Foto } from "@/lib/tipos";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+
+import { galleryAnswer } from "@crm/shared";
+
 import { mensagemDeErro } from "./tipos";
+
+import type { ChangeEvent } from "react";
+
+import type { Foto } from "@/lib/tipos";
 
 /**
  * Photo manager of a property: upload, order, cover, titles and deletion.
@@ -38,7 +44,7 @@ export default function GaleriaImovel({
 	const [excluir, setExcluir] = useState<string[] | null>(null);
 	const [selecao, setSelecao] = useState<string[]>([]),
 		[arrastada, setArrastada] = useState<number | null>(null);
-	const selecionadas = selecao.filter((id) => fotos.some((f) => f.id === id));
+	const selecionadas = selecao.filter((id) => fotos.some((foto) => foto.id === id));
 	const botao = "rounded border border-gray-300 bg-white px-2 py-1 text-sm disabled:opacity-40";
 
 	async function executar(acao: () => Promise<unknown>, sucesso: string) {
@@ -51,8 +57,8 @@ export default function GaleriaImovel({
 			setMensagem(sucesso);
 			setExcluir(null);
 			setSelecao([]);
-		} catch (e) {
-			setErro(mensagemDeErro(e, "Não foi possível concluir."));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha, "Não foi possível concluir."));
 		} finally {
 			iniciarAtualizacao(() => router.refresh());
 			setOcupado(false);
@@ -73,10 +79,10 @@ export default function GaleriaImovel({
 		if (!selecionadas.length) return;
 		if (
 			selecionadas.some(
-				(f) =>
-					!["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
-					f.size > 10 * 1024 * 1024 ||
-					!f.size,
+				(foto) =>
+					!["image/jpeg", "image/png", "image/webp"].includes(foto.type) ||
+					foto.size > 10 * 1024 * 1024 ||
+					!foto.size,
 			)
 		) {
 			setErro("Selecione fotos JPEG, PNG ou WebP de até 10 MB cada.");
@@ -111,7 +117,7 @@ export default function GaleriaImovel({
 			return;
 		}
 		if (indice === destino) return;
-		const ids = fotos.map((f) => f.id);
+		const ids = fotos.map((foto) => foto.id);
 		ids.splice(destino, 0, ids.splice(indice, 1)[0]);
 		void executar(
 			() =>
@@ -181,7 +187,9 @@ export default function GaleriaImovel({
 							type="checkbox"
 							checked={selecionadas.length === fotos.length}
 							disabled={ocupado}
-							onChange={(e) => setSelecao(e.target.checked ? fotos.map((f) => f.id) : [])}
+							onChange={(evento) =>
+								setSelecao(evento.target.checked ? fotos.map((foto) => foto.id) : [])
+							}
 						/>{" "}
 						Selecionar todas
 					</label>
@@ -225,11 +233,11 @@ export default function GaleriaImovel({
 					<article
 						key={foto.id}
 						className={`crm-media-card ${selecionadas.includes(foto.id) ? "is-selected" : ""}`}
-						onDragOver={(e) => {
-							if (podeEditar && !ocupado) e.preventDefault();
+						onDragOver={(evento) => {
+							if (podeEditar && !ocupado) evento.preventDefault();
 						}}
-						onDrop={(e) => {
-							e.preventDefault();
+						onDrop={(evento) => {
+							evento.preventDefault();
 							if (arrastada !== null && podeEditar && !ocupado) mover(arrastada, indice);
 							setArrastada(null);
 						}}
@@ -250,9 +258,11 @@ export default function GaleriaImovel({
 									type="checkbox"
 									disabled={ocupado}
 									checked={selecionadas.includes(foto.id)}
-									onChange={(e) =>
-										setSelecao((a) =>
-											e.target.checked ? [...a, foto.id] : a.filter((id) => id !== foto.id),
+									onChange={(evento) =>
+										setSelecao((atual) =>
+											evento.target.checked ?
+												[...atual, foto.id]
+											:	atual.filter((id) => id !== foto.id),
 										)
 									}
 								/>
@@ -269,8 +279,8 @@ export default function GaleriaImovel({
 										maxLength={160}
 										placeholder="Ex.: Sala de estar"
 										disabled={ocupado}
-										onBlur={(e) => {
-											const texto = e.target.value.trim();
+										onBlur={(evento) => {
+											const texto = evento.target.value.trim();
 											if (texto !== (foto.titulo || ""))
 												void executar(
 													() =>
@@ -295,16 +305,16 @@ export default function GaleriaImovel({
 											max={fotos.length}
 											defaultValue={indice + 1}
 											disabled={ocupado}
-											onBlur={(e) => {
-												if (e.target.value !== String(indice + 1)) {
-													mover(indice, Number(e.target.value) - 1);
-													e.target.value = String(indice + 1);
+											onBlur={(evento) => {
+												if (evento.target.value !== String(indice + 1)) {
+													mover(indice, Number(evento.target.value) - 1);
+													evento.target.value = String(indice + 1);
 												}
 											}}
-											onKeyDown={(e) => {
-												if (e.key === "Enter") {
-													e.preventDefault();
-													e.currentTarget.blur();
+											onKeyDown={(evento) => {
+												if (evento.key === "Enter") {
+													evento.preventDefault();
+													evento.currentTarget.blur();
 												}
 											}}
 										/>
@@ -315,10 +325,10 @@ export default function GaleriaImovel({
 										className="crm-drag-handle"
 										disabled={ocupado}
 										aria-label={`Arrastar foto ${indice + 1}; alternativamente altere a posição`}
-										onDragStart={(e) => {
+										onDragStart={(evento) => {
 											setArrastada(indice);
-											e.dataTransfer.effectAllowed = "move";
-											e.dataTransfer.setData("text/plain", foto.id);
+											evento.dataTransfer.effectAllowed = "move";
+											evento.dataTransfer.setData("text/plain", foto.id);
 										}}
 										onDragEnd={() => setArrastada(null)}
 									>

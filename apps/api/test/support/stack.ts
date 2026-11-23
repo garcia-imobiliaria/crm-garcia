@@ -1,23 +1,21 @@
-// Acesso dos testes `stack` à pilha iniciada por `global-stack.ts`.
+import path from "node:path";
+
+import { Pool } from "pg";
+import { afterAll, expect, inject } from "vitest";
+
+import { opcoesPool } from "@crm/database";
 import {
 	createUserResponse,
 	meResponse,
-	type Perfil,
 	propertyCreatedResponse,
 	propertyDetailResponse,
-	type PropertyInput,
 } from "@crm/shared";
-import {
-	buildProperty,
-	buildUser,
-	parsed,
-	reseedFor,
-	type Session,
-	StackClient,
-} from "@crm/testing";
-import path from "node:path";
-import { Pool } from "pg";
-import { afterAll, expect, inject } from "vitest";
+import { buildProperty, buildUser, parsed, reseedFor, StackClient } from "@crm/testing";
+
+import type { Perfil, PropertyInput } from "@crm/shared";
+import type { Session } from "@crm/testing";
+
+// Acesso dos testes `stack` à pilha iniciada por `global-stack.ts`.
 
 // Os arquivos compartilham o banco: cada um gera dados próprios a partir do seu nome.
 const arquivo = expect.getState().testPath;
@@ -34,7 +32,7 @@ export const jwtSecret = inject("jwtSecret");
 export const seed = inject("seed");
 
 /** Folder where the API stores uploaded photos. */
-export const uploadDir = inject("uploadDir");
+export const pastaUploads = inject("uploadDir");
 
 /** Client for anonymous requests and ad-hoc logins. */
 export const stack = new StackClient(baseUrl);
@@ -52,19 +50,8 @@ export function como(perfil: Perfil): Session {
 	return stack.withToken(cookie);
 }
 
-const schema = inject("schema");
-
 /** Direct access to the stack's database, for setup and checks that the API cannot do (expiry, row counts). */
-export const db = new Pool({
-	...(process.env.DATABASE_URL ? { connectionString: process.env.DATABASE_URL } : {}),
-	host: process.env.DB_HOST ?? "localhost",
-	port: Number(process.env.DB_PORT ?? 5432),
-	user: process.env.DB_USER ?? "postgres",
-	password: process.env.DB_PASSWORD,
-	database: process.env.DB_NAME ?? "crm_imobiliario",
-	options: `-c search_path=${schema}`,
-	max: 2,
-});
+export const db = new Pool({ ...opcoesPool(process.env, inject("banco")), max: 2 });
 
 afterAll(async () => {
 	await db.end();

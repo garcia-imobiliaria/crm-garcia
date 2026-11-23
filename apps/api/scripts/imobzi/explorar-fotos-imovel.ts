@@ -9,9 +9,10 @@ const CHAVE = process.env.IMOBZI_SECRET_KEY;
 const PROPERTY_ID = "4710918606290944";
 
 async function buscar(comDependencias: boolean): Promise<Record<string, unknown> | null> {
-	const caminho = comDependencias
-		? `/property/${PROPERTY_ID}?dependencies_on_edit=true`
-		: `/property/${PROPERTY_ID}`;
+	const caminho =
+		comDependencias ?
+			`/property/${PROPERTY_ID}?dependencies_on_edit=true`
+		:	`/property/${PROPERTY_ID}`;
 
 	const resposta = await fetch(`https://api.imobzi.app/v1${caminho}`, {
 		headers: { "X-Imobzi-Secret": CHAVE ?? "" },

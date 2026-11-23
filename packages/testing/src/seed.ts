@@ -7,21 +7,23 @@ import {
 	galleryResponse,
 	PROPERTY_STATUSES,
 	PROPERTY_TYPES,
-	type Perfil,
 	propertyCreatedResponse,
 	propertyWriteResponse,
 	PURPOSES,
-	type PropertyInput,
-	type PropertyOwnerShare,
 } from "@crm/shared";
+
+import { emailTeste, SENHA_TESTE } from "./accounts";
 import { presente } from "./assert";
 import { buildArchiveEvent } from "./builders/archive";
 import { buildContact } from "./builders/contact";
 import { buildProperty } from "./builders/property";
 import { faker } from "./faker";
 import { png } from "./images";
-import { checked, type Session, type StackClient } from "./stack-client";
-import { emailTeste, SENHA_TESTE } from "./accounts";
+import { checked } from "./stack-client";
+
+import type { Perfil, PropertyInput, PropertyOwnerShare } from "@crm/shared";
+
+import type { Session, StackClient } from "./stack-client";
 
 type PropertyType = (typeof PROPERTY_TYPES)[number];
 type PropertyStatus = (typeof PROPERTY_STATUSES)[number];
@@ -75,10 +77,13 @@ export interface SeedManifest {
 export interface SeedOptions {
 	/** Logged-in sessions to reuse; missing profiles are logged in with the test accounts. */
 	sessions?: Partial<Record<Perfil, Session>>;
+
+	/** Whether properties get photos (default). Turn off where uploads are not stored, as on Vercel. */
+	photos?: boolean;
 }
 
 /** What one property will look like before it is created. */
-interface PropertyPlan {
+export interface PropertyPlan {
 	tipo_imovel: PropertyType;
 	finalidade: Purpose;
 	status: PropertyStatus;
@@ -113,28 +118,31 @@ const isManagement = (autor: PropertyPlan["autor"]) => autor !== "corretor";
  * Lays out the properties before creating any, so the dependent scenarios (published,
  * portals, closing, edit and deletion requests) get properties that fit and never overlap.
  *
+ * @param options - Seed options; only `photos` matters here.
+ * @param options.photos - False plans every property without photos, and nothing else changes.
+ *
  * @returns One plan per property.
  */
-function planProperties(): PropertyPlan[] {
+export function planProperties({
+	photos = true,
+}: Pick<SeedOptions, "photos"> = {}): PropertyPlan[] {
 	const authors = ["corretor", "gerente", "administrador", "gerente"] as const;
-	const plans = Array.from({ length: SEED_COUNTS.properties }, (_, i): PropertyPlan => {
-		const autor = presente(authors[i % authors.length], "autor");
-		const slot = i % 10;
+	const plans = Array.from({ length: SEED_COUNTS.properties }, (_, position): PropertyPlan => {
+		const autor = presente(authors[position % authors.length], "autor");
+		const slot = position % 10;
 		return {
-			tipo_imovel: presente(PROPERTY_TYPES[i % PROPERTY_TYPES.length], "tipo"),
-			finalidade: presente(PURPOSES[i % PURPOSES.length], "finalidade"),
+			tipo_imovel: presente(PROPERTY_TYPES[position % PROPERTY_TYPES.length], "tipo"),
+			finalidade: presente(PURPOSES[position % PURPOSES.length], "finalidade"),
 			// 60 % available, the rest spread over the other statuses.
 			status: slot < 6 ? "disponivel" : presente(PROPERTY_STATUSES[slot - 5], "status"),
 			autor,
-			visivel_corretores: isManagement(autor) && i % 3 !== 0,
+			visivel_corretores: isManagement(autor) && position % 3 !== 0,
 			publicado_site: false,
 			publicar_portais: false,
-			photos: faker.datatype.boolean({ probability: 0.7 })
-				? faker.number.int({ min: 1, max: 4 })
-				: 0,
-			features: faker.datatype.boolean({ probability: 0.5 })
-				? faker.number.int({ min: 2, max: 4 })
-				: 0,
+			photos:
+				faker.datatype.boolean({ probability: 0.7 }) ? faker.number.int({ min: 1, max: 4 }) : 0,
+			features:
+				faker.datatype.boolean({ probability: 0.5 }) ? faker.number.int({ min: 2, max: 4 }) : 0,
 			owners: faker.helpers.weightedArrayElement([
 				{ weight: 40, value: 0 as const },
 				{ weight: 40, value: 1 as const },
@@ -143,7 +151,7 @@ function planProperties(): PropertyPlan[] {
 		};
 	});
 	const availableByManagement = plans.filter(
-		(p) => p.status === "disponivel" && isManagement(p.autor),
+		(plan) => plan.status === "disponivel" && isManagement(plan.autor),
 	);
 	for (const plan of availableByManagement.slice(0, SEED_COUNTS.published))
 		plan.publicado_site = true;
@@ -152,7 +160,8 @@ function planProperties(): PropertyPlan[] {
 		SEED_COUNTS.published + SEED_COUNTS.portals,
 	))
 		plan.publicar_portais = true;
-	return plans;
+	// Dropped after planning, so both variants draw the same random values.
+	return photos ? plans : plans.map((plan) => ({ ...plan, photos: 0 }));
 }
 
 /**
@@ -171,9 +180,9 @@ function pickFeatures(
 ): string[] {
 	const group = TYPE_GROUP[tipo];
 	const fitting = catalog.filter(
-		(f) => f.grupos_tipo.length === 0 || f.grupos_tipo.includes(group),
+		(feature) => feature.grupos_tipo.length === 0 || feature.grupos_tipo.includes(group),
 	);
-	return faker.helpers.arrayElements(fitting, count).map((f) => f.codigo);
+	return faker.helpers.arrayElements(fitting, count).map((feature) => feature.codigo);
 }
 
 /**
@@ -184,9 +193,9 @@ function pickFeatures(
  * @returns The `proprietarios` list of the property body.
  */
 function ownerShares(ids: string[]): PropertyOwnerShare[] {
-	return ids.length === 1
-		? ids.map((id) => ({ id, percentual: 100 }))
-		: ids.map((id, i) => ({ id, percentual: i === 0 ? 60 : 40 }));
+	return ids.length === 1 ?
+			ids.map((id) => ({ id, percentual: 100 }))
+		:	ids.map((id, position) => ({ id, percentual: position === 0 ? 60 : 40 }));
 }
 
 /**
@@ -218,7 +227,7 @@ async function sessionsFor(
  * a given `TEST_SEED` and call order.
  *
  * @param client - Stack client pointing at the panel.
- * @param options - Sessions to reuse.
+ * @param options - Sessions to reuse and whether to upload photos.
  *
  * @returns Ids and attributes of everything created.
  */
@@ -232,13 +241,18 @@ export async function seedBaseline(
 		await sessions.administrador.get("/api/caracteristicas"),
 		200,
 		featureCatalogResponse,
-	).dados.filter((f) => f.ativo && f.categoria === "imovel");
+	).dados.filter((feature) => feature.ativo && feature.categoria === "imovel");
 
 	// Contacts: managers' contacts are visible to management only; an agent can only link
 	// contacts they created, so agents get their own pool.
 	const contacts: SeedManifest["contacts"] = [];
-	for (let i = 0; i < SEED_COUNTS.contacts; i++) {
-		const autor = i % 8 < 5 ? (i % 2 === 0 ? "gerente" : "administrador") : "corretor";
+	for (let contactNumber = 0; contactNumber < SEED_COUNTS.contacts; contactNumber++) {
+		const autor =
+			contactNumber % 8 < 5 ?
+				contactNumber % 2 === 0 ?
+					"gerente"
+				:	"administrador"
+			:	"corretor";
 		const created = checked(
 			await sessions[autor].post("/api/contatos", buildContact()),
 			201,
@@ -247,16 +261,18 @@ export async function seedBaseline(
 		contacts.push({ id: created.id, criado_por: autor });
 	}
 	const poolFor = (autor: PropertyPlan["autor"]) =>
-		contacts.filter((c) =>
-			autor === "corretor" ? c.criado_por === "corretor" : c.criado_por !== "corretor",
+		contacts.filter((contact) =>
+			autor === "corretor" ? contact.criado_por === "corretor" : contact.criado_por !== "corretor",
 		);
 
-	const plans = planProperties();
+	const plans = planProperties(options);
 	const properties: SeededProperty[] = [];
 	const updatedAt = new Map<string, string>();
 	for (const plan of plans) {
 		const session = sessions[plan.autor];
-		const owners = faker.helpers.arrayElements(poolFor(plan.autor), plan.owners).map((c) => c.id);
+		const owners = faker.helpers
+			.arrayElements(poolFor(plan.autor), plan.owners)
+			.map((contact) => contact.id);
 		const input: Partial<PropertyInput> = {
 			tipo_imovel: plan.tipo_imovel,
 			finalidade: plan.finalidade,
@@ -264,9 +280,9 @@ export async function seedBaseline(
 			visivel_corretores: plan.visivel_corretores,
 			publicado_site: plan.publicado_site,
 			publicar_portais: plan.publicar_portais,
-			...(plan.features > 0
-				? { caracteristicas: pickFeatures(catalog, plan.tipo_imovel, plan.features) }
-				: {}),
+			...(plan.features > 0 ?
+				{ caracteristicas: pickFeatures(catalog, plan.tipo_imovel, plan.features) }
+			:	{}),
 			...(owners.length > 0 ? { proprietarios: ownerShares(owners) } : {}),
 		};
 		const created = checked(
@@ -274,7 +290,7 @@ export async function seedBaseline(
 			201,
 			propertyCreatedResponse,
 		).dados;
-		for (let n = 0; n < plan.photos; n++) {
+		for (let photoNumber = 0; photoNumber < plan.photos; photoNumber++) {
 			const rgb: [number, number, number] = [
 				faker.number.int({ min: 40, max: 230 }),
 				faker.number.int({ min: 40, max: 230 }),
@@ -305,7 +321,7 @@ export async function seedBaseline(
 
 	// Archive: past deals registered by a manager.
 	const archiveEventIds: string[] = [];
-	for (let i = 0; i < SEED_COUNTS.archiveEvents; i++) {
+	for (let eventNumber = 0; eventNumber < SEED_COUNTS.archiveEvents; eventNumber++) {
 		const event = checked(
 			await sessions.gerente.post("/api/arquivo", buildArchiveEvent()),
 			201,
@@ -317,12 +333,12 @@ export async function seedBaseline(
 	// One sale closing on an available, unpublished property that is for sale.
 	const forClosing = presente(
 		properties.find(
-			(p) =>
-				p.status === "disponivel" &&
-				p.finalidade.includes("venda") &&
-				!p.publicado_site &&
-				!p.publicar_portais &&
-				p.criado_por !== "corretor",
+			(property) =>
+				property.status === "disponivel" &&
+				property.finalidade.includes("venda") &&
+				!property.publicado_site &&
+				!property.publicar_portais &&
+				property.criado_por !== "corretor",
 		),
 		"imóvel para o fechamento",
 	);
@@ -340,7 +356,10 @@ export async function seedBaseline(
 
 	// Pending edit requests: an agent edits properties shared by managers.
 	const editable = properties.filter(
-		(p) => p.status === "disponivel" && p.visivel_corretores && p.criado_por !== "corretor",
+		(property) =>
+			property.status === "disponivel" &&
+			property.visivel_corretores &&
+			property.criado_por !== "corretor",
 	);
 	const editRequestIds: string[] = [];
 	for (const property of editable.slice(0, SEED_COUNTS.editRequests)) {
@@ -361,7 +380,7 @@ export async function seedBaseline(
 
 	// Pending deletion requests on the agent's own available properties.
 	const deletable = properties.filter(
-		(p) => p.status === "disponivel" && p.criado_por === "corretor",
+		(property) => property.status === "disponivel" && property.criado_por === "corretor",
 	);
 	const deletionRequestIds: string[] = [];
 	for (const property of deletable.slice(0, SEED_COUNTS.deletionRequests)) {
@@ -416,14 +435,14 @@ export function countBy<T>(items: readonly T[], key: (item: T) => string): Recor
 export function summarizeSeed(manifest: SeedManifest): string {
 	const format = (counts: Record<string, number>) =>
 		Object.entries(counts)
-			.map(([name, n]) => `${name}=${String(n)}`)
+			.map(([name, count]) => `${name}=${String(count)}`)
 			.join(" ");
 	return [
 		`contatos: ${String(manifest.contacts.length)}`,
-		`imóveis: ${String(manifest.properties.length)} (${format(countBy(manifest.properties, (p) => p.status))})`,
-		`por finalidade: ${format(countBy(manifest.properties, (p) => p.finalidade))}`,
-		`por tipo: ${format(countBy(manifest.properties, (p) => p.tipo_imovel))}`,
-		`publicados no site: ${String(manifest.properties.filter((p) => p.publicado_site).length)}; nos portais: ${String(manifest.properties.filter((p) => p.publicar_portais).length)}`,
+		`imóveis: ${String(manifest.properties.length)} (${format(countBy(manifest.properties, (property) => property.status))})`,
+		`por finalidade: ${format(countBy(manifest.properties, (property) => property.finalidade))}`,
+		`por tipo: ${format(countBy(manifest.properties, (property) => property.tipo_imovel))}`,
+		`publicados no site: ${String(manifest.properties.filter((property) => property.publicado_site).length)}; nos portais: ${String(manifest.properties.filter((property) => property.publicar_portais).length)}`,
 		`arquivo: ${String(manifest.archiveEventIds.length)} eventos; fechamento: 1`,
 		`pedidos pendentes: ${String(manifest.editRequestIds.length)} de edição, ${String(manifest.deletionRequestIds.length)} de exclusão`,
 	].join("\n");

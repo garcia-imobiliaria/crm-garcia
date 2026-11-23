@@ -1,4 +1,5 @@
 import type { ImovelVitrine } from "@/lib/tipos";
+
 const paths: Record<string, string> = {
 	area: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M4 4l16 16",
 	quartos: "M3 18V7 M21 18V11H3 M6 11V7h6v4 M12 7h6a3 3 0 0 1 3 3 M3 16h18",
@@ -16,18 +17,18 @@ const paths: Record<string, string> = {
  *
  * @returns The rendered element.
  */
-export default function FatosImovel({ imovel: i }: { imovel: ImovelVitrine }) {
-	const area = Number(i.area_util || i.area_total);
+export default function FatosImovel({ imovel: imovel }: { imovel: ImovelVitrine }) {
+	const area = Number(imovel.area_util || imovel.area_total);
 	return (
 		<div className="g-facts">
 			{[
-				["area", area ? area.toLocaleString("pt-BR") + " m²" : "— m²", "Área"],
-				["quartos", i.quartos ?? "—", "Quartos"],
-				["suites", i.suites ?? "—", "Suítes"],
-				["banheiros", i.banheiros ?? "—", "Banheiros"],
-				["vagas", i.vagas_garagem ?? "—", "Vagas"],
-			].map(([k, v, n]) => (
-				<span key={k} title={`${n}: ${v}`} aria-label={`${n}: ${v}`}>
+				["area", area ? `${area.toLocaleString("pt-BR")} m²` : "— m²", "Área"],
+				["quartos", imovel.quartos ?? "—", "Quartos"],
+				["suites", imovel.suites ?? "—", "Suítes"],
+				["banheiros", imovel.banheiros ?? "—", "Banheiros"],
+				["vagas", imovel.vagas_garagem ?? "—", "Vagas"],
+			].map(([chave, valor, rotulo]) => (
+				<span key={chave} title={`${rotulo}: ${valor}`} aria-label={`${rotulo}: ${valor}`}>
 					<svg
 						viewBox="0 0 24 24"
 						fill="none"
@@ -37,9 +38,9 @@ export default function FatosImovel({ imovel: i }: { imovel: ImovelVitrine }) {
 						strokeLinejoin="round"
 						aria-hidden="true"
 					>
-						<path d={paths[k]} />
+						<path d={paths[chave]} />
 					</svg>
-					{v}
+					{valor}
 				</span>
 			))}
 		</div>

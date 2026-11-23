@@ -1,9 +1,13 @@
 "use client";
-import { useState, useTransition } from "react";
+
 import { useRouter } from "next/navigation";
-import { enviarApi } from "@/lib/api-client";
-import { mensagemDeErro } from "./tipos";
+import { useState, useTransition } from "react";
+
 import { acknowledgement } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+
+import { mensagemDeErro } from "./tipos";
 
 /**
  * Approve and deny buttons of an edit request.
@@ -24,8 +28,8 @@ export default function RevisarEdicao({ id }: { id: string }) {
 		try {
 			await enviarApi(`/solicitacoes-edicao/${id}/revisao`, acknowledgement, { body: { decisao } });
 			startTransition(() => router.refresh());
-		} catch (e) {
-			setErro(mensagemDeErro(e));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setEnviando(false);
 		}

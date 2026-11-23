@@ -1,5 +1,7 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
+
+import { test } from "vitest";
+
 import { confirmacaoFechamento, semParametro, textoAviso } from "../lib/avisos";
 
 test("o aviso de falta de permissão tem texto; códigos desconhecidos não mostram nada", () => {

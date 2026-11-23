@@ -1,4 +1,5 @@
 import { buildUser, latestMessageTo } from "@crm/testing";
+
 import { expect, test } from "../fixtures";
 
 test("recuperação de senha: o link do e-mail define uma nova senha e permite entrar", async ({
@@ -57,9 +58,9 @@ test("um link de recuperação já usado é recusado", async ({ page, api }) => 
 		await page.getByLabel("Confirmar nova senha").fill("Outra-senha-e2e-123");
 		await page.getByRole("button", { name: "SALVAR NOVA SENHA" }).click();
 		await expect(
-			tentativa === 1
-				? page.getByText("Senha alterada. Entre com sua nova senha.")
-				: page.getByRole("alert").filter({ hasText: /inválido|expirado|utilizado/i }),
+			tentativa === 1 ?
+				page.getByText("Senha alterada. Entre com sua nova senha.")
+			:	page.getByRole("alert").filter({ hasText: /inválido|expirado|utilizado/i }),
 		).toBeVisible();
 	}
 });

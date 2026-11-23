@@ -1,5 +1,8 @@
-import type { Request } from "express";
-import type { Usuario } from "../tipos";
+import { ErroDominio } from "@crm/domain/src/comum/erros";
+
+import type { NextFunction, Request, Response } from "express";
+
+import type { Usuario } from "@crm/domain/src/comum/tipos";
 
 /** Campos de erro do PostgreSQL e do Node que os controllers inspecionam. */
 export interface ErroComCodigo {
@@ -18,4 +21,25 @@ export function comoErro(erro: unknown): ErroComCodigo {
 export function usuarioDe(req: Request): Usuario {
 	if (!req.usuario) throw new Error("Requisição sem usuário autenticado.");
 	return req.usuario;
+}
+
+/**
+ * Responde um erro de domínio com o status, a mensagem, os campos e a lista de problemas; qualquer outro vai ao tratador
+ * do Express.
+ *
+ * @param erro - Erro capturado.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados.
+ */
+export function tratarErroDominio(erro: unknown, res: Response, next: NextFunction) {
+	if (erro instanceof ErroDominio) {
+		res.status(erro.status).json({
+			sucesso: false,
+			mensagem: erro.message,
+			...(erro.campos ? { campos: erro.campos } : {}),
+			...(erro.erros ? { erros: erro.erros } : {}),
+		});
+		return;
+	}
+	next(erro);
 }

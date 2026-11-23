@@ -1,5 +1,7 @@
-import type { Imovel } from "@/lib/tipos";
 import { finalidadesDoImovel } from "@/lib/finalidades";
+
+import type { Imovel } from "@/lib/tipos";
+
 const estados: Record<string, [string, string]> = {
 	disponivel: ["Disp.", "Disponível"],
 	reservado: ["Neg.", "Em negociação"],
@@ -18,20 +20,20 @@ const estados: Record<string, [string, string]> = {
  */
 export function TagsImovel({ imovel }: { imovel: Imovel }) {
 	const estado = imovel.ativo === false ? "inativo" : imovel.status;
-	const s = (estado ? estados[estado] : undefined) ?? [estado ?? "", estado ?? ""];
+	const rotulos = (estado ? estados[estado] : undefined) ?? [estado ?? "", estado ?? ""];
 	return (
 		<div className="crm-card-tags">
 			{[
-				[estado, ...s],
-				...finalidadesDoImovel(imovel.finalidade).map((f) => [
-					f.codigo,
-					{ venda: "Vnd", aluguel: "Alg.", temporada: "T" }[f.codigo],
-					f.nome,
+				[estado, ...rotulos],
+				...finalidadesDoImovel(imovel.finalidade).map((finalidade) => [
+					finalidade.codigo,
+					{ venda: "Vnd", aluguel: "Alg.", temporada: "T" }[finalidade.codigo],
+					finalidade.nome,
 				]),
-			].map(([c, curto, nome]) => (
+			].map(([classe, curto, nome]) => (
 				<span
-					key={c}
-					className={`crm-mini-tag tag-${c}`}
+					key={classe}
+					className={`crm-mini-tag tag-${classe}`}
 					tabIndex={0}
 					aria-label={nome}
 					title={nome}
@@ -58,18 +60,21 @@ export function TagsImovel({ imovel }: { imovel: Imovel }) {
  */
 export function PrecosCard({ imovel }: { imovel: Imovel }) {
 	const valores: Record<string, unknown> = imovel;
-	return finalidadesDoImovel(imovel.finalidade).map((f) => (
+	return finalidadesDoImovel(imovel.finalidade).map((finalidade) => (
 		<p
-			key={f.codigo}
-			title={f.nome}
-			aria-label={`${f.nome}: ${valores[f.campo] ? Number(valores[f.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Valor não informado"}`}
-			className={`crm-card-price price-${f.codigo}`}
+			key={finalidade.codigo}
+			title={finalidade.nome}
+			aria-label={`${finalidade.nome}: ${valores[finalidade.campo] ? Number(valores[finalidade.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Valor não informado"}`}
+			className={`crm-card-price price-${finalidade.codigo}`}
 		>
-			{valores[f.campo]
-				? Number(valores[f.campo]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-				: "Sob consulta"}
-			{f.codigo === "aluguel" && <small> / mês</small>}
-			{f.codigo === "temporada" && <small> / diária</small>}
+			{valores[finalidade.campo] ?
+				Number(valores[finalidade.campo]).toLocaleString("pt-BR", {
+					style: "currency",
+					currency: "BRL",
+				})
+			:	"Sob consulta"}
+			{finalidade.codigo === "aluguel" && <small> / mês</small>}
+			{finalidade.codigo === "temporada" && <small> / diária</small>}
 		</p>
 	));
 }

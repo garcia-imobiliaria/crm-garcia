@@ -26,30 +26,34 @@ export function agruparPontos<T extends ComCoordenadas>(
 ): Grupo<T>[] {
 	const escala = 256 * 2 ** zoom;
 	const pontos = itens
-		.map((i) => {
-			const lat = Number(i.latitude),
-				lng = Number(i.longitude),
-				s = Math.sin((lat * Math.PI) / 180);
+		.map((item) => {
+			const lat = Number(item.latitude),
+				lng = Number(item.longitude),
+				seno = Math.sin((lat * Math.PI) / 180);
 			return {
-				...i,
+				...item,
 				lat,
 				lng,
 				x: ((lng + 180) / 360) * escala,
-				y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * escala,
+				y: (0.5 - Math.log((1 + seno) / (1 - seno)) / (4 * Math.PI)) * escala,
 			};
 		})
-		.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+		.filter((ponto) => Number.isFinite(ponto.x) && Number.isFinite(ponto.y));
 	const grupos: Grupo<T>[] = [];
-	for (const p of pontos.sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
-		const g = grupos.find((g) => Math.hypot(p.x - g.x, p.y - g.y) <= raio);
-		if (g) {
-			g.itens.push(p);
-			const n = g.itens.length;
-			g.x += (p.x - g.x) / n;
-			g.y += (p.y - g.y) / n;
-			g.lat += (p.lat - g.lat) / n;
-			g.lng += (p.lng - g.lng) / n;
-		} else grupos.push({ x: p.x, y: p.y, lat: p.lat, lng: p.lng, itens: [p] });
+	for (const ponto of pontos.sort((primeiro, segundo) =>
+		String(primeiro.id).localeCompare(String(segundo.id)),
+	)) {
+		const grupo = grupos.find(
+			(candidato) => Math.hypot(ponto.x - candidato.x, ponto.y - candidato.y) <= raio,
+		);
+		if (grupo) {
+			grupo.itens.push(ponto);
+			const quantidade = grupo.itens.length;
+			grupo.x += (ponto.x - grupo.x) / quantidade;
+			grupo.y += (ponto.y - grupo.y) / quantidade;
+			grupo.lat += (ponto.lat - grupo.lat) / quantidade;
+			grupo.lng += (ponto.lng - grupo.lng) / quantidade;
+		} else grupos.push({ x: ponto.x, y: ponto.y, lat: ponto.lat, lng: ponto.lng, itens: [ponto] });
 	}
 	return grupos;
 }
@@ -63,20 +67,20 @@ export function agruparPontos<T extends ComCoordenadas>(
  */
 export function focoInicial<T extends ComCoordenadas>(itens: T[]): T[] {
 	if (itens.length < 3) return itens;
-	const rad = (x: number) => (x * Math.PI) / 180;
-	const distancia = (a: ComCoordenadas, b: ComCoordenadas) => {
-		const lat = rad(Number(b.latitude) - Number(a.latitude)),
-			lng = rad(Number(b.longitude) - Number(a.longitude));
-		const h =
+	const radianos = (graus: number) => (graus * Math.PI) / 180;
+	const distancia = (origem: ComCoordenadas, destino: ComCoordenadas) => {
+		const lat = radianos(Number(destino.latitude) - Number(origem.latitude)),
+			lng = radianos(Number(destino.longitude) - Number(origem.longitude));
+		const haversine =
 			Math.sin(lat / 2) ** 2 +
-			Math.cos(rad(Number(a.latitude))) *
-				Math.cos(rad(Number(b.latitude))) *
+			Math.cos(radianos(Number(origem.latitude))) *
+				Math.cos(radianos(Number(destino.latitude))) *
 				Math.sin(lng / 2) ** 2;
-		return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+		return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(haversine)));
 	};
 	let maior: T[] = [];
 	for (const centro of itens) {
-		const proximos = itens.filter((i) => distancia(centro, i) <= 25);
+		const proximos = itens.filter((item) => distancia(centro, item) <= 25);
 		if (proximos.length > maior.length) maior = proximos;
 	}
 	return maior.length > itens.length / 2 ? maior : itens;
@@ -90,35 +94,42 @@ export function focoInicial<T extends ComCoordenadas>(itens: T[]): T[] {
  * @returns The polygon vertices.
  */
 export function contornoGrupo(itens: Coordenada[]): Coordenada[] {
-	const p = [
-		...new Map(itens.map((i) => [`${i.lat},${i.lng}`, { lat: i.lat, lng: i.lng }])).values(),
-	].sort((a, b) => a.lng - b.lng || a.lat - b.lat);
-	const cruz = (a: Coordenada, b: Coordenada, c: Coordenada) =>
-		(b.lng - a.lng) * (c.lat - a.lat) - (b.lat - a.lat) * (c.lng - a.lng);
+	const pontos = [
+		...new Map(
+			itens.map((item) => [`${item.lat},${item.lng}`, { lat: item.lat, lng: item.lng }]),
+		).values(),
+	].sort((primeiro, segundo) => primeiro.lng - segundo.lng || primeiro.lat - segundo.lat);
+	const cruz = (origem: Coordenada, meio: Coordenada, destino: Coordenada) =>
+		(meio.lng - origem.lng) * (destino.lat - origem.lat) -
+		(meio.lat - origem.lat) * (destino.lng - origem.lng);
 	const metade = (lista: Coordenada[]) => {
-		const h: Coordenada[] = [];
-		for (const x of lista) {
-			for (let a = h.at(-2), b = h.at(-1); a && b && cruz(a, b, x) <= 0; a = h.at(-2), b = h.at(-1))
-				h.pop();
-			h.push(x);
+		const casca: Coordenada[] = [];
+		for (const ponto of lista) {
+			for (
+				let penultimo = casca.at(-2), ultimo = casca.at(-1);
+				penultimo && ultimo && cruz(penultimo, ultimo, ponto) <= 0;
+				penultimo = casca.at(-2), ultimo = casca.at(-1)
+			)
+				casca.pop();
+			casca.push(ponto);
 		}
-		return h;
+		return casca;
 	};
-	const a = metade(p),
-		b = metade([...p].reverse());
-	a.pop();
-	b.pop();
-	const hull = [...a, ...b];
+	const inferior = metade(pontos),
+		superior = metade([...pontos].reverse());
+	inferior.pop();
+	superior.pop();
+	const hull = [...inferior, ...superior];
 	if (hull.length >= 3) return hull;
 	const margem = 0.00012,
-		s = Math.min(...p.map((x) => x.lat)) - margem,
-		n = Math.max(...p.map((x) => x.lat)) + margem,
-		w = Math.min(...p.map((x) => x.lng)) - margem,
-		e = Math.max(...p.map((x) => x.lng)) + margem;
+		sul = Math.min(...pontos.map((ponto) => ponto.lat)) - margem,
+		norte = Math.max(...pontos.map((ponto) => ponto.lat)) + margem,
+		oeste = Math.min(...pontos.map((ponto) => ponto.lng)) - margem,
+		leste = Math.max(...pontos.map((ponto) => ponto.lng)) + margem;
 	return [
-		{ lat: s, lng: w },
-		{ lat: n, lng: w },
-		{ lat: n, lng: e },
-		{ lat: s, lng: e },
+		{ lat: sul, lng: oeste },
+		{ lat: norte, lng: oeste },
+		{ lat: norte, lng: leste },
+		{ lat: sul, lng: leste },
 	];
 }

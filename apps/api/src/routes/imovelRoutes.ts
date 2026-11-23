@@ -2,28 +2,39 @@
 // Endpoints usados tanto pelo Web (site/painel) quanto pelo App Mobile.
 
 import express from "express";
-const router = express.Router();
 
+import { LIMITE_FOTO } from "@crm/domain/src/armazenamento/arquivosLocais";
+import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+
+import * as arquivo from "../controllers/arquivoController";
+import { listarCaracteristicas } from "../controllers/caracteristicaController";
+import * as contatos from "../controllers/contatoController";
+import * as contratos from "../controllers/contratoController";
+import * as documentosImovel from "../controllers/documentoImovelController";
+import * as documentosContato from "../controllers/documentosContatoController";
+import * as enderecoSugestoesController from "../controllers/enderecoSugestoesController";
+import * as fotos from "../controllers/fotoController";
+import * as geocodificacaoController from "../controllers/geocodificacaoController";
+import * as grupoOlxController from "../controllers/grupoOlxController";
 import {
+	atualizarImovel,
+	buscarImovel,
 	criarImovel,
 	listarImoveis,
-	buscarImovel,
-	atualizarImovel,
+	opcoesCadastro,
 	removerImovel,
 } from "../controllers/imovelController";
-
-import validarImovel from "../middlewares/validarImovel";
+import * as solicitacoes from "../controllers/solicitacaoController";
 import autenticar from "../middlewares/autenticar";
 import autorizar from "../middlewares/autorizar";
 import validarId from "../middlewares/validarId";
-import {
-	solicitarExclusao,
-	listarSolicitacoes,
-	revisarSolicitacao,
-} from "../controllers/exclusaoController";
-import { listarCaracteristicas } from "../controllers/caracteristicaController";
+
+import rotasMapeamento from "./mapeamento";
+
+const router = express.Router();
 
 router.use(autenticar);
+router.use("/mapeamento", rotasMapeamento);
 router.post(
 	"/enderecos/sugestoes",
 	autorizar("administrador", "gerente", "corretor"),
@@ -43,12 +54,9 @@ router.post(
 	"/imoveis/:id/fechamento",
 	autorizar("administrador", "gerente"),
 	validarId,
-	fechamentoController.fechar,
+	arquivo.fechar,
 );
-import * as avancado from "../controllers/cadastroAvancadoController";
-import * as contatos from "../controllers/contatoController";
-import * as documentosContato from "../controllers/documentosContatoController";
-import { CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+
 const equipeContatos = autorizar("administrador", "gerente", "corretor");
 router.get("/contatos/:id/foto", equipeContatos, validarId, documentosContato.lerFoto);
 router.put(
@@ -105,6 +113,8 @@ router.post(
 const gestaoContratos = autorizar("administrador", "gerente");
 const equipeContratos = autorizar("administrador", "gerente", "corretor");
 // As rotas fixas vêm antes das de `:id`.
+router.get("/contratos/proprios", gestaoContratos, contratos.proprios);
+router.put("/contratos/proprios", gestaoContratos, contratos.proprios);
 router.get("/contratos/modelo-base", gestaoContratos, contratos.modeloBase);
 router.get("/contratos/configuracao", equipeContratos, contratos.configuracao);
 router.put("/contratos/configuracao", gestaoContratos, contratos.configuracao);
@@ -113,6 +123,7 @@ router.post("/contratos", equipeContratos, contratos.salvar);
 router.get("/contratos/:id", equipeContratos, validarId, contratos.detalhe);
 router.put("/contratos/:id", equipeContratos, validarId, contratos.salvar);
 router.delete("/contratos/:id", gestaoContratos, validarId, contratos.excluir);
+router.get("/contratos/:id/vistoria/:formato", gestaoContratos, validarId, contratos.vistoria);
 router.get("/contratos/:id/baixar/:formato", gestaoContratos, validarId, contratos.baixar);
 router.post(
 	"/contratos/:id/documentos",
@@ -121,9 +132,15 @@ router.post(
 	express.raw({ type: [...AGREEMENT_FILE_TYPES], limit: "10mb" }),
 	contratos.anexar,
 );
+router.delete(
+	"/contratos/:id/documentos/:arquivoId",
+	gestaoContratos,
+	validarId,
+	contratos.excluirArquivo,
+);
 router.get("/contratos/:id/documentos/:arquivoId", gestaoContratos, validarId, contratos.arquivo);
 
-router.get("/opcoes-cadastro", autorizar("administrador", "gerente", "corretor"), avancado.opcoes);
+router.get("/opcoes-cadastro", autorizar("administrador", "gerente", "corretor"), opcoesCadastro);
 router.post("/contatos", autorizar("administrador", "gerente", "corretor"), contatos.salvar);
 router.put(
 	"/contatos/:id",
@@ -135,58 +152,51 @@ router.post(
 	"/arquivo/:id/reabrir",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
-	arquivoReaberturaController.reabrir,
+	arquivo.reabrir,
 );
-router.get("/arquivo", autorizar("administrador", "gerente", "corretor"), avancado.listarArquivo);
-router.post("/arquivo", autorizar("administrador", "gerente", "corretor"), avancado.salvarArquivo);
+router.get("/arquivo", autorizar("administrador", "gerente", "corretor"), arquivo.listar);
+router.post("/arquivo", autorizar("administrador", "gerente", "corretor"), arquivo.registrar);
 router.get(
 	"/arquivo/:id",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
-	avancado.buscarArquivo,
+	arquivo.detalhar,
 );
 router.put(
 	"/arquivo/:id",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
-	avancado.salvarArquivo,
+	arquivo.editar,
 );
 router.post(
 	"/imoveis/:id/documentos",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
 	express.raw({ type: "application/pdf", limit: "10mb" }),
-	avancado.anexar,
+	documentosImovel.anexar,
 );
-router.get("/documentos/:id", validarId, avancado.lerDocumento);
-router.delete("/documentos/:id", validarId, avancado.removerDocumento);
-import * as edicoes from "../controllers/edicaoController";
+router.get("/documentos/:id", validarId, documentosImovel.ler);
+router.delete("/documentos/:id", validarId, documentosImovel.remover);
+
 router.get(
 	"/solicitacoes-edicao",
 	autorizar("administrador", "gerente", "corretor"),
-	edicoes.listar,
+	solicitacoes.listarEdicoes,
 );
 router.post(
 	"/solicitacoes-edicao/:id/revisao",
 	autorizar("administrador", "gerente"),
 	validarId,
-	edicoes.revisar,
+	solicitacoes.revisarEdicao,
 );
-import * as fotos from "../controllers/fotoController";
+
 router.post(
 	"/imoveis/:id/fotos/remover",
 	autorizar("administrador", "gerente", "corretor", "marketing"),
 	validarId,
 	fotos.removerLote,
 );
-import { LIMITE_FOTO } from "../services/arquivosLocais";
-import * as geocodificacaoController from "../controllers/geocodificacaoController";
-import * as enderecoSugestoesController from "../controllers/enderecoSugestoesController";
-import * as contratos from "../controllers/contratoController";
-import { AGREEMENT_FILE_TYPES } from "@crm/shared";
-import * as grupoOlxController from "../controllers/grupoOlxController";
-import * as fechamentoController from "../controllers/fechamentoController";
-import * as arquivoReaberturaController from "../controllers/arquivoReaberturaController";
+
 router.get("/arquivos/:nome", fotos.ler);
 router.post(
 	"/imoveis/:id/fotos",
@@ -214,19 +224,13 @@ router.delete(
 	fotos.remover,
 );
 router.get("/caracteristicas", listarCaracteristicas);
-router.post(
-	"/imoveis",
-	autorizar("administrador", "gerente", "corretor"),
-	validarImovel,
-	criarImovel,
-);
+router.post("/imoveis", autorizar("administrador", "gerente", "corretor"), criarImovel);
 router.get("/imoveis", listarImoveis);
 router.get("/imoveis/:id", validarId, buscarImovel);
 router.put(
 	"/imoveis/:id",
 	autorizar("administrador", "gerente", "corretor"),
 	validarId,
-	validarImovel,
 	atualizarImovel,
 );
 router.delete("/imoveis/:id", autorizar("administrador", "gerente"), validarId, removerImovel);
@@ -234,18 +238,18 @@ router.post(
 	"/imoveis/:id/solicitacoes-exclusao",
 	autorizar("corretor"),
 	validarId,
-	solicitarExclusao,
+	solicitacoes.solicitarExclusao,
 );
 router.get(
 	"/solicitacoes-exclusao",
 	autorizar("administrador", "gerente", "corretor"),
-	listarSolicitacoes,
+	solicitacoes.listarExclusoes,
 );
 router.post(
 	"/solicitacoes-exclusao/:id/revisao",
 	autorizar("administrador", "gerente"),
 	validarId,
-	revisarSolicitacao,
+	solicitacoes.revisarExclusao,
 );
 
 export default router;

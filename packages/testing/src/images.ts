@@ -2,8 +2,8 @@ import { deflateSync } from "node:zlib";
 
 const PNG_SIGNATURE = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-	let crc = n;
+const CRC_TABLE = Array.from({ length: 256 }, (_, byte) => {
+	let crc = byte;
 	for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
 	return crc >>> 0;
 });
@@ -74,9 +74,9 @@ export function png({
 	view.setUint32(4, height);
 	header.set([8, 2, 0, 0, 0], 8);
 	const row = new Uint8Array(1 + width * 3);
-	for (let x = 0; x < width; x++) row.set(rgb, 1 + x * 3);
+	for (let column = 0; column < width; column++) row.set(rgb, 1 + column * 3);
 	const raw = new Uint8Array(row.length * height);
-	for (let y = 0; y < height; y++) raw.set(row, y * row.length);
+	for (let rowNumber = 0; rowNumber < height; rowNumber++) raw.set(row, rowNumber * row.length);
 	const parts = [
 		PNG_SIGNATURE,
 		chunk("IHDR", header),

@@ -35,4 +35,4 @@ Enforced by `test/estrutura-rotas.test.ts` (`lib/estrutura-rotas.ts`), the `no-r
 
 ## Seeing the running app
 
-`.mcp.json` registers `next-devtools` (dev-server errors, routes, logs) and `playwright` (open pages, click, screenshot, accessibility snapshot). With `bun run db:up`, `bun run db:seed`, `bun run dev:api` and `bun run dev:web` running, log in at http://localhost:3001/login with an account `bun run db:seed` printed, and screenshot the page before and after a visual change.
+`.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) register `next-devtools` (dev-server errors, routes, logs) and `playwright` (open pages, click, screenshot, accessibility snapshot). With `bun run db:up`, `bun run db:seed`, `bun run dev:api` and `bun run dev:web` running, log in at http://localhost:3001/login with an account `bun run db:seed` printed, and screenshot the page before and after a visual change. For a review of many screens, use the seeded test stack in `docs/qa/README.md`.

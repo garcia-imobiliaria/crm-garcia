@@ -1,18 +1,20 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
+
+import { test } from "vitest";
+
 import { agruparPontos, focoInicial } from "../lib/agrupamento-mapa";
 
 test("pinos pequenos se agrupam somente quando encostam, e se separam com zoom", () => {
-	const a = { id: "a", latitude: 0, longitude: 0 };
-	const distancia = (px: number) => ({
+	const ponto = { id: "a", latitude: 0, longitude: 0 };
+	const distancia = (pixels: number) => ({
 		id: "b",
 		latitude: 0,
-		longitude: (px * 360) / (256 * 2 ** 10),
+		longitude: (pixels * 360) / (256 * 2 ** 10),
 	});
-	assert.equal(agruparPontos([a, distancia(21)], 10).length, 1);
-	assert.equal(agruparPontos([a, distancia(23)], 10).length, 2);
-	assert.equal(agruparPontos([a, distancia(21)], 11).length, 2);
-	assert.equal(agruparPontos([a, { ...a, id: "c" }], 21)[0].itens.length, 2);
+	assert.equal(agruparPontos([ponto, distancia(21)], 10).length, 1);
+	assert.equal(agruparPontos([ponto, distancia(23)], 10).length, 2);
+	assert.equal(agruparPontos([ponto, distancia(21)], 11).length, 2);
+	assert.equal(agruparPontos([ponto, { ...ponto, id: "c" }], 21)[0].itens.length, 2);
 });
 
 test("abertura destaca a concentração principal sem perder o acervo original", () => {

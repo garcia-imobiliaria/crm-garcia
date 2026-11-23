@@ -1,8 +1,11 @@
 "use client";
-import { useState } from "react";
+
 import { useRouter } from "next/navigation";
-import { enviarApi } from "@/lib/api-client";
+import { useState } from "react";
+
 import { acknowledgement } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
 
 /**
  * Logout button.

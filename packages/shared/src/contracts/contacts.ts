@@ -1,9 +1,11 @@
 import * as z from "zod";
+
 import {
 	contactRoleSchema,
 	effectiveContactRoleSchema,
-	personTypeSchema,
 	linkRoleSchema,
+	personTypeSchema,
+	propertyContactRoleSchema,
 } from "./enums";
 import { propertySnapshot } from "./properties";
 
@@ -37,6 +39,7 @@ export const CONTACT_BANK_FIELDS = [
 	"documento",
 	"pix_tipo",
 	"pix",
+	"repasse_metodo",
 ] as const;
 
 /** Longest value of an address or bank field, as the API accepts it. */
@@ -163,6 +166,7 @@ export const contactInput = z
 				documento: inputField,
 				pix_tipo: inputField,
 				pix: inputField,
+				repasse_metodo: z.enum(["transferencia", "pix", "dinheiro", "cheque", "boleto"]).nullish(),
 			})
 			.strict()
 			.optional(),
@@ -311,7 +315,7 @@ export type ContactDocumentRecord = z.infer<typeof contactDocumentRecord>;
 
 /** Property linked to a contact, with the contact's roles on it. */
 export const contactLinkedProperty = propertySnapshot.extend({
-	papeis: z.array(linkRoleSchema),
+	papeis: z.array(propertyContactRoleSchema),
 });
 
 /** One entry of a contact's history. `id` is a `bigint` column, so the API sends it as text. */

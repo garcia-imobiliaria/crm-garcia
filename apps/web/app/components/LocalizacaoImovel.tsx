@@ -1,7 +1,11 @@
 "use client";
+
 import { useEffect, useRef, useState } from "react";
-import type { Coordenada } from "@/lib/tipos";
+
 import { carregarGoogle } from "./MapaImoveis";
+
+import type { Coordenada } from "@/lib/tipos";
+
 import type { PontoEndereco } from "./tipos";
 
 /**
@@ -59,8 +63,9 @@ export default function LocalizacaoImovel({
 			mapa: google.maps.Map | undefined,
 			marcador: google.maps.marker.AdvancedMarkerElement | undefined;
 		const listeners: google.maps.MapsEventListener[] = [];
-		carregarGoogle(chave)
-			.then(async () => {
+		const iniciarMapa = async () => {
+			try {
+				await carregarGoogle(chave);
 				const { Map } = await google.maps.importLibrary("maps");
 				const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
 				if (cancelado) return;
@@ -72,11 +77,11 @@ export default function LocalizacaoImovel({
 					mapTypeControl: true,
 					streetViewControl: false,
 				});
-				const definir = (p: Coordenada) => {
+				const definir = (ponto: Coordenada) => {
 					if (!marcador) {
 						marcador = new AdvancedMarkerElement({
 							map: mapa,
-							position: p,
+							position: ponto,
 							gmpDraggable: editar,
 							title: "Localização do imóvel",
 						});
@@ -88,25 +93,26 @@ export default function LocalizacaoImovel({
 								if (solto) callback.current?.(new google.maps.LatLng(solto).toJSON());
 							});
 						}
-					} else marcador.position = p;
+					} else marcador.position = ponto;
 				};
 				if (temPonto) definir(pos);
 				if (editar) {
 					listeners.push(
-						mapa.addListener("click", (e: google.maps.MapMouseEvent) => {
-							if (!e.latLng) return;
-							definir(e.latLng.toJSON());
-							callback.current?.(e.latLng.toJSON());
+						mapa.addListener("click", (evento: google.maps.MapMouseEvent) => {
+							if (!evento.latLng) return;
+							definir(evento.latLng.toJSON());
+							callback.current?.(evento.latLng.toJSON());
 						}),
 					);
 				}
-			})
-			.catch(() => {
+			} catch {
 				if (!cancelado) setErro("Não foi possível carregar o mapa.");
-			});
+			}
+		};
+		void iniciarMapa();
 		return () => {
 			cancelado = true;
-			listeners.forEach((l) => l.remove());
+			listeners.forEach((ouvinte) => ouvinte.remove());
 			if (marcador) marcador.map = null;
 		};
 	}, [chave, editar, lat, lng, temPonto]);
@@ -126,19 +132,19 @@ export default function LocalizacaoImovel({
 			{!temPonto && (
 				<p className="crm-notice">
 					Localização exata ainda não cadastrada.{" "}
-					{editar
-						? "Clique no mapa ou informe as coordenadas e salve o imóvel."
-						: "Defina o ponto na edição do imóvel para exibir o marcador. O mapa mostra apenas uma visão de referência."}
+					{editar ?
+						"Clique no mapa ou informe as coordenadas e salve o imóvel."
+					:	"Defina o ponto na edição do imóvel para exibir o marcador. O mapa mostra apenas uma visão de referência."
+					}
 				</p>
 			)}
-			{editar ? (
+			{editar ?
 				<p className="crm-muted">
-					{chave
-						? "Clique no mapa ou arraste o pino para ajustar o ponto exato."
-						: "Use as coordenadas manuais enquanto o mapa não estiver configurado."}
+					{chave ?
+						"Clique no mapa ou arraste o pino para ajustar o ponto exato."
+					:	"Use as coordenadas manuais enquanto o mapa não estiver configurado."}
 				</p>
-			) : (
-				<>
+			:	<>
 					<p>{texto || "Endereço não informado"}</p>
 					<div className="crm-action-row">
 						<a
@@ -165,7 +171,7 @@ export default function LocalizacaoImovel({
 						</button>
 					</div>
 				</>
-			)}
+			}
 		</section>
 	);
 }

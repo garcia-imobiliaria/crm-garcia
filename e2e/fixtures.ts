@@ -1,16 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test as base, expect, type Page } from "@playwright/test";
-import type { Perfil } from "@crm/shared";
+import { test as base, expect } from "@playwright/test";
+
 import {
-	emailTeste,
 	decodeSessions,
+	emailTeste,
 	NOME_COOKIE,
 	presente,
 	reseedFor,
 	SENHA_TESTE,
-	type Session,
 	StackClient,
 } from "@crm/testing";
+
+import type { Page } from "@playwright/test";
+
+import type { Perfil } from "@crm/shared";
+import type { Session } from "@crm/testing";
 
 // Um worker novo (após uma falha) não pode repetir e-mails e títulos já criados na mesma execução.
 reseedFor(`${String(process.pid)}-${String(Date.now())}`);
@@ -50,9 +54,9 @@ async function sessaoDe(perfil: Perfil): Promise<Session> {
 	// Normalmente a sessão vem do `globalSetup`; o login aqui é só a alternativa.
 	const compartilhada = decodeSessions(process.env.E2E_SESSIONS)[perfil];
 	const nova =
-		compartilhada === undefined
-			? await cliente.login(emailTeste(perfil), SENHA_TESTE)
-			: cliente.withToken(compartilhada);
+		compartilhada === undefined ?
+			await cliente.login(emailTeste(perfil), SENHA_TESTE)
+		:	cliente.withToken(compartilhada);
 	sessoes.set(perfil, nova);
 	return nova;
 }
@@ -147,22 +151,27 @@ export async function entrarPelaInterface(page: Page, perfil: Perfil): Promise<v
  * @param page - Página já carregada e estável.
  */
 export async function expectAccessible(page: Page): Promise<void> {
+	// Depois de uma navegação no cliente, o Next atualiza o <title> logo após o conteúdo; o axe
+	// rodando antes disso acusava "document-title" de forma intermitente.
+	await expect(page).toHaveTitle(/\S/);
 	const resultado = await new AxeBuilder({ page })
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
 		.analyze();
 	const graves = resultado.violations.filter(
-		(v) => v.impact === "serious" || v.impact === "critical",
+		(violacao) => violacao.impact === "serious" || violacao.impact === "critical",
 	);
 	// `soft`: uma execução lista as violações de todas as páginas, não só a primeira.
 	expect
 		.soft(
 			graves.map(
-				(v) =>
-					`${v.id} (${String(v.nodes.length)}): ${v.help}\n` +
-					v.nodes
+				(violacao) =>
+					`${violacao.id} (${String(violacao.nodes.length)}): ${violacao.help}\n${violacao.nodes
 						.slice(0, 5)
-						.map((n) => `    ${n.target.join(" ")} — ${n.failureSummary?.split("\n")[1] ?? ""}`)
-						.join("\n"),
+						.map(
+							(alvo) =>
+								`    ${alvo.target.join(" ")} — ${alvo.failureSummary?.split("\n")[1] ?? ""}`,
+						)
+						.join("\n")}`,
 			),
 			`Violações em ${page.url()}`,
 		)

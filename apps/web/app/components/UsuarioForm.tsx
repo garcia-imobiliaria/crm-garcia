@@ -1,8 +1,14 @@
 "use client";
-import { useState, type SubmitEvent } from "react";
-import { enviarApi } from "@/lib/api-client";
-import { mensagemDeErro } from "./tipos";
+
+import { useState } from "react";
+
 import { createUserResponse } from "@crm/shared";
+
+import { enviarApi } from "@/lib/api-client";
+
+import { mensagemDeErro } from "./tipos";
+
+import type { SubmitEvent } from "react";
 
 /**
  * Form that creates a team member's account.
@@ -13,9 +19,9 @@ export default function UsuarioForm() {
 	const [enviando, setEnviando] = useState(false);
 	const [erro, setErro] = useState("");
 	const [sucesso, setSucesso] = useState("");
-	async function salvar(e: SubmitEvent<HTMLFormElement>) {
-		e.preventDefault();
-		const form = e.currentTarget;
+	async function salvar(evento: SubmitEvent<HTMLFormElement>) {
+		evento.preventDefault();
+		const form = evento.currentTarget;
 		const dados = Object.fromEntries(new FormData(form));
 		setEnviando(true);
 		setErro("");
@@ -24,8 +30,8 @@ export default function UsuarioForm() {
 			await enviarApi("/usuarios", createUserResponse, { body: dados });
 			form.reset();
 			setSucesso("Usuário cadastrado. Ele já pode entrar no painel.");
-		} catch (err) {
-			setErro(mensagemDeErro(err));
+		} catch (falha) {
+			setErro(mensagemDeErro(falha));
 		} finally {
 			setEnviando(false);
 		}

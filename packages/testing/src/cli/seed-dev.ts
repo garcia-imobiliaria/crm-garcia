@@ -1,15 +1,20 @@
 // Fills a development database with the realistic baseline through the panel API.
-// Usage: SEED_ADMIN_EMAIL=… SEED_ADMIN_PASSWORD=… bun run db:seed [--allow-non-empty]
+// Usage: SEED_ADMIN_EMAIL=… SEED_ADMIN_PASSWORD=… bun run db:seed [--allow-non-empty] [--no-photos]
 import { randomUUID } from "node:crypto";
-import { createUserResponse, propertyListResponse, type Perfil } from "@crm/shared";
+
+import { createUserResponse, propertyListResponse } from "@crm/shared";
+
 import { buildUser } from "../builders/user";
 import { seedBaseline, summarizeSeed } from "../seed";
 import { checked, StackClient } from "../stack-client";
+
+import type { Perfil } from "@crm/shared";
 
 const baseUrl = process.env.SEED_BASE_URL ?? "http://localhost:3001";
 const adminEmail = process.env.SEED_ADMIN_EMAIL;
 const adminPassword = process.env.SEED_ADMIN_PASSWORD;
 const allowNonEmpty = process.argv.includes("--allow-non-empty");
+const photos = !process.argv.includes("--no-photos");
 
 console.log(`Seed target: ${baseUrl}`);
 if (adminEmail === undefined || adminPassword === undefined) {
@@ -49,6 +54,7 @@ async function createActor(perfil: Perfil) {
 const manager = await createActor("gerente");
 const agent = await createActor("corretor");
 const manifest = await seedBaseline(client, {
+	photos,
 	sessions: { administrador: admin, gerente: manager.session, corretor: agent.session },
 });
 

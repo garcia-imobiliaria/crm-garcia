@@ -1,6 +1,9 @@
-import { PROPERTY_TYPES, type PropertyInput, type Purpose } from "@crm/shared";
+import { PROPERTY_TYPES } from "@crm/shared";
+
 import { postalCode } from "../documents";
 import { faker } from "../faker";
+
+import type { PropertyInput, Purpose } from "@crm/shared";
 
 type PropertyType = (typeof PROPERTY_TYPES)[number];
 
@@ -125,9 +128,10 @@ function isPropertyType(value: unknown): value is PropertyType {
  */
 export function buildProperty(overrides: Partial<PropertyInput> = {}): PropertyInput {
 	// A type or purpose given by the caller drives the generated sizes and prices.
-	const type = isPropertyType(overrides.tipo_imovel)
-		? overrides.tipo_imovel
-		: faker.helpers.arrayElement(PROPERTY_TYPES);
+	const type =
+		isPropertyType(overrides.tipo_imovel) ?
+			overrides.tipo_imovel
+		:	faker.helpers.arrayElement(PROPERTY_TYPES);
 	const profile = PROFILES[type];
 	const purpose = overrides.finalidade ?? faker.helpers.weightedArrayElement(PURPOSES_BY_WEIGHT);
 	const purposes = purpose.split("_");

@@ -1,10 +1,21 @@
 "use client";
-import { LimitesMapa, mensagemDeErro } from "./tipos";
-import { lerPaginaCatalogo } from "@/lib/catalogo";
-import type { Imovel } from "@/lib/tipos";
+
 import { useEffect, useRef, useState } from "react";
+
+import { carregarAcervo, dentroArea } from "@/lib/acervo-mapa";
 import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-mapa";
+import { chaveLocal, recentesPorLocal } from "@/lib/historico-local";
 import { fecharAoInteragirFora } from "@/lib/janela-mapa";
+
+import CamadaAreas from "./CamadaAreas";
+import { mensagemDeErro } from "./tipos";
+import VistaRua from "./VistaRua";
+
+import type { FichaArea } from "@crm/shared";
+
+import type { Imovel } from "@/lib/tipos";
+
+import type { LimitesMapa } from "./tipos";
 
 declare global {
 	interface Window {
@@ -28,25 +39,27 @@ export function carregarGoogle(key: string): Promise<typeof google.maps> {
 	if (typeof pagina.google?.maps?.importLibrary === "function") return Promise.resolve(google.maps);
 	carregamento ??= new Promise<typeof google.maps>((resolve, reject) => {
 		window.crmGoogleReady = () => resolve(google.maps);
-		const s = document.createElement("script");
-		s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=crmGoogleReady&v=weekly&language=pt-BR&region=BR`;
-		s.async = true;
-		s.onerror = () => {
+		const script = document.createElement("script");
+		script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=crmGoogleReady&v=weekly&language=pt-BR&region=BR`;
+		script.async = true;
+		script.onerror = () => {
 			carregamento = null;
-			reject(Error("Não foi possível carregar o Google Maps."));
+			reject(new Error("Não foi possível carregar o Google Maps."));
 		};
-		document.head.appendChild(s);
+		document.head.appendChild(script);
 	});
 	return carregamento;
 }
 function enquadrar(mapa: google.maps.Map | null, itens: Imovel[]) {
 	if (!mapa || !itens.length) return;
-	const b = new google.maps.LatLngBounds();
-	itens.forEach((i) => b.extend({ lat: Number(i.latitude), lng: Number(i.longitude) }));
-	if (b.getNorthEast().equals(b.getSouthWest())) {
-		mapa.setCenter(b.getCenter());
+	const limites = new google.maps.LatLngBounds();
+	itens.forEach((item) =>
+		limites.extend({ lat: Number(item.latitude), lng: Number(item.longitude) }),
+	);
+	if (limites.getNorthEast().equals(limites.getSouthWest())) {
+		mapa.setCenter(limites.getCenter());
 		mapa.setZoom(16);
-	} else mapa.fitBounds(b, 45);
+	} else mapa.fitBounds(limites, 45);
 }
 
 /**
@@ -69,17 +82,33 @@ export default function MapaImoveis({
 	onBounds,
 	restrito,
 	visaoGeral = 0,
+	onHistorico,
 	endpoint = "/api/imoveis",
 	destino = "/imovel",
+	areaSelecionada = null,
+	onArea,
+	exibirAtuais = false,
+	onAtuais,
+	permitirAreas = true,
 }: {
 	mapsKey: string;
 	filtros: string;
 	onBounds: (limites: LimitesMapa | null) => void;
 	restrito: boolean;
 	visaoGeral?: number;
+	onHistorico?: (local: string) => void;
 	endpoint?: string;
 	destino?: string;
+	areaSelecionada?: FichaArea | null;
+	onArea?: (area: FichaArea | null) => void;
+	exibirAtuais?: boolean;
+	onAtuais?: (exibir: boolean) => void;
+	permitirAreas?: boolean;
 }) {
+	const [ferramenta, definirFerramenta] = useState<HTMLSpanElement | null>(null),
+		[camada, definirCamada] = useState<HTMLSpanElement | null>(null),
+		[tipoMapa, trocarMapa] = useState("satellite");
+	const painel = useRef<HTMLDivElement>(null);
 	const acervo = useRef<Imovel[]>([]),
 		enquadrado = useRef(false),
 		pedidoGeral = useRef(visaoGeral);
@@ -88,7 +117,7 @@ export default function MapaImoveis({
 		callback = useRef(onBounds),
 		pontos = useRef(0),
 		[quantidade, setQuantidade] = useState<number | null>(null),
-		[pronto, setPronto] = useState(false),
+		[mapaPronto, guardarMapa] = useState<google.maps.Map | null>(null),
 		[erro, setErro] = useState("");
 	useEffect(() => {
 		callback.current = onBounds;
@@ -111,28 +140,32 @@ export default function MapaImoveis({
 			);
 			callback.current(null);
 		};
-		carregarGoogle(mapsKey)
-			.then(async (g) => {
-				const { Map } = await g.importLibrary("maps");
+		const iniciarMapa = async () => {
+			try {
+				const mapas = await carregarGoogle(mapsKey);
+				const { Map } = await mapas.importLibrary("maps");
 				if (disposed || !container.current) return;
 				map.current = new Map(container.current, {
 					center: { lat: -7.08, lng: -34.85 },
 					zoom: 11,
 					mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID",
-					mapTypeControl: true,
+					mapTypeControl: false,
+					mapTypeId: "satellite",
+					cameraControl: false,
 					mapTypeControlOptions: { mapTypeIds: ["roadmap", "satellite", "hybrid", "terrain"] },
 					streetViewControl: false,
 					fullscreenControl: false,
 				});
 				listener = map.current.addListener("idle", () => {
-					const b = map.current?.getBounds()?.toJSON();
-					if (b && pontos.current > 0) callback.current(b);
+					const limites = map.current?.getBounds()?.toJSON();
+					if (limites && pontos.current > 0) callback.current(limites);
 				});
-				setPronto(true);
-			})
-			.catch((e: unknown) => {
-				if (!disposed) setErro(mensagemDeErro(e));
-			});
+				guardarMapa(map.current);
+			} catch (erro) {
+				if (!disposed) setErro(mensagemDeErro(erro));
+			}
+		};
+		void iniciarMapa();
 		return () => {
 			disposed = true;
 			listener?.remove();
@@ -140,8 +173,8 @@ export default function MapaImoveis({
 		};
 	}, [mapsKey]);
 	useEffect(() => {
-		const mapa = map.current;
-		if (!pronto || !mapa) return;
+		const mapa = mapaPronto;
+		if (!mapa) return;
 		pontos.current = 0;
 		callback.current(null);
 		const abort = new AbortController();
@@ -157,28 +190,37 @@ export default function MapaImoveis({
 			() => info?.close(),
 		);
 		const limpar = () => {
-			markers.splice(0).forEach((m) => (m.map = null));
+			markers.splice(0).forEach((marcador) => (marcador.map = null));
 			area?.setMap(null);
 			info?.close();
 		};
 		void (async () => {
 			try {
 				const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
-				const p = new URLSearchParams(filtros);
-				["north", "south", "east", "west"].forEach((c) => p.delete(c));
-				p.set("localizacao", "com");
-				p.set("limit", "100");
-				let page = 1,
-					pages = 1;
-				do {
-					p.set("page", String(page));
-					const response = await fetch(`${endpoint}?${p}`, { signal: abort.signal });
-					const data = await lerPaginaCatalogo(response, "Não foi possível carregar os pontos.");
-					abort.signal.throwIfAborted();
-					pages = data.total_paginas;
-					imoveis.push(...data.dados.filter((i) => i.latitude != null && i.longitude != null));
-					page++;
-				} while (page <= pages);
+				const parametros = new URLSearchParams(filtros);
+				["north", "south", "east", "west"].forEach((direcao) => parametros.delete(direcao));
+				parametros.set("localizacao", "com");
+				parametros.set("limit", "100");
+				imoveis.push(
+					...(
+						await carregarAcervo(endpoint, parametros.toString(), abort.signal, exibirAtuais)
+					).filter(
+						(item) =>
+							item.latitude != null &&
+							item.longitude != null &&
+							(!areaSelecionada || dentroArea(areaSelecionada, item)),
+					),
+				);
+				if (onHistorico) {
+					const recentes = [
+						...recentesPorLocal(
+							imoveis.filter((item) => !("registro_atual" in item && item.registro_atual)),
+						),
+						...imoveis.filter((item) => "registro_atual" in item && item.registro_atual),
+					];
+					imoveis.length = 0;
+					for (const item of recentes) imoveis.push(item);
+				}
 				if (!abort.signal.aborted) {
 					const { Polygon, InfoWindow } = await google.maps.importLibrary("maps");
 					abort.signal.throwIfAborted();
@@ -187,19 +229,24 @@ export default function MapaImoveis({
 						for (const grupo of agruparPontos(imoveis, mapa.getZoom() || 7)) {
 							const varios = grupo.itens.length > 1;
 							const elemento = document.createElement(varios ? "button" : "a");
-							elemento.className = varios
-								? `crm-map-cluster ${grupo.itens.length >= 10 ? "large" : ""}`
-								: "crm-map-pin";
+							elemento.className =
+								varios ?
+									`crm-map-cluster ${grupo.itens.length >= 10 ? "large" : ""}`
+								:	"crm-map-pin";
 							if (varios) {
 								elemento.setAttribute("type", "button");
 								elemento.textContent = String(grupo.itens.length);
 							} else {
-								elemento.setAttribute("href", `${destino}/${grupo.itens[0].id}`);
+								elemento.setAttribute(
+									"href",
+									`${"registro_atual" in grupo.itens[0] && grupo.itens[0].registro_atual ? "/imovel" : destino}/${grupo.itens[0].id}`,
+								);
 								elemento.appendChild(document.createElement("span"));
 							}
-							const titulo = varios
-								? `${grupo.itens.length} imóveis nesta área`
-								: grupo.itens[0].titulo || "Ver imóvel";
+							const titulo =
+								varios ?
+									`${grupo.itens.length} imóveis nesta área`
+								:	grupo.itens[0].titulo || "Ver imóvel";
 							elemento.setAttribute("aria-label", titulo);
 							elemento.title = titulo;
 							const marcador = new AdvancedMarkerElement({
@@ -214,26 +261,34 @@ export default function MapaImoveis({
 								info?.close();
 								const lista = document.createElement("div");
 								lista.className = "crm-map-cluster-list";
-								const h = document.createElement("strong");
-								h.textContent = titulo;
-								lista.appendChild(h);
-								for (const i of grupo.itens) {
-									const a = document.createElement("a");
-									a.href = `${destino}/${i.id}`;
-									a.textContent = [
-										i.titulo || i.tipo_imovel || "Imóvel",
-										i.numero_apartamento ? `Apt. ${i.numero_apartamento}` : null,
-										i.bairro,
+								const cabecalho = document.createElement("strong");
+								cabecalho.textContent = titulo;
+								lista.appendChild(cabecalho);
+								for (const item of grupo.itens) {
+									const link = document.createElement("a");
+									link.href = `${"registro_atual" in item && item.registro_atual ? "/imovel" : destino}/${item.id}`;
+									link.textContent = [
+										item.titulo || item.tipo_imovel || "Imóvel",
+										item.numero_apartamento ? `Apt. ${item.numero_apartamento}` : null,
+										item.bairro,
 									]
 										.filter(Boolean)
 										.join(" · ");
-									lista.appendChild(a);
+									if (onHistorico && !("registro_atual" in item && item.registro_atual))
+										link.addEventListener("click", (evento) => {
+											evento.preventDefault();
+											onHistorico(chaveLocal(item));
+										});
+									lista.appendChild(link);
 								}
-								info = new InfoWindow({ content: lista, disableAutoPan: true });
+								info = new InfoWindow({ content: lista, disableAutoPan: false });
 								info.open({ map: mapa, anchor: marcador, shouldFocus: false });
 							};
-							elemento.addEventListener("mouseenter", mostrar);
-							elemento.addEventListener("focus", mostrar);
+							if (!varios)
+								elemento.addEventListener("click", (evento) => {
+									evento.preventDefault();
+									mostrar();
+								});
 							if (varios) {
 								const destacar = () => {
 									area?.setMap(null);
@@ -257,16 +312,16 @@ export default function MapaImoveis({
 								elemento.addEventListener("click", () => {
 									destacar();
 									const mesmo = grupo.itens.every(
-										(i) =>
-											Math.abs(i.lat - grupo.lat) < 0.000001 &&
-											Math.abs(i.lng - grupo.lng) < 0.000001,
+										(item) =>
+											Math.abs(item.lat - grupo.lat) < 0.000001 &&
+											Math.abs(item.lng - grupo.lng) < 0.000001,
 									);
 									if (mesmo || (mapa.getZoom() || 7) >= 19) {
 										mostrar();
 									} else {
-										const b = new google.maps.LatLngBounds();
-										grupo.itens.forEach((i) => b.extend({ lat: i.lat, lng: i.lng }));
-										mapa.fitBounds(b, 70);
+										const limites = new google.maps.LatLngBounds();
+										grupo.itens.forEach((item) => limites.extend({ lat: item.lat, lng: item.lng }));
+										mapa.fitBounds(limites, 70);
 									}
 								});
 							}
@@ -281,11 +336,12 @@ export default function MapaImoveis({
 						enquadrado.current = true;
 						enquadrar(mapa, pedidoGeral.current ? imoveis : focoInicial(imoveis));
 					}
-					const b = mapa.getBounds()?.toJSON();
-					callback.current(imoveis.length && b ? b : null);
+					const limites = mapa.getBounds()?.toJSON();
+					callback.current(imoveis.length && limites ? limites : null);
 				}
-			} catch (e) {
-				if (!(e instanceof Error && e.name === "AbortError")) setErro(mensagemDeErro(e));
+			} catch (falha) {
+				if (!(falha instanceof Error && falha.name === "AbortError"))
+					setErro(mensagemDeErro(falha));
 			}
 		})();
 		return () => {
@@ -294,33 +350,102 @@ export default function MapaImoveis({
 			pararFechamento();
 			limpar();
 		};
-	}, [pronto, filtros, endpoint, destino]);
+	}, [mapaPronto, filtros, endpoint, destino, onHistorico, areaSelecionada, exibirAtuais]);
 	return (
-		<>
+		<div ref={painel} className="crm-mapa-integrado">
 			<div ref={container} className="crm-map-canvas" />
+			{mapaPronto && !restrito && (
+				<>
+					<div className="crm-ferramentas-mapa">
+						{[
+							["roadmap", "Mapa"],
+							["satellite", "Satélite"],
+						].map(([valor, rotulo]) => (
+							<button
+								key={valor}
+								type="button"
+								aria-pressed={tipoMapa === valor}
+								onClick={() => {
+									mapaPronto.setMapTypeId(valor);
+									trocarMapa(valor);
+								}}
+							>
+								{rotulo}
+							</button>
+						))}
+						<span ref={definirFerramenta} />
+						<span ref={definirCamada} />
+						{onAtuais && (
+							<button
+								type="button"
+								title="Exibir imóveis"
+								aria-label="Exibir imóveis"
+								aria-pressed={exibirAtuais}
+								onClick={() => onAtuais(!exibirAtuais)}
+							>
+								<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+									<path
+										d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7"
+										fill="none"
+										stroke="currentColor"
+										strokeWidth="2"
+									/>
+								</svg>
+							</button>
+						)}
+					</div>
+					<button
+						type="button"
+						className="crm-mapa-tela-cheia"
+						aria-label="Tela cheia"
+						title="Tela cheia"
+						onClick={() => {
+							if (document.fullscreenElement) void document.exitFullscreen();
+							else void painel.current?.requestFullscreen();
+						}}
+					>
+						⛶
+					</button>
+					{permitirAreas && onArea && (
+						<CamadaAreas
+							mapa={mapaPronto}
+							arquivo={endpoint === "/api/arquivo"}
+							area={areaSelecionada}
+							selecionar={onArea}
+							ferramenta={camada}
+						/>
+					)}
+					<VistaRua mapa={mapaPronto} ferramenta={ferramenta} />
+				</>
+			)}
 			{(!mapsKey || erro) && (
 				<div className="crm-map-unavailable">
 					<span className="crm-map-symbol">⌖</span>
 					<small>PARAÍBA · VISÃO DO ACERVO</small>
 					<h2>
-						{restrito ? "Localização restrita" : erro ? "Mapa indisponível" : "Seu acervo no mapa"}
+						{restrito ?
+							"Localização restrita"
+						: erro ?
+							"Mapa indisponível"
+						:	"Seu acervo no mapa"}
 					</h2>
 					<p>
-						{restrito
-							? "O perfil Marketing não acessa a localização exata dos imóveis."
-							: erro ||
-								"O Google Maps está preparado para ativação. A chave de acesso será configurada quando você decidir habilitar o serviço."}
+						{restrito ?
+							"O perfil Marketing não acessa a localização exata dos imóveis."
+						:	erro ||
+							"O Google Maps está preparado para ativação. A chave de acesso será configurada quando você decidir habilitar o serviço."
+						}
 					</p>
 					<p className="crm-map-caption">
 						Os imóveis continuam disponíveis na lista. Nenhum endereço foi estimado automaticamente.
 					</p>
 				</div>
 			)}
-			{quantidade === 0 && (
+			{quantidade === 0 && !areaSelecionada && (
 				<div className="crm-map-empty-note" role="status">
 					Nenhum imóvel deste filtro tem coordenadas.
 				</div>
 			)}
-		</>
+		</div>
 	);
 }

@@ -1,13 +1,17 @@
+import { describe, expect, test } from "vitest";
+
 import {
 	contactWriteResponse,
+	failureEnvelope,
 	galleryResponse,
+	PERFIS,
 	propertyCreatedResponse,
 	propertyDetailResponse,
 	propertyListResponse,
 	propertyWriteResponse,
 } from "@crm/shared";
 import { buildProperty, checked, faker, item, png, presente, rawData } from "@crm/testing";
-import { describe, expect, test } from "vitest";
+
 import { como, db, ficha, idDe, novoImovel } from "../support/stack";
 
 /**
@@ -91,7 +95,7 @@ describe("cadastro", () => {
 			201,
 			contactWriteResponse,
 		).dados;
-		const i = await novoImovel("corretor", {
+		const imovel = await novoImovel("corretor", {
 			titulo: "",
 			visivel_corretores: true,
 			descricao: "<b>Apartamento</b> completo",
@@ -106,15 +110,15 @@ describe("cadastro", () => {
 				observacoes_internas: "Nota privada",
 			},
 		});
-		expect(i.meta_descricao_site).toBe("Apartamento completo");
+		expect(imovel.meta_descricao_site).toBe("Apartamento completo");
 		checked(
-			await como("corretor").put(`/api/imoveis/${i.id}`, {
+			await como("corretor").put(`/api/imoveis/${imovel.id}`, {
 				dados_complementares: { esquina: true },
 			}),
 			200,
 			propertyWriteResponse,
 		);
-		const meu = await ficha("corretor", i.id);
+		const meu = await ficha("corretor", imovel.id);
 		expect(meu.dados_complementares?.observacoes_internas).toBe("Nota privada");
 		expect(meu.dados_complementares?.aceita_permuta).toBe(true);
 		expect(meu.responsaveis?.captador).toBe("corretor");
@@ -134,9 +138,9 @@ describe("cadastro", () => {
 				})
 			).status,
 		).toBe(403);
-		expect((await como("corretor").put(`/api/imoveis/${i.id}`, { destaque: true })).status).toBe(
-			400,
-		);
+		expect(
+			(await como("corretor").put(`/api/imoveis/${imovel.id}`, { destaque: true })).status,
+		).toBe(400);
 		expect(
 			(
 				await como("gerente").post("/api/imoveis", {
@@ -149,12 +153,12 @@ describe("cadastro", () => {
 	});
 
 	test("ficha: campos da unidade, preferências e histórico persistem sem publicar externamente", async () => {
-		const i = await novoImovel("corretor", {
+		const imovel = await novoImovel("corretor", {
 			numero_apartamento: "1202",
 			andar: 12,
 			valor_condominio: 750,
 		});
-		const url = `/api/imoveis/${i.id}`;
+		const url = `/api/imoveis/${imovel.id}`;
 		const alteracao = {
 			tem_placa: true,
 			exclusividade_captacao: true,
@@ -163,11 +167,11 @@ describe("cadastro", () => {
 			mostrar_valor_site: false,
 		};
 		checked(await como("corretor").put(url, alteracao), 200, propertyWriteResponse);
-		const salvo = await ficha("corretor", i.id);
+		const salvo = await ficha("corretor", imovel.id);
 		expect(salvo.andar).toBe(12);
 		expect(salvo.numero_apartamento).toBe("1202");
 		expect(salvo.publicar_portais).toBe(true);
-		expect(salvo.historico?.some((h) => h.campos.includes("tem_placa"))).toBe(true);
+		expect(salvo.historico?.some((evento) => evento.campos.includes("tem_placa"))).toBe(true);
 		expect((await como("corretor").put(url, { andar: -1 })).status).toBe(400);
 		expect((await como("marketing").put(url, alteracao)).status).toBe(403);
 		const outro = await novoImovel("gerente", { visivel_corretores: true });
@@ -177,7 +181,7 @@ describe("cadastro", () => {
 	});
 
 	test("atributos reagem ao uso comercial e alterações incompatíveis são atômicas", async () => {
-		const i = await novoImovel("gerente", {
+		const imovel = await novoImovel("gerente", {
 			tipo_imovel: "apartamento",
 			em_condominio: true,
 			dados_complementares: { uso: "comercial" },
@@ -185,12 +189,12 @@ describe("cadastro", () => {
 		});
 		expect(
 			(
-				await como("gerente").put(`/api/imoveis/${i.id}`, {
+				await como("gerente").put(`/api/imoveis/${imovel.id}`, {
 					dados_complementares: { uso: "residencial" },
 				})
 			).status,
 		).toBe(400);
-		expect((await ficha("gerente", i.id)).dados_complementares?.uso).toBe("comercial");
+		expect((await ficha("gerente", imovel.id)).dados_complementares?.uso).toBe("comercial");
 	});
 });
 
@@ -220,26 +224,26 @@ describe("fonte única dos dados do imóvel", () => {
 			"SELECT contato_id, percentual FROM imovel_proprietarios WHERE imovel_id = $1 ORDER BY contato_id",
 			[id],
 		);
-		return rows.map((r) => [r.contato_id, Number(r.percentual)]);
+		return rows.map((linha) => [linha.contato_id, Number(linha.percentual)]);
 	}
 
 	test("área do terreno, situação e proprietários vão e voltam por uma única fonte", async () => {
-		const [a, b] = [await contato("corretor", "Dona A"), await contato("corretor", "Dono B")];
+		const [dona, dono] = [await contato("corretor", "Dona A"), await contato("corretor", "Dono B")];
 		const criado = await novoImovel("corretor", {
 			tipo_imovel: "terreno",
 			area_terreno: 350.5,
 			situacao: "em_construcao",
 			proprietarios: [
-				{ id: a, percentual: 60 },
-				{ id: b, percentual: 40 },
+				{ id: dona, percentual: 60 },
+				{ id: dono, percentual: 40 },
 			],
 		});
 		expect(criado.area_terreno).toBe("350.50");
 		expect(criado.situacao).toBe("em_construcao");
 		expect(await vinculos(criado.id)).toEqual(
 			[
-				[a, 60],
-				[b, 40],
+				[dona, 60],
+				[dono, 40],
 			].sort(),
 		);
 
@@ -248,14 +252,20 @@ describe("fonte única dos dados do imóvel", () => {
 		const salvo = checked(lido, 200, propertyDetailResponse).dados;
 		expect(salvo.area_terreno).toBe("350.50");
 		expect(salvo.situacao).toBe("em_construcao");
-		expect(salvo.proprietarios?.map((p) => [p.id, Number(p.percentual)]).sort()).toEqual(
+		expect(
+			salvo.proprietarios
+				?.map((proprietario) => [proprietario.id, Number(proprietario.percentual)])
+				.sort(),
+		).toEqual(
 			[
-				[a, 60],
-				[b, 40],
+				[dona, 60],
+				[dono, 40],
 			].sort(),
 		);
-		expect(salvo.qualidade?.pendencias.map((p) => p.codigo)).not.toContain("proprietario");
-		expect(salvo.qualidade?.pendencias.map((p) => p.codigo)).not.toContain("area");
+		expect(salvo.qualidade?.pendencias.map((pendencia) => pendencia.codigo)).not.toContain(
+			"proprietario",
+		);
+		expect(salvo.qualidade?.pendencias.map((pendencia) => pendencia.codigo)).not.toContain("area");
 		for (const chave of ["area_terreno", "etapa", "proprietarios", "proprietario_id"])
 			expect(rawData(lido).dados_complementares).not.toHaveProperty(chave);
 
@@ -263,7 +273,7 @@ describe("fonte única dos dados do imóvel", () => {
 			await como("corretor").put(url, {
 				area_terreno: 410,
 				situacao: "pronto",
-				proprietarios: [{ id: b, percentual: 100 }],
+				proprietarios: [{ id: dono, percentual: 100 }],
 			}),
 			200,
 			propertyWriteResponse,
@@ -271,8 +281,8 @@ describe("fonte única dos dados do imóvel", () => {
 		const editado = await ficha("corretor", criado.id);
 		expect(editado.area_terreno).toBe("410.00");
 		expect(editado.situacao).toBe("pronto");
-		expect(editado.proprietarios?.map((p) => p.id)).toEqual([b]);
-		expect(await vinculos(criado.id)).toEqual([[b, 100]]);
+		expect(editado.proprietarios?.map((proprietario) => proprietario.id)).toEqual([dono]);
+		expect(await vinculos(criado.id)).toEqual([[dono, 100]]);
 
 		// Uma edição que não envia proprietários não mexe nos vínculos.
 		checked(
@@ -280,7 +290,7 @@ describe("fonte única dos dados do imóvel", () => {
 			200,
 			propertyWriteResponse,
 		);
-		expect(await vinculos(criado.id)).toEqual([[b, 100]]);
+		expect(await vinculos(criado.id)).toEqual([[dono, 100]]);
 		checked(await como("corretor").put(url, { proprietarios: [] }), 200, propertyWriteResponse);
 		expect(await vinculos(criado.id)).toEqual([]);
 		expect((await ficha("corretor", criado.id)).proprietarios).toEqual([]);
@@ -288,8 +298,8 @@ describe("fonte única dos dados do imóvel", () => {
 
 	test("chaves antigas em dados complementares e valores fora da regra são recusados", async () => {
 		const dono = await contato("gerente", "Dono legado");
-		const i = await novoImovel("gerente");
-		const url = `/api/imoveis/${i.id}`;
+		const imovel = await novoImovel("gerente");
+		const url = `/api/imoveis/${imovel.id}`;
 		for (const dados_complementares of [
 			{ area_terreno: 300 },
 			{ etapa: "pronto" },
@@ -329,34 +339,37 @@ describe("fonte única dos dados do imóvel", () => {
 			(await como("gerente").put(url, { proprietarios: [{ id: ausente, percentual: 100 }] }))
 				.status,
 		).toBe(400);
-		expect(await vinculos(i.id)).toEqual([]);
+		expect(await vinculos(imovel.id)).toEqual([]);
 
 		// O banco também recusa as chaves antigas e situações fora da lista.
 		for (const chave of ["area_terreno", "etapa", "proprietarios", "proprietario_id"])
 			await expect(
 				db.query(
 					"UPDATE imoveis SET dados_complementares = jsonb_build_object($2::text, 1) WHERE id = $1",
-					[i.id, chave],
+					[imovel.id, chave],
 				),
 				chave,
 			).rejects.toThrow(/check constraint/);
 		await expect(
-			db.query("UPDATE imoveis SET situacao = 'construcao' WHERE id = $1", [i.id]),
+			db.query("UPDATE imoveis SET situacao = 'construcao' WHERE id = $1", [imovel.id]),
 		).rejects.toThrow(/check constraint/);
 	});
 
 	test("proprietários seguem a matriz de perfis e gravações simultâneas não se misturam", async () => {
-		const [a, b] = [await contato("gerente", "Dono G1"), await contato("gerente", "Dono G2")];
+		const [primeiro, segundo] = [
+			await contato("gerente", "Dono G1"),
+			await contato("gerente", "Dono G2"),
+		];
 		const doGerente = await novoImovel("gerente", { visivel_corretores: true });
 		const url = `/api/imoveis/${doGerente.id}`;
-		const proprietarios = [{ id: a, percentual: 100 }];
+		const proprietarios = [{ id: primeiro, percentual: 100 }];
 		for (const perfil of ["financeiro", "marketing"] as const)
 			expect((await como(perfil).put(url, { proprietarios })).status, perfil).toBe(403);
 		// O corretor que não criou o imóvel não pode propor donos (dado privado).
 		expect((await como("corretor").put(url, { proprietarios })).status).toBe(403);
 		for (const perfil of ["administrador", "gerente"] as const)
 			checked(await como(perfil).put(url, { proprietarios }), 200, propertyWriteResponse);
-		expect(await vinculos(doGerente.id)).toEqual([[a, 100]]);
+		expect(await vinculos(doGerente.id)).toEqual([[primeiro, 100]]);
 		// Quem não é da gestão nem criou o imóvel não vê os proprietários.
 		for (const perfil of ["corretor", "financeiro", "marketing"] as const)
 			expect((await ficha(perfil, doGerente.id)).proprietarios ?? []).toEqual([]);
@@ -369,19 +382,23 @@ describe("fonte única dos dados do imóvel", () => {
 		).toBe(404);
 
 		const conjuntos = [
-			[{ id: a, percentual: 100 }],
+			[{ id: primeiro, percentual: 100 }],
 			[
-				{ id: a, percentual: 30 },
-				{ id: b, percentual: 70 },
+				{ id: primeiro, percentual: 30 },
+				{ id: segundo, percentual: 70 },
 			],
 		];
 		const respostas = await Promise.all(
-			conjuntos.map((p) => como("gerente").put(url, { proprietarios: p })),
+			conjuntos.map((proprietarios) => como("gerente").put(url, { proprietarios })),
 		);
-		for (const r of respostas) checked(r, 200, propertyWriteResponse);
+		for (const resposta of respostas) checked(resposta, 200, propertyWriteResponse);
 		const final = await vinculos(doGerente.id);
 		expect(
-			conjuntos.map((c) => c.map((p): [string, number] => [p.id, p.percentual]).sort()),
+			conjuntos.map((conjunto) =>
+				conjunto
+					.map((proprietario): [string, number] => [proprietario.id, proprietario.percentual])
+					.sort(),
+			),
 		).toContainEqual(final);
 	});
 });
@@ -482,12 +499,12 @@ describe("busca e filtros", () => {
 		const disponiveis = await listar("financeiro", "limit=1");
 		expect(disponiveis.dados).toHaveLength(1);
 		expect(disponiveis.total).toBeGreaterThan(1);
-		expect(disponiveis.dados.every((i) => i.status === "disponivel")).toBe(true);
+		expect(disponiveis.dados.every((imovel) => imovel.status === "disponivel")).toBe(true);
 		const aluguel = await listar(
 			"financeiro",
 			`finalidade=aluguel&cidade=${encodeURIComponent(cidade)}`,
 		);
-		expect(aluguel.dados.map((i) => i.id)).toContain(dupla.id);
+		expect(aluguel.dados.map((imovel) => imovel.id)).toContain(dupla.id);
 		expect((await listar("financeiro", `status=vendido&busca=${sufixo}`)).total).toBe(1);
 		for (const query of [
 			"page=0",
@@ -540,21 +557,21 @@ describe("busca e filtros", () => {
 		const privado = await novoImovel("gerente", { titulo, latitude: -7.1, longitude: -34.85 });
 		const query = `status=todos&busca=${encodeURIComponent(`cartografica ${sufixo}`)}&south=-7.2&north=-7&west=-35&east=-34`;
 		const mapa = await listar("corretor", query);
-		expect(mapa.dados.map((i) => i.id)).toEqual([dentro.id]);
-		expect(mapa.dados.some((i) => [fora.id, privado.id].includes(i.id))).toBe(false);
+		expect(mapa.dados.map((imovel) => imovel.id)).toEqual([dentro.id]);
+		expect(mapa.dados.some((imovel) => [fora.id, privado.id].includes(imovel.id))).toBe(false);
 		// A lista vem do mais novo para o mais antigo; `dentro` fica na primeira página.
 		for (const busca of ["Joao Pessoa venda", "Boulevard Tambau 201"]) {
 			const res = await listar("gerente", `status=todos&busca=${encodeURIComponent(busca)}`);
-			expect(res.dados.map((i) => i.id)).toContain(dentro.id);
+			expect(res.dados.map((imovel) => imovel.id)).toContain(dentro.id);
 		}
 		expect((await como("marketing").get(`/api/imoveis?${query}`)).status).toBe(400);
-		for (const q of [
+		for (const consulta of [
 			"north=3",
 			"south=-91&north=0&west=0&east=1",
 			"south=2&north=1&west=0&east=1",
 			"south=x&north=0&west=0&east=1",
 		])
-			expect((await como("gerente").get(`/api/imoveis?${q}`)).status).toBe(400);
+			expect((await como("gerente").get(`/api/imoveis?${consulta}`)).status).toBe(400);
 	});
 
 	test("comparáveis por m² incluem a área do terreno e preservam modalidade e privacidade", async () => {
@@ -567,7 +584,7 @@ describe("busca e filtros", () => {
 			area_util: null,
 			area_total: null,
 		} as const;
-		const a = await novoImovel("gerente", {
+		const primeiro = await novoImovel("gerente", {
 			...terreno,
 			area_terreno: 300,
 			valor_venda: 300000,
@@ -585,7 +602,7 @@ describe("busca e filtros", () => {
 			valor_venda: 900000,
 			visivel_corretores: false,
 		});
-		const comparacoes = presente((await ficha("corretor", a.id)).comparacoes, "comparações");
+		const comparacoes = presente((await ficha("corretor", primeiro.id)).comparacoes, "comparações");
 		const venda = presente(comparacoes.venda, "comparação de venda");
 		expect(Number(venda.bairro)).toBe(2000);
 		expect(venda.amostra_bairro).toBe(1);
@@ -622,7 +639,7 @@ describe("finalidades", () => {
 			expect(resposta.total).toBe(4);
 			expect(resposta.total_paginas).toBe(2);
 			expect(
-				resposta.dados.every((i) => (i.finalidade ?? "").split("_").includes(finalidade)),
+				resposta.dados.every((imovel) => (imovel.finalidade ?? "").split("_").includes(finalidade)),
 			).toBe(true);
 		}
 		expect((await listar("financeiro", naCidade)).total).toBe(7);
@@ -656,4 +673,88 @@ describe("finalidades", () => {
 			db.query("UPDATE imoveis SET finalidade = $1 WHERE id = $2", ["temporada_venda", criado.id]),
 		).rejects.toMatchObject({ code: "23514" });
 	});
+});
+
+test("erros de cadastro, lista e edição de imóvel trazem mensagem e nada interno", async () => {
+	const corretor = como("corretor");
+	const chaves = (texto: string) => Object.keys(JSON.parse(texto) as object).sort();
+	const invalido = await corretor.post("/api/imoveis", { tipo_imovel: "casa", quartos: -1 });
+	const cadastro = checked(invalido, 400, failureEnvelope);
+	expect(cadastro.erros?.length).toBeGreaterThan(0);
+	expect(cadastro.mensagem).toBe(cadastro.erros?.join(" "));
+	const lista = checked(await corretor.get("/api/imoveis?quartos_min=abc"), 400, failureEnvelope);
+	expect(lista.mensagem).toBe(lista.erros?.join(" "));
+	const inexistente = await como("gerente").put(`/api/imoveis/${faker.string.uuid()}`, {
+		titulo: "Não existe",
+	});
+	checked(inexistente, 404, failureEnvelope);
+	expect(chaves(inexistente.text)).toEqual(["mensagem", "sucesso"]);
+	const alheio = await novoImovel("gerente", { visivel_corretores: true });
+	const visibilidade = await corretor.put(`/api/imoveis/${alheio.id}`, { publicado_site: true });
+	checked(visibilidade, 403, failureEnvelope);
+	expect(chaves(visibilidade.text)).toEqual(["mensagem", "sucesso"]);
+	checked(
+		await como("gerente").delete(`/api/imoveis/${faker.string.uuid()}`),
+		404,
+		failureEnvelope,
+	);
+});
+
+test("mobília da vistoria é persistida e rejeita distribuição malformada", async () => {
+	const sessaoGerente = como("gerente");
+	const imovel = await novoImovel("corretor", { visivel_corretores: true });
+	const id = imovel.id;
+	const data = { "quartos:1": ["cama_casal"], "cozinhas:1": ["microondas"] };
+	checked(
+		await sessaoGerente.put(`/api/imoveis/${id}`, {
+			dados_complementares: { vistoria_mobilia: data },
+		}),
+		200,
+		propertyWriteResponse,
+	);
+	expect(
+		checked(await sessaoGerente.get(`/api/imoveis/${id}`), 200, propertyDetailResponse).dados
+			.dados_complementares?.vistoria_mobilia,
+	).toEqual(data);
+	expect(
+		(
+			await sessaoGerente.put(`/api/imoveis/${id}`, {
+				dados_complementares: { vistoria_mobilia: { "quartos:1": "cama" } },
+			})
+		).status,
+	).toBe(400);
+	expect(
+		(
+			await sessaoGerente.put(`/api/imoveis/${id}`, {
+				dados_complementares: { vistoria_mobilia: { "sala inválida": [] } },
+			})
+		).status,
+	).toBe(400);
+	checked(
+		await sessaoGerente.put("/api/imoveis/00000000-0000-4000-8000-000000000000", {
+			dados_complementares: { vistoria_mobilia: data },
+		}),
+		404,
+		failureEnvelope,
+	);
+	for (const perfil of PERFIS) {
+		const resposta = await como(perfil).put(`/api/imoveis/${id}`, {
+			dados_complementares: { vistoria_mobilia: data },
+		});
+		if (["administrador", "gerente", "corretor"].includes(perfil))
+			checked(resposta, 200, propertyWriteResponse);
+		else checked(resposta, 403, failureEnvelope);
+	}
+	const updates = await Promise.all([
+		sessaoGerente.put(`/api/imoveis/${id}`, { dados_complementares: { vistoria_mobilia: data } }),
+		sessaoGerente.put(`/api/imoveis/${id}`, { dados_complementares: { quintais: 1 } }),
+	]);
+	updates.forEach((resposta) => checked(resposta, 200, propertyWriteResponse));
+	const final = checked(
+		await sessaoGerente.get(`/api/imoveis/${id}`),
+		200,
+		propertyDetailResponse,
+	).dados;
+	expect(final.dados_complementares?.vistoria_mobilia).toEqual(data);
+	expect(final.dados_complementares?.quintais).toBe(1);
 });
