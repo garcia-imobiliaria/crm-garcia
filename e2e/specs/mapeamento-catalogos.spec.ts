@@ -28,10 +28,12 @@ test("Imóveis e Arquivo separam áreas e sincronizam estoque, contorno e modali
 			checked(await gerente.get(`/api/imoveis/${criado.id}`), 200, propertyDetailResponse).dados,
 		);
 	}
+	// Vértice só deste teste: o mapa mostra também as áreas que outros testes deixam no banco.
+	const vertice = -7.00123;
 	const pontos = [
 		[-35, -7],
 		[-34.999, -7],
-		[-35, -7.001],
+		[-35, vertice],
 	];
 	const disponivel = {
 		id: crypto.randomUUID(),
@@ -74,7 +76,7 @@ test("Imóveis e Arquivo separam áreas e sincronizam estoque, contorno e modali
 	await page.getByRole("button", { name: "Venda", exact: true }).click();
 	await expect(page.locator(".crm-property")).toHaveCount(2);
 	const contorno = page
-		.locator("[data-poligono]")
+		.locator(`[data-poligono*="${String(vertice)}"]`)
 		.filter({ hasText: "Selecionar contorno de teste" });
 	await expect(contorno).toHaveCount(1);
 	const centros = await page.locator(".crm-ferramentas-mapa button").evaluateAll((botoes) =>
