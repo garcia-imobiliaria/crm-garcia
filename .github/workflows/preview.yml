@@ -94,6 +94,14 @@ jobs:
             --env SMTP_FROM="$SMTP_FROM" | tail -n 1)
           [[ "$url" == https://* ]] || { echo "Vercel did not return a deployment URL: $url"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
+      # A wrong bypass secret answers 302 to Vercel's login; a crash answers 500.
+      - name: Check the API
+        env:
+          API_PROTECTION_BYPASS: ${{ secrets.VERCEL_API_BYPASS_SECRET }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
+            -H "x-vercel-protection-bypass: $API_PROTECTION_BYPASS" \
+            "${{ steps.api.outputs.url }}/health"
       - name: Deploy the panel
         id: web
         env:
@@ -114,6 +122,10 @@ jobs:
         env:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
         run: bunx vercel@66.6.0 alias set "${{ steps.web.outputs.url }}" "${{ steps.names.outputs.panel_host }}"
+      - name: Check the panel reaches the API
+        run: |
+          curl --fail --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
+            "https://${{ steps.names.outputs.panel_host }}/api/login/config"
       - name: Report the address
         env:
           GH_TOKEN: ${{ github.token }}

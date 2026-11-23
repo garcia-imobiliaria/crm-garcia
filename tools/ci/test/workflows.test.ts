@@ -29,6 +29,7 @@ interface Job {
 interface Workflow {
 	on: Record<string, unknown>;
 	concurrency?: { "group": string; "cancel-in-progress"?: boolean };
+	defaults?: { run?: { shell?: string } };
 	jobs: Record<string, Job>;
 }
 
@@ -268,6 +269,23 @@ describe("preview.yml", () => {
 		expect(steps[web]?.run).toContain("steps.api.outputs.url");
 		expect(steps[web]?.run).toContain("API_PROTECTION_BYPASS");
 		expect(steps[alias]?.run).toContain("steps.names.outputs.panel_host");
+	});
+
+	test("checks the API with the bypass before the panel, and the panel through its host", () => {
+		const job = deploy();
+		const api = position(job, (step) => step.id === "api");
+		const apiCheck = position(job, (step) => (step.run ?? "").includes("/health"));
+		const web = position(job, (step) => step.id === "web");
+		const alias = position(job, (step) => (step.run ?? "").includes("alias set"));
+		const panelCheck = position(job, (step) => (step.run ?? "").includes("/api/login/config"));
+		expect(apiCheck).toBeGreaterThan(api);
+		expect(web).toBeGreaterThan(apiCheck);
+		expect(panelCheck).toBeGreaterThan(alias);
+		const steps = job?.steps ?? [];
+		expect(steps[apiCheck]?.run).toContain("x-vercel-protection-bypass");
+		expect(steps[apiCheck]?.run).toContain("--fail");
+		expect(steps[panelCheck]?.run).toContain("steps.names.outputs.panel_host");
+		expect(steps[panelCheck]?.run).toContain("--fail");
 	});
 
 	test("deploys with a pinned Vercel CLI", () => {
