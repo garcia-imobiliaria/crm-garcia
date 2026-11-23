@@ -2,6 +2,7 @@ import { deletionRequestListResponse, editRequestListResponse } from "@crm/share
 
 import { buscarApi, obterUsuario } from "@/lib/api-server";
 
+import AvisosVistaRua from "./AvisosVistaRua";
 import MenuPainel from "./MenuPainel";
 
 /**
@@ -26,7 +27,9 @@ export default async function CabecalhoPainel() {
 				pendentes={pedidos?.total || 0}
 				exclusoes={exclusoes?.total || 0}
 			/>
-			<header className="crm-topbar" aria-hidden="true" />
+			<header className="crm-topbar">
+				{usuario.perfil === "administrador" && <AvisosVistaRua />}
+			</header>
 		</>
 	);
 }
