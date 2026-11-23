@@ -28,6 +28,7 @@ interface Job {
 /** A workflow file, reduced to what the tests look at. */
 interface Workflow {
 	on: Record<string, unknown>;
+	concurrency?: { "group": string; "cancel-in-progress"?: boolean };
 	jobs: Record<string, Job>;
 }
 
@@ -134,7 +135,11 @@ describe("ci.yml test-first guard", () => {
 });
 
 describe("runners and actions", () => {
-	const arquivos = [".github/workflows/ci.yml", ".github/workflows/nightly.yml"];
+	const arquivos = [
+		".github/workflows/ci.yml",
+		".github/workflows/nightly.yml",
+		".github/workflows/preview.yml",
+	];
 	const jobs = () => arquivos.flatMap((arquivo) => Object.values(workflow(arquivo).jobs));
 	// First major of each action that runs on Node 24; Node 20 is deprecated on the runners.
 	const minimo: Record<string, number> = {
@@ -195,5 +200,85 @@ describe("playwright projects", () => {
 		expect(config).toMatch(/name:\s*"firefox"[\s\S]*?grep:\s*\/@smoke\//);
 		expect(config).toMatch(/name:\s*"mobile"[\s\S]*?grep:\s*\/@smoke\//);
 		expect(config).toContain("Pixel 7");
+	});
+});
+
+describe("preview.yml", () => {
+	const preview = () => workflow(".github/workflows/preview.yml");
+	const deploy = () => preview().jobs.deploy;
+	const cleanup = () => preview().jobs.cleanup;
+	const position = (job: Job | undefined, find: (step: Step) => boolean) =>
+		(job?.steps ?? []).findIndex(find);
+
+	test("runs for pull requests into dev, including when they close, and for pushes to dev", () => {
+		const triggers = preview().on as {
+			pull_request?: { branches?: string[]; types?: string[] };
+			push?: { branches?: string[] };
+		};
+		expect(triggers.pull_request?.branches).toEqual(["dev"]);
+		expect(triggers.pull_request?.types).toEqual(
+			expect.arrayContaining(["opened", "synchronize", "reopened", "closed"]),
+		);
+		expect(triggers.push?.branches).toEqual(["dev"]);
+	});
+
+	test("one deployment per branch at a time", () => {
+		expect(preview().concurrency?.group).toContain("github.head_ref || github.ref_name");
+	});
+
+	test("deploy skips closed pull requests and forks, which have no secrets", () => {
+		const condition = deploy()?.if ?? "";
+		expect(condition).toContain("github.event.action != 'closed'");
+		expect(condition).toContain(
+			"github.event.pull_request.head.repo.full_name == github.repository",
+		);
+	});
+
+	test("names come from the tested CLI, and the database branch is created from dev", () => {
+		const job = deploy();
+		const names = job?.steps.find((step) => (step.run ?? "").includes("preview-names.ts"));
+		expect(names?.id).toBe("names");
+		const neon = job?.steps.find((step) =>
+			step.uses?.startsWith("neondatabase/create-branch-action@"),
+		);
+		expect(neon?.with?.branch_name).toBe("${{ steps.names.outputs.neon_branch }}");
+		expect(neon?.with?.parent_branch).toBe("dev");
+	});
+
+	test("migrates the branch database, then deploys the API, then the panel pointing at it", () => {
+		const job = deploy();
+		const migrate = position(job, (step) => (step.run ?? "").includes("bun run db:migrate"));
+		const api = position(job, (step) => step.id === "api");
+		const web = position(job, (step) => step.id === "web");
+		const alias = position(job, (step) => (step.run ?? "").includes("alias set"));
+		expect(migrate).toBeGreaterThan(-1);
+		expect(api).toBeGreaterThan(migrate);
+		expect(web).toBeGreaterThan(api);
+		expect(alias).toBeGreaterThan(web);
+		const steps = job?.steps ?? [];
+		// Migrations take the direct connection; the deployed app takes the pooled one.
+		expect(steps[migrate]?.env?.DATABASE_URL).toContain("outputs.db_url }}");
+		expect(steps[api]?.run).toContain("outputs.db_url_pooled");
+		expect(steps[web]?.run).toContain("steps.api.outputs.url");
+		expect(steps[web]?.run).toContain("API_PROTECTION_BYPASS");
+		expect(steps[alias]?.run).toContain("steps.names.outputs.panel_host");
+	});
+
+	test("deploys with a pinned Vercel CLI", () => {
+		const run = commands(deploy());
+		expect(run).not.toMatch(/vercel@latest/);
+		expect(run).toMatch(/vercel@\d+\.\d+\.\d+/);
+	});
+
+	test("cleanup runs only when a pull request closes and deletes its preview database", () => {
+		const job = cleanup();
+		expect(job?.if).toContain("github.event.action == 'closed'");
+		const neon = job?.steps.find((step) =>
+			step.uses?.startsWith("neondatabase/delete-branch-action@"),
+		);
+		expect(String(neon?.with?.branch)).toContain("steps.names.outputs.neon_branch");
+		// The name comes from the pull request's own branch, never dev: staging is not deleted.
+		const names = job?.steps.find((step) => (step.run ?? "").includes("preview-names.ts"));
+		expect(names?.env?.PREVIEW_BRANCH).toBe("${{ github.head_ref }}");
 	});
 });

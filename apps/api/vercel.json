@@ -1,0 +1,7 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": "express",
+    "bunVersion": "1.4.x",
+    "regions": ["gru1"],
+    "git": { "deploymentEnabled": false }
+}
