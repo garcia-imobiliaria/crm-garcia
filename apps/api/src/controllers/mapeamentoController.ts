@@ -1,5 +1,5 @@
-import * as repositorio from "@crm/domain/mapeamento/repositorio";
-import { negociar } from "@crm/domain/mapeamento/servico";
+import * as repositorio from "@crm/domain/src/mapeamento/repositorio";
+import { negociar } from "@crm/domain/src/mapeamento/servico";
 import {
 	exclusaoArea,
 	exclusaoPin,
