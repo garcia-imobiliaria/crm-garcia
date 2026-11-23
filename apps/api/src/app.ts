@@ -10,6 +10,8 @@ import usuarioRoutes from "./routes/usuarioRoutes";
 import type { NextFunction, Request, Response } from "express";
 
 import type { ErroComCodigo } from "./controllers/erros";
+// `req.usuario`: Vercel type-checks from this entry alone, so the augmentation is imported here.
+import type {} from "./express";
 
 const app = express();
 // Express 5 usa o parser "simple" por padrão; mantemos o "extended" (qs) para que `page[]=1` e similares sigam sendo validados.

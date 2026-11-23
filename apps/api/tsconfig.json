@@ -1,6 +1,13 @@
 {
     "extends": "../../tsconfig.base.json",
     "compilerOptions": {
+        // Repeated from the base on purpose: Vercel's Express builder type-checks the entry and,
+        // when this file sets no `module`, forces NodeNext, a low target and strict off without
+        // reading `extends`.
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "strict": true,
         "types": ["bun"],
         "resolveJsonModule": true
     },
