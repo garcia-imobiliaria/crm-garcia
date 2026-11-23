@@ -5668,11 +5668,29 @@ button:disabled {
 	padding: 0 3px;
 	color: #456051;
 }
+.crm-pin-mapa {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+}
 .crm-pin-titulo {
+	color: white;
+	font-size: 12px;
+	white-space: nowrap;
 	text-shadow:
 		0 1px 3px black,
 		0 0 3px black;
 	font-weight: bold;
+}
+.crm-vertice-area {
+	display: block;
+	width: 10px;
+	height: 10px;
+	border: 2px solid white;
+	border-radius: 50%;
+	background: white;
+	box-sizing: content-box;
 }
 .crm-balao-area {
 	max-width: 300px;

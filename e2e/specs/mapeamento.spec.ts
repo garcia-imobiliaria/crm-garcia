@@ -18,11 +18,10 @@ test("confere um contorno e identifica um ponto importado", async ({ page }) => 
 test("reimportar uma área exportada preserva pasta, estilo e versão", async ({ page, api }) => {
 	await entrar(page, "gerente");
 	await page.goto("/mapeamento?config=dados");
-	const nome = "Área de teste " + crypto.randomUUID();
-	const arquivo =
-		'<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Folder><name>Vendas</name><Placemark><name>' +
-		nome +
-		"</name><Style><PolyStyle><color>66332211</color></PolyStyle></Style><Polygon><outerBoundaryIs><LinearRing><coordinates>-35,-7 -34.99,-7 -35,-7.01 -35,-7</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Folder></Document></kml>";
+	const nome = `Área de teste ${crypto.randomUUID()}`;
+	const arquivo = `<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Folder><name>Vendas</name><Placemark><name>${
+		nome
+	}</name><Style><PolyStyle><color>66332211</color></PolyStyle></Style><Polygon><outerBoundaryIs><LinearRing><coordinates>-35,-7 -34.99,-7 -35,-7.01 -35,-7</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Folder></Document></kml>`;
 	page.on("dialog", (dialog) => dialog.accept());
 	const entrada = page.getByLabel("Arquivo KML");
 	await entrada.setInputFiles({
@@ -34,13 +33,13 @@ test("reimportar uma área exportada preserva pasta, estilo e versão", async ({
 	const espera = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Exportar KML" }).click();
 	const caminho = await (await espera).path();
-	if (!caminho) throw Error("Exportação indisponível.");
+	if (!caminho) throw new Error("Exportação indisponível.");
 	await entrada.setInputFiles(caminho);
 	await expect(page.getByText(/mantidos/)).toBeVisible();
 	const resposta = await (await api.como("gerente")).get("/api/mapeamento");
 	const areas = (
 		resposta.json as { dados: { nome: string; versao: number; opacidade: number }[] }
-	).dados.filter((x) => x.nome === nome);
+	).dados.filter((area) => area.nome === nome);
 	expect(areas).toHaveLength(1);
 	expect(areas[0]).toMatchObject({ versao: 1, opacidade: 40 });
 });

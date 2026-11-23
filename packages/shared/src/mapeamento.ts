@@ -93,3 +93,33 @@ export const vendaArea = z
 		)
 			erro("O total deve corresponder à soma dos imóveis.");
 	});
+
+/** Nome de um pin do mapa. */
+export const nomePin = z.object({ nome: z.string().trim().min(1).max(200) });
+
+/** Pin novo: nome e coordenada `[longitude, latitude]`. */
+export const novoPin = nomePin.extend({
+	ponto: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
+});
+
+/** Exclusão de pin, confirmada pelo usuário. */
+export const exclusaoPin = z.object({ confirmar: z.literal(true) });
+
+/** Exclusão de área na versão que o usuário viu. */
+export const exclusaoArea = exclusaoPin.extend({ versao: z.number().int() });
+
+/** Inclusão ou retirada de um imóvel da área. */
+export const vinculoArea = z.object({ imovel: z.uuid(), incluir: z.boolean() });
+
+/** Pins visíveis ao usuário. */
+export const listaPins = z.object({
+	dados: z.array(
+		z.object({
+			id: z.uuid(),
+			nome: z.string(),
+			ponto: z.tuple([z.number(), z.number()]),
+			centro: z.boolean(),
+			editavel: z.boolean(),
+		}),
+	),
+});

@@ -1,5 +1,5 @@
 import { formOptions, propertyCreatedResponse, propertyDetailResponse } from "@crm/shared";
-import { buildProperty, checked } from "@crm/testing";
+import { buildProperty, checked, item } from "@crm/testing";
 
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 import { mapaLocal } from "../support/mapa-local";
@@ -9,14 +9,14 @@ test("Imóveis e Arquivo separam áreas e sincronizam estoque, contorno e modali
 	api,
 }) => {
 	const gerente = await api.como("gerente"),
-		prefixo = "AcervoContorno" + Date.now();
+		prefixo = `AcervoContorno${String(Date.now())}`;
 	const casas = [];
 	for (const [titulo, latitude, longitude] of [
 		["Dentro", -7.0002, -34.9998],
 		["Fora", -8, -35],
 		["Vendida", -7.0003, -34.9997],
 	] as const) {
-		const item = checked(
+		const criado = checked(
 			await gerente.post(
 				"/api/imoveis",
 				buildProperty({ titulo: prefixo + titulo, finalidade: "venda", latitude, longitude }),
@@ -25,7 +25,7 @@ test("Imóveis e Arquivo separam áreas e sincronizam estoque, contorno e modali
 			propertyCreatedResponse,
 		).dados;
 		casas.push(
-			checked(await gerente.get(`/api/imoveis/${item.id}`), 200, propertyDetailResponse).dados,
+			checked(await gerente.get(`/api/imoveis/${criado.id}`), 200, propertyDetailResponse).dados,
 		);
 	}
 	const pontos = [
@@ -36,30 +36,32 @@ test("Imóveis e Arquivo separam áreas e sincronizam estoque, contorno e modali
 	const disponivel = {
 		id: crypto.randomUUID(),
 		versao: 0,
-		nome: prefixo + " disponível",
+		nome: `${prefixo} disponível`,
 		cor: "#ff0000",
 		pasta: "",
 		opacidade: 100,
 		compartilhada: false,
 		pontos,
 	};
+	const vendida = item(casas, 2);
 	const negociada = {
 		...disponivel,
 		id: crypto.randomUUID(),
-		nome: prefixo + " vendida",
-		imoveis: [casas[2]!.id],
+		nome: `${prefixo} vendida`,
+		imoveis: [vendida.id],
 	};
 	expect((await gerente.post("/api/mapeamento", disponivel)).status).toBe(200);
 	expect((await gerente.post("/api/mapeamento", negociada)).status).toBe(200);
-	const comprador = formOptions.parse((await gerente.get("/api/opcoes-cadastro")).json).contatos[0]!
-		.id;
+	const comprador = item(
+		formOptions.parse((await gerente.get("/api/opcoes-cadastro")).json).contatos,
+	).id;
 	expect(
 		(
 			await gerente.post(`/api/mapeamento/${negociada.id}/venda`, {
 				versao: 1,
 				data: "2026-01-20",
 				comprador,
-				imoveis: [{ id: casas[2]!.id, valor: 190000, atualizado_em: casas[2]!.atualizado_em }],
+				imoveis: [{ id: vendida.id, valor: 190000, atualizado_em: vendida.atualizado_em }],
 			})
 		).status,
 	).toBe(200);

@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
 
+import { listaPins } from "@crm/shared";
+import { checked, item } from "@crm/testing";
+
 import { como, db, idDe, novoImovel } from "../support/stack";
 
 test("salva vínculos junto da ficha e rejeita distância sem gravar parcialmente", async () => {
@@ -63,7 +66,7 @@ test("protege áreas privadas, conserva vínculos e não duplica versões idênt
 		],
 	};
 	const rota = "/api/mapeamento",
-		links = rota + "/" + area.id + "/imoveis";
+		links = `${rota}/${area.id}/imoveis`;
 	expect((await dono.post(rota, area)).status).toBe(200);
 	expect(JSON.stringify((await gerente.get(rota)).json)).not.toContain(area.id);
 	expect(JSON.stringify((await admin.get(rota)).json)).toContain(area.id);
@@ -80,13 +83,13 @@ test("protege áreas privadas, conserva vínculos e não duplica versões idênt
 	).toBe(200);
 	expect(JSON.stringify((await gerente.get(rota)).json)).toContain(area.id);
 	expect(JSON.stringify((await dono.get(links)).json)).toContain(casa.id);
-	expect((await dono.get(rota + "/" + area.id + "/historico")).status).toBe(200);
+	expect((await dono.get(`${rota}/${area.id}/historico`)).status).toBe(200);
 	expect((await dono.post(rota, { ...area, versao: 1, nome: "Atrasada" })).status).toBe(409);
-	expect((await dono.get(rota + "/equipe")).status).toBe(200);
-	expect((await dono.delete(rota + "/" + area.id, { confirmar: true, versao: 2 })).status).toBe(
+	expect((await dono.get(`${rota}/equipe`)).status).toBe(200);
+	expect((await dono.delete(`${rota}/${area.id}`, { confirmar: true, versao: 2 })).status).toBe(
 		204,
 	);
-	expect((await dono.get("/api/imoveis/" + casa.id)).status).toBe(200);
+	expect((await dono.get(`/api/imoveis/${casa.id}`)).status).toBe(200);
 });
 
 test("pins e limite mensal do Street View", async () => {
@@ -107,7 +110,7 @@ test("pins e limite mensal do Street View", async () => {
 		"update consumo_street_view set eventos=4999 where mes=to_char(current_timestamp at time zone 'America/Los_Angeles','YYYY-MM')",
 	);
 	const ultimas = await Promise.all([gerente.post(rota, {}), admin.post(rota, {})]);
-	expect(ultimas.map((r) => r.status).sort()).toEqual([200, 429]);
+	expect(ultimas.map((resposta) => resposta.status).sort()).toEqual([200, 429]);
 	expect((await admin.get(rota)).json).toMatchObject({
 		eventos: 5000,
 		avisos: [4000, 4100, 4200, 4300, 4400, 4500, 4600, 4700, 4800, 4900, 5000],
@@ -119,13 +122,13 @@ test("renomeia e exclui pins somente com permissão e confirmação", async () =
 		admin = como("administrador"),
 		corretor = como("corretor"),
 		rota = "/api/mapeamento/pins";
-	const nome = "Pin " + crypto.randomUUID();
+	const nome = `Pin ${crypto.randomUUID()}`;
 	expect((await corretor.post(rota, { nome, ponto: [-35, -7] })).status).toBe(201);
-	const pin = (
-		(await corretor.get(rota)).json as { dados: { id: string; nome: string; editavel: boolean }[] }
-	).dados.find((item) => item.nome === nome)!;
+	const pin = item(
+		checked(await corretor.get(rota), 200, listaPins).dados.filter((salvo) => salvo.nome === nome),
+	);
 	expect(pin.editavel).toBe(true);
-	const endereco = rota + "/" + pin.id;
+	const endereco = `${rota}/${pin.id}`;
 	expect((await gerente.put(endereco, { nome: "Não permitido" })).status).toBe(404);
 	expect((await gerente.delete(endereco, { confirmar: true })).status).toBe(404);
 	for (const perfil of ["marketing", "financeiro"] as const) {
@@ -141,5 +144,5 @@ test("renomeia e exclui pins somente com permissão e confirmação", async () =
 		corretor.delete(endereco, { confirmar: true }),
 	]);
 	expect(exclusoes.map((resposta) => resposta.status).sort()).toEqual([204, 404]);
-	expect((await admin.put(rota + "/" + crypto.randomUUID(), { nome: "Ausente" })).status).toBe(404);
+	expect((await admin.put(`${rota}/${crypto.randomUUID()}`, { nome: "Ausente" })).status).toBe(404);
 });

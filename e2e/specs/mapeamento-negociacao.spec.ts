@@ -248,7 +248,7 @@ test("venda da área inteira não exige imóvel e valida data e valor", async ({
 	await dialogo.getByRole("button", { name: "Cancelar", exact: true }).click();
 	await expect(page.getByLabel("Data da venda")).toHaveValue(venda.data);
 	await page.getByRole("button", { name: "Adicionar comprador", exact: true }).click();
-	const nomeNovo = `Comprador Teste ${Date.now()}`;
+	const nomeNovo = `Comprador Teste ${String(Date.now())}`;
 	await dialogo.getByLabel("Nome completo", { exact: true }).fill(nomeNovo);
 	await dialogo.getByRole("button", { name: "Salvar contato", exact: true }).click();
 	await expect(dialogo).toHaveCount(0);

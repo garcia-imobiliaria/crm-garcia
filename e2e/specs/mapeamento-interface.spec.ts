@@ -1,5 +1,5 @@
-import { propertyCreatedResponse } from "@crm/shared";
-import { buildProperty, checked } from "@crm/testing";
+import { listaPins, propertyCreatedResponse } from "@crm/shared";
+import { buildProperty, checked, item } from "@crm/testing";
 
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 import { mapaLocal } from "../support/mapa-local";
@@ -15,7 +15,7 @@ test("ficha abre edição em página própria e oferece seleção por cartões",
 		201,
 		propertyCreatedResponse,
 	).dados;
-	const r = await sessao.post("/api/mapeamento", {
+	const criada = await sessao.post("/api/mapeamento", {
 		id,
 		versao: 0,
 		nome: "Terreno da interface",
@@ -29,12 +29,12 @@ test("ficha abre edição em página própria e oferece seleção por cartões",
 			[-35, -7.001],
 		],
 	});
-	expect(r.status).toBe(200);
+	expect(criada.status).toBe(200);
 	await entrar(page, "gerente");
-	await page.goto("/mapeamento?area=" + id);
+	await page.goto(`/mapeamento?area=${id}`);
 	await expect(page.getByRole("heading", { name: "Preços e medidas" })).toBeVisible();
 	await page.getByRole("link", { name: "Editar ficha da área" }).click();
-	await expect(page).toHaveURL(new RegExp("/mapeamento/" + id + "/editar"));
+	await expect(page).toHaveURL(new RegExp(`/mapeamento/${id}/editar`));
 	await expect(page.getByLabel("Título", { exact: true })).toHaveValue("Terreno da interface");
 	await expect(page.getByText("Permissão de visualizar", { exact: true })).toBeVisible();
 	await expect(page.locator("select[multiple]")).toHaveCount(0);
@@ -59,7 +59,7 @@ test("ficha abre edição em página própria e oferece seleção por cartões",
 		dados: { id: string; nome: string }[];
 	};
 	const imovel = opcoes.dados.find((item) => item.id === casa.id);
-	if (!imovel) throw Error("Imóvel de teste ausente");
+	if (!imovel) throw new Error("Imóvel de teste ausente");
 	await page.getByRole("button", { name: "Adicionar · Imóveis vinculados", exact: true }).click();
 	await page
 		.getByRole("combobox", { name: "Pesquisar Adicionar · Imóveis vinculados" })
@@ -123,7 +123,7 @@ test("marca o pin antes de nomear e arrasta Street view sem consumir eventos", a
 	await page.getByRole("button", { name: "Street view", exact: true }).scrollIntoViewIfNeeded();
 	const boneco = await page.getByRole("button", { name: "Street view", exact: true }).boundingBox();
 	const caixa = await mapa.boundingBox();
-	if (!boneco || !caixa) throw Error("Controles não visíveis");
+	if (!boneco || !caixa) throw new Error("Controles não visíveis");
 	await page.mouse.move(boneco.x + 10, boneco.y + 10);
 	await page.mouse.down();
 	await page.mouse.move(caixa.x + 200, caixa.y + 220, { steps: 8 });
@@ -143,13 +143,13 @@ test("pins exigem autorização, confirmação e preservam os outros registros",
 		admin = await api.como("administrador"),
 		gerente = await api.como("gerente");
 	const rota = "/api/mapeamento/pins",
-		nome = "Referência " + crypto.randomUUID();
+		nome = `Referência ${crypto.randomUUID()}`;
 	expect((await dono.post(rota, { nome, ponto: [-35, -7] })).status).toBe(201);
-	const pin = (
-		(await dono.get(rota)).json as { dados: { id: string; nome: string; editavel: boolean }[] }
-	).dados.find((item) => item.nome === nome)!;
+	const pin = item(
+		checked(await dono.get(rota), 200, listaPins).dados.filter((salvo) => salvo.nome === nome),
+	);
 	expect(pin.editavel).toBe(true);
-	const endereco = rota + "/" + pin.id;
+	const endereco = `${rota}/${pin.id}`;
 	expect((await gerente.put(endereco, { nome: "Sem acesso" })).status).toBe(404);
 	expect((await gerente.delete(endereco, { confirmar: true })).status).toBe(404);
 	for (const perfil of ["marketing", "financeiro"] as const) {
@@ -177,5 +177,5 @@ test("pins exigem autorização, confirmação e preservam os outros registros",
 		dono.delete(endereco, { confirmar: true }),
 	]);
 	expect(exclusoes.map((resposta) => resposta.status).sort()).toEqual([204, 404]);
-	expect((await admin.put(rota + "/" + crypto.randomUUID(), { nome: "Ausente" })).status).toBe(404);
+	expect((await admin.put(`${rota}/${crypto.randomUUID()}`, { nome: "Ausente" })).status).toBe(404);
 });

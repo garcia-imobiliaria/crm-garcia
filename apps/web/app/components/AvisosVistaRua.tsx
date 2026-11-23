@@ -2,20 +2,27 @@
 
 import { useEffect, useState } from "react";
 
+import { consumoVistaRua } from "@/lib/mapeamento-client";
+
+import type * as z from "zod";
+
+/** Alertas de consumo do Street View para a administração, atualizados a cada 30 segundos. */
 export default function AvisosVistaRua() {
-	const [estado, mostrar] = useState<{ mes: string; eventos: number; avisos: number[] } | null>(
-		null,
-	);
+	const [estado, mostrar] = useState<z.output<typeof consumoVistaRua> | null>(null);
 	useEffect(() => {
 		const abort = new AbortController();
 		async function ler() {
 			try {
-				const r = await fetch("/api/mapeamento/street-view", {
+				const resposta = await fetch("/api/mapeamento/street-view", {
 					signal: abort.signal,
 					cache: "no-store",
 				});
-				if (r.ok) mostrar(await r.json());
-			} catch {}
+				if (!resposta.ok) return;
+				const consumo = consumoVistaRua.safeParse(await resposta.json());
+				if (consumo.success) mostrar(consumo.data);
+			} catch {
+				// Falha de rede ou cancelamento: a próxima leitura tenta de novo.
+			}
 		}
 		void ler();
 		const timer = setInterval(() => void ler(), 30000);
@@ -32,10 +39,10 @@ export default function AvisosVistaRua() {
 				{estado.eventos}/5.000
 			</summary>
 			<strong>{estado.mes}</strong>
-			{estado.avisos.map((n) => (
-				<p key={n}>
-					{n.toLocaleString("pt-BR")} aberturas atingidas
-					{n === 5000 ? " · Novas aberturas bloqueadas" : ""}
+			{estado.avisos.map((limite) => (
+				<p key={limite}>
+					{limite.toLocaleString("pt-BR")} aberturas atingidas
+					{limite === 5000 ? " · Novas aberturas bloqueadas" : ""}
 				</p>
 			))}
 		</details>

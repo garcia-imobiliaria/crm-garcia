@@ -117,7 +117,7 @@ export default function MapaImoveis({
 		callback = useRef(onBounds),
 		pontos = useRef(0),
 		[quantidade, setQuantidade] = useState<number | null>(null),
-		[pronto, setPronto] = useState(false),
+		[mapaPronto, guardarMapa] = useState<google.maps.Map | null>(null),
 		[erro, setErro] = useState("");
 	useEffect(() => {
 		callback.current = onBounds;
@@ -160,7 +160,7 @@ export default function MapaImoveis({
 					const limites = map.current?.getBounds()?.toJSON();
 					if (limites && pontos.current > 0) callback.current(limites);
 				});
-				setPronto(true);
+				guardarMapa(map.current);
 			} catch (erro) {
 				if (!disposed) setErro(mensagemDeErro(erro));
 			}
@@ -173,8 +173,8 @@ export default function MapaImoveis({
 		};
 	}, [mapsKey]);
 	useEffect(() => {
-		const mapa = map.current;
-		if (!pronto || !mapa) return;
+		const mapa = mapaPronto;
+		if (!mapa) return;
 		pontos.current = 0;
 		callback.current(null);
 		const abort = new AbortController();
@@ -350,11 +350,11 @@ export default function MapaImoveis({
 			pararFechamento();
 			limpar();
 		};
-	}, [pronto, filtros, endpoint, destino, onHistorico, areaSelecionada, exibirAtuais]);
+	}, [mapaPronto, filtros, endpoint, destino, onHistorico, areaSelecionada, exibirAtuais]);
 	return (
 		<div ref={painel} className="crm-mapa-integrado">
 			<div ref={container} className="crm-map-canvas" />
-			{pronto && !restrito && map.current && (
+			{mapaPronto && !restrito && (
 				<>
 					<div className="crm-ferramentas-mapa">
 						{[
@@ -366,8 +366,8 @@ export default function MapaImoveis({
 								type="button"
 								aria-pressed={tipoMapa === valor}
 								onClick={() => {
-									map.current?.setMapTypeId(valor!);
-									trocarMapa(valor!);
+									mapaPronto.setMapTypeId(valor);
+									trocarMapa(valor);
 								}}
 							>
 								{rotulo}
@@ -408,14 +408,14 @@ export default function MapaImoveis({
 					</button>
 					{permitirAreas && onArea && (
 						<CamadaAreas
-							mapa={map.current}
+							mapa={mapaPronto}
 							arquivo={endpoint === "/api/arquivo"}
 							area={areaSelecionada}
 							selecionar={onArea}
 							ferramenta={camada}
 						/>
 					)}
-					<VistaRua mapa={map.current} ferramenta={ferramenta} />
+					<VistaRua mapa={mapaPronto} ferramenta={ferramenta} />
 				</>
 			)}
 			{(!mapsKey || erro) && (

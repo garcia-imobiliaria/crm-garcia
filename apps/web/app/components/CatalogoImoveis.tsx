@@ -72,7 +72,7 @@ export default function CatalogoImoveis({
 	if (mapa && bounds && consulta.get("localizacao") !== "sem")
 		Object.entries(bounds).forEach(([chave, valor]) => consulta.set(chave, String(valor)));
 	const query = consulta.toString();
-	const chaveConsulta = query + "|" + (areaSelecionada?.id ?? "") + "|" + exibirAtuais;
+	const chaveConsulta = `${query}|${areaSelecionada?.id ?? ""}|${exibirAtuais}`;
 	const [resultado, setResultado] = useState<ResultadoCatalogo>(inicial),
 		[carregando, setCarregando] = useState(false),
 		[erro, setErro] = useState(
@@ -171,17 +171,16 @@ export default function CatalogoImoveis({
 		const parametros = new URLSearchParams();
 		for (const [chave, valor] of new FormData(evento.currentTarget))
 			if (typeof valor === "string" && valor) parametros.append(chave, valor);
-		if (!parametros.get("finalidade") && params.has("modalidades"))
-			parametros.set("modalidades", params.get("modalidades")!);
+		const modalidadesAtuais = params.get("modalidades");
+		if (!parametros.get("finalidade") && modalidadesAtuais !== null)
+			parametros.set("modalidades", modalidadesAtuais);
 		if (!parametros.has("status")) parametros.set("status", arquivo ? "todos" : "disponivel");
 		setFiltros(parametros.toString());
 		setAvancados(false);
 	}
 	const params = new URLSearchParams(filtros);
-	const modalidades =
-		params.has("modalidades") ?
-			params.get("modalidades")!.split(",")
-		:	(params.get("finalidade")?.split("_") ?? ["venda", "aluguel", "temporada"]);
+	const modalidades = params.get("modalidades")?.split(",") ??
+		params.get("finalidade")?.split("_") ?? ["venda", "aluguel", "temporada"];
 	function alternarModalidade(modalidade: string) {
 		const novos =
 			modalidades.includes(modalidade) ?
@@ -249,8 +248,8 @@ export default function CatalogoImoveis({
 							type="button"
 							key={valor}
 							className={`crm-modalidade-${valor}`}
-							aria-pressed={modalidades.includes(valor!)}
-							onClick={() => alternarModalidade(valor!)}
+							aria-pressed={modalidades.includes(valor)}
+							onClick={() => alternarModalidade(valor)}
 						>
 							{rotulo}
 						</button>

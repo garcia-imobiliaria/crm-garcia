@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { fichaArea } from "@crm/shared";
+import { listaPins } from "@crm/shared";
 
 import { fonteMedida, iconeMedida, pontaNorte } from "@/lib/apresentacao-area";
 import { conteudoArea } from "@/lib/balao-area";
+import { areaGravada, erroMapeamento, listaMapeamento } from "@/lib/mapeamento-client";
 import { medidasArea } from "@/lib/medidas-area";
 
 import FichaAreaMapa from "./FichaAreaMapa";
@@ -17,7 +18,99 @@ import VistaRua from "./VistaRua";
 import type { FichaArea } from "@crm/shared";
 
 type Ponto = [number, number];
-export type Importada = {
+
+/**
+ * Marcador com conteúdo próprio, ancorado pelo centro do elemento.
+ *
+ * @param mapa - Mapa onde o marcador aparece.
+ * @param posicao - Coordenada do marcador.
+ * @param conteudo - Elemento desenhado no lugar do pino padrão.
+ * @param opcoes - Opções adicionais do marcador.
+ *
+ * @returns O marcador já exibido no mapa.
+ */
+function marcadorCentrado(
+	mapa: google.maps.Map,
+	posicao: google.maps.LatLngLiteral,
+	conteudo: HTMLElement,
+	opcoes: google.maps.marker.AdvancedMarkerElementOptions = {},
+) {
+	return new google.maps.marker.AdvancedMarkerElement({
+		map: mapa,
+		position: posicao,
+		content: conteudo,
+		anchorLeft: "-50%",
+		anchorTop: "-50%",
+		...opcoes,
+	});
+}
+
+/**
+ * Círculo branco usado como alça de vértice.
+ *
+ * @param borda - Cor da borda.
+ *
+ * @returns Elemento do vértice.
+ */
+function alcaVertice(borda: string) {
+	const alca = document.createElement("span");
+	alca.className = "crm-vertice-area";
+	alca.style.borderColor = borda;
+	return alca;
+}
+
+/**
+ * Pino de referência com o nome acima dele.
+ *
+ * @param nome - Nome exibido; vazio para pino novo.
+ * @param centro - Se é o pino central da imobiliária.
+ *
+ * @returns Elemento do pino.
+ */
+function conteudoPin(nome: string, centro: boolean) {
+	const pino = document.createElement("span");
+	pino.className = "crm-pin-mapa";
+	if (nome) {
+		const titulo = document.createElement("span");
+		titulo.className = "crm-pin-titulo";
+		titulo.textContent = nome;
+		pino.append(titulo);
+	}
+	const icone = document.createElement("img");
+	icone.alt = "";
+	icone.width = 24;
+	icone.height = 32;
+	icone.src = `data:image/svg+xml,${encodeURIComponent(
+		`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32"><path d="M12 31C9 23 2 18 2 12a10 10 0 1120 0c0 6-7 12-10 19" fill="${
+			centro ? "#338948" : "#d32f2f"
+		}" stroke="white" stroke-width="2"/>${
+			centro ?
+				'<path d="m12 5 2 4 5 1-3.5 3.5.8 5-4.3-2.4-4.3 2.4.8-5L5 10l5-1z" fill="white"/>'
+			:	'<circle cx="12" cy="12" r="4" fill="white"/>'
+		}</svg>`,
+	)}`;
+	pino.append(icone);
+	return pino;
+}
+
+/**
+ * Etiqueta de medida de um lado, em SVG.
+ *
+ * @param svg - Desenho da etiqueta.
+ *
+ * @returns Elemento da etiqueta.
+ */
+function conteudoMedida(svg: string) {
+	const etiqueta = document.createElement("img");
+	etiqueta.alt = "";
+	etiqueta.width = 110;
+	etiqueta.height = 110;
+	etiqueta.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+	return etiqueta;
+}
+
+/** Área importada de KML ou da ficha, ainda não salva. */
+export interface Importada {
 	nome: string;
 	pontos: Ponto[];
 	ficha?: FichaArea["ficha"];
@@ -25,7 +118,7 @@ export type Importada = {
 	pasta?: string;
 	cor?: string;
 	opacidade?: number;
-};
+}
 const nova = (): FichaArea => ({
 	id: crypto.randomUUID(),
 	versao: 0,
@@ -37,6 +130,8 @@ const nova = (): FichaArea => ({
 	compartilhada: false,
 	editavel: true,
 });
+
+/** Editor geográfico das áreas: desenho, vértices, pins e importação de KML. */
 export default function EditorAreas({
 	entrada,
 	previas,
@@ -54,12 +149,12 @@ export default function EditorAreas({
 			!confirm("Excluir esta área e seu histórico? Os imóveis vinculados permanecerão cadastrados.")
 		)
 			return;
-		const r = await fetch("/api/mapeamento/" + area.id, {
+		const resposta = await fetch(`/api/mapeamento/${area.id}`, {
 			method: "DELETE",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ confirmar: true, versao: area.versao }),
 		});
-		if (r.ok) location.assign("/mapeamento");
+		if (resposta.ok) location.assign("/mapeamento");
 		else avisar("Área não excluída. Confira a versão e a permissão de edição.");
 	}
 	const [lista, listar] = useState<FichaArea[]>([]),
@@ -67,10 +162,8 @@ export default function EditorAreas({
 		[aviso, avisar] = useState(""),
 		[mapa, mapear] = useState<google.maps.Map | null>(null);
 	const [desenhar, desenho] = useState(false),
-		[anterior, guardar] = useState<Ponto[][]>([]),
-		[posterior, refazer] = useState<Ponto[][]>([]);
+		[anterior, guardar] = useState<Ponto[][]>([]);
 	const [arquivo, mostrarArquivo] = useState(false);
-	const verKml = true;
 	const enquadrado = useRef("");
 	const [pins, mostrarPins] = useState<
 		{ id: string; nome: string; ponto: Ponto; centro: boolean; editavel: boolean }[]
@@ -80,12 +173,20 @@ export default function EditorAreas({
 	const balao = useRef<google.maps.InfoWindow | null>(null);
 	const salvando = useRef(false);
 	async function carregarPins() {
-		const r = await fetch("/api/mapeamento/pins");
-		if (!r.ok) throw Error("Falha ao carregar pins");
-		mostrarPins((await r.json()).dados);
+		const resposta = await fetch("/api/mapeamento/pins");
+		const lidos = listaPins.safeParse(await resposta.json());
+		if (!resposta.ok || !lidos.success) throw new Error("Falha ao carregar pins");
+		mostrarPins(lidos.data.dados);
 	}
 	useEffect(() => {
-		void carregarPins().catch((e) => avisar(String(e)));
+		async function iniciarPins() {
+			try {
+				await carregarPins();
+			} catch (erro) {
+				avisar(String(erro));
+			}
+		}
+		void iniciarPins();
 	}, []);
 	const [ferramentaRua, definirFerramentaRua] = useState<HTMLSpanElement | null>(null);
 	const [pinEscolhido, escolherPin] = useState<{
@@ -102,7 +203,7 @@ export default function EditorAreas({
 	const centralizado = useRef(false);
 	useEffect(() => {
 		if (!mapa) return;
-		const centro = pins.find((p) => p.centro);
+		const centro = pins.find((pin) => pin.centro);
 		if (centro && !centralizado.current) {
 			mapa.setCenter({ lng: centro.ponto[0], lat: centro.ponto[1] });
 			mapa.setZoom(15);
@@ -111,32 +212,14 @@ export default function EditorAreas({
 
 		const exibidos = [...pins, ...(pinEscolhido && !pinEscolhido.id ? [pinEscolhido] : [])];
 		const marcadores = exibidos.map((pin) => {
-			const marcador = new google.maps.Marker({
+			const marcador = new google.maps.marker.AdvancedMarkerElement({
 				map: mapa,
 				title: pin.nome || "Novo pin",
 				position: { lng: pin.ponto[0], lat: pin.ponto[1] },
-				icon: {
-					url:
-						"data:image/svg+xml," +
-						encodeURIComponent(
-							'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32"><path d="M12 31C9 23 2 18 2 12a10 10 0 1120 0c0 6-7 12-10 19" fill="' +
-								(pin.centro ? "#338948" : "#d32f2f") +
-								'" stroke="white" stroke-width="2"/>' +
-								(pin.centro ?
-									'<path d="m12 5 2 4 5 1-3.5 3.5.8 5-4.3-2.4-4.3 2.4.8-5L5 10l5-1z" fill="white"/>'
-								:	'<circle cx="12" cy="12" r="4" fill="white"/>') +
-								"</svg>",
-						),
-					scaledSize: new google.maps.Size(24, 32),
-					anchor: new google.maps.Point(12, 31),
-					labelOrigin: new google.maps.Point(12, -8),
-				},
-				label:
-					pin.nome ?
-						{ text: pin.nome, className: "crm-pin-titulo", color: "white", fontSize: "12px" }
-					:	undefined,
+				content: conteudoPin(pin.nome, pin.centro),
+				gmpClickable: true,
 			});
-			marcador.addListener("click", () => {
+			marcador.addEventListener("gmp-click", () => {
 				escolherPin(pin);
 				nomearPin(pin.nome);
 				editar(null);
@@ -157,7 +240,8 @@ export default function EditorAreas({
 				Math.hypot(evento.clientX - inicio.x, evento.clientY - inicio.y) > 5
 			)
 				return;
-			if ((evento.target as Element)?.closest(".gm-style-iw,button,a")) return;
+			if (evento.target instanceof Element && evento.target.closest(".gm-style-iw,button,a"))
+				return;
 			if (desenhar || editando || modoPin) return;
 			if (balao.current) {
 				balao.current.close();
@@ -196,10 +280,7 @@ export default function EditorAreas({
 			canvas.removeEventListener("pointerup", soltar, true);
 			mudarZoom.remove();
 			direito.remove();
-			marcadores.forEach((marcador) => {
-				google.maps.event.clearInstanceListeners(marcador);
-				marcador.setMap(null);
-			});
+			for (const marcador of marcadores) marcador.map = null;
 		};
 	}, [mapa, pins, modoPin, pinEscolhido, desenhar, editando]);
 	function resumo(item: FichaArea) {
@@ -224,24 +305,31 @@ export default function EditorAreas({
 	}
 	const painel = useRef<HTMLDivElement>(null);
 	async function carregar() {
-		const r = await fetch("/api/mapeamento", { cache: "no-store" });
-		if (!r.ok) throw Error("Falha ao carregar áreas.");
-		const json = await r.json();
-		const itens = fichaArea.array().parse(json.dados);
+		const resposta = await fetch("/api/mapeamento", { cache: "no-store" });
+		const lidas = listaMapeamento.safeParse(await resposta.json());
+		if (!resposta.ok || !lidas.success) throw new Error("Falha ao carregar áreas.");
+		const itens = lidas.data.dados;
 		listar(itens);
 		const params = new URLSearchParams(location.search);
-		const escolhido = itens.find((x) => x.id === params.get("area"));
+		const escolhido = itens.find((item) => item.id === params.get("area"));
 		if (params.get("vinculoPendente"))
 			avisar("Imóvel criado. Selecione-o em Imóveis vinculados para concluir o vínculo.");
 		if (escolhido) {
 			if (escolhido.negociada) mostrarArquivo(true);
 			editar(escolhido);
 			if (params.get("editar") === "1" && escolhido.editavel)
-				location.replace("/mapeamento/" + escolhido.id + "/editar");
+				location.replace(`/mapeamento/${escolhido.id}/editar`);
 		}
 	}
 	useEffect(() => {
-		const atualizar = () => void carregar().catch((e) => avisar(String(e)));
+		async function recarregar() {
+			try {
+				await carregar();
+			} catch (erro) {
+				avisar(String(erro));
+			}
+		}
+		const atualizar = () => void recarregar();
 		atualizar();
 		window.addEventListener("areas-importadas", atualizar);
 		return () => window.removeEventListener("areas-importadas", atualizar);
@@ -249,22 +337,27 @@ export default function EditorAreas({
 	function selecionar(item: FichaArea) {
 		editar(item);
 		guardar([]);
-		refazer([]);
 		escolherPin(null);
 		modoEdicao(false);
 		desenho(false);
 	}
-	useEffect(() => {
-		if (!entrada) return;
+	// Uma nova importação substitui a seleção durante a renderização, sem um efeito em cascata.
+	const [entradaVista, verEntrada] = useState<Importada | null>(null);
+	if (entrada !== entradaVista) {
+		verEntrada(entrada);
+		if (entrada) abrirImportada(entrada);
+	}
+	function abrirImportada(importada: Importada) {
 		const iguais = lista.filter(
-			(item) => JSON.stringify(item.pontos) === JSON.stringify(entrada.pontos),
+			(item) => JSON.stringify(item.pontos) === JSON.stringify(importada.pontos),
 		);
 		const base =
-			lista.find((item) => item.id === entrada.id) ?? (iguais.length === 1 ? iguais[0] : undefined);
+			lista.find((item) => item.id === importada.id) ??
+			(iguais.length === 1 ? iguais.at(0) : undefined);
 		selecionar({
 			...(base ?? nova()),
-			...entrada,
-			ficha: { ...base?.ficha, ...entrada.ficha },
+			...importada,
+			ficha: { ...base?.ficha, ...importada.ficha },
 			id: base?.id ?? crypto.randomUUID(),
 		});
 		avisar(
@@ -272,7 +365,7 @@ export default function EditorAreas({
 				"Compare a proposta com o cadastro antes de salvar."
 			:	"Revise a área importada. Para atualizar um cadastro existente, escolha-o abaixo.",
 		);
-	}, [entrada]);
+	}
 	useEffect(() => {
 		if (!painel.current || new URLSearchParams(location.search).get("editar") === "1") return;
 		let cancelado = false;
@@ -281,14 +374,20 @@ export default function EditorAreas({
 			avisar("Configure a chave de mapas para abrir o editor geográfico.");
 			return;
 		}
-		void carregarGoogle(key)
-			.then(async (mapas) => {
-				const lib = await mapas.importLibrary("maps");
+		async function abrirMapa(chave: string) {
+			try {
+				const mapas = await carregarGoogle(chave);
+				const [biblioteca] = await Promise.all([
+					mapas.importLibrary("maps"),
+					// Os marcadores do editor usam `google.maps.marker` de forma síncrona.
+					mapas.importLibrary("marker"),
+				]);
 				if (!cancelado && painel.current)
 					mapear(
-						new lib.Map(painel.current, {
+						new biblioteca.Map(painel.current, {
 							center: { lat: -7.1, lng: -34.85 },
 							zoom: 15,
+							mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID",
 							mapTypeId: "satellite",
 							mapTypeControl: false,
 							fullscreenControl: false,
@@ -298,72 +397,76 @@ export default function EditorAreas({
 							cameraControl: false,
 						}),
 					);
-			})
-			.catch((e) => avisar(String(e)));
+			} catch (erro) {
+				avisar(String(erro));
+			}
+		}
+		void abrirMapa(key);
 		return () => {
 			cancelado = true;
 		};
 	}, []);
 	useEffect(() => {
 		if (!mapa) return;
-		const objetos: (google.maps.Polygon | google.maps.Marker)[] = [];
+		const objetos: google.maps.Polygon[] = [],
+			marcadores: google.maps.marker.AdvancedMarkerElement[] = [];
 		const limites = new google.maps.LatLngBounds();
 		for (const item of lista) for (const [lng, lat] of item.pontos) limites.extend({ lng, lat });
-		if (verKml) {
-			for (const item of previas) {
-				const paths = item.pontos.map(([lng, lat]) => ({ lng, lat }));
-				paths.forEach((p) => limites.extend(p));
-				if (
-					lista.some(
-						(x) => x.id === item.id || JSON.stringify(x.pontos) === JSON.stringify(item.pontos),
-					)
+
+		for (const item of previas) {
+			const paths = item.pontos.map(([lng, lat]) => ({ lng, lat }));
+			for (const ponto of paths) limites.extend(ponto);
+			if (
+				lista.some(
+					(salva) =>
+						salva.id === item.id || JSON.stringify(salva.pontos) === JSON.stringify(item.pontos),
 				)
-					continue;
-				const poly = new google.maps.Polygon({
+			)
+				continue;
+			const poly = new google.maps.Polygon({
+				map: mapa,
+				paths,
+				strokeColor: item.ficha?.linha ?? item.cor ?? "#ff0000",
+				strokeWeight: 2,
+				fillColor: item.cor ?? "#29638b",
+				fillOpacity: (item.opacidade ?? 30) / 100,
+				clickable: !desenhar,
+			});
+			poly.addListener("click", () => escolherPrevia(item));
+			objetos.push(poly);
+		}
+		for (const item of referencias) {
+			const [lng, lat] = item.ponto;
+			limites.extend({ lng, lat });
+			marcadores.push(
+				new google.maps.marker.AdvancedMarkerElement({
 					map: mapa,
-					paths,
-					strokeColor: item.ficha?.linha ?? item.cor ?? "#ff0000",
-					strokeWeight: 2,
-					fillColor: item.cor ?? "#29638b",
-					fillOpacity: (item.opacidade ?? 30) / 100,
-					clickable: !desenhar,
-				});
-				poly.addListener("click", () => escolherPrevia(item));
-				objetos.push(poly);
-			}
-			for (const item of referencias) {
-				const [lng, lat] = item.ponto;
-				limites.extend({ lng, lat });
-				objetos.push(
-					new google.maps.Marker({
-						map: mapa,
-						position: { lng, lat },
-						title: item.nome,
-						clickable: false,
-					}),
-				);
-			}
+					position: { lng, lat },
+					title: item.nome,
+				}),
+			);
 		}
 		const chave = limites.isEmpty() ? "" : limites.toUrlValue();
 		if (!centralizado.current && chave && enquadrado.current !== chave) {
 			enquadrado.current = chave;
 			mapa.fitBounds(limites, 45);
 		}
-		return () =>
-			objetos.forEach((x) => {
-				google.maps.event.clearInstanceListeners(x);
-				x.setMap(null);
-			});
-	}, [mapa, lista, previas, referencias, verKml, desenhar, escolherPrevia]);
+		return () => {
+			for (const objeto of objetos) {
+				google.maps.event.clearInstanceListeners(objeto);
+				objeto.setMap(null);
+			}
+			for (const marcador of marcadores) marcador.map = null;
+		};
+	}, [mapa, lista, previas, referencias, desenhar, escolherPrevia]);
 	function pontos(novos: Ponto[]) {
 		if (!area) return;
 		guardar([...anterior.slice(-49), area.pontos]);
-		refazer([]);
 		editar({ ...area, pontos: novos });
 	}
 	useEffect(() => {
 		if (!mapa) return;
-		const vertices: google.maps.Marker[] = [];
+		const vertices: google.maps.marker.AdvancedMarkerElement[] = [];
 		let linha: google.maps.Polyline | undefined;
 		if (area) {
 			const path = area.pontos.map(([lng, lat]) => ({ lat, lng }));
@@ -376,75 +479,64 @@ export default function EditorAreas({
 					clickable: false,
 				});
 			const lados = medidasArea(area.pontos).lados;
-			for (let i = 1; i < (desenhar ? path.length : path.length + 1) && path.length >= 2; i++) {
-				const a = path[i - 1]!,
-					b = path[i % path.length]!;
-				const rad = Math.PI / 180,
-					dy =
-						(Math.log(Math.tan(Math.PI / 4 + (b.lat * rad) / 2)) -
-							Math.log(Math.tan(Math.PI / 4 + (a.lat * rad) / 2))) /
-						rad;
-				let ang = (Math.atan2(-dy, b.lng - a.lng) * 180) / Math.PI;
-				if (ang > 90) ang -= 180;
-				if (ang < -90) ang += 180;
-				const font = fonteMedida(zoom),
-					dist = lados[i - 1]!.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m";
+			for (
+				let index = 1;
+				index < (desenhar ? path.length : path.length + 1) && path.length >= 2;
+				index++
+			) {
+				const inicio = path.at(index - 1),
+					fim = path.at(index % path.length),
+					lado = lados.at(index - 1);
+				if (!inicio || !fim || lado === undefined) continue;
+				const radiano = Math.PI / 180,
+					deltaNorte =
+						(Math.log(Math.tan(Math.PI / 4 + (fim.lat * radiano) / 2)) -
+							Math.log(Math.tan(Math.PI / 4 + (inicio.lat * radiano) / 2))) /
+						radiano;
+				let angulo = (Math.atan2(-deltaNorte, fim.lng - inicio.lng) * 180) / Math.PI;
+				if (angulo > 90) angulo -= 180;
+				if (angulo < -90) angulo += 180;
+				const fonte = fonteMedida(zoom),
+					texto = `${lado.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} m`;
 				const orientacao = area.pontos.reduce((total, atual, indice) => {
-					const proximo = area.pontos[(indice + 1) % area.pontos.length]!;
+					const proximo = area.pontos.at((indice + 1) % area.pontos.length) ?? atual;
 					return total + atual[0] * proximo[1] - proximo[0] * atual[1];
 				}, 0);
-				const horizontal = b.lng - a.lng,
-					comprimento = Math.hypot(horizontal, dy) || 1;
-				const deslocamento = (360 / (256 * 2 ** zoom)) * (font + 8);
+				const horizontal = fim.lng - inicio.lng,
+					comprimento = Math.hypot(horizontal, deltaNorte) || 1;
+				const deslocamento = (360 / (256 * 2 ** zoom)) * (fonte + 8);
 				const sinal = orientacao >= 0 ? 1 : -1;
-				const longitude = (a.lng + b.lng) / 2 + ((sinal * dy) / comprimento) * deslocamento;
+				const longitude =
+					(inicio.lng + fim.lng) / 2 + ((sinal * deltaNorte) / comprimento) * deslocamento;
 				const latitude =
-					(a.lat + b.lat) / 2 -
+					(inicio.lat + fim.lat) / 2 -
 					((sinal * horizontal) / comprimento) *
 						deslocamento *
-						Math.cos(((a.lat + b.lat) / 2) * rad);
-				const svg = iconeMedida(dist, font, ang);
+						Math.cos(((inicio.lat + fim.lat) / 2) * radiano);
 				vertices.push(
-					new google.maps.Marker({
-						map: mapa,
-						position: { lat: latitude, lng: longitude },
-						icon: {
-							url: "data:image/svg+xml," + encodeURIComponent(svg),
-							anchor: new google.maps.Point(55, 55),
-						},
-						clickable: false,
-						zIndex: 2,
-					}),
+					marcadorCentrado(
+						mapa,
+						{ lat: latitude, lng: longitude },
+						conteudoMedida(iconeMedida(texto, fonte, angulo)),
+						{ zIndex: 2 },
+					),
 				);
 			}
 		}
 		if (desenhar && area)
 			for (const [indice, [lng, lat]] of area.pontos.entries()) {
-				vertices.push(
-					new google.maps.Marker({
-						map: mapa,
-						position: { lat, lng },
-						clickable: area.pontos.length >= 3 && indice < area.pontos.length - 1,
-						icon: {
-							path: google.maps.SymbolPath.CIRCLE,
-							scale: 5,
-							fillColor: "#ffffff",
-							fillOpacity: 1,
-							strokeColor: "white",
-							strokeWeight: 2,
-						},
-					}),
-				);
+				// Tocar um vértice anterior ao último fecha o desenho e salva a área.
+				const fecha = area.pontos.length >= 3 && indice < area.pontos.length - 1;
+				const vertice = marcadorCentrado(mapa, { lat, lng }, alcaVertice("white"), {
+					gmpClickable: fecha,
+				});
+				if (fecha) vertice.addEventListener("gmp-click", () => void salvar(true));
+				vertices.push(vertice);
 			}
-		if (desenhar && area && area.pontos.length >= 3) {
-			// Os marcadores são adicionados após as etiquetas.
-			for (const vertice of vertices.slice(vertices.length - area.pontos.length, -1))
-				vertice.addListener("click", () => void salvar(true));
-		}
 		const objetos: google.maps.Polygon[] = [];
 		const eventos: google.maps.MapsEventListener[] = [];
 		for (const item of [
-			...lista.filter((x) => x.id !== area?.id && (arquivo || !x.negociada)),
+			...lista.filter((salva) => salva.id !== area?.id && (arquivo || !salva.negociada)),
 			...(area ? [area] : []),
 		]) {
 			if (item.pontos.length < 3 || (item === area && desenhar)) continue;
@@ -466,24 +558,20 @@ export default function EditorAreas({
 				}),
 			);
 			if (ativo && editando) {
-				for (const [i, [lng, lat]] of item.pontos.entries()) {
-					const m = new google.maps.Marker({
-						map: mapa,
-						position: { lat, lng },
-						draggable: true,
-						icon: {
-							path: google.maps.SymbolPath.CIRCLE,
-							scale: 5,
-							fillColor: "#fff",
-							fillOpacity: 1,
-							strokeColor: item.cor,
-							strokeWeight: 2,
-						},
+				for (const [index, [lng, lat]] of item.pontos.entries()) {
+					const vertice = marcadorCentrado(mapa, { lat, lng }, alcaVertice(item.cor), {
+						gmpDraggable: true,
 					});
-					vertices.push(m);
-					m.addListener("dragend", (e: google.maps.MapMouseEvent) => {
-						if (e.latLng)
-							pontos(item.pontos.map((p, k) => (k === i ? [e.latLng!.lng(), e.latLng!.lat()] : p)));
+					vertices.push(vertice);
+					vertice.addEventListener("gmp-dragend", () => {
+						const { position } = vertice;
+						if (!position) return;
+						const solto = new google.maps.LatLng(position);
+						pontos(
+							item.pontos.map((ponto, outro) =>
+								outro === index ? [solto.lng(), solto.lat()] : ponto,
+							),
+						);
 					});
 				}
 				const path = poly.getPath();
@@ -500,12 +588,9 @@ export default function EditorAreas({
 			);
 		return () => {
 			linha?.setMap(null);
-			vertices.forEach((x) => {
-				google.maps.event.clearInstanceListeners(x);
-				x.setMap(null);
-			});
-			eventos.forEach((x) => x.remove());
-			objetos.forEach((x) => x.setMap(null));
+			for (const vertice of vertices) vertice.map = null;
+			for (const evento of eventos) evento.remove();
+			for (const objeto of objetos) objeto.setMap(null);
 		};
 	}, [mapa, area, lista, desenhar, anterior, editando, zoom, arquivo]);
 	async function salvar(fechando = false) {
@@ -518,18 +603,19 @@ export default function EditorAreas({
 		salvando.current = true;
 		const dados = { ...area, nome: area.nome.trim() || "Nova área" };
 		try {
-			const r = await fetch("/api/mapeamento", {
+			const resposta = await fetch("/api/mapeamento", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(dados),
 			});
-			const json = await r.json();
-			if (!r.ok) throw Error(json.mensagem);
-			selecionar({ ...dados, versao: json.versao });
+			if (!resposta.ok)
+				throw new Error(await erroMapeamento(resposta, "Não foi possível salvar a área."));
+			const gravada = areaGravada.parse(await resposta.json());
+			selecionar({ ...dados, versao: gravada.versao });
 			await carregar();
 			avisar("Área salva.");
-		} catch (e) {
-			avisar(String(e));
+		} catch (erro) {
+			avisar(String(erro));
 		} finally {
 			salvando.current = false;
 		}
@@ -552,14 +638,14 @@ export default function EditorAreas({
 		salvando.current = true;
 		try {
 			const resposta = await fetch(
-				"/api/mapeamento/pins" + (pinEscolhido.id ? "/" + pinEscolhido.id : ""),
+				`/api/mapeamento/pins${pinEscolhido.id ? `/${pinEscolhido.id}` : ""}`,
 				{
 					method: pinEscolhido.id ? "PUT" : "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({ nome: nomePin.trim(), ponto: pinEscolhido.ponto }),
 				},
 			);
-			if (!resposta.ok) throw Error("Não foi possível salvar o pin.");
+			if (!resposta.ok) throw new Error("Não foi possível salvar o pin.");
 			await carregarPins();
 			escolherPin(null);
 			avisar("Pin salvo.");
@@ -573,12 +659,12 @@ export default function EditorAreas({
 		if (!pinEscolhido?.id || !pinEscolhido.editavel || !confirm("Excluir este pin de localização?"))
 			return;
 		try {
-			const resposta = await fetch("/api/mapeamento/pins/" + pinEscolhido.id, {
+			const resposta = await fetch(`/api/mapeamento/pins/${pinEscolhido.id}`, {
 				method: "DELETE",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ confirmar: true }),
 			});
-			if (!resposta.ok) throw Error("Não foi possível excluir o pin.");
+			if (!resposta.ok) throw new Error("Não foi possível excluir o pin.");
 			escolherPin(null);
 			await carregarPins();
 			avisar("Pin excluído.");
@@ -729,7 +815,7 @@ export default function EditorAreas({
 			<div className="crm-mapa-seletor">
 				<SeletorBusca
 					label="Selecione a área"
-					valor={pinEscolhido?.id ?? area?.id ?? pins[0]?.id ?? ""}
+					valor={pinEscolhido?.id ?? area?.id ?? pins.at(0)?.id ?? ""}
 					opcoes={[...pins, ...lista.filter((item) => arquivo || !item.negociada)].map((item) => ({
 						value: item.id,
 						label: item.nome,
@@ -793,7 +879,7 @@ export default function EditorAreas({
 			)}
 			{!desenhar && (
 				<FichaAreaMapa
-					key={area ? area.id + ":" + area.versao : "vazio"}
+					key={area ? `${area.id}:${area.versao}` : "vazio"}
 					area={
 						area ?? {
 							id: "",

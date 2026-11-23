@@ -21,6 +21,11 @@ export async function mapaLocal(page: Page) {
 				return { lat: this.latitude, lng: this.longitude };
 			}
 		}
+		const ouvinteInerte = {
+			remove() {
+				/* Nada a desfazer no mapa local. */
+			},
+		};
 		class Eventos {
 			eventos = new Map<string, Set<(evento: unknown) => void>>();
 			addListener(nome: string, acao: (evento: unknown) => void) {
@@ -30,20 +35,25 @@ export async function mapaLocal(page: Page) {
 				return { remove: () => lista.delete(acao) };
 			}
 			disparar(nome: string, evento: unknown) {
-				this.eventos.get(nome)?.forEach((acao) => acao(evento));
+				this.eventos.get(nome)?.forEach((acao) => {
+					acao(evento);
+				});
 			}
 		}
 		class Mapa extends Eventos {
 			zoom = 15;
 			centro = new Coordenada(-7, -35);
+			tipo = "satellite";
+			opcoes: Record<string, unknown> = {};
+			enquadramentos = 0;
 			constructor(public elemento: HTMLElement) {
 				super();
 				elemento.dataset.mapaLocal = "true";
-				elemento.addEventListener("click", (evento) =>
+				elemento.addEventListener("click", (evento) => {
 					this.disparar("click", {
 						latLng: new Coordenada(-7 + evento.offsetY / 10000, -35 + evento.offsetX / 10000),
-					}),
-				);
+					});
+				});
 			}
 			getBounds() {
 				return undefined;
@@ -63,9 +73,15 @@ export async function mapaLocal(page: Page) {
 			setZoom(zoom: number) {
 				this.zoom = zoom;
 			}
-			setMapTypeId() {}
-			setOptions() {}
-			fitBounds() {}
+			setMapTypeId(tipo: string) {
+				this.tipo = tipo;
+			}
+			setOptions(opcoes: Record<string, unknown>) {
+				this.opcoes = { ...this.opcoes, ...opcoes };
+			}
+			fitBounds() {
+				this.enquadramentos++;
+			}
 		}
 		class Limites {
 			pontos: unknown[] = [];
@@ -89,23 +105,25 @@ export async function mapaLocal(page: Page) {
 				return JSON.stringify(this.pontos);
 			}
 		}
+
+		/** Objeto desenhado no mapa: guarda o mapa atual, sem desenhar nada. */
 		class Objeto extends Eventos {
-			constructor(..._args: unknown[]) {
+			mapa: unknown = null;
+			constructor(opcoes?: { map?: unknown }) {
 				super();
+				this.mapa = opcoes?.map ?? null;
 			}
-			setMap() {}
-			close() {}
-			setContent() {}
-			setPosition() {}
-			open() {}
+			setMap(mapa: unknown) {
+				this.mapa = mapa;
+			}
 			getPath() {
-				return { getArray: () => [], addListener: () => ({ remove() {} }) };
+				return { getArray: () => [], addListener: () => ouvinteInerte };
 			}
 		}
 		class Poligono extends Objeto {
 			elemento: HTMLButtonElement;
 			constructor(opcoes: { map: Mapa; paths: unknown }) {
-				super();
+				super(opcoes);
 				this.elemento = document.createElement("button");
 				this.elemento.type = "button";
 				this.elemento.dataset.poligono = JSON.stringify(opcoes.paths);
@@ -117,19 +135,23 @@ export async function mapaLocal(page: Page) {
 					this.disparar("click", { latLng: new Coordenada(-7, -35) });
 				};
 			}
-			setMap() {
-				this.elemento.remove();
+			setMap(mapa: unknown) {
+				super.setMap(mapa);
+				if (!mapa) this.elemento.remove();
 			}
 		}
-		class Janela extends Objeto {
+		class Janela extends Eventos {
 			elemento = document.createElement("div");
 			conteudo: HTMLElement | null = null;
+			posicao: unknown = null;
 			mapa: Mapa | null = null;
 			setContent(conteudo: HTMLElement) {
 				this.conteudo = conteudo;
 				this.elemento.replaceChildren(conteudo);
 			}
-			setPosition() {}
+			setPosition(posicao: unknown) {
+				this.posicao = posicao;
+			}
 			open(opcoes: { map: Mapa }) {
 				this.mapa = opcoes.map;
 				this.mapa.getDiv().append(this.elemento);
@@ -141,6 +163,17 @@ export async function mapaLocal(page: Page) {
 				return this.conteudo;
 			}
 		}
+
+		/** Marcador avançado: um elemento DOM, como no Google Maps. */
+		class Marcador extends EventTarget {
+			map: unknown;
+			position: unknown;
+			constructor(opcoes: { map?: unknown; position?: unknown } = {}) {
+				super();
+				this.map = opcoes.map ?? null;
+				this.position = opcoes.position ?? null;
+			}
+		}
 		class Camada extends Objeto {
 			getProjection() {
 				return {
@@ -149,35 +182,47 @@ export async function mapaLocal(page: Page) {
 				};
 			}
 		}
+
+		/** Aceita `(lat, lng)` ou um literal `{ lat, lng }`, como `google.maps.LatLng`. */
+		class LatLng extends Coordenada {
+			constructor(origem: number | { lat: number; lng: number }, longitude = 0) {
+				if (typeof origem === "number") super(origem, longitude);
+				else super(origem.lat, origem.lng);
+			}
+		}
+		class Ponto {
+			constructor(
+				public x: number,
+				public y: number,
+			) {}
+		}
+		const marker = { AdvancedMarkerElement: Marcador };
+		const bibliotecas: Record<string, unknown> = {
+			maps: { Map: Mapa, Polygon: Poligono, InfoWindow: Janela },
+			marker,
+		};
 		const maps = {
 			Map: Mapa,
-			Marker: Objeto,
 			Polygon: Poligono,
 			Polyline: Objeto,
 			InfoWindow: Janela,
 			OverlayView: Camada,
 			LatLngBounds: Limites,
-			Point: class {
-				constructor(
-					public x: number,
-					public y: number,
-				) {}
-			},
-			Size: class {},
-			SymbolPath: { CIRCLE: 0 },
+			LatLng,
+			Point: Ponto,
+			marker,
 			event: {
-				clearInstanceListeners() {},
-				addListenerOnce() {
-					return { remove() {} };
+				clearInstanceListeners() {
+					/* Os ouvintes do mapa local somem com o objeto. */
 				},
-				trigger() {},
+				addListenerOnce() {
+					return ouvinteInerte;
+				},
+				trigger() {
+					/* O mapa local não propaga eventos sintéticos. */
+				},
 			},
-			importLibrary: async () => ({
-				Map: Mapa,
-				AdvancedMarkerElement: Objeto,
-				Polygon: Poligono,
-				InfoWindow: Janela,
-			}),
+			importLibrary: (nome: string) => Promise.resolve(bibliotecas[nome] ?? {}),
 		};
 		Object.assign(window, { google: { maps } });
 	});

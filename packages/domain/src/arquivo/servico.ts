@@ -131,6 +131,7 @@ export async function registrarFechamento(usuario: Usuario, imovelId: string, en
 		registrarFechamentoNaTransacao(banco, usuario, imovelId, entrada),
 	);
 }
+
 /** Compartilha o fechamento com vendas em lote, sem confirmar parcialmente. */
 export async function registrarFechamentoNaTransacao(
 	banco: Banco,

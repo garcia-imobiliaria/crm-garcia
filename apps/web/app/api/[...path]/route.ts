@@ -55,7 +55,10 @@ async function encaminhar(
 		return json({ sucesso: false, mensagem: "Faça login para continuar." }, 401);
 	let body;
 	let contentType = "application/json";
-	if (["POST", "PUT"].includes(request.method)||(request.method==="DELETE"&&caminho.startsWith("mapeamento/"))) {
+	if (
+		["POST", "PUT"].includes(request.method) ||
+		(request.method === "DELETE" && caminho.startsWith("mapeamento/"))
+	) {
 		const documento = request.method === "POST" && caminho.endsWith("/documentos");
 		const upload =
 			(request.method === "PUT" && caminho.endsWith("/foto")) ||

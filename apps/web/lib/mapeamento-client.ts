@@ -33,6 +33,16 @@ export const historicoMapeamento = z.object({
 	),
 });
 
+/** Version stored after saving an area. */
+export const areaGravada = z.object({ versao: z.number().int() });
+
+/** Street View usage this month and the alerts already reached. */
+export const consumoVistaRua = z.object({
+	mes: z.string(),
+	eventos: z.number(),
+	avisos: z.array(z.number()),
+});
+
 /** Extracts a readable message from a failed API response. */
 export async function erroMapeamento(resposta: Response, padrao: string): Promise<string> {
 	const resultado = z.object({ mensagem: z.string() }).safeParse(await resposta.json());

@@ -1,10 +1,11 @@
 import type { FichaArea } from "@crm/shared";
 
+/** Baixa as áreas como KML, com pastas, cores e contornos. */
 export function exportarAreas(areas: FichaArea[]) {
-	const ns = "http://www.opengis.net/kml/2.2",
-		xml = document.implementation.createDocument(ns, "kml", null);
+	const espaco = "http://www.opengis.net/kml/2.2",
+		xml = document.implementation.createDocument(espaco, "kml", null);
 	function filho(pai: Element, tipo: string, texto?: string) {
-		const elemento = xml.createElementNS(ns, tipo);
+		const elemento = xml.createElementNS(espaco, tipo);
 		if (texto !== undefined) elemento.textContent = texto;
 		pai.appendChild(elemento);
 		return elemento;
@@ -21,7 +22,7 @@ export function exportarAreas(areas: FichaArea[]) {
 			}
 		}
 		const marca = filho(pasta, "Placemark");
-		marca.setAttribute("id", "crm-" + area.id);
+		marca.setAttribute("id", `crm-${area.id}`);
 		filho(marca, "name", area.nome);
 		const estilo = filho(marca, "Style"),
 			cor = area.cor.slice(1),
@@ -29,10 +30,11 @@ export function exportarAreas(areas: FichaArea[]) {
 		filho(
 			filho(estilo, "LineStyle"),
 			"color",
-			"ff" +
-				(area.ficha?.linha ?
+			`ff${
+				area.ficha?.linha ?
 					area.ficha.linha.slice(5) + area.ficha.linha.slice(3, 5) + area.ficha.linha.slice(1, 3)
-				:	bgr),
+				:	bgr
+			}`,
 		);
 		filho(
 			filho(estilo, "PolyStyle"),
@@ -42,7 +44,11 @@ export function exportarAreas(areas: FichaArea[]) {
 				.padStart(2, "0") + bgr,
 		);
 		const anel = filho(filho(filho(marca, "Polygon"), "outerBoundaryIs"), "LinearRing");
-		filho(anel, "coordinates", [...area.pontos, area.pontos[0]!].map((p) => p.join(",")).join(" "));
+		filho(
+			anel,
+			"coordinates",
+			[...area.pontos, area.pontos[0]].map((ponto) => ponto.join(",")).join(" "),
+		);
 	}
 	const url = URL.createObjectURL(
 		new Blob([new XMLSerializer().serializeToString(xml)], {

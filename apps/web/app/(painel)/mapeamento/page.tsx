@@ -1,6 +1,7 @@
 import PreviaKml from "@/app/components/PreviaKml";
 import { exigirPerfil } from "@/lib/api-server";
 
+/** Mapeamento de áreas sobre o acervo. */
 export default async function Mapeamento({
 	searchParams,
 }: {
