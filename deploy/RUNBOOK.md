@@ -24,7 +24,7 @@ navegador ──HTTPS──> painel (Vercel, gru1) ──bypass──> API (Verc
 ### 1.1 Neon
 
 1. Crie a conta em <https://neon.com> e um projeto na região **AWS São Paulo (sa-east-1)**.
-2. Crie o branch **`dev`** a partir do branch principal. Ele é a homologação e a origem de todas as prévias.
+2. Crie o branch **`dev`** a partir do branch principal, **sem data de expiração**. Ele é a homologação e a origem de todas as prévias. O console do Neon sugere uma expiração para branches novos. Um branch que expira não pode ter filhos (a criação das prévias falha com erro 400) e some na data marcada. Pelo terminal sai sem expiração: `bunx neonctl@2 branches create --name dev --project-id <id>`.
 3. Anote o **Project ID** (Settings) e crie uma **API key** (Account settings → API keys).
 
 ### 1.2 Vercel
