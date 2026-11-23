@@ -2,6 +2,7 @@ import { archiveWriteResponse, contactWriteResponse, propertyCreatedResponse } f
 import { buildArchiveEvent, buildContact, buildProperty, checked, faker, png } from "@crm/testing";
 
 import { entrar, expect, expectAccessible, test } from "../fixtures";
+import { mapaLocal } from "../support/mapa-local";
 
 test.describe("páginas públicas", () => {
 	for (const [nome, caminho, titulo] of [
@@ -143,6 +144,41 @@ test("painel: arquivo, Grupo OLX e solicitações", async ({ page, api }) => {
 		["/solicitacoes-edicao", "Pedidos de alteração"],
 		["/solicitacoes-exclusao", "Solicitações de exclusão"],
 		["/administracao", "Gerente"],
+	];
+	for (const [caminho, titulo] of paginas) {
+		await page.goto(caminho);
+		await expect(page.getByRole("heading", { name: titulo }).first()).toBeVisible();
+		await expectAccessible(page);
+	}
+});
+
+test("painel: mapeamento, inserção de dados e ficha da área", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const area = crypto.randomUUID();
+	expect(
+		(
+			await gerente.post("/api/mapeamento", {
+				id: area,
+				versao: 0,
+				nome: `Área ${faker.string.alpha(8)}`,
+				pasta: "",
+				cor: "#287244",
+				opacidade: 40,
+				compartilhada: true,
+				pontos: [
+					[-35, -7],
+					[-34.999, -7],
+					[-35, -7.001],
+				],
+			})
+		).status,
+	).toBe(200);
+	await entrar(page, "gerente");
+	await mapaLocal(page);
+	const paginas: [string, string][] = [
+		["/mapeamento", "Mapeamento"],
+		["/mapeamento?config=dados", "Inserção de dados"],
+		[`/mapeamento/${area}/editar`, "Editar ficha da área"],
 	];
 	for (const [caminho, titulo] of paginas) {
 		await page.goto(caminho);

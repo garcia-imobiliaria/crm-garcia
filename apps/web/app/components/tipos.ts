@@ -98,6 +98,7 @@ export type RegistroArquivo = ArchiveEventRecord;
  * fields when the item comes from the archive.
  */
 export type ItemCatalogo = PropertySnapshotJson & {
+	registro_atual?: boolean;
 	id: string;
 	data_evento?: string | null;
 	origem?: string | null;

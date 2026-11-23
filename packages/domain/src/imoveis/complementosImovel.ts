@@ -24,6 +24,7 @@ const ENUMS: Record<string, string[]> = {
 const BOOLEANOS: string[] = [
 	"alto_padrao",
 	"aceita_permuta",
+	"aceita_financiamento",
 	"esquina",
 	"visita_acompanhada",
 	"exibir_valor_venda",

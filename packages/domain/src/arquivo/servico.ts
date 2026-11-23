@@ -16,6 +16,8 @@ import { CAMPOS, validarDadosImovel, validarValoresFinalidade } from "../imoveis
 import * as arquivoSnapshot from "./arquivoSnapshot";
 import * as repositorio from "./repositorio";
 
+import type { Banco } from "@crm/database";
+
 import type { Usuario } from "../comum/tipos";
 
 /** Maior valor que as colunas `numeric(14,2)` guardam. */
@@ -125,52 +127,62 @@ function validarFechamento(entrada: unknown): Fechamento {
  * @returns O id do evento e o novo status do imóvel.
  */
 export async function registrarFechamento(usuario: Usuario, imovelId: string, entrada: unknown) {
+	return emTransacao(({ banco }) =>
+		registrarFechamentoNaTransacao(banco, usuario, imovelId, entrada),
+	);
+}
+
+/** Compartilha o fechamento com vendas em lote, sem confirmar parcialmente. */
+export async function registrarFechamentoNaTransacao(
+	banco: Banco,
+	usuario: Usuario,
+	imovelId: string,
+	entrada: unknown,
+) {
 	const fechamento = validarFechamento(entrada);
-	return emTransacao(async ({ banco }) => {
-		const imovel = await imoveisRepositorio.buscarImovel(banco, imovelId, true);
-		if (!imovel) throw new ErroDominio("Imóvel não encontrado.", 404);
-		if (!["disponivel", "reservado"].includes(imovel.status) || imovel.ativo === false)
-			throw new ErroDominio(
-				"O imóvel precisa estar disponível ou em negociação para registrar um novo fechamento.",
-				409,
-			);
-		if (imovel.atualizado_em.getTime() !== Date.parse(fechamento.atualizado_em))
-			throw new ErroDominio(
-				"O cadastro mudou. Atualize a página e confira os dados antes de fechar.",
-				409,
-			);
-		if (!imovel.finalidade.split("_").includes(fechamento.modalidade))
-			throw new ErroDominio("Esta modalidade não está habilitada no imóvel.");
-		const status = fechamento.modalidade === "venda" ? "vendido" : "alugado";
-		const dados: Record<string, unknown> = Object.fromEntries(
-			CAMPOS.filter((campo) => campo in imovel && !FORA_DO_FECHAMENTO.has(campo)).map((campo) => [
-				campo,
-				campoDe(imovel, campo),
-			]),
+	const imovel = await imoveisRepositorio.buscarImovel(banco, imovelId, true);
+	if (!imovel) throw new ErroDominio("Imóvel não encontrado.", 404);
+	if (!["disponivel", "reservado"].includes(imovel.status) || imovel.ativo === false)
+		throw new ErroDominio(
+			"O imóvel precisa estar disponível ou em negociação para registrar um novo fechamento.",
+			409,
 		);
-		dados.dados_complementares = Object.fromEntries(
-			["area_construida", "uso"]
-				.filter((campo) => campoDe(imovel.dados_complementares, campo) != null)
-				.map((campo) => [campo, campoDe(imovel.dados_complementares, campo)]),
+	if (imovel.atualizado_em.getTime() !== Date.parse(fechamento.atualizado_em))
+		throw new ErroDominio(
+			"O cadastro mudou. Atualize a página e confira os dados antes de fechar.",
+			409,
 		);
-		const codigos = await repositorio.codigosCaracteristicas(banco, imovel.id);
-		dados.caracteristicas = codigos;
-		dados.caracteristicas_detalhes = await arquivoSnapshot.caracteristicas(banco, codigos);
-		dados.fotos = await repositorio.fotosDoImovel(banco, imovel.id);
-		dados.status = status;
-		dados.finalidade = fechamento.modalidade;
-		for (const finalidade of ["venda", "aluguel", "temporada"])
-			dados[`valor_${finalidade}`] = finalidade === fechamento.modalidade ? fechamento.valor : null;
-		const eventoId = await repositorio.inserirFechamento(banco, {
-			imovel_id: imovel.id,
-			dados,
-			data_evento: fechamento.data_evento,
-			criado_por: usuario.id,
-			comissao: fechamento.comissao === null ? null : String(fechamento.comissao),
-		});
-		await repositorio.encerrarImovel(banco, imovel.id, status);
-		return { evento_id: eventoId, status_imovel: status };
+	if (!imovel.finalidade.split("_").includes(fechamento.modalidade))
+		throw new ErroDominio("Esta modalidade não está habilitada no imóvel.");
+	const status = fechamento.modalidade === "venda" ? "vendido" : "alugado";
+	const dados: Record<string, unknown> = Object.fromEntries(
+		CAMPOS.filter((campo) => campo in imovel && !FORA_DO_FECHAMENTO.has(campo)).map((campo) => [
+			campo,
+			campoDe(imovel, campo),
+		]),
+	);
+	dados.dados_complementares = Object.fromEntries(
+		["area_construida", "uso"]
+			.filter((campo) => campoDe(imovel.dados_complementares, campo) != null)
+			.map((campo) => [campo, campoDe(imovel.dados_complementares, campo)]),
+	);
+	const codigos = await repositorio.codigosCaracteristicas(banco, imovel.id);
+	dados.caracteristicas = codigos;
+	dados.caracteristicas_detalhes = await arquivoSnapshot.caracteristicas(banco, codigos);
+	dados.fotos = await repositorio.fotosDoImovel(banco, imovel.id);
+	dados.status = status;
+	dados.finalidade = fechamento.modalidade;
+	for (const finalidade of ["venda", "aluguel", "temporada"])
+		dados[`valor_${finalidade}`] = finalidade === fechamento.modalidade ? fechamento.valor : null;
+	const eventoId = await repositorio.inserirFechamento(banco, {
+		imovel_id: imovel.id,
+		dados,
+		data_evento: fechamento.data_evento,
+		criado_por: usuario.id,
+		comissao: fechamento.comissao === null ? null : String(fechamento.comissao),
 	});
+	await repositorio.encerrarImovel(banco, imovel.id, status);
+	return { evento_id: eventoId, status_imovel: status };
 }
 
 /**

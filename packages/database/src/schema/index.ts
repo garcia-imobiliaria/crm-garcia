@@ -7,3 +7,4 @@ export * from "./contratos";
 export * from "./imoveis";
 export * from "./solicitacoes";
 export * from "./usuarios";
+export * from "./mapeamento";

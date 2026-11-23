@@ -18,7 +18,10 @@ test("gerente registra um negócio antigo no Arquivo e o encontra na listagem", 
 	await expect.poll(() => new URL(page.url()).pathname).toBe("/arquivo");
 
 	await page.goto(`/arquivo?periodo=todos&bairro=${encodeURIComponent(bairro)}`);
+	// O cartão abre o histórico do local; a ficha do negócio fica no link do histórico.
 	await page.getByText(bairro).first().click();
+	const historico = page.getByRole("complementary", { name: "Histórico do local" });
+	await historico.getByRole("link", { name: "Ver ficha do negócio", exact: true }).first().click();
 	await expect(page.getByText(/Registro histórico protegido/)).toBeVisible();
 });
 

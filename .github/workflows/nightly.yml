@@ -54,7 +54,11 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium firefox
         working-directory: e2e
+      # The specs replace Google Maps with a local fake (e2e/support/mapa-local.ts); the key only
+      # turns the map code on in the build.
       - run: bun run build
+        env:
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: e2e-mapa-local
       # No retries anywhere: any failure in the repeats is a flaky test to fix. Each round boots a
       # fresh stack (the login limiter is per process; `--repeat-each` would hit its 429).
       - run: for rodada in 1 2 3; do bun run --filter @crm/e2e test:e2e || exit 1; done
