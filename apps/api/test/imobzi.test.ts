@@ -1,6 +1,6 @@
 import { afterAll, expect, test, vi } from "vitest";
 
-import pool from "@crm/domain/comum/pool";
+import pool from "@crm/domain/src/comum/pool";
 
 import { gravarImovel, mapearImovel, traduzirSituacao } from "../scripts/imobzi/importar-imoveis";
 

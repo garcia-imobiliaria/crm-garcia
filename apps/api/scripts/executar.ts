@@ -1,4 +1,4 @@
-import pool from "@crm/domain/comum/pool";
+import pool from "@crm/domain/src/comum/pool";
 
 /**
  * Runs a command-line script: prints the error message instead of a stack, marks the process

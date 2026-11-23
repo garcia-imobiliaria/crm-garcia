@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
-import email from "@crm/domain/comum/email";
-import { configLogin } from "@crm/domain/usuarios/configLogin";
+import email from "@crm/domain/src/comum/email";
+import { configLogin } from "@crm/domain/src/usuarios/configLogin";
 import {
 	archiveWriteResponse,
 	closingResponse,

@@ -1,4 +1,4 @@
-import * as vitrine from "@crm/domain/vitrine/servico";
+import * as vitrine from "@crm/domain/src/vitrine/servico";
 
 import { parametro } from "../validacoes/parametros";
 

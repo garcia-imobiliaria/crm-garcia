@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import express from "express";
 import { test } from "vitest";
 
-import { grupoTipo } from "@crm/domain/imoveis/caracteristicas";
-import { validarDadosImovel, validarValoresFinalidade } from "@crm/domain/imoveis/validacaoImovel";
-import { validarCredenciais } from "@crm/domain/usuarios/validacaoUsuario";
+import { grupoTipo } from "@crm/domain/src/imoveis/caracteristicas";
+import {
+	validarDadosImovel,
+	validarValoresFinalidade,
+} from "@crm/domain/src/imoveis/validacaoImovel";
+import { validarCredenciais } from "@crm/domain/src/usuarios/validacaoUsuario";
 
 import criarLimitador from "../src/middlewares/limitarLogin";
 

@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 
-import { ErroDominio } from "@crm/domain/comum/erros";
-import * as usuarios from "@crm/domain/usuarios/servico";
+import { ErroDominio } from "@crm/domain/src/comum/erros";
+import * as usuarios from "@crm/domain/src/usuarios/servico";
 
 import { segredoJwt } from "../configuracao";
 

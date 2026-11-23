@@ -1,8 +1,8 @@
-import { ErroDominio } from "@crm/domain/comum/erros";
+import { ErroDominio } from "@crm/domain/src/comum/erros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { Usuario } from "@crm/domain/comum/tipos";
+import type { Usuario } from "@crm/domain/src/comum/tipos";
 
 /** Campos de erro do PostgreSQL e do Node que os controllers inspecionam. */
 export interface ErroComCodigo {

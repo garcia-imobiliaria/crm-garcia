@@ -1,4 +1,4 @@
-import { consultarSugestoes } from "@crm/domain/enderecos/sugestoesEndereco";
+import { consultarSugestoes } from "@crm/domain/src/enderecos/sugestoesEndereco";
 import { addressSuggestionInput } from "@crm/shared";
 
 import { usuarioDe } from "./erros";

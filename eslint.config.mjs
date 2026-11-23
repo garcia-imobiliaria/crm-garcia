@@ -305,9 +305,9 @@ export default defineConfig([
 							group: [
 								"pg",
 								"@crm/database",
-								"@crm/domain/comum/pool",
-								"@crm/domain/comum/transacao",
-								"@crm/domain/comum/conexao",
+								"@crm/domain/src/comum/pool",
+								"@crm/domain/src/comum/transacao",
+								"@crm/domain/src/comum/conexao",
 							],
 							message: "A API não acessa o banco: chame a operação no serviço do domínio.",
 						},

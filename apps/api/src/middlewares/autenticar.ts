@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 
-import { contaDaSessao } from "@crm/domain/usuarios/servico";
+import { contaDaSessao } from "@crm/domain/src/usuarios/servico";
 
 import { segredoJwt } from "../configuracao";
 

@@ -1,4 +1,4 @@
-import * as contatos from "@crm/domain/contatos/servico";
+import * as contatos from "@crm/domain/src/contatos/servico";
 
 import { parametro, parametroOpcional } from "../validacoes/parametros";
 
