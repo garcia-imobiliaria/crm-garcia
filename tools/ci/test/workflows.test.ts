@@ -288,6 +288,13 @@ describe("preview.yml", () => {
 		expect(steps[panelCheck]?.run).toContain("--fail");
 	});
 
+	test("prints the API's runtime logs when a deployment fails", () => {
+		const logs = deploy()?.steps.find((step) => (step.run ?? "").includes("logs"));
+		expect(logs?.if).toBe("failure() && steps.api.outputs.url");
+		expect(logs?.run).toContain("steps.api.outputs.url");
+		expect(logs?.env?.VERCEL_PROJECT_ID).toContain("VERCEL_PROJECT_ID_API");
+	});
+
 	test("deploys with a pinned Vercel CLI", () => {
 		const run = commands(deploy());
 		expect(run).not.toMatch(/vercel@latest/);

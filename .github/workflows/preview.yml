@@ -137,6 +137,12 @@ jobs:
             gh pr comment "$PR" --repo "${{ github.repository }}" --body "$corpo" --edit-last --create-if-none
           fi
 
+      - name: Runtime logs of the API
+        if: failure() && steps.api.outputs.url
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_API }}
+        run: timeout 60 bunx vercel@66.6.0 logs "${{ steps.api.outputs.url }}" || true
+
   cleanup:
     name: Remove the preview
     if: >-
