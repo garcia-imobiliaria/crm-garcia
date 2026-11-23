@@ -1,5 +1,7 @@
 import path from "node:path";
 
+import { cabecalhosDeIndexacao } from "./lib/configuracao";
+
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -8,6 +10,8 @@ const nextConfig: NextConfig = {
 	poweredByHeader: false,
 	// deploy/web.Dockerfile ships .next/standalone: the server and only the files it traces.
 	output: "standalone",
+	// Vercel deployments are previews and staging: kept out of search engines.
+	headers: () => Promise.resolve(cabecalhosDeIndexacao(process.env)),
 };
 
 export default nextConfig;

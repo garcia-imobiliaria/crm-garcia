@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { problemasDoPainel } from "../lib/configuracao";
+import { cabecalhosDaApi, cabecalhosDeIndexacao, problemasDoPainel } from "../lib/configuracao";
 
 /** Ambiente de produção completo e válido; cada teste remove ou troca uma variável. */
 const producao = {
@@ -41,5 +41,30 @@ describe("problemasDoPainel", () => {
 	test("fora de produção usa os padrões locais", () => {
 		expect(problemasDoPainel({})).toEqual([]);
 		expect(problemasDoPainel({ NODE_ENV: "development" })).toEqual([]);
+	});
+});
+
+describe("cabecalhosDaApi", () => {
+	test("sem segredo de proteção, não envia cabeçalho extra", () => {
+		expect(cabecalhosDaApi({})).toEqual({});
+		expect(cabecalhosDaApi({ API_PROTECTION_BYPASS: " " })).toEqual({});
+	});
+
+	test("com segredo, envia o cabeçalho que libera a API protegida na Vercel", () => {
+		expect(cabecalhosDaApi({ API_PROTECTION_BYPASS: "segredo-da-api" })).toEqual({
+			"x-vercel-protection-bypass": "segredo-da-api",
+		});
+	});
+});
+
+describe("cabecalhosDeIndexacao", () => {
+	test("fora da Vercel, buscadores podem indexar", () => {
+		expect(cabecalhosDeIndexacao({})).toEqual([]);
+	});
+
+	test("na Vercel (prévias e homologação), nenhuma página é indexada", () => {
+		expect(cabecalhosDeIndexacao({ VERCEL: "1" })).toEqual([
+			{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+		]);
 	});
 });

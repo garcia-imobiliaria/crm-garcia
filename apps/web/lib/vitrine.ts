@@ -1,5 +1,7 @@
 import "server-only";
 
+import { API_URL, CABECALHOS_API } from "./api-server";
+
 import type * as z from "zod";
 
 /**
@@ -14,8 +16,8 @@ export async function buscarVitrine<S extends z.ZodType>(
 	schema: S,
 	caminho = "",
 ): Promise<z.output<S> | null> {
-	const base = (process.env.API_URL || "http://localhost:3000").replace(/\/$/, "");
-	const retorno = await fetch(`${base}/publico/imoveis${caminho}`, {
+	const retorno = await fetch(`${API_URL}/publico/imoveis${caminho}`, {
+		headers: CABECALHOS_API,
 		cache: "no-store",
 		signal: AbortSignal.timeout(15000),
 	});
