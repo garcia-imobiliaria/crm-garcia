@@ -3,7 +3,8 @@
 	"version": "1.0.0",
 	"private": true,
 	"type": "module",
-	"main": "src/index",
+	"main": "src/index.ts",
+	"module": "src/index",
 	"types": "src/index.ts",
 	"dependencies": {
 		"zod": "^4"
