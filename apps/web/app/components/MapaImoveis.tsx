@@ -2,11 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { carregarAcervo, dentroArea } from "@/lib/acervo-mapa";
 import { agruparPontos, contornoGrupo, focoInicial } from "@/lib/agrupamento-mapa";
-import { lerPaginaCatalogo } from "@/lib/catalogo";
+import { chaveLocal, recentesPorLocal } from "@/lib/historico-local";
 import { fecharAoInteragirFora } from "@/lib/janela-mapa";
 
+import CamadaAreas from "./CamadaAreas";
 import { mensagemDeErro } from "./tipos";
+import VistaRua from "./VistaRua";
+
+import type { FichaArea } from "@crm/shared";
 
 import type { Imovel } from "@/lib/tipos";
 
@@ -77,17 +82,33 @@ export default function MapaImoveis({
 	onBounds,
 	restrito,
 	visaoGeral = 0,
+	onHistorico,
 	endpoint = "/api/imoveis",
 	destino = "/imovel",
+	areaSelecionada = null,
+	onArea,
+	exibirAtuais = false,
+	onAtuais,
+	permitirAreas = true,
 }: {
 	mapsKey: string;
 	filtros: string;
 	onBounds: (limites: LimitesMapa | null) => void;
 	restrito: boolean;
 	visaoGeral?: number;
+	onHistorico?: (local: string) => void;
 	endpoint?: string;
 	destino?: string;
+	areaSelecionada?: FichaArea | null;
+	onArea?: (area: FichaArea | null) => void;
+	exibirAtuais?: boolean;
+	onAtuais?: (exibir: boolean) => void;
+	permitirAreas?: boolean;
 }) {
+	const [ferramenta, definirFerramenta] = useState<HTMLSpanElement | null>(null),
+		[camada, definirCamada] = useState<HTMLSpanElement | null>(null),
+		[tipoMapa, trocarMapa] = useState("satellite");
+	const painel = useRef<HTMLDivElement>(null);
 	const acervo = useRef<Imovel[]>([]),
 		enquadrado = useRef(false),
 		pedidoGeral = useRef(visaoGeral);
@@ -128,7 +149,9 @@ export default function MapaImoveis({
 					center: { lat: -7.08, lng: -34.85 },
 					zoom: 11,
 					mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID",
-					mapTypeControl: true,
+					mapTypeControl: false,
+					mapTypeId: "satellite",
+					cameraControl: false,
 					mapTypeControlOptions: { mapTypeIds: ["roadmap", "satellite", "hybrid", "terrain"] },
 					streetViewControl: false,
 					fullscreenControl: false,
@@ -178,19 +201,26 @@ export default function MapaImoveis({
 				["north", "south", "east", "west"].forEach((direcao) => parametros.delete(direcao));
 				parametros.set("localizacao", "com");
 				parametros.set("limit", "100");
-				let page = 1,
-					pages = 1;
-				do {
-					parametros.set("page", String(page));
-					const response = await fetch(`${endpoint}?${parametros}`, { signal: abort.signal });
-					const data = await lerPaginaCatalogo(response, "Não foi possível carregar os pontos.");
-					abort.signal.throwIfAborted();
-					pages = data.total_paginas;
-					imoveis.push(
-						...data.dados.filter((imovel) => imovel.latitude != null && imovel.longitude != null),
-					);
-					page++;
-				} while (page <= pages);
+				imoveis.push(
+					...(
+						await carregarAcervo(endpoint, parametros.toString(), abort.signal, exibirAtuais)
+					).filter(
+						(item) =>
+							item.latitude != null &&
+							item.longitude != null &&
+							(!areaSelecionada || dentroArea(areaSelecionada, item)),
+					),
+				);
+				if (onHistorico) {
+					const recentes = [
+						...recentesPorLocal(
+							imoveis.filter((item) => !("registro_atual" in item && item.registro_atual)),
+						),
+						...imoveis.filter((item) => "registro_atual" in item && item.registro_atual),
+					];
+					imoveis.length = 0;
+					for (const item of recentes) imoveis.push(item);
+				}
 				if (!abort.signal.aborted) {
 					const { Polygon, InfoWindow } = await google.maps.importLibrary("maps");
 					abort.signal.throwIfAborted();
@@ -207,7 +237,10 @@ export default function MapaImoveis({
 								elemento.setAttribute("type", "button");
 								elemento.textContent = String(grupo.itens.length);
 							} else {
-								elemento.setAttribute("href", `${destino}/${grupo.itens[0].id}`);
+								elemento.setAttribute(
+									"href",
+									`${"registro_atual" in grupo.itens[0] && grupo.itens[0].registro_atual ? "/imovel" : destino}/${grupo.itens[0].id}`,
+								);
 								elemento.appendChild(document.createElement("span"));
 							}
 							const titulo =
@@ -233,7 +266,7 @@ export default function MapaImoveis({
 								lista.appendChild(cabecalho);
 								for (const item of grupo.itens) {
 									const link = document.createElement("a");
-									link.href = `${destino}/${item.id}`;
+									link.href = `${"registro_atual" in item && item.registro_atual ? "/imovel" : destino}/${item.id}`;
 									link.textContent = [
 										item.titulo || item.tipo_imovel || "Imóvel",
 										item.numero_apartamento ? `Apt. ${item.numero_apartamento}` : null,
@@ -241,13 +274,21 @@ export default function MapaImoveis({
 									]
 										.filter(Boolean)
 										.join(" · ");
+									if (onHistorico && !("registro_atual" in item && item.registro_atual))
+										link.addEventListener("click", (evento) => {
+											evento.preventDefault();
+											onHistorico(chaveLocal(item));
+										});
 									lista.appendChild(link);
 								}
-								info = new InfoWindow({ content: lista, disableAutoPan: true });
+								info = new InfoWindow({ content: lista, disableAutoPan: false });
 								info.open({ map: mapa, anchor: marcador, shouldFocus: false });
 							};
-							elemento.addEventListener("mouseenter", mostrar);
-							elemento.addEventListener("focus", mostrar);
+							if (!varios)
+								elemento.addEventListener("click", (evento) => {
+									evento.preventDefault();
+									mostrar();
+								});
 							if (varios) {
 								const destacar = () => {
 									area?.setMap(null);
@@ -309,10 +350,74 @@ export default function MapaImoveis({
 			pararFechamento();
 			limpar();
 		};
-	}, [pronto, filtros, endpoint, destino]);
+	}, [pronto, filtros, endpoint, destino, onHistorico, areaSelecionada, exibirAtuais]);
 	return (
-		<>
+		<div ref={painel} className="crm-mapa-integrado">
 			<div ref={container} className="crm-map-canvas" />
+			{pronto && !restrito && map.current && (
+				<>
+					<div className="crm-ferramentas-mapa">
+						{[
+							["roadmap", "Mapa"],
+							["satellite", "Satélite"],
+						].map(([valor, rotulo]) => (
+							<button
+								key={valor}
+								type="button"
+								aria-pressed={tipoMapa === valor}
+								onClick={() => {
+									map.current?.setMapTypeId(valor!);
+									trocarMapa(valor!);
+								}}
+							>
+								{rotulo}
+							</button>
+						))}
+						<span ref={definirFerramenta} />
+						<span ref={definirCamada} />
+						{onAtuais && (
+							<button
+								type="button"
+								title="Exibir imóveis"
+								aria-label="Exibir imóveis"
+								aria-pressed={exibirAtuais}
+								onClick={() => onAtuais(!exibirAtuais)}
+							>
+								<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+									<path
+										d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7"
+										fill="none"
+										stroke="currentColor"
+										strokeWidth="2"
+									/>
+								</svg>
+							</button>
+						)}
+					</div>
+					<button
+						type="button"
+						className="crm-mapa-tela-cheia"
+						aria-label="Tela cheia"
+						title="Tela cheia"
+						onClick={() => {
+							if (document.fullscreenElement) void document.exitFullscreen();
+							else void painel.current?.requestFullscreen();
+						}}
+					>
+						⛶
+					</button>
+					{permitirAreas && onArea && (
+						<CamadaAreas
+							mapa={map.current}
+							arquivo={endpoint === "/api/arquivo"}
+							area={areaSelecionada}
+							selecionar={onArea}
+							ferramenta={camada}
+						/>
+					)}
+					<VistaRua mapa={map.current} ferramenta={ferramenta} />
+				</>
+			)}
 			{(!mapsKey || erro) && (
 				<div className="crm-map-unavailable">
 					<span className="crm-map-symbol">⌖</span>
@@ -336,11 +441,11 @@ export default function MapaImoveis({
 					</p>
 				</div>
 			)}
-			{quantidade === 0 && (
+			{quantidade === 0 && !areaSelecionada && (
 				<div className="crm-map-empty-note" role="status">
 					Nenhum imóvel deste filtro tem coordenadas.
 				</div>
 			)}
-		</>
+		</div>
 	);
 }

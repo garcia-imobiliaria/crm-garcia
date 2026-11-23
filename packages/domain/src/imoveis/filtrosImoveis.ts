@@ -71,6 +71,14 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 			finalidade.includes("_") ? "i.finalidade = ?" : "? = ANY(string_to_array(i.finalidade, '_'))",
 			finalidade,
 		);
+	const modalidades = texto("modalidades");
+	if (modalidades) {
+		const lista = modalidades.split(",");
+		if (modalidades === "nenhuma") condicoes.push("FALSE");
+		else if (lista.some((item) => !["venda", "aluguel", "temporada"].includes(item)))
+			erros.push("Modalidades inválidas.");
+		else adicionar("string_to_array(i.finalidade, '_') && ?::text[]", lista);
+	}
 	const busca = texto("busca");
 	const termos = busca
 		.normalize("NFD")

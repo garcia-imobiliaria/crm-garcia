@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 // app/imovel/novo/page.js
 import { archiveDetailResponse, featureCatalogResponse, formOptionsResponse } from "@crm/shared";
 
@@ -47,7 +49,14 @@ export default async function PaginaNovoImovel({
 	if (!catalogo) throw new Error("Catálogo de características indisponível.");
 	return (
 		<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
-			<VoltarImoveis />
+			{typeof consulta.area === "string" && /^[a-f0-9-]{36}$/i.test(consulta.area) ?
+				<Link
+					className="crm-secondary crm-back-button"
+					href={`/mapeamento/${consulta.area}/editar`}
+				>
+					← Voltar para ficha da Área
+				</Link>
+			:	<VoltarImoveis />}
 			<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">Novo imóvel</h1>
 			<ImovelForm
 				catalogo={catalogo}

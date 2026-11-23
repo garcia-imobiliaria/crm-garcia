@@ -392,7 +392,11 @@ export default function ImovelForm({
 					);
 				} else {
 					const resposta = await enviarApi("/imoveis", propertyCreatedResponse, { body: payload });
-					router.push(`/imovel/${dadosDaResposta(resposta).id}`);
+					const criado = dadosDaResposta(resposta).id,
+						area = new URLSearchParams(location.search).get("area");
+					if (area && /^[a-f0-9-]{36}$/i.test(area)) {
+						router.push(`/mapeamento/${area}/editar?imovel=${criado}`);
+					} else router.push(`/imovel/${criado}`);
 				}
 			}
 			router.refresh();
@@ -596,6 +600,7 @@ export default function ImovelForm({
 				<div className="crm-form-toggles">
 					{toggle("alto_padrao", "Alto padrão", true)}
 					{toggle("aceita_permuta", "Aceita permuta", true)}
+					{toggle("aceita_financiamento", "Aceita financiamento", true)}
 				</div>
 			</section>
 			<section className="crm-form-card">
@@ -633,8 +638,8 @@ export default function ImovelForm({
 					{FINALIDADES.filter((finalidade) => selecionadas.includes(finalidade.codigo)).map(
 						(finalidade) => dinheiro(finalidade.campo, finalidade.rotuloValor),
 					)}
-					{dinheiro("valor_iptu", "IPTU anual")}
 					{dados.em_condominio !== false && dinheiro("valor_condominio", "Condomínio")}
+					{dinheiro("valor_iptu", "IPTU anual")}
 					{campo("taxas_extras", "Taxas extras (R$)", "number", true, { step: "0.01" })}
 				</div>
 			</section>
