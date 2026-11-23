@@ -1,4 +1,4 @@
-import * as documentos from "@crm/domain/contatos/documentos";
+import * as documentos from "@crm/domain/src/contatos/documentos";
 
 import { parametro } from "../validacoes/parametros";
 

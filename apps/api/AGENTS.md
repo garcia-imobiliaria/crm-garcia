@@ -11,7 +11,7 @@ Read this before adding or changing an endpoint.
 - **Module pattern** (every module): `servico.ts` holds the operations (user + input in, data or a `Documento` out, `ErroDominio` with its status), `repositorio.ts` holds the queries, and the controller only reads the request and writes the response (`tratarErroDominio` in `controllers/erros.ts` answers domain errors). `comum/conexao.ts` gives the Drizzle client (`banco`) and the raw `pg` executor over the same connection, so both share a transaction. Queries are Drizzle; a repository keeps SQL where Drizzle does not fit (the catalogue filters, the accent-free showcase search, aggregates, inserts of validated numerics), always parameterized.
 - In a single-table Drizzle `SELECT`, an interpolated column (`${tabela.coluna}`) is written without its table, so a correlated subquery inside a `sql` template must name the outer column by hand (`imoveis.id`); otherwise it binds to the inner table.
 - The schema and migrations live in `@crm/database` (`packages/database`, Drizzle). Row types derive from it (`Imovel`, `ContatoGravado`); JSON columns are typed with `$type` from the shared contracts.
-- Contract templates (`.docx`) live in `packages/domain/modelos/contratos/`; the image ships them.
+- Contract templates (`.docx`) live in `packages/domain/modelos/contratos/`. Open them with a literal `new URL("...", import.meta.url)`: Vercel ships only the files it can trace (`tools/ci/test/api-function.test.ts`). For the same reason domain imports name the source path (`@crm/domain/src/<modulo>/...`) and workspace packages have no `.ts` in `main`.
 
 ## Rules for new code
 

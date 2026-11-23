@@ -1,4 +1,4 @@
-import * as imoveis from "@crm/domain/imoveis/servico";
+import * as imoveis from "@crm/domain/src/imoveis/servico";
 
 import type { NextFunction, Request, Response } from "express";
 

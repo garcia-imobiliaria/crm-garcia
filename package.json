@@ -18,7 +18,7 @@
 		"dev:web": "bun run --filter @crm/web dev",
 		"build": "bun run --filter @crm/web build",
 		"check": "bun run --filter '*' check",
-		"lint": "bun run --filter '*' lint",
+		"lint": "bun run --sequential --filter '*' lint",
 		"test": "bun run --filter '*' test",
 		"test:integration": "bun run build && bun run --filter @crm/api test:stack && bun run --filter @crm/api test:integration",
 		"test:smoke": "bun run build && bun run --filter @crm/api test:smoke",

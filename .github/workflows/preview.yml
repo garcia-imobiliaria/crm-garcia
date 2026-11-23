@@ -1,0 +1,173 @@
+# Cloud deployments with anonymized data (docs/plan/decisions/hosting.md):
+# - every pull request into dev gets a preview: its own Neon branch (from dev), the API and the
+#   panel on Vercel, and a stable host https://<prefix>-<branch>.vercel.app;
+# - every push to dev updates staging (Neon branch dev, https://<prefix>-staging.vercel.app);
+# - closing the pull request deletes its Neon branch and its host.
+# Setup (accounts, secrets, variables): deploy/RUNBOOK.md.
+name: Preview
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+# `shell: bash` runs with pipefail, so a failed `vercel deploy | tail` fails the step.
+defaults:
+  run:
+    shell: bash
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  deploy:
+    name: Deploy
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Names of the database branch and the panel host
+        id: names
+        run: bun tools/ci/src/cli/preview-names.ts
+        env:
+          PREVIEW_BRANCH: ${{ github.head_ref || github.ref_name }}
+          PREVIEW_PREFIX: ${{ vars.PREVIEW_PREFIX }}
+      # Reuses the branch when it exists (later pushes, and dev itself).
+      - name: Database branch
+        id: neon
+        uses: neondatabase/create-branch-action@v6
+        with:
+          api_key: ${{ secrets.NEON_API_KEY }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: ${{ steps.names.outputs.neon_branch }}
+          parent_branch: dev
+      - name: Migrations
+        run: bun run db:migrate
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.db_url }}
+      - name: Deploy the API
+        id: api
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_API }}
+          JWT_SECRET: ${{ secrets.PREVIEW_JWT_SECRET }}
+          SMTP_HOST: ${{ secrets.PREVIEW_SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.PREVIEW_SMTP_PORT }}
+          SMTP_USER: ${{ secrets.PREVIEW_SMTP_USER }}
+          SMTP_PASS: ${{ secrets.PREVIEW_SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.PREVIEW_SMTP_FROM }}
+        run: |
+          origem="https://${{ steps.names.outputs.panel_host }}"
+          url=$(bunx vercel@66.6.0 deploy --yes \
+            --env DATABASE_URL="${{ steps.neon.outputs.db_url_pooled }}" \
+            --env JWT_SECRET="$JWT_SECRET" \
+            --env TRUST_PROXY=1 \
+            --env WEB_APP_URL="$origem" \
+            --env CORS_ORIGINS="$origem" \
+            --env SMTP_HOST="$SMTP_HOST" \
+            --env SMTP_PORT="$SMTP_PORT" \
+            --env SMTP_USER="$SMTP_USER" \
+            --env SMTP_PASS="$SMTP_PASS" \
+            --env SMTP_FROM="$SMTP_FROM" | tail -n 1)
+          [[ "$url" == https://* ]] || { echo "Vercel did not return a deployment URL: $url"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      # A wrong bypass secret answers 302 to Vercel's login; a crash answers 500.
+      - name: Check the API
+        env:
+          API_PROTECTION_BYPASS: ${{ secrets.VERCEL_API_BYPASS_SECRET }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
+            -H "x-vercel-protection-bypass: $API_PROTECTION_BYPASS" \
+            "${{ steps.api.outputs.url }}/health"
+      - name: Deploy the panel
+        id: web
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+          API_PROTECTION_BYPASS: ${{ secrets.VERCEL_API_BYPASS_SECRET }}
+        run: |
+          api="${{ steps.api.outputs.url }}"
+          origem="https://${{ steps.names.outputs.panel_host }}"
+          url=$(bunx vercel@66.6.0 deploy --yes \
+            --build-env API_URL="$api" \
+            --build-env API_PROTECTION_BYPASS="$API_PROTECTION_BYPASS" \
+            --env API_URL="$api" \
+            --env API_PROTECTION_BYPASS="$API_PROTECTION_BYPASS" \
+            --env APP_ORIGIN="$origem" | tail -n 1)
+          [[ "$url" == https://* ]] || { echo "Vercel did not return a deployment URL: $url"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Stable host for the panel
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+        run: bunx vercel@66.6.0 alias set "${{ steps.web.outputs.url }}" "${{ steps.names.outputs.panel_host }}"
+      - name: Check the panel reaches the API
+        run: |
+          curl --fail --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
+            "https://${{ steps.names.outputs.panel_host }}/api/login/config"
+      - name: Report the address
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          corpo="Deployed (${{ steps.names.outputs.environment }}): https://${{ steps.names.outputs.panel_host }} at ${{ github.sha }}"
+          echo "$corpo" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$PR" ]; then
+            gh pr comment "$PR" --repo "${{ github.repository }}" --body "$corpo" --edit-last --create-if-none
+          fi
+
+      - name: Runtime logs of the API
+        if: failure() && steps.api.outputs.url
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_API }}
+        run: timeout 60 bunx vercel@66.6.0 logs --scope "$VERCEL_ORG_ID" --deployment "${{ steps.api.outputs.url }}" || true
+
+  cleanup:
+    name: Remove the preview
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - name: Names of the database branch and the panel host
+        id: names
+        run: bun tools/ci/src/cli/preview-names.ts
+        env:
+          PREVIEW_BRANCH: ${{ github.head_ref }}
+          PREVIEW_PREFIX: ${{ vars.PREVIEW_PREFIX }}
+      - name: Delete the database branch
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          api_key: ${{ secrets.NEON_API_KEY }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch: ${{ steps.names.outputs.neon_branch }}
+      - name: Release the panel host
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+        run: bunx vercel@66.6.0 alias remove "${{ steps.names.outputs.panel_host }}" --yes

@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 const raiz = path.join(import.meta.dirname, "..");
 
 /** Controller que importa o acesso ao banco em vez de chamar o domínio. */
-const CODIGO = `import pool from "@crm/domain/comum/pool";
+const CODIGO = `import pool from "@crm/domain/src/comum/pool";
 import { criarBanco } from "@crm/database";
 
 export const consultas = [pool, criarBanco];

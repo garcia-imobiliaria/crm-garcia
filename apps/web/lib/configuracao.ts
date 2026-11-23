@@ -34,3 +34,35 @@ export function problemasDoPainel(env: Ambiente): string[] {
 		);
 	return problemas;
 }
+
+/**
+ * Headers the panel adds to every call to the API. On Vercel the API project sits behind
+ * deployment protection; `API_PROTECTION_BYPASS` holds that project's automation bypass secret.
+ *
+ * @param env - Environment variables.
+ *
+ * @returns The bypass header, or no header when the secret is not set.
+ */
+export function cabecalhosDaApi(env: Ambiente): Record<string, string> {
+	const segredo = env.API_PROTECTION_BYPASS?.trim();
+	return segredo ? { "x-vercel-protection-bypass": segredo } : {};
+}
+
+/** Header rule in the shape of `headers()` in `next.config.ts`. */
+interface RegraCabecalho {
+	source: string;
+	headers: { key: string; value: string }[];
+}
+
+/**
+ * Keeps search engines out of every Vercel deployment: those hold previews and staging only,
+ * never the production site.
+ *
+ * @param env - Environment variables (`VERCEL` is `1` in Vercel builds).
+ *
+ * @returns The `X-Robots-Tag` rule on Vercel; no rule elsewhere.
+ */
+export function cabecalhosDeIndexacao(env: Ambiente): RegraCabecalho[] {
+	if (env.VERCEL !== "1") return [];
+	return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
+}

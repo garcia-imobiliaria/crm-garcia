@@ -66,9 +66,9 @@ Opened on 2026-10-16 from the project review: the VM deploy had no CD and left t
 | F-02 | One storage for every file         | Photos and every `BYTEA` file behind one interface; disk locally, R2 in production (Bun `S3Client`).   |
 | F-03 | Stateless runtime                  | Limits in PostgreSQL, scheduled retention endpoint, readiness check, JSON logs with request IDs.       |
 | F-04 | PDF conversion as a service        | Gotenberg behind the existing `Conversor`; API image without LibreOffice.                             |
-| F-05 | Continuous deployment              | Merge to `dev` deploys staging, merge to `main` deploys production (Cloud Run, Neon, R2).             |
+| F-05 | Continuous deployment (parked)     | Production deploy, re-specified once production hosting is decided.                                   |
 | F-06 | Backups that run themselves        | Nightly dump and file sync; monthly automated restore drill into a Neon branch.                       |
-| F-07 | Retire the VM path                 | One deploy story; pt-BR runbook for the managed stack.                                                 |
+| F-07 | Retire the VM path                 | One deploy story; pt-BR runbook for the cloud deployments.                                             |
 | F-08 | API modules (superseded by F-14)   | `src/modulos/<dominio>/`, SQL only in repositories, lint ratchet; `contratos` first.                   |
 | F-09 | Monorepo hygiene                   | `@crm/database` workspace, shared tsconfig and ESLint base, aligned versions.                          |
 | F-10 | Docs that match the code           | Stale delivery notes and plans removed; feature docs grouped; short README.                            |
@@ -77,7 +77,8 @@ Opened on 2026-10-16 from the project review: the VM deploy had no CD and left t
 | F-13 | Database on Drizzle                | `@crm/database`: Drizzle schema, generated migrations from one baseline, CI check for missing migrations. |
 | F-14 | Domain package                     | `@crm/domain`: business rules and Drizzle repositories per module, free of HTTP and React. |
 | F-15 | API into Next.js route handlers    | Same `/api/*` URLs served by Next; server components call the domain; `apps/api` and the proxy removed. |
-| F-16 | Preview on Vercel                  | Hobby plan, seeded data only, for the review with Hermano; Bun runtime. |
+| F-16 | Cloud deployments per branch       | Every pull request into `dev` and `dev` itself on Vercel and Neon, from GitHub Actions. |
+| F-17 | Anonymized Imobzi data in the cloud | Manual import into the Neon branch `dev`, people's data replaced with stable fakes. |
 
 ### M1 — MVP in use
 
@@ -157,11 +158,11 @@ Removed from the plan, with the reason, so they are not re-proposed by default:
 
 ## Decisions
 
-Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 2026-10-16, D6, D7 and D1 (revised again) on 2026-10-17.
+Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 2026-10-16, D6, D7 and D1 (revised again) on 2026-10-17, D1 (revised a third time) on 2026-11-23.
 
 | ID  | Decision                                                                                                                                                                                                                                  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | **Hosting (revised 2026-10-16 and 2026-10-17, budget is zero):** one Next.js app on Cloud Run (free tier) plus a Gotenberg service for PDFs, Neon PostgreSQL, Cloudflare R2, GitHub Actions deploying `dev` to staging and `main` to production. Vercel Hobby only as a review preview with seeded data (Hobby is non-commercial). Details: [decisions/hosting.md](decisions/hosting.md). |
+| D1  | **Hosting (revised 2026-10-16, 2026-10-17 and 2026-11-23, budget is zero):** every pull request into `dev` and `dev` itself deploy to Vercel Hobby and Neon free from GitHub Actions, with anonymized Imobzi data; production hosting is decided before go-live (the Cloud Run plan is parked). Details: [decisions/hosting.md](decisions/hosting.md). |
 | D2  | **Source of truth:** the CRM, from go-live. Properties that must be published are also entered in Imobzi until M3. The Imobzi import runs once into the empty production database and never again (it has no conflict policy). |
 | D3  | **Address:** `crm.garciaimoveis.com.br`. The public site keeps its current address until M3.                                                                                                                                      |
 | D4  | **Deploy waits for the product review.** `main` is converged into `dev` and reviewed locally first (M1-09, M1-10); Hermano knows the product best and his work on `main` keeps arriving.                                          |

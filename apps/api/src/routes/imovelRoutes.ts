@@ -3,7 +3,7 @@
 
 import express from "express";
 
-import { LIMITE_FOTO } from "@crm/domain/armazenamento/arquivosLocais";
+import { LIMITE_FOTO } from "@crm/domain/src/armazenamento/arquivosLocais";
 import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
 import * as arquivo from "../controllers/arquivoController";

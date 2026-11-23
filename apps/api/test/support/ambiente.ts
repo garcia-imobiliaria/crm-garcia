@@ -9,8 +9,8 @@ import os from "node:os";
 import path from "node:path";
 
 import { criarBancoDescartavel, opcoesPool } from "@crm/database";
-import pool from "@crm/domain/comum/pool";
-import { OPCOES_SENHA } from "@crm/domain/usuarios/senhas";
+import pool from "@crm/domain/src/comum/pool";
+import { OPCOES_SENHA } from "@crm/domain/src/usuarios/senhas";
 import { PERFIS } from "@crm/shared";
 import { emailTeste, SENHA_TESTE } from "@crm/testing";
 

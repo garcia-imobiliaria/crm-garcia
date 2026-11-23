@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
-import { feedGrupoOlx } from "@crm/domain/portais/servico";
+import { feedGrupoOlx } from "@crm/domain/src/portais/servico";
 
 import type { NextFunction, Request, Response } from "express";
 

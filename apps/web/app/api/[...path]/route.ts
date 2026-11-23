@@ -3,7 +3,7 @@ import * as z from "zod";
 
 import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
-import { API_URL, COOKIE_SESSAO } from "@/lib/api-server";
+import { API_URL, CABECALHOS_API, COOKIE_SESSAO } from "@/lib/api-server";
 import { arquivoBinario, pdfDeContrato, ROTAS_API } from "@/lib/rotas-api";
 
 import type { NextRequest } from "next/server";
@@ -112,6 +112,7 @@ async function encaminhar(
 		const resposta = await fetch(`${API_URL}/api/${caminho}${new URL(request.url).search}`, {
 			method: request.method,
 			headers: {
+				...CABECALHOS_API,
 				...(encaminhadoPara ? { "X-Forwarded-For": encaminhadoPara } : {}),
 				"Content-Type": contentType,
 				"X-File-Name": request.headers.get("x-file-name") || "Documento.pdf",

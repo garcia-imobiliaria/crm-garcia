@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 
 import { expect, test } from "vitest";
 
-import * as documento from "@crm/domain/contratos/documentoContrato";
+import * as documento from "@crm/domain/src/contratos/documentoContrato";
 
 import { locacao, venda } from "../../../../packages/domain/test/apoio/contratos";
 

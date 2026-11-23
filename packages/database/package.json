@@ -4,6 +4,7 @@
 	"private": true,
 	"type": "module",
 	"main": "src/index.ts",
+	"module": "src/index",
 	"types": "src/index.ts",
 	"scripts": {
 		"check": "bun check --no-script",

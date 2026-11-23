@@ -11,11 +11,11 @@ import express from "express";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
 import { criarBancoDescartavel, migrar, opcoesPool, PASTA_MIGRACOES } from "@crm/database";
-import email from "@crm/domain/comum/email";
-import pool from "@crm/domain/comum/pool";
-import { excluirVencidos } from "@crm/domain/contatos/retencaoDocumentosContatos";
-import { configLogin } from "@crm/domain/usuarios/configLogin";
-import { OPCOES_SENHA } from "@crm/domain/usuarios/senhas";
+import email from "@crm/domain/src/comum/email";
+import pool from "@crm/domain/src/comum/pool";
+import { excluirVencidos } from "@crm/domain/src/contatos/retencaoDocumentosContatos";
+import { configLogin } from "@crm/domain/src/usuarios/configLogin";
+import { OPCOES_SENHA } from "@crm/domain/src/usuarios/senhas";
 import {
 	contactWriteResponse,
 	failureEnvelope,

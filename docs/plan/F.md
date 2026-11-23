@@ -4,17 +4,18 @@ Opened on 2026-10-16, after the review of the project state ([README](README.md#
 
 Decisions: [hosting](decisions/hosting.md) (D1 revised), [branches](decisions/branches.md) (D5), [architecture](decisions/architecture.md) (D6: one Next.js app with a domain package) and [database access](decisions/database-access.md) (D7: Drizzle). Work on a slice as [M1.md](M1.md#working-on-a-slice) describes.
 
+**Re-planned on 2026-11-23:** every pull request and `dev` deploy to Vercel and Neon now, with anonymized Imobzi data ([hosting](decisions/hosting.md), D1 revised). F-07 runs first, F-16 is re-scoped to the cloud deployments and no longer waits on F-15, F-02 and F-04, and F-17 brings the anonymized import. F-05 and F-06 wait for the production decision.
+
 **Re-planned on 2026-10-17:** the API moves into the Next.js app and the database layer moves to Drizzle before the first deploy, so the deploy ships one app instead of two. New slices F-13 to F-16; F-08 is superseded by F-14.
 
 Order:
 
-1. Done: F-01, F-12.
-2. **F-13** database on Drizzle, then **F-14** domain package, then **F-15** API into route handlers. These run in sequence; each ends with every suite green.
-3. **F-02** storage and **F-03** stateless runtime, written once in the domain package and the app (after F-14; they can overlap F-15).
-4. **F-04** Gotenberg at any time.
-5. **F-16** Vercel preview for the review (after F-15, F-02 and F-04).
-6. **F-05** deploy, **F-06** backups, **F-07** retire the VM path.
-7. F-09 to F-11 interleave; F-11's headers and `proxy.ts` land with F-15.
+1. Done: F-01, F-12, F-13, F-14.
+2. **F-07** retire the VM path and **F-16** cloud deployments per branch (one pull request).
+3. **F-17** anonymized Imobzi import into the cloud.
+4. **F-02** storage (then photos in the import), **F-03** stateless runtime, **F-04** Gotenberg, **F-15** API into route handlers.
+5. **F-05** production deploy and **F-06** backups, once production hosting is decided.
+6. F-09 to F-11 interleave; F-11's headers and `proxy.ts` land with F-15.
 
 ---
 
@@ -66,6 +67,8 @@ Order:
 
 ### F-05 Continuous deployment to the managed stack
 
+Parked on 2026-11-23: previews and staging run on Vercel and Neon (F-16); this slice is re-specified once production hosting is decided.
+
 - **Problem:** the only deploy path is SSH into a VM and build there (`deploy/RUNBOOK.md`). Nothing ships on merge, and a rollback means rebuilding an old commit.
 - **Acceptance:**
   - `deploy.yml`: on push to `dev` deploy **staging**, on push to `main` deploy **production** (GitHub Environment with the user as required reviewer).
@@ -90,7 +93,7 @@ Order:
 ### F-07 Retire the VM path
 
 - **Problem:** two deploy stories confuse people and agents.
-- **Acceptance:** `deploy/compose.yml`, `Caddyfile`, the systemd units and the VM backup scripts are removed; the Dockerfiles stay; `deploy/RUNBOOK.md` is rewritten in pt-BR for the managed stack (first setup, deploy, rollback, logs, first admin, restore). M1-04 and M1-05 are marked superseded in STATUS. `docs/GITHUB.md` describes the deploy.
+- **Acceptance:** `deploy/compose.yml`, `Caddyfile`, the systemd units and the VM backup scripts are removed; the Dockerfiles stay; `deploy/backup-lib.sh` and its tests stay for F-06; `deploy/RUNBOOK.md` is rewritten in pt-BR for the cloud deployments of F-16 (setup, deploy, rollback, logs, first admin). M1-04 and M1-05 are marked superseded in STATUS.
 
 ### F-08 API modules (superseded by F-14)
 
@@ -171,10 +174,24 @@ Kept for history. The modules now live in `packages/domain` (F-14), and the rout
 - **Out of scope:** Server Actions for mutations (route handlers keep the JSON API reusable); new endpoints.
 - **Risks / questions:** the login rate limit and the client IP move to the platform's forwarded header (F-03); the `deletion-requests` e2e race noted in M1-06 may surface differently.
 
-### F-16 Preview on Vercel for the review
+### F-16 Cloud deployments per branch
 
-- **Problem:** the product review (M1-10) needs the app reachable outside a laptop before the real deploy.
-- **Acceptance:** the Next.js app deploys to Vercel's Hobby plan from `dev` (Bun runtime, `bunVersion` in `vercel.json`); a Neon branch with **seeded data only**; R2 staging bucket; PDF from the staging Gotenberg service or Word only; Vercel deployment protection on. The preview never holds real client data and the team does not work in it: Hobby is non-commercial ([hosting](decisions/hosting.md)).
-- **Out of scope:** production, custom domain, backups (F-05, F-06).
-- **User actions:** Vercel and Neon accounts.
+Re-scoped on 2026-11-23 ([hosting](decisions/hosting.md)): from one review preview after F-15 to a deployment for every pull request and for `dev`, now, with the API and the panel as two Vercel projects.
 
+- **Problem:** changes can only be tried on a laptop; Hermano cannot see work in progress.
+- **Acceptance:**
+  - `.github/workflows/preview.yml`: a pull request into `dev` gets a Neon branch `preview/<branch>` from `dev`, migrations, the API and the panel on Vercel, and a stable host `https://<prefix>-<branch>.vercel.app`; a push to `dev` does the same for staging on the Neon branch `dev`; closing the pull request deletes the Neon branch and the host. Names come from a tested function (`tools/ci/src/preview-names.ts`); the workflow shape is asserted in `tools/ci`.
+  - Both apps have a `vercel.json` (Bun runtime, region `gru1`, Git deployments off). The panel sends the API project's protection bypass secret on every API call; every Vercel deployment answers `X-Robots-Tag: noindex`.
+  - `deploy/RUNBOOK.md` (pt-BR) lists the accounts, secrets and variables, the first administrator, logs, rollback and the known gaps.
+- **Out of scope:** production, custom domain, backups (F-05, F-06); the data import (F-17).
+- **User actions:** Vercel and Neon accounts, the two Vercel projects, the Neon branch `dev`, an SMTP sandbox, the GitHub secrets and variables (`deploy/RUNBOOK.md`, section 1).
+
+### F-17 Anonymized Imobzi data in the cloud
+
+- **Problem:** the cloud deployments need the agency's real catalog to be useful, but no cloud environment may hold real people's data before production ([hosting](decisions/hosting.md)).
+- **Acceptance:**
+  - An anonymizer (pure function, unit tests first) replaces names, CPF/CNPJ (valid fakes), phones, emails, street numbers and complements, and free-text notes with fakes seeded by the record id, so a re-import gives the same fakes. Cities, neighbourhoods, prices and features stay real. Panel users are not touched.
+  - A manual workflow (`workflow_dispatch`) runs the Imobzi import into the Neon branch `dev`, then the anonymizer, and fails if any CPF seen during the import is still present.
+  - Photos follow once F-02 lands (R2 staging bucket).
+- **Out of scope:** the production import (once, into the empty production database, D2).
+- **User actions:** `IMOBZI_SECRET_KEY` as a GitHub secret.

@@ -1,4 +1,4 @@
-import { componentesEndereco } from "@crm/domain/enderecos/sugestoesEndereco";
+import { componentesEndereco } from "@crm/domain/src/enderecos/sugestoesEndereco";
 
 import { usuarioDe } from "./erros";
 

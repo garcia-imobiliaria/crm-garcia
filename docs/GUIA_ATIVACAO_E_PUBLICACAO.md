@@ -88,7 +88,7 @@ Publicar XML não faz os leads entrarem automaticamente no CRM. Ainda precisamos
 
 ## 3. Hospedagem e transição do site
 
-> **Decidido em 13/10/2026 (D1 em `docs/plan/README.md`):** o painel vai para um servidor próprio (VPS em São Paulo) com Docker Compose e Caddy, banco PostgreSQL e fotos em volumes do próprio servidor, em `crm.garciaimoveis.com.br`. O passo a passo está em [`deploy/RUNBOOK.md`](../deploy/RUNBOOK.md). A proposta com Render e R2 abaixo fica como referência para a vitrine pública e o armazenamento público de fotos (M3).
+> **Atualizado em 23/11/2026 (D1 em `docs/plan/decisions/hosting.md`):** o servidor próprio com Docker Compose e Caddy foi descartado. Prévias e homologação rodam na Vercel e no Neon com dados anonimizados ([`deploy/RUNBOOK.md`](../deploy/RUNBOOK.md)). A hospedagem de produção será decidida antes de entrar em uso. A proposta com Render e R2 abaixo fica como referência.
 
 ### Proposta inicial, ainda sem contratação
 

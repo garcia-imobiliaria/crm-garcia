@@ -6,8 +6,8 @@
 //    `imovel_proprietarios`, usando o imobzi_id que já está nos
 //    imóveis importados anteriormente.
 
-import pool from "@crm/domain/comum/pool";
-import { unico } from "@crm/domain/comum/unico";
+import pool from "@crm/domain/src/comum/pool";
+import { unico } from "@crm/domain/src/comum/unico";
 
 import { executarScript } from "../executar";
 

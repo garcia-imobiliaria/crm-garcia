@@ -1,7 +1,7 @@
 // src/routes/usuarioRoutes.js
 import express from "express";
 
-import { configLogin } from "@crm/domain/usuarios/configLogin";
+import { configLogin } from "@crm/domain/src/usuarios/configLogin";
 
 import * as recuperacao from "../controllers/recuperacaoController";
 import { criarUsuario, login } from "../controllers/usuarioController";

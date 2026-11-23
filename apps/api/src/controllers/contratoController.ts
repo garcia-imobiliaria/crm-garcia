@@ -1,5 +1,5 @@
-import * as imoveisProprios from "@crm/domain/contratos/imoveisProprios";
-import * as contratos from "@crm/domain/contratos/servico";
+import * as imoveisProprios from "@crm/domain/src/contratos/imoveisProprios";
+import * as contratos from "@crm/domain/src/contratos/servico";
 import { AGREEMENT_FILE_TYPES } from "@crm/shared";
 
 import { parametro, parametroOpcional } from "../validacoes/parametros";
@@ -8,7 +8,7 @@ import { tratarErroDominio, usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
-import type { Documento } from "@crm/domain/contratos/servico";
+import type { Documento } from "@crm/domain/src/contratos/servico";
 
 /**
  * Envia um documento com cabeçalhos restritivos.

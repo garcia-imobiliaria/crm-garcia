@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# API do CRM (Express em Bun). Contexto de build: a raiz do repositório (ver deploy/compose.yml).
+# API do CRM (Express em Bun). Contexto de build: a raiz do repositório.
 # A tag do Bun acompanha .bun-version; o build falha se as duas divergirem.
 
 FROM oven/bun:1.4.4-slim AS deps

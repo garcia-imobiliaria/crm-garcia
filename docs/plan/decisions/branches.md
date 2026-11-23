@@ -10,7 +10,7 @@ Until now agents and the user worked on `dev` and merged into `main` through PRs
 
 - **`dev`** is the integration branch. Everyone, Hermano included, branches from `dev` (`feat/...`, `fix/...`) and opens a PR into `dev`. CI must be green to merge.
 - **`main`** is the release branch. It only takes PRs from `dev`, with CI green; no direct pushes, no force pushes.
-- With F-05: a merge into `dev` deploys staging; a merge into `main` deploys production after the user approves the GitHub Environment.
+- Every pull request into `dev` gets a cloud preview, and every push to `dev` updates staging (F-16, [hosting.md](hosting.md)). How `main` deploys to production is decided with the production host.
 
 ## Repository settings (Hermano, as admin)
 

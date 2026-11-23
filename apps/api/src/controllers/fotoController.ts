@@ -1,4 +1,4 @@
-import * as fotos from "@crm/domain/imoveis/fotos";
+import * as fotos from "@crm/domain/src/imoveis/fotos";
 
 import { parametro } from "../validacoes/parametros";
 

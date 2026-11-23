@@ -1,4 +1,4 @@
-import * as usuarios from "@crm/domain/usuarios/servico";
+import * as usuarios from "@crm/domain/src/usuarios/servico";
 
 import { tratarErroDominio } from "./erros";
 
