@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 
-import { listaPins } from "@crm/shared";
+import { contactWriteResponse, failureEnvelope, listaPins, vendaAreaResposta } from "@crm/shared";
 import { checked, item } from "@crm/testing";
 
-import { como, db, idDe, novoImovel } from "../support/stack";
+import { como, db, ficha, idDe, novoImovel } from "../support/stack";
 
 test("salva vínculos junto da ficha e rejeita distância sem gravar parcialmente", async () => {
 	const dono = como("corretor"),
@@ -145,4 +145,66 @@ test("renomeia e exclui pins somente com permissão e confirmação", async () =
 	]);
 	expect(exclusoes.map((resposta) => resposta.status).sort()).toEqual([204, 404]);
 	expect((await admin.put(`${rota}/${crypto.randomUUID()}`, { nome: "Ausente" })).status).toBe(404);
+});
+
+test("venda da área fecha os imóveis vinculados uma única vez e só pela gestão", async () => {
+	const gerente = como("gerente");
+	const casa = await novoImovel("gerente", { finalidade: "venda", valor_venda: 200000 });
+	await db.query("UPDATE imoveis SET latitude=-7.0002,longitude=-34.9998 WHERE id=$1", [casa.id]);
+	const area = {
+		id: crypto.randomUUID(),
+		versao: 0,
+		nome: `Venda ${crypto.randomUUID()}`,
+		cor: "#287244",
+		pasta: "",
+		opacidade: 40,
+		compartilhada: true,
+		pontos: [
+			[-35, -7],
+			[-34.999, -7],
+			[-35, -7.001],
+		],
+		imoveis: [casa.id],
+	};
+	expect((await gerente.post("/api/mapeamento", area)).status).toBe(200);
+	const comprador = checked(
+		await gerente.post("/api/contatos", { nome: `Comprador ${crypto.randomUUID()}` }),
+		201,
+		contactWriteResponse,
+	).dados.id;
+	const venda = {
+		versao: 1,
+		data: "2026-01-20",
+		comprador,
+		imoveis: [
+			{
+				id: casa.id,
+				valor: 190000,
+				atualizado_em: (await ficha("gerente", casa.id)).atualizado_em,
+			},
+		],
+	};
+	const rota = `/api/mapeamento/${area.id}/venda`;
+
+	for (const perfil of ["corretor", "marketing", "financeiro"] as const)
+		expect((await como(perfil).post(rota, venda)).status).toBe(403);
+	checked(await gerente.post(rota, { ...venda, comprador: undefined }), 400, failureEnvelope);
+	checked(
+		await gerente.post(`/api/mapeamento/${crypto.randomUUID()}/venda`, venda),
+		404,
+		failureEnvelope,
+	);
+
+	const vendas = await Promise.all([
+		gerente.post(rota, venda),
+		como("administrador").post(rota, venda),
+	]);
+	expect(vendas.map((resposta) => resposta.status).sort()).toEqual([200, 409]);
+	checked(item(vendas.filter((resposta) => resposta.status === 200)), 200, vendaAreaResposta);
+	expect((await ficha("gerente", casa.id)).status).toBe("vendido");
+	const { rows } = await db.query<{ negociada: boolean }>(
+		"SELECT ficha ? 'negociacao' AS negociada FROM areas_mapeadas WHERE id=$1",
+		[area.id],
+	);
+	expect(item(rows).negociada).toBe(true);
 });

@@ -207,7 +207,11 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install --with-deps chromium firefox
         working-directory: e2e
+      # The specs replace Google Maps with a local fake (e2e/support/mapa-local.ts); the key only
+      # turns the map code on in the build.
       - run: bun run build
+        env:
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: e2e-mapa-local
       - run: bun run --filter @crm/e2e test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()

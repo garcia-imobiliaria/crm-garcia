@@ -123,3 +123,6 @@ export const listaPins = z.object({
 		}),
 	),
 });
+
+/** Venda da área concluída. */
+export const vendaAreaResposta = z.object({ sucesso: z.literal(true) });

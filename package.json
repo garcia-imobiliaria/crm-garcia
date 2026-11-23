@@ -22,7 +22,7 @@
 		"test": "bun run --filter '*' test",
 		"test:integration": "bun run build && bun run --filter @crm/api test:stack && bun run --filter @crm/api test:integration",
 		"test:smoke": "bun run build && bun run --filter @crm/api test:smoke",
-		"test:e2e": "bun run build && bun run --filter @crm/e2e test:e2e",
+		"test:e2e": "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=e2e-mapa-local bun run build && bun run --filter @crm/e2e test:e2e",
 		"test:ambiente": "bun run --filter @crm/api test:ambiente",
 		"format": "bun fmt --no-script",
 		"format:check": "bun fmt --no-script --check",
