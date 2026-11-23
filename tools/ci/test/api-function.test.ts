@@ -3,6 +3,7 @@ import {
 	lstatSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	readlinkSync,
 	rmSync,
@@ -18,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 const root = join(import.meta.dirname, "../../..");
 const transpiler = new Bun.Transpiler({ loader: "ts", target: "bun" });
+const TEMPLATES = "packages/domain/modelos";
 
 /** Starts the API from its entry on a free port, prints the answer of `/health` and exits. */
 const PROBE = `
@@ -87,9 +89,11 @@ function layOut(files: string[], folder: string) {
 // follow, or that names a `.ts` file, breaks every request with "Cannot find module".
 describe("the API's function on Vercel", () => {
 	const folder = mkdtempSync(join(tmpdir(), "api-function-"));
+	let files: string[] = [];
 
 	beforeAll(async () => {
-		layOut(await shippedFiles(), folder);
+		files = await shippedFiles();
+		layOut(files, folder);
 	}, 60_000);
 
 	afterAll(() => {
@@ -114,4 +118,12 @@ describe("the API's function on Vercel", () => {
 		expect(errors).toBe("");
 		expect(output.trim()).toBe('200 {"status":"ok"}');
 	}, 30_000);
+
+	test("ships every contract and inspection template", () => {
+		const templates = readdirSync(join(root, TEMPLATES), { recursive: true, withFileTypes: true })
+			.filter((entry) => entry.isFile())
+			.map((entry) => join(entry.parentPath, entry.name).slice(root.length + 1));
+		expect(templates.length).toBeGreaterThan(0);
+		expect(files.filter((file) => file.startsWith(TEMPLATES)).sort()).toEqual(templates.sort());
+	});
 });

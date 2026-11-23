@@ -1,5 +1,4 @@
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import JSZip from "jszip";
@@ -270,7 +269,7 @@ const ROTULOS_REPASSE: Record<string, string> = {
  */
 async function abrirModelo() {
 	const zip = await JSZip.loadAsync(
-		await readFile(path.resolve(import.meta.dirname, "../../modelos/contratos/administracao.docx")),
+		await readFile(new URL("../../modelos/contratos/administracao.docx", import.meta.url)),
 	);
 	const arquivoDocumento = zip.file("word/document.xml");
 	if (!arquivoDocumento) throw new Error("Modelo de administração sem word/document.xml.");
@@ -708,7 +707,7 @@ async function assinaturasLocacao(
 	testemunhas: Assinatura[],
 ) {
 	const zip = await JSZip.loadAsync(
-		await readFile(path.resolve(import.meta.dirname, "../../modelos/contratos/fiador.docx")),
+		await readFile(new URL("../../modelos/contratos/fiador.docx", import.meta.url)),
 	);
 	const arquivoLocacao = zip.file("word/document.xml");
 	if (!arquivoLocacao) throw new Error("Modelo de locação sem word/document.xml.");
