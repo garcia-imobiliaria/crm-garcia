@@ -1,6 +1,6 @@
 // Consultas do Arquivo (`arquivo_eventos`) e do que um fechamento ou uma reabertura lê ou grava
 // no imóvel. Só este arquivo conhece as tabelas; o serviço decide o resto.
-import { desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 
 import { schema } from "@crm/database";
 
@@ -118,6 +118,24 @@ export async function travarEvento(banco: Banco, id: string) {
 		.where(eq(arquivo_eventos.id, id))
 		.for("update");
 	return evento;
+}
+
+/**
+ * Fechamento mais recente que a imobiliária registrou para o imóvel.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns O id do evento, ou `undefined` se o imóvel nunca foi fechado pela imobiliária.
+ */
+export async function ultimoFechamento(banco: Banco, imovelId: string) {
+	const [evento] = await banco
+		.select({ id: arquivo_eventos.id })
+		.from(arquivo_eventos)
+		.where(and(eq(arquivo_eventos.imovel_id, imovelId), eq(arquivo_eventos.origem, "imobiliaria")))
+		.orderBy(desc(arquivo_eventos.criado_em), desc(arquivo_eventos.id))
+		.limit(1);
+	return evento?.id;
 }
 
 /**

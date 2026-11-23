@@ -15,6 +15,7 @@ const {
 	arquivo_eventos,
 	caracteristicas,
 	contatos,
+	contratos,
 	imovel_caracteristicas,
 	imovel_documentos,
 	imovel_fotos,
@@ -107,6 +108,23 @@ export async function inserirImovel(executor: Executor, dados: DadosImovel) {
 	const [criado] = rows;
 	if (!criado) throw new Error("Imóvel não cadastrado.");
 	return criado;
+}
+
+/**
+ * Diz se o imóvel tem algum contrato, inclusive excluído (a exclusão do contrato guarda o histórico).
+ *
+ * @param banco - Transação em curso.
+ * @param id - Id do imóvel.
+ *
+ * @returns `true` se houver contrato.
+ */
+export async function possuiContrato(banco: Banco, id: string) {
+	const [contrato] = await banco
+		.select({ id: contratos.id })
+		.from(contratos)
+		.where(eq(contratos.imovel_id, id))
+		.limit(1);
+	return contrato !== undefined;
 }
 
 /**
