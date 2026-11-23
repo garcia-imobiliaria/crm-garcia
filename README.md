@@ -151,7 +151,7 @@ Integração, smoke, e2e e o ambiente manual criam um schema `crm_teste_<aleató
 
 ## Publicação e operação
 
-- Produção: Docker Compose com Caddy (HTTPS) num servidor próprio. Arquivos e roteiro completo (preparação do servidor, primeira publicação, atualização, reversão, logs, primeiro administrador, monitor) em [`deploy/RUNBOOK.md`](deploy/RUNBOOK.md).
+- Nuvem: cada PR para `dev` ganha uma prévia e cada push em `dev` atualiza a homologação, na Vercel e no Neon, com dados anonimizados. Configuração, primeiro administrador, logs e limitações em [`deploy/RUNBOOK.md`](deploy/RUNBOOK.md). A produção ainda não foi decidida.
 - Use HTTPS e `SESSION_COOKIE_SECURE=true`. Para testar `bun run start` localmente por HTTP, configure `SESSION_COOKIE_SECURE=false` somente no ambiente local. Em produção, o padrão é cookie Secure.
 - Na raiz: `bun run build` e, em `apps/web`, `bun run start:production`; em `apps/api`: `bun run start`. As variáveis de produção estão marcadas em `apps/api/.env.example` e `apps/web/.env.example`. Com `NODE_ENV=production`, a API não inicia sem banco, `JWT_SECRET`, `WEB_APP_URL` e `CORS_ORIGINS` em HTTPS e `TRUST_PROXY`; o painel não inicia sem `API_URL` e `APP_ORIGIN`. A mensagem lista o que corrigir.
 - Antes de migrações fora do desenvolvimento, mantenha backup verificado. Não edite uma migração já aplicada: crie a próxima.

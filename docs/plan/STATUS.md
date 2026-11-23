@@ -10,9 +10,9 @@ Update at the end of every slice: status, commits, and anything the next slice n
 | F-02 | One storage for every file     | todo        |         | |
 | F-03 | Stateless runtime              | todo        |         | |
 | F-04 | PDF conversion as a service    | todo        |         | |
-| F-05 | Continuous deployment          | todo        |         | Needs F-02 to F-04 and the user actions in F.md. |
+| F-05 | Continuous deployment          | todo        |         | Parked until production hosting is decided (D1, 2026-11-23). |
 | F-06 | Backups that run themselves    | todo        |         | Needs F-05. |
-| F-07 | Retire the VM path             | todo        |         | Needs F-05 and F-06. |
+| F-07 | Retire the VM path             | in progress |         | Branch `feat/vercel-previews`. `deploy/backup-lib.sh` and its tests kept for F-06. |
 | F-08 | API modules                    | superseded by F-14 |  | |
 | F-09 | Monorepo hygiene               | todo        |         | |
 | F-10 | Docs that match the code       | todo        |         | |
@@ -21,7 +21,8 @@ Update at the end of every slice: status, commits, and anything the next slice n
 | F-13 | Database on Drizzle | done (PR #2) | 1129b87, 1f80f59, 2b0ec2e, 1e233e2 | `@crm/database`: schema in `src/schema/*.ts` (keys = column names, timestamps as `Date`, `bytea` custom type until F-02), client `criarBanco`, `opcoesPool`, `migrar`. Baseline `0000_base` + custom `0001_funcoes_e_gatilhos` (pgcrypto, 11 functions, 13 triggers) + `0002_dados_iniciais` (85 features, contract defaults). Catalog comparison with the old 19 files: 0 differences. Fixed from `drizzle-kit pull`: empty-array defaults read as `[\"\"]`, a wrong operator class on a two-column index, 9 equivalent CHECKs rewritten as `IN (...)`. Tests now use a throwaway database per run (`criarBancoDescartavel`). `db:init` is gone: `bun run db:migrate` creates the schema in an empty database; `bun run db:generate` writes migrations; CI fails on a missing migration. **User action:** re-create local databases (empty database, `db:migrate`, `db:seed`); the old ones are refused. |
 | F-14 | Domain package | done | merge 0df926b (PR #3) | `@crm/domain` (`packages/domain`) holds every service and validation from `apps/api/src` in module folders (`acesso`, `arquivo`, `comum`, `contatos`, `contratos`, `enderecos`, `imoveis`, `portais`, `solicitacoes`, `usuarios`, `vitrine`), each with `servico.ts` and a Drizzle `repositorio.ts`; unit tests and Word templates moved with them. Express controllers are thin adapters; `controllers/erros.tratarErroDominio` maps `comum/erros.ErroDominio` (status, `campos`, `erros`, `cause`) to `{ sucesso: false, mensagem, erros? }`. Lint: no Express/Next/React or `apps/**` in the domain; `.query()` and Drizzle builders only in `repositorio.ts` (and `comum/transacao.ts`); `pg`, `@crm/database` and the connection modules stay out of `apps/api/src` (behavior tests lint samples through the ESLint API). **For F-15:** `bigserial` history ids are selected as text (JSON cannot serialize `bigint`); `comum/conexao.ts` gives Drizzle and raw `pg` on one connection, and raw `pg` remains in the property insert/`UPDATE`/list SQL, the property `PUT` edit request and the reopened-property insert in `arquivo`; archive `data_evento` and property closing dates are calendar dates (`AAAA-MM-DD`); in a single-table `SELECT` list Drizzle drops the table from an interpolated column, so correlated subqueries name `contatos.id`/`imoveis.id` by hand; the domain lint still allows the 49 JSDoc warnings it inherited. |
 | F-15 | API into Next.js route handlers | todo | | Needs F-14 per module. |
-| F-16 | Preview on Vercel | todo | | Needs F-15, F-02, F-04. |
+| F-16 | Cloud deployments per branch | in progress | | Branch `feat/vercel-previews`. To confirm on the first run: Hobby may alias a free `*.vercel.app` host; `vercel deploy` from the repository root applies the Root Directory; `NODE_ENV` on Vercel functions. |
+| F-17 | Anonymized Imobzi data in the cloud | todo | | Needs F-16. |
 
 ## M1 — MVP in use
 

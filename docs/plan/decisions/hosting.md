@@ -1,8 +1,43 @@
-# Decision: managed free tier with continuous deployment (D1, revised)
+# Decision: cloud deployments for every branch, production undecided (D1, revised)
 
-Status: accepted by the user on 2026-10-16, revised on 2026-10-17 for the single Next.js app ([architecture.md](architecture.md)). Replaces the Oracle Cloud VM of 2026-10-14. Budget stays at zero.
+Status: accepted by the user on 2026-11-23. Revises the D1 of 2026-10-16 and 2026-10-17 (Cloud Run as staging and production), which stays below as the parked production plan. Budget stays at zero.
 
-## Context
+## Revision of 2026-11-23: Vercel and Neon for previews and staging
+
+### Context
+
+The team wants to try every change in the cloud instead of on a laptop, before the slices the Cloud Run plan waits on (F-02 to F-04, F-15) are done. The Oracle VM path (`deploy/compose.yml`, Caddy, systemd backups) had never been deployed and was retired (F-07). Hermano and the user also want the app to hold the agency's real catalog while it is being built, not only seeded data.
+
+### Decision
+
+- **Platform for development:** Vercel Hobby (the user's personal account) for the app, Neon free for PostgreSQL. Functions run in `gru1` (São Paulo), next to Neon `sa-east-1`. Production hosting is decided before go-live; Hobby is non-commercial, so production does not stay there.
+- **Deployments:** every pull request into `dev` gets a preview with its own Neon branch `preview/<branch>`, created from the Neon branch `dev`; every push to `dev` updates staging. Closing the pull request deletes its Neon branch.
+- **Driver:** a GitHub Actions workflow (`.github/workflows/preview.yml`) with the Vercel CLI and Neon's actions, not Vercel's Git integration nor the Neon Vercel integration. The Neon integration connects one Neon project to one Vercel project and always branches from Neon's default branch; the API and the panel are still two Vercel projects (until F-15) and previews must start from the anonymized `dev` branch.
+- **Order per push:** Neon branch, migrations (direct connection), API deployment, panel deployment pointing at that exact API URL, panel aliased to a stable host `https://<prefix>-<branch>.vercel.app` (`https://<prefix>-staging.vercel.app` for `dev`).
+- **Data:** real Imobzi data, **anonymized** (F-17). The import runs from a manual workflow into the Neon branch `dev`; people's data (names, CPF/CNPJ, phones, emails, street numbers, free-text notes) is replaced with stable fakes, and the run fails if a real CPF survives. Properties, prices and features stay real. No raw client data in any cloud environment until production.
+- **Access:** the panel is public behind the app's login, with `X-Robots-Tag: noindex` on every Vercel deployment; the API project stays behind Vercel's deployment protection and only the panel reaches it, with the protection bypass secret. Hermano gets his own app user (Hobby allows one shareable link per account, so protection on the panel would lock him out).
+- **Email:** a free SMTP sandbox catches the password-reset messages; nothing is delivered.
+
+### Why not the alternatives
+
+- **Raw real data in previews:** the agency is the controller of its clients' data (LGPD), and every preview would copy it; Hobby's terms are for non-commercial use.
+- **Vercel Services (one project for the panel and the API):** Beta, and the Neon parent problem remains.
+- **F-15 first, then deploy:** weeks without a cloud URL.
+
+### Known gaps until later slices
+
+| Gap | Closed by |
+| --- | --- |
+| Uploads and photos are written to the function's disk and lost (and Vercel caps request bodies at 4.5 MB). | F-02 (R2) |
+| PDF conversion needs LibreOffice, absent on Vercel; contracts download as Word only. | F-04 (Gotenberg) |
+| The login limiter is per instance and the contact-document retention timer does not run. | F-03 |
+| Two Vercel projects and a bypass secret between them. | F-15 |
+
+## Production (parked, from 2026-10-16 and 2026-10-17)
+
+Status: parked on 2026-11-23 until the production decision. Kept because its reasoning still applies to any managed production host.
+
+### Context
 
 The previous D1 put the whole stack on one Oracle Cloud Always Free VM with Docker Compose and Caddy (`deploy/`, M1-04 and M1-05, done locally and never deployed). It was free, but:
 
@@ -12,7 +47,7 @@ The previous D1 put the whole stack on one Oracle Cloud Always Free VM with Dock
 
 The earlier rejection of serverless assumed a managed database is not free and that uploads would need a rewrite. Both changed: Neon and R2 have free plans that fit this agency, and the storage work is needed for M3 regardless.
 
-## Decision
+### Decision
 
 | Piece | Service | Notes |
 | --- | --- | --- |
@@ -26,18 +61,7 @@ The earlier rejection of serverless assumed a managed database is not free and t
 | Backups | GitHub Actions | Nightly dump and file sync, monthly automated restore into a Neon branch (F-06). |
 | Monitoring | Cloud Logging and Error Reporting, Healthchecks.io, UptimeRobot | JSON logs from F-03. |
 
-The VM files in `deploy/` and the API image are removed once the new path works (F-07).
-
-### Preview on Vercel (review only)
-
-Until the deploy to Cloud Run, the app can run on **Vercel's Hobby plan** for the product review with Hermano and to try the app away from a laptop:
-
-- Hobby is for **non-commercial use only** ([fair use guidelines](https://vercel.com/docs/limits/fair-use-guidelines)). The preview therefore holds **only seeded data**, never real properties or client data, and the team does not work in it. Real use starts on Cloud Run.
-- Functions run on Bun (`bunVersion` in `vercel.json`; public beta).
-- Database: a Neon branch with seeded data. Files: the R2 staging bucket (F-02). PDF: the staging Gotenberg service, or Word only.
-- Access limited with Vercel's deployment protection.
-
-## Verify on setup
+### Verify on setup
 
 Free-tier figures as found on 2026-10-16, mostly from secondary sources. Check the providers' pages before relying on them, and record the checked values here.
 
@@ -48,7 +72,7 @@ Free-tier figures as found on 2026-10-16, mostly from secondary sources. Check t
 - **Custom domain:** whether Cloud Run domain mapping is available in `southamerica-east1`; otherwise Firebase Hosting rewrites or a Cloudflare proxy in front of the `web` service.
 - **Secret Manager** free tier is small (a handful of active versions); secrets go in GitHub Environments and are set on deploy unless Secret Manager fits.
 
-## Consequences
+### Consequences
 
 - Cold starts: the first request after idle time takes longer (seconds). Acceptable for an 8-person team; revisit with a minimum instance only if it bothers the team (it costs money).
 - A Google billing account (card) is required even inside the free tier; a budget alert at R$ 1 catches any charge.
