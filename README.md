@@ -44,7 +44,7 @@ Para explorar o painel com dados realistas (80 contatos, 40 imóveis de todos os
 SEED_ADMIN_EMAIL=admin@exemplo.com SEED_ADMIN_PASSWORD='…' bun run db:seed
 ```
 
-O comando usa a API do painel (`SEED_BASE_URL`, padrão `http://localhost:3001`), cria uma conta de gerente e uma de corretor com senha aleatória (mostrada uma única vez) e **recusa** destinos que já têm imóveis, a menos que se passe `--allow-non-empty`. Nunca aponte para um ambiente com dados reais. `bun run test:ambiente` sobe um ambiente descartável já com esses dados.
+O comando usa a API do painel (`SEED_BASE_URL`, padrão `http://localhost:3001`), cria uma conta de gerente e uma de corretor com senha aleatória (mostrada uma única vez) e **recusa** destinos que já têm imóveis, a menos que se passe `--allow-non-empty`. Com `--no-photos`, os imóveis ficam sem fotos, para ambientes que não guardam arquivos enviados (a homologação: [`deploy/RUNBOOK.md`](deploy/RUNBOOK.md)). Nunca aponte para um ambiente com dados reais. `bun run test:ambiente` sobe um ambiente descartável já com esses dados.
 
 Mantenha uma instância de cada servidor. `EADDRINUSE` indica porta já ocupada: confira o terminal que já está executando o projeto antes de abrir outra instância; não encerre processos desconhecidos. Os testes usam portas temporárias e não dependem dos servidores de desenvolvimento.
 
@@ -101,7 +101,7 @@ Uma solicitação pendente mantém o imóvel disponível para operação. A apro
 - `GET /api/me` confirma a sessão. Toda requisição protegida consulta usuário ativo e perfil atuais no banco; desativação ou troca de perfil passa a valer imediatamente.
 - O painel valida a origem das operações de escrita. Em proxy reverso, configure `APP_ORIGIN` com a origem pública exata (por exemplo, `https://crm.exemplo.com`).
 - `CORS_ORIGINS` controla navegadores que acessam diretamente a API. Aplicativos futuros podem usar `Authorization: Bearer <token>`.
-- Login tem limite local por IP do cliente, 20 tentativas em 15 minutos. O painel repassa à API o `X-Forwarded-For` que o proxy de entrada (Caddy) grava, e a API só confia nele vindo dos proxies configurados em `TRUST_PROXY` (em produção, `1`: o painel). Múltiplas instâncias da API exigem controle compartilhado.
+- Login tem limite local por IP do cliente, 20 tentativas em 15 minutos. O painel repassa à API o `X-Forwarded-For` que o proxy de entrada grava, e a API só confia nele vindo dos proxies configurados em `TRUST_PROXY` (em produção, `1`: o painel). Múltiplas instâncias da API exigem controle compartilhado.
 - JWT emitido para outro cliente permanece válido até expirar, a conta ser desativada ou a senha ser redefinida. A redefinição invalida todas as sessões anteriores. O logout do painel remove seu cookie; ainda não existe revogação individual de tokens.
 
 Endpoints de imóveis: `GET/POST /api/imoveis`, `GET/PUT/DELETE /api/imoveis/:id`. Atualizações são parciais e só aceitam campos permitidos. `GET /api/imoveis` usa disponíveis como padrão, `status=todos` inclui todos, e aceita `cidade`, `busca`, `tipo_imovel`, `finalidade`, `page` e `limit` (1–100). Venda/aluguel também incluem imóveis de dupla finalidade. A resposta informa `total` e `total_paginas`.

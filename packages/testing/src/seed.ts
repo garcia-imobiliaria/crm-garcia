@@ -77,10 +77,13 @@ export interface SeedManifest {
 export interface SeedOptions {
 	/** Logged-in sessions to reuse; missing profiles are logged in with the test accounts. */
 	sessions?: Partial<Record<Perfil, Session>>;
+
+	/** Whether properties get photos (default). Turn off where uploads are not stored, as on Vercel. */
+	photos?: boolean;
 }
 
 /** What one property will look like before it is created. */
-interface PropertyPlan {
+export interface PropertyPlan {
 	tipo_imovel: PropertyType;
 	finalidade: Purpose;
 	status: PropertyStatus;
@@ -115,9 +118,14 @@ const isManagement = (autor: PropertyPlan["autor"]) => autor !== "corretor";
  * Lays out the properties before creating any, so the dependent scenarios (published,
  * portals, closing, edit and deletion requests) get properties that fit and never overlap.
  *
+ * @param options - Seed options; only `photos` matters here.
+ * @param options.photos - False plans every property without photos, and nothing else changes.
+ *
  * @returns One plan per property.
  */
-function planProperties(): PropertyPlan[] {
+export function planProperties({
+	photos = true,
+}: Pick<SeedOptions, "photos"> = {}): PropertyPlan[] {
 	const authors = ["corretor", "gerente", "administrador", "gerente"] as const;
 	const plans = Array.from({ length: SEED_COUNTS.properties }, (_, position): PropertyPlan => {
 		const autor = presente(authors[position % authors.length], "autor");
@@ -152,7 +160,8 @@ function planProperties(): PropertyPlan[] {
 		SEED_COUNTS.published + SEED_COUNTS.portals,
 	))
 		plan.publicar_portais = true;
-	return plans;
+	// Dropped after planning, so both variants draw the same random values.
+	return photos ? plans : plans.map((plan) => ({ ...plan, photos: 0 }));
 }
 
 /**
@@ -218,7 +227,7 @@ async function sessionsFor(
  * a given `TEST_SEED` and call order.
  *
  * @param client - Stack client pointing at the panel.
- * @param options - Sessions to reuse.
+ * @param options - Sessions to reuse and whether to upload photos.
  *
  * @returns Ids and attributes of everything created.
  */
@@ -256,7 +265,7 @@ export async function seedBaseline(
 			autor === "corretor" ? contact.criado_por === "corretor" : contact.criado_por !== "corretor",
 		);
 
-	const plans = planProperties();
+	const plans = planProperties(options);
 	const properties: SeededProperty[] = [];
 	const updatedAt = new Map<string, string>();
 	for (const plan of plans) {
