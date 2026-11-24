@@ -14,6 +14,7 @@ navegador ──HTTPS──> painel (Vercel, gru1) ──bypass──> API (Verc
 | Push em `dev` (inclui merge)  | O mesmo, no branch do Neon `dev`, com o endereço `https://<prefixo>-staging.vercel.app`.                            |
 | PR fechado                    | O branch do Neon `preview/<branch>` e o endereço da prévia são apagados.                                            |
 
+- PRs do Dependabot não têm prévia: o GitHub não entrega os segredos do Actions a essas execuções. A CI roda normalmente.
 - Workflow: [`.github/workflows/preview.yml`](../.github/workflows/preview.yml). Os nomes vêm de `tools/ci/src/preview-names.ts`.
 - `apps/web/vercel.json` e `apps/api/vercel.json`: runtime Bun, região `gru1` (São Paulo) e deploy automático da Vercel desligado. Quem publica é só o workflow.
 - O painel é público e protegido pelo login do app. Nenhuma página é indexada por buscadores (`X-Robots-Tag: noindex`). A API fica atrás da proteção da Vercel, e só o painel a alcança, com o segredo de bypass.
