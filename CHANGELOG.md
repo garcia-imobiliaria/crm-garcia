@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- After saving a contact, sections opened on its page no longer close by themselves, and a contact opened for editing from the list no longer goes back to the editor.
+
 ## [0.1.0] - 2026-11-24
 
 First versioned release: everything built so far.

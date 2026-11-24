@@ -34,7 +34,7 @@ export default async function Contato({
 	return (
 		<main>
 			<FichaContato
-				key={resposta.dados.atualizado_em}
+				key={resposta.dados.id}
 				iniciarEdicao={(await searchParams).editar === "1"}
 				contato={resposta.dados}
 				opcoes={opcoes?.imoveis}
