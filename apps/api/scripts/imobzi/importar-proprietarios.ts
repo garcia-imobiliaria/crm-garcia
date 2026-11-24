@@ -28,7 +28,7 @@ interface ListaContatos {
 }
 
 /** Detalhe de pessoa ou organização do Imobzi; apenas os campos usados. */
-interface ContatoImobzi {
+export interface ContatoImobzi {
 	db_id: string | number;
 	code?: string | number;
 	fullname?: string;
@@ -50,7 +50,7 @@ async function chamarImobzi<T>(caminho: string): Promise<T> {
 		headers: { "X-Imobzi-Secret": CHAVE ?? "" },
 	});
 	if (!resposta.ok) {
-		throw new Error(`Erro ${resposta.status} em ${caminho}: ${await resposta.text()}`);
+		throw new Error(`Erro ${resposta.status} em ${caminho}`);
 	}
 	return (await resposta.json()) as T;
 }
@@ -114,7 +114,14 @@ function extrairEmail(detalhe: ContatoImobzi) {
 	return null;
 }
 
-// 4) Grava (ou atualiza) o contato no banco
+/**
+ * Grava (ou atualiza) o contato no banco, pelo id do Imobzi.
+ *
+ * @param client - Transação em curso.
+ * @param detalhe - Contato no formato do Imobzi.
+ *
+ * @returns O id do contato gravado.
+ */
 async function gravarContato(client: PoolClient, detalhe: ContatoImobzi) {
 	const tipoPessoa = detalhe.cnpj ? "juridica" : "fisica";
 	const nome = detalhe.fullname || detalhe.name || `Contato ${detalhe.code}`;
@@ -132,7 +139,15 @@ async function gravarContato(client: PoolClient, detalhe: ContatoImobzi) {
 	return unico({ rows }).id;
 }
 
-// 5) Liga o contato a um imóvel, se o imóvel já existir na nossa base
+/**
+ * Liga o contato a um imóvel, se o imóvel já existir na nossa base.
+ *
+ * @param client - Transação em curso.
+ * @param contatoId - Id do contato.
+ * @param imobziPropertyId - Id do imóvel no Imobzi.
+ *
+ * @returns Se o imóvel existe.
+ */
 async function vincularImovel(
 	client: PoolClient,
 	contatoId: number,
@@ -157,6 +172,25 @@ async function vincularImovel(
 		[unico({ rows }).id, contatoId],
 	);
 	return true;
+}
+
+/**
+ * Busca o detalhe de todos os proprietários, sem gravar nem mostrar nada deles.
+ *
+ * @returns Os contatos encontrados e quantas buscas falharam.
+ */
+async function buscarProprietarios(): Promise<{ encontrados: ContatoImobzi[]; falhas: number }> {
+	const encontrados: ContatoImobzi[] = [];
+	let falhas = 0;
+	for (const resumo of await buscarContatosProprietarios()) {
+		try {
+			encontrados.push(await buscarDetalheContato(resumo));
+		} catch {
+			falhas++;
+		}
+		await pausa(150);
+	}
+	return { encontrados, falhas };
 }
 
 async function importar() {
@@ -208,3 +242,4 @@ async function importar() {
 }
 
 if (import.meta.main) await executarScript(importar);
+export { buscarProprietarios, gravarContato, vincularImovel };

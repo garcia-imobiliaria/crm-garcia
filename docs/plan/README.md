@@ -158,7 +158,7 @@ Removed from the plan, with the reason, so they are not re-proposed by default:
 
 ## Decisions
 
-Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 2026-10-16, D6, D7 and D1 (revised again) on 2026-10-17, D1 (revised a third time) on 2026-11-23.
+Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 2026-10-16, D6, D7 and D1 (revised again) on 2026-10-17, D1 (revised a third time) on 2026-11-23, D8 on 2026-11-24.
 
 | ID  | Decision                                                                                                                                                                                                                                  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -169,6 +169,7 @@ Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 202
 | D5  | **Branches:** `dev` integrates and `main` is protected; everyone branches from `dev` and merges through PRs with CI green; `main` only takes PRs from `dev`. Details: [decisions/branches.md](decisions/branches.md). |
 | D6  | **One Next.js app:** the API's routes become Next.js route handlers and its rules move to `packages/domain`; one deployable, no proxy. Reverses the dropped "merge Express into Next.js". Details: [decisions/architecture.md](decisions/architecture.md). |
 | D7  | **Drizzle** for database access, with migrations generated from the TypeScript schema (one baseline replaces the 19 SQL files before go-live). Replaces the parked Kysely choice. Details: [decisions/database-access.md](decisions/database-access.md). |
+| D8  | **Releases:** one version for the project, below 1.0.0 until the user decides otherwise; `CHANGELOG.md`, and a tag and GitHub Release when a release PR reaches `main`. Details: [decisions/releases.md](decisions/releases.md). |
 
 ## Environment
 

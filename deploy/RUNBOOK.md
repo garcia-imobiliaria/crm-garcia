@@ -14,6 +14,7 @@ navegador ──HTTPS──> painel (Vercel, gru1) ──bypass──> API (Verc
 | Push em `dev` (inclui merge)  | O mesmo, no branch do Neon `dev`, com o endereço `https://<prefixo>-staging.vercel.app`.                            |
 | PR fechado                    | O branch do Neon `preview/<branch>` e o endereço da prévia são apagados.                                            |
 
+- PRs do Dependabot não têm prévia: o GitHub não entrega os segredos do Actions a essas execuções. A CI roda normalmente.
 - Workflow: [`.github/workflows/preview.yml`](../.github/workflows/preview.yml). Os nomes vêm de `tools/ci/src/preview-names.ts`.
 - `apps/web/vercel.json` e `apps/api/vercel.json`: runtime Bun, região `gru1` (São Paulo) e deploy automático da Vercel desligado. Quem publica é só o workflow.
 - O painel é público e protegido pelo login do app. Nenhuma página é indexada por buscadores (`X-Robots-Tag: noindex`). A API fica atrás da proteção da Vercel, e só o painel a alcança, com o segredo de bypass.
@@ -58,6 +59,7 @@ Em Settings → Secrets and variables → Actions do repositório:
 | Segredo  | `VERCEL_PROJECT_ID_API`     | Project ID do `crm-garcia-api`                            |
 | Segredo  | `VERCEL_API_BYPASS_SECRET`  | Segredo de bypass do `crm-garcia-api` (1.2, passo 4)      |
 | Segredo  | `PREVIEW_JWT_SECRET`        | Gere com `openssl rand -base64 48`                        |
+| Segredo  | `IMOBZI_SECRET_KEY`         | Chave da API do Imobzi, usada só pela importação anonimizada (2.1) |
 | Segredo  | `PREVIEW_SMTP_HOST`, `PREVIEW_SMTP_PORT`, `PREVIEW_SMTP_USER`, `PREVIEW_SMTP_PASS`, `PREVIEW_SMTP_FROM` | Caixa de teste (1.3) |
 
 ### 1.5 Primeira publicação e primeiro administrador
@@ -72,7 +74,7 @@ Em Settings → Secrets and variables → Actions do repositório:
 
    As variáveis exatas estão em `packages/domain/src/usuarios/administradorInicial.ts`. As prévias criadas depois copiam os usuários do `dev`. Prévias que já existiam não recebem o novo usuário: feche e reabra o PR, ou apague o branch `preview/<branch>` no Neon e publique de novo.
 3. Hermano e os demais entram com usuários do próprio app, criados pelo administrador.
-4. Opcional, até a importação anonimizada (F-17): preencha a homologação vazia com dados fictícios. Sem fotos, porque a Vercel ainda não guarda arquivos (F-02). As prévias criadas depois copiam esses dados.
+4. Opcional, antes da importação anonimizada (2.1): preencha a homologação vazia com dados fictícios. Sem fotos, porque a Vercel ainda não guarda arquivos (F-02). As prévias criadas depois copiam esses dados.
 
    ```bash
    SEED_BASE_URL='https://<prefixo>-staging.vercel.app' SEED_ADMIN_EMAIL='...' SEED_ADMIN_PASSWORD='...' \
@@ -87,6 +89,16 @@ Em Settings → Secrets and variables → Actions do repositório:
 - **Banco de uma prévia estragado:** apague o branch `preview/<branch>` no painel do Neon e rode o workflow de novo (push no PR). Ele recria o branch a partir do `dev`.
 - **Limites gratuitos:** o Neon free tem cerca de 10 branches. Feche PRs parados para liberar branches.
 
+### 2.1 Dados do Imobzi na homologação
+
+Em Actions → **Import Imobzi (anonymized)** → Run workflow, no branch `dev` (o workflow aparece na lista depois de chegar ao `main`). Ele grava no branch `dev` do Neon os imóveis, as características e os proprietários:
+
+- **Reais:** tudo do imóvel, inclusive endereço completo, ponto no mapa, títulos, textos do anúncio, condomínio, links, preço, características e fotos (links para o Imobzi, que param de abrir se ele for cancelado).
+- **Fictícios ou apagados:** nome, telefone e e-mail dos proprietários. Nos textos, documentos, telefones, e-mails e o nome completo dos proprietários viram `[documento]`, `[fone]`, `[e-mail]` e `[nome]`. Um primeiro nome, ou alguém que não é proprietário, continua no texto.
+- Os dados são anonimizados na memória, antes da gravação. Se um CPF, CNPJ, telefone ou e-mail real aparecer no destino, nada é gravado e a execução falha.
+- Rodar de novo atualiza os mesmos registros com os mesmos dados fictícios, e desfaz edições feitas na homologação nesses imóveis e contatos.
+- As prévias criadas depois copiam os dados. As que já existiam, não.
+
 ## 3. O que ainda não funciona na nuvem
 
 | Falha | Resolve |
@@ -94,7 +106,7 @@ Em Settings → Secrets and variables → Actions do repositório:
 | Fotos e documentos enviados se perdem (disco da função) e a Vercel limita o corpo a 4,5 MB. | F-02 (R2) |
 | PDF de contratos: sem LibreOffice na Vercel. Use o Word. | F-04 (Gotenberg) |
 | O limite de tentativas de login vale por instância, e a exclusão automática de documentos de contatos não roda. | F-03 |
-| Dados do Imobzi: até a importação anonimizada, o `dev` tem só o que for criado à mão ou pelo seed (1.5). | F-17 |
+| Contratos e contatos que não são proprietários não vêm na importação anonimizada (2.1). | Sem previsão |
 
 ## 4. Primeira publicação
 

@@ -140,6 +140,8 @@ describe("runners and actions", () => {
 		".github/workflows/ci.yml",
 		".github/workflows/nightly.yml",
 		".github/workflows/preview.yml",
+		".github/workflows/import-imobzi.yml",
+		".github/workflows/release.yml",
 	];
 	const jobs = () => arquivos.flatMap((arquivo) => Object.values(workflow(arquivo).jobs));
 	// First major of each action that runs on Node 24; Node 20 is deprecated on the runners.
@@ -241,6 +243,13 @@ describe("preview.yml", () => {
 		);
 	});
 
+	test("Dependabot's pull requests get no preview and nothing to clean up: they have no secrets", () => {
+		// The author, not `github.actor`: a person may be the one who closes the pull request.
+		const author = "github.event.pull_request.user.login != 'dependabot[bot]'";
+		expect(deploy()?.if).toContain(author);
+		expect(cleanup()?.if).toContain(author);
+	});
+
 	test("names come from the tested CLI, and the database branch is created from dev", () => {
 		const job = deploy();
 		const names = job?.steps.find((step) => (step.run ?? "").includes("preview-names.ts"));
@@ -311,5 +320,72 @@ describe("preview.yml", () => {
 		// The name comes from the pull request's own branch, never dev: staging is not deleted.
 		const names = job?.steps.find((step) => (step.run ?? "").includes("preview-names.ts"));
 		expect(names?.env?.PREVIEW_BRANCH).toBe("${{ github.head_ref }}");
+	});
+});
+
+describe("import-imobzi.yml", () => {
+	const importacao = () => workflow(".github/workflows/import-imobzi.yml");
+	const job = () => importacao().jobs.import;
+
+	test("runs only by hand, and only from dev", () => {
+		expect(Object.keys(importacao().on)).toEqual(["workflow_dispatch"]);
+		expect(job()?.if).toBe("github.ref == 'refs/heads/dev'");
+	});
+
+	test("runs one at a time, in its own group: preview.yml cancels what runs in preview-dev", () => {
+		expect(importacao().concurrency?.group).toBe("import-imobzi");
+		expect(importacao().concurrency?.["cancel-in-progress"]).toBe(false);
+	});
+
+	test("migrates and imports into the Neon branch dev, over the direct connection", () => {
+		const steps = job()?.steps ?? [];
+		const neon = steps.find((step) => step.uses?.startsWith("neondatabase/create-branch-action@"));
+		expect(neon?.id).toBe("neon");
+		expect(neon?.with?.branch_name).toBe("dev");
+		const migrate = steps.findIndex((step) => (step.run ?? "").includes("bun run db:migrate"));
+		const run = steps.findIndex((step) => (step.run ?? "").includes("importar-"));
+		expect(migrate).toBeGreaterThan(-1);
+		expect(run).toBeGreaterThan(migrate);
+		expect(steps[run]?.env?.DATABASE_URL).toBe("${{ steps.neon.outputs.db_url }}");
+	});
+
+	test("runs only the anonymizing import, and gives the Imobzi key to that step alone", () => {
+		const steps = job()?.steps ?? [];
+		const scripts = commands(job()).match(/imobzi\/[\w-]+\.ts/g);
+		expect(scripts).toEqual(["imobzi/importar-anonimizado.ts"]);
+		const comChave = steps.filter((step) => step.env?.IMOBZI_SECRET_KEY !== undefined);
+		expect(comChave).toHaveLength(1);
+		expect(comChave[0]?.run).toContain("importar-anonimizado.ts");
+	});
+
+	test("keeps nothing: no artifact and no cache of what it downloaded", () => {
+		const usados = (job()?.steps ?? []).map((step) => step.uses ?? "");
+		expect(usados.some((uso) => uso.startsWith("actions/upload-artifact"))).toBe(false);
+	});
+});
+
+describe("release.yml", () => {
+	const release = () => workflow(".github/workflows/release.yml");
+	const job = () => release().jobs.release;
+
+	test("runs on pushes to main, one at a time and never cancelled", () => {
+		expect(release().on).toEqual({ push: { branches: ["main"] } });
+		expect(release().concurrency?.["cancel-in-progress"]).toBe(false);
+	});
+
+	test("does nothing when the version already has a release", () => {
+		const steps = job()?.steps ?? [];
+		const guard = steps.find((step) => step.id === "guard");
+		expect(guard?.run).toContain("gh release list");
+		const publish = steps.find((step) => (step.run ?? "").includes("gh release create"));
+		expect(publish?.if).toBe("steps.guard.outputs.exists == 'false'");
+	});
+
+	test("checks the changelog, then tags the merged commit with its notes", () => {
+		const run = commands(job());
+		expect(run.indexOf("release-notes.ts")).toBeGreaterThan(-1);
+		expect(run.indexOf("gh release create")).toBeGreaterThan(run.indexOf("release-notes.ts"));
+		expect(run).toContain('--target "$GITHUB_SHA"');
+		expect(run).toContain("--notes-file");
 	});
 });

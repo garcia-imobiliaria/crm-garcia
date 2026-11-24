@@ -21,7 +21,6 @@
     },
     "apps/api": {
       "name": "@crm/api",
-      "version": "1.0.0",
       "dependencies": {
         "@crm/database": "workspace:*",
         "@crm/domain": "workspace:*",
@@ -48,7 +47,6 @@
     },
     "apps/web": {
       "name": "@crm/web",
-      "version": "0.1.0",
       "dependencies": {
         "@crm/shared": "workspace:*",
         "country-flag-icons": "1.6.20",
@@ -71,7 +69,6 @@
     },
     "e2e": {
       "name": "@crm/e2e",
-      "version": "1.0.0",
       "devDependencies": {
         "@axe-core/playwright": "^4.13.0",
         "@crm/shared": "workspace:*",
@@ -83,7 +80,6 @@
     },
     "packages/database": {
       "name": "@crm/database",
-      "version": "1.0.0",
       "dependencies": {
         "@crm/shared": "workspace:*",
         "drizzle-orm": "^0.45.4",
@@ -98,7 +94,6 @@
     },
     "packages/domain": {
       "name": "@crm/domain",
-      "version": "1.0.0",
       "dependencies": {
         "@crm/database": "workspace:*",
         "@crm/shared": "workspace:*",
@@ -119,7 +114,6 @@
     },
     "packages/shared": {
       "name": "@crm/shared",
-      "version": "1.0.0",
       "dependencies": {
         "zod": "^4",
       },
@@ -129,7 +123,6 @@
     },
     "packages/testing": {
       "name": "@crm/testing",
-      "version": "1.0.0",
       "dependencies": {
         "@crm/shared": "workspace:*",
         "@faker-js/faker": "^10.6.0",
@@ -142,7 +135,6 @@
     },
     "tools/ci": {
       "name": "@crm/ci",
-      "version": "1.0.0",
       "devDependencies": {
         "@types/bun": "^1.4.4",
         "@types/node": "^26.6.5",
