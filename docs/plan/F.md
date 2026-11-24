@@ -190,8 +190,8 @@ Re-scoped on 2026-11-23 ([hosting](decisions/hosting.md)): from one review previ
 
 - **Problem:** the cloud deployments need the agency's real catalog to be useful, but no cloud environment may hold real people's data before production ([hosting](decisions/hosting.md)).
 - **Acceptance:**
-  - An anonymizer (pure function, unit tests first) replaces names, CPF/CNPJ (valid fakes), phones, emails, street numbers and complements, and free-text notes with fakes seeded by the record id, so a re-import gives the same fakes. Cities, neighbourhoods, prices and features stay real. Panel users are not touched.
-  - A manual workflow (`workflow_dispatch`) runs the Imobzi import into the Neon branch `dev`, then the anonymizer, and fails if any CPF seen during the import is still present.
+  - An anonymizer (pure function, unit tests first) replaces names, CPF/CNPJ (valid fakes), phones, emails, street numbers and complements, and free-text notes with fakes seeded by the record id, so a re-import gives the same fakes. Cities, neighbourhoods, streets, prices and features stay real; map points are moved up to about 1.5 km. Panel users are not touched.
+  - A manual workflow (`workflow_dispatch`) imports into the Neon branch `dev`. Records are anonymized in memory **before** they are written (revised 2026-11-24: importing first and anonymizing after would leave raw data in Neon and its history). One transaction, rolled back if any CPF, CNPJ, phone or email seen in the source is in the target. Logs show counts only.
   - Photos follow once F-02 lands (R2 staging bucket).
 - **Out of scope:** the production import (once, into the empty production database, D2).
 - **User actions:** `IMOBZI_SECRET_KEY` as a GitHub secret.

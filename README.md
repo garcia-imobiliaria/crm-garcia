@@ -9,7 +9,7 @@ Painel interno em Next.js/React, API Express e PostgreSQL. O módulo atual cobre
 | `apps/api/src` | Rotas, autenticação, validação, controllers e acesso SQL parametrizado |
 | `apps/api/scripts` | Administrador inicial, geocodificação e importação do Imobzi |
 | `apps/api/test` | Testes unitários, integração com PostgreSQL e smoke do painel |
-| `apps/api/scripts/imobzi/importar-*.js` | Importação manual do Imobzi; pode atualizar dados locais |
+| `apps/api/scripts/imobzi/importar-*.ts` | Importação manual do Imobzi; pode atualizar dados locais. `importar-anonimizado.ts` só roda pelo workflow da homologação ([`deploy/RUNBOOK.md`](deploy/RUNBOOK.md)) |
 | `apps/web/app` | Painel, formulários e intermediário HTTP da API |
 | `apps/web/lib` | Sessão, chamadas HTTP e formatação compartilhadas |
 | `packages/database` | Esquema do banco (Drizzle), migrações geradas a partir dele e o comando que as aplica |
