@@ -93,8 +93,8 @@ Em Settings → Secrets and variables → Actions do repositório:
 
 Em Actions → **Import Imobzi (anonymized)** → Run workflow, no branch `dev` (o workflow aparece na lista depois de chegar ao `main`). Ele grava no branch `dev` do Neon os imóveis, as características e os proprietários:
 
-- **Reais:** tudo do imóvel, inclusive títulos, textos do anúncio, condomínio, links, rua, CEP, ponto no mapa, preço e características.
-- **Fictícios ou apagados:** nome, telefone e e-mail dos proprietários, número e complemento do endereço. Nos textos, documentos, telefones, e-mails e o nome completo dos proprietários viram `[documento]`, `[fone]`, `[e-mail]` e `[nome]`. Um primeiro nome, ou alguém que não é proprietário, continua no texto.
+- **Reais:** tudo do imóvel, inclusive endereço completo, ponto no mapa, títulos, textos do anúncio, condomínio, links, preço, características e fotos (links para o Imobzi, que param de abrir se ele for cancelado).
+- **Fictícios ou apagados:** nome, telefone e e-mail dos proprietários. Nos textos, documentos, telefones, e-mails e o nome completo dos proprietários viram `[documento]`, `[fone]`, `[e-mail]` e `[nome]`. Um primeiro nome, ou alguém que não é proprietário, continua no texto.
 - Os dados são anonimizados na memória, antes da gravação. Se um CPF, CNPJ, telefone ou e-mail real aparecer no destino, nada é gravado e a execução falha.
 - Rodar de novo atualiza os mesmos registros com os mesmos dados fictícios, e desfaz edições feitas na homologação nesses imóveis e contatos.
 - As prévias criadas depois copiam os dados. As que já existiam, não.
@@ -106,7 +106,7 @@ Em Actions → **Import Imobzi (anonymized)** → Run workflow, no branch `dev` 
 | Fotos e documentos enviados se perdem (disco da função) e a Vercel limita o corpo a 4,5 MB. | F-02 (R2) |
 | PDF de contratos: sem LibreOffice na Vercel. Use o Word. | F-04 (Gotenberg) |
 | O limite de tentativas de login vale por instância, e a exclusão automática de documentos de contatos não roda. | F-03 |
-| Fotos, contratos e contatos que não são proprietários não vêm na importação anonimizada (2.1). | Fotos: F-02 |
+| Contratos e contatos que não são proprietários não vêm na importação anonimizada (2.1). | Sem previsão |
 
 ## 4. Primeira publicação
 

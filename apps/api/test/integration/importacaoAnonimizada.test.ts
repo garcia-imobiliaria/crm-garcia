@@ -28,7 +28,13 @@ const fonte = {
 			latitude: -7.1012345,
 			longitude: -34.8412345,
 			features: { Imóvel: [{ name: "Varanda de teste F-17", active: true }] },
-			photos: { photos: [{ url: "https://imobzi.example/foto.jpg" }] },
+			photos: {
+				photos: [
+					{ db_id: 1, url: "https://imobzi.example/fachada.jpg", position: 0 },
+					{ db_id: 2, url: "https://imobzi.example/sala.jpg", position: 1 },
+				],
+			},
+			cover_photo: { db_id: 2 },
 		},
 		{ db_id: 7002, code: "AP-102", property_type: "apartamento", city: "Cabedelo", state: "PB" },
 	],
@@ -93,7 +99,7 @@ describe("gravarAnonimizado", () => {
 	test("grava imóveis, características e proprietários sem nenhum dado real de pessoas", async () => {
 		expect(await importar(fonte)).toEqual({ imoveis: 2, contatos: 1, vinculos: 1, falhas: 0 });
 		const { rows } = await pool.query<Record<string, string>>(
-			"SELECT codigo_referencia AS codigo, bairro, valor_venda AS valor, titulo, descricao, latitude FROM imoveis WHERE imobzi_id='7001'",
+			"SELECT codigo_referencia AS codigo, bairro, valor_venda AS valor, titulo, descricao, logradouro, latitude FROM imoveis WHERE imobzi_id='7001'",
 		);
 		expect(rows).toEqual([
 			{
@@ -102,16 +108,20 @@ describe("gravarAnonimizado", () => {
 				valor: "350000.00",
 				titulo: "Edifício Mar Azul",
 				descricao: "Vista para o mar. Falar com [nome], CPF [documento], [fone]",
+				logradouro: "Rua Treze de Maio, 452",
 				latitude: "-7.1012345",
 			},
 		]);
 		const texto = await gravado();
-		for (const trecho of ["Maria", "529", "98888", "provedor", "452"])
+		for (const trecho of ["Maria", "529", "98888", "provedor"])
 			expect(texto, trecho).not.toContain(trecho);
 		const caracteristicas = await pool.query("SELECT 1 FROM imovel_caracteristicas");
 		expect(caracteristicas.rowCount).toBe(1);
-		const fotos = await pool.query("SELECT 1 FROM imovel_fotos");
-		expect(fotos.rowCount).toBe(0);
+		const fotos = await pool.query("SELECT url, is_capa FROM imovel_fotos ORDER BY ordem");
+		expect(fotos.rows).toEqual([
+			{ url: "https://imobzi.example/fachada.jpg", is_capa: false },
+			{ url: "https://imobzi.example/sala.jpg", is_capa: true },
+		]);
 	});
 
 	test("reimportar não duplica e mantém os mesmos dados fictícios", async () => {

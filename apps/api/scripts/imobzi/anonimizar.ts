@@ -29,27 +29,6 @@ function numeroEstavel(registro: string, uso: string, limite: number): number {
 	return resumo.readUIntBE(0, 6) % limite;
 }
 
-/**
- * Nome da rua sem número, complemento ou unidade.
- *
- * @param endereco - Endereço como veio do Imobzi.
- *
- * @returns A rua, ou nulo quando não sobra nome.
- */
-function apenasRua(endereco: string | null): string | null {
-	if (endereco === null) return null;
-	const rua = endereco
-		.replace(/,.*$/s, "")
-		.replace(/\s+-\s.*$/s, "")
-		.replace(/\s+(?:n|n[º°o.]|n[º°o]\.|n[uú]mero)\s*\d.*$/is, "")
-		.replace(/\s+s\/n.*$/is, "")
-		.replace(/\s+(?:ap|apt|apto|apartamento|casa|lote|lt|quadra|qd|bloco|bl)\.?\s+\d.*$/is, "")
-		.trim();
-	// "Rua 13" e "BR 230" são nomes; em "Rua Treze de Maio 452" o número é do imóvel.
-	const semNumero = rua.replace(/\s+\d+\w?$/, "");
-	return (semNumero.includes(" ") ? semNumero : rua) || null;
-}
-
 const CPF = /(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/g;
 const CNPJ = /(?<!\d)\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?!\d)/g;
 const TELEFONE = /(?<!\d)(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-.\s]?\d{4}(?!\d)/g;
@@ -95,7 +74,7 @@ function cobrir(texto: string | null, nomes: readonly string[]): string | null {
  * @param imovel - Colunas de `mapearImovel`.
  * @param nomes - Nomes completos a cobrir nos textos.
  *
- * @returns As colunas permitidas: número fictício, sem complemento, e textos com as pessoas cobertas.
+ * @returns As colunas permitidas, com as pessoas cobertas nos textos.
  */
 export function anonimizarImovel(imovel: ImovelMapeado, nomes: readonly string[] = []) {
 	const registro = imovel.imobzi_id;
@@ -121,9 +100,8 @@ export function anonimizarImovel(imovel: ImovelMapeado, nomes: readonly string[]
 		situacao: imovel.situacao,
 		ativo: imovel.ativo,
 		cep: imovel.cep,
-		logradouro: apenasRua(imovel.logradouro),
-		numero: String(10 + numeroEstavel(registro, "numero", 990)),
-		complemento: null,
+		logradouro: imovel.logradouro,
+		complemento: cobrir(imovel.complemento, nomes),
 		bairro: imovel.bairro,
 		cidade: imovel.cidade,
 		estado: imovel.estado,

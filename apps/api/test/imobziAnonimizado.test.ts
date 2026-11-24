@@ -65,7 +65,7 @@ describe("anonimizarImovel", () => {
 		});
 	});
 
-	test("troca número e complemento; códigos, bloco, condomínio e link do anúncio ficam", () => {
+	test("endereço completo, códigos, bloco, condomínio e link do anúncio ficam", () => {
 		const anonimo = anonimizarImovel(
 			mapearImovel({
 				db_id: 7002,
@@ -87,10 +87,9 @@ describe("anonimizarImovel", () => {
 			titulo_site: "Apartamento com 120 m² por R$ 350.000",
 			meta_descricao_site: "A 2 quadras do mar, IPTU 2023-2024 pago",
 			link_anuncio_externo: "https://portal.example/imovel/83988887777",
-			logradouro: "Rua Treze de Maio",
-			complemento: null,
+			logradouro: "Rua Treze de Maio, 452, casa 3",
+			complemento: "Fundos",
 		});
-		expect(anonimo.numero).toMatch(/^\d+$/);
 	});
 
 	test.each([
@@ -116,18 +115,14 @@ describe("anonimizarImovel", () => {
 		expect(anonimizarImovel(imovel).link_anuncio_externo).toBeNull();
 	});
 
-	test.each([
-		["Rua Treze de Maio 452", "Rua Treze de Maio"],
-		["Rua Treze de Maio, nº 452", "Rua Treze de Maio"],
-		["Rua Treze de Maio nº 452 apto 12", "Rua Treze de Maio"],
-		["Rua Treze de Maio n. 452", "Rua Treze de Maio"],
-		["Av. Epitácio Pessoa - 1200", "Av. Epitácio Pessoa"],
-		["Av. Epitácio Pessoa s/n", "Av. Epitácio Pessoa"],
-		["Rua 13 de Maio, 452", "Rua 13 de Maio"],
-		["Rua 13", "Rua 13"],
-		["BR 230", "BR 230"],
-	])("logradouro '%s' fica '%s'", (address, esperado) => {
-		expect(anonimizarImovel(mapearImovel({ db_id: 1, address })).logradouro).toBe(esperado);
+	test("uma pessoa no complemento é coberta", () => {
+		const imovel = mapearImovel({
+			db_id: 1,
+			address_complement: "Chave com Maria dos Reis 3222-1111",
+		});
+		expect(anonimizarImovel(imovel, ["Maria dos Reis"]).complemento).toBe(
+			"Chave com [nome] [fone]",
+		);
 	});
 
 	test("o ponto no mapa fica no lugar exato", () => {

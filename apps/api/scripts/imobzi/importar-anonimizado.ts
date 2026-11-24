@@ -112,6 +112,8 @@ export async function gravarAnonimizado(
 			const id = await isolar(conexao, () =>
 				gravarImovel(conexao, anonimizarImovel(mapearImovel(detalhe), nomes), {
 					features: detalhe.features,
+					photos: detalhe.photos,
+					cover_photo: detalhe.cover_photo,
 				}),
 			);
 			if (id === null) resumo.falhas++;
