@@ -1,0 +1,143 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, test } from "vitest";
+
+import { nextVersion, promoteUnreleased, releaseNotes, releaseProblems } from "../src/release";
+
+const REPOSITORY = "https://github.com/dono/repo";
+const changelog = [
+	"# Changelog",
+	"",
+	"## [Unreleased]",
+	"",
+	"### Added",
+	"",
+	"- Novo.",
+	"",
+	"## [0.1.0] - 2026-01-02",
+	"",
+	"### Fixed",
+	"",
+	"- Antigo.",
+	"",
+	`[0.1.0]: ${REPOSITORY}/releases/tag/v0.1.0`,
+	"",
+].join("\n");
+
+describe("nextVersion", () => {
+	test.each([
+		["0.0.0", "minor", "0.1.0"],
+		["0.1.0", "patch", "0.1.1"],
+		["0.1.9", "minor", "0.2.0"],
+		["0.9.4", "minor", "0.10.0"],
+	])("%s with %s is %s", (current, increment, expected) => {
+		expect(nextVersion(current, increment)).toBe(expected);
+	});
+
+	test.each(["major", "1.0.0", "premajor", ""])(
+		"refuses '%s': the project stays below 1.0.0",
+		(increment) => {
+			expect(() => nextVersion("0.9.0", increment)).toThrow("patch or minor");
+		},
+	);
+
+	test.each(["1.0.0", "2.3.4", "0.1", "0.1.0-rc.1"])(
+		"refuses the current version '%s'",
+		(current) => {
+			expect(() => nextVersion(current, "patch")).toThrow(current);
+		},
+	);
+});
+
+describe("promoteUnreleased", () => {
+	const promoted = promoteUnreleased(changelog, {
+		version: "0.2.0",
+		date: "2026-03-04",
+		repository: REPOSITORY,
+	});
+
+	test("dates the entries and leaves an empty Unreleased above them", () => {
+		expect(promoted).toContain(
+			"## [Unreleased]\n\n## [0.2.0] - 2026-03-04\n\n### Added\n\n- Novo.\n\n## [0.1.0] - 2026-01-02",
+		);
+	});
+
+	test("links the version, newest first", () => {
+		expect(promoted).toContain(
+			`[0.2.0]: ${REPOSITORY}/releases/tag/v0.2.0\n[0.1.0]: ${REPOSITORY}/releases/tag/v0.1.0`,
+		);
+	});
+
+	test("the first release has no footer yet", () => {
+		const first = promoteUnreleased("# Changelog\n\n## [Unreleased]\n\n- Tudo.\n", {
+			version: "0.1.0",
+			date: "2026-03-04",
+			repository: REPOSITORY,
+		});
+		expect(first.endsWith(`- Tudo.\n\n[0.1.0]: ${REPOSITORY}/releases/tag/v0.1.0\n`)).toBe(true);
+	});
+
+	test("refuses a changelog without Unreleased, or with nothing in it", () => {
+		const options = { version: "0.2.0", date: "2026-03-04", repository: REPOSITORY };
+		expect(() => promoteUnreleased("# Changelog\n", options)).toThrow("Unreleased");
+		expect(() => promoteUnreleased("## [Unreleased]\n\n## [0.1.0]\n\n- x\n", options)).toThrow(
+			"no entries",
+		);
+	});
+});
+
+describe("releaseNotes", () => {
+	test("is the section of the version, without the heading or the links", () => {
+		expect(releaseNotes(changelog, "0.1.0")).toBe("### Fixed\n\n- Antigo.");
+		expect(releaseNotes(changelog, "v0.1.0")).toBe("### Fixed\n\n- Antigo.");
+	});
+
+	test("is null for a version without a section, and 0.1.0 is not a prefix of 0.1.01", () => {
+		expect(releaseNotes(changelog, "0.9.9")).toBeNull();
+		expect(releaseNotes(changelog, "0.1")).toBeNull();
+	});
+});
+
+describe("releaseProblems", () => {
+	test("accepts a version with a dated section, entries and a link", () => {
+		expect(releaseProblems(changelog, "0.1.0")).toEqual([]);
+	});
+
+	test.each([
+		["no section", changelog, "0.2.0", "no section"],
+		["no date", changelog.replace("## [0.1.0] - 2026-01-02", "## [0.1.0]"), "0.1.0", "date"],
+		["no entries", changelog.replace("- Antigo.", ""), "0.1.0", "no entries"],
+		["no link", changelog.replace(/^\[0\.1\.0\]:.*$/m, ""), "0.1.0", "link"],
+		["1.0.0 or later", changelog.replaceAll("0.1.0", "1.0.0"), "1.0.0", "below 1.0.0"],
+	])("reports %s", (_case, content, version, message) => {
+		expect(releaseProblems(content, version).join("\n")).toContain(message);
+	});
+});
+
+describe("this repository", () => {
+	const root = join(import.meta.dirname, "../../..");
+	const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+		version: string;
+	};
+
+	test("the changelog is ready for the version in package.json", () => {
+		expect(
+			releaseProblems(readFileSync(join(root, "CHANGELOG.md"), "utf8"), manifest.version),
+		).toEqual([]);
+	});
+
+	test("only the root has a version: workspaces are private and released together", () => {
+		const { workspaces } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+			workspaces: string[];
+		};
+		const files = workspaces.flatMap((pattern) => [
+			...new Bun.Glob(`${pattern}/package.json`).scanSync({ cwd: root }),
+		]);
+		expect(files.length).toBeGreaterThan(5);
+		for (const file of files)
+			expect(JSON.parse(readFileSync(join(root, file), "utf8")), file).not.toHaveProperty(
+				"version",
+			);
+	});
+});

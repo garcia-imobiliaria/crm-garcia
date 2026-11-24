@@ -141,6 +141,7 @@ describe("runners and actions", () => {
 		".github/workflows/nightly.yml",
 		".github/workflows/preview.yml",
 		".github/workflows/import-imobzi.yml",
+		".github/workflows/release.yml",
 	];
 	const jobs = () => arquivos.flatMap((arquivo) => Object.values(workflow(arquivo).jobs));
 	// First major of each action that runs on Node 24; Node 20 is deprecated on the runners.
@@ -360,5 +361,31 @@ describe("import-imobzi.yml", () => {
 	test("keeps nothing: no artifact and no cache of what it downloaded", () => {
 		const usados = (job()?.steps ?? []).map((step) => step.uses ?? "");
 		expect(usados.some((uso) => uso.startsWith("actions/upload-artifact"))).toBe(false);
+	});
+});
+
+describe("release.yml", () => {
+	const release = () => workflow(".github/workflows/release.yml");
+	const job = () => release().jobs.release;
+
+	test("runs on pushes to main, one at a time and never cancelled", () => {
+		expect(release().on).toEqual({ push: { branches: ["main"] } });
+		expect(release().concurrency?.["cancel-in-progress"]).toBe(false);
+	});
+
+	test("does nothing when the version already has a release", () => {
+		const steps = job()?.steps ?? [];
+		const guard = steps.find((step) => step.id === "guard");
+		expect(guard?.run).toContain("gh release list");
+		const publish = steps.find((step) => (step.run ?? "").includes("gh release create"));
+		expect(publish?.if).toBe("steps.guard.outputs.exists == 'false'");
+	});
+
+	test("checks the changelog, then tags the merged commit with its notes", () => {
+		const run = commands(job());
+		expect(run.indexOf("release-notes.ts")).toBeGreaterThan(-1);
+		expect(run.indexOf("gh release create")).toBeGreaterThan(run.indexOf("release-notes.ts"));
+		expect(run).toContain('--target "$GITHUB_SHA"');
+		expect(run).toContain("--notes-file");
 	});
 });

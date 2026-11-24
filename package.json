@@ -1,5 +1,7 @@
 {
 	"name": "crm-garcia",
+	"version": "0.1.0",
+	"homepage": "https://github.com/NivaldoFarias/crm-garcia",
 	"private": true,
 	"engines": {
 		"bun": ">=1.4.4"
@@ -26,6 +28,7 @@
 		"test:ambiente": "bun run --filter @crm/api test:ambiente",
 		"format": "bun fmt --no-script",
 		"format:check": "bun fmt --no-script --check",
+		"release:prepare": "bun tools/ci/src/cli/prepare-release.ts",
 		"knip": "bunx knip@6.41.0",
 		"db:up": "docker compose up -d --wait db mail",
 		"db:migrate": "bun run --filter @crm/database migrate",

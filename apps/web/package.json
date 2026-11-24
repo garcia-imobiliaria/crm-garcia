@@ -1,6 +1,5 @@
 {
 	"name": "@crm/web",
-	"version": "0.1.0",
 	"private": true,
 	"scripts": {
 		"dev": "bun --bun next dev -p 3001",
