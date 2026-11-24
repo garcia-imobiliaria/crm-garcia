@@ -2,7 +2,8 @@
 # - every pull request into dev gets a preview: its own Neon branch (from dev), the API and the
 #   panel on Vercel, and a stable host https://<prefix>-<branch>.vercel.app;
 # - every push to dev updates staging (Neon branch dev, https://<prefix>-staging.vercel.app);
-# - closing the pull request deletes its Neon branch and its host.
+# - closing the pull request deletes its Neon branch and its host;
+# - Dependabot's pull requests are skipped: GitHub gives its runs no Actions secrets.
 # Setup (accounts, secrets, variables): deploy/RUNBOOK.md.
 name: Preview
 
@@ -36,7 +37,8 @@ jobs:
     if: >-
       github.event_name == 'push' ||
       (github.event.action != 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository)
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -147,7 +149,8 @@ jobs:
     name: Remove the preview
     if: >-
       github.event_name == 'pull_request' && github.event.action == 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

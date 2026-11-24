@@ -241,6 +241,13 @@ describe("preview.yml", () => {
 		);
 	});
 
+	test("Dependabot's pull requests get no preview and nothing to clean up: they have no secrets", () => {
+		// The author, not `github.actor`: a person may be the one who closes the pull request.
+		const author = "github.event.pull_request.user.login != 'dependabot[bot]'";
+		expect(deploy()?.if).toContain(author);
+		expect(cleanup()?.if).toContain(author);
+	});
+
 	test("names come from the tested CLI, and the database branch is created from dev", () => {
 		const job = deploy();
 		const names = job?.steps.find((step) => (step.run ?? "").includes("preview-names.ts"));
