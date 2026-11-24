@@ -172,8 +172,13 @@ export class Session {
 
 /** Entry point of the stack tests: creates anonymous and logged-in sessions. */
 export class StackClient {
-	/** @param baseUrl - Origin of the panel, e.g. `http://localhost:41234`. */
-	constructor(readonly baseUrl: string) {}
+	/** Origin of the panel, without a trailing slash: the panel compares it exactly. */
+	readonly baseUrl: string;
+
+	/** @param address - Address of the panel, e.g. `http://localhost:41234`; only its origin is used. */
+	constructor(address: string) {
+		this.baseUrl = new URL(address).origin;
+	}
 
 	/**
 	 * Session without cookie, to exercise public and unauthenticated endpoints.
