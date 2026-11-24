@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - After saving a contact, sections opened on its page no longer close by themselves, and a contact opened for editing from the list no longer goes back to the editor.
 
+### Removed
+
+- The manual Imobzi import workflow of 0.1.0, which never ran successfully: Imobzi's API no longer answers. The anonymizer stays, for another source of the data.
+
 ### Security
 
 - Next.js 16.4.6, which fixes the moderate advisories of 16.4.1.

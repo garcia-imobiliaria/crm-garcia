@@ -140,7 +140,6 @@ describe("runners and actions", () => {
 		".github/workflows/ci.yml",
 		".github/workflows/nightly.yml",
 		".github/workflows/preview.yml",
-		".github/workflows/import-imobzi.yml",
 		".github/workflows/release.yml",
 	];
 	const jobs = () => arquivos.flatMap((arquivo) => Object.values(workflow(arquivo).jobs));
@@ -323,47 +322,6 @@ describe("preview.yml", () => {
 	});
 });
 
-describe("import-imobzi.yml", () => {
-	const importacao = () => workflow(".github/workflows/import-imobzi.yml");
-	const job = () => importacao().jobs.import;
-
-	test("runs only by hand, and only from dev", () => {
-		expect(Object.keys(importacao().on)).toEqual(["workflow_dispatch"]);
-		expect(job()?.if).toBe("github.ref == 'refs/heads/dev'");
-	});
-
-	test("runs one at a time, in its own group: preview.yml cancels what runs in preview-dev", () => {
-		expect(importacao().concurrency?.group).toBe("import-imobzi");
-		expect(importacao().concurrency?.["cancel-in-progress"]).toBe(false);
-	});
-
-	test("migrates and imports into the Neon branch dev, over the direct connection", () => {
-		const steps = job()?.steps ?? [];
-		const neon = steps.find((step) => step.uses?.startsWith("neondatabase/create-branch-action@"));
-		expect(neon?.id).toBe("neon");
-		expect(neon?.with?.branch_name).toBe("dev");
-		const migrate = steps.findIndex((step) => (step.run ?? "").includes("bun run db:migrate"));
-		const run = steps.findIndex((step) => (step.run ?? "").includes("importar-"));
-		expect(migrate).toBeGreaterThan(-1);
-		expect(run).toBeGreaterThan(migrate);
-		expect(steps[run]?.env?.DATABASE_URL).toBe("${{ steps.neon.outputs.db_url }}");
-	});
-
-	test("runs only the anonymizing import, and gives the Imobzi key to that step alone", () => {
-		const steps = job()?.steps ?? [];
-		const scripts = commands(job()).match(/imobzi\/[\w-]+\.ts/g);
-		expect(scripts).toEqual(["imobzi/importar-anonimizado.ts"]);
-		const comChave = steps.filter((step) => step.env?.IMOBZI_SECRET_KEY !== undefined);
-		expect(comChave).toHaveLength(1);
-		expect(comChave[0]?.run).toContain("importar-anonimizado.ts");
-	});
-
-	test("keeps nothing: no artifact and no cache of what it downloaded", () => {
-		const usados = (job()?.steps ?? []).map((step) => step.uses ?? "");
-		expect(usados.some((uso) => uso.startsWith("actions/upload-artifact"))).toBe(false);
-	});
-});
-
 describe("release.yml", () => {
 	const release = () => workflow(".github/workflows/release.yml");
 	const job = () => release().jobs.release;
@@ -387,5 +345,18 @@ describe("release.yml", () => {
 		expect(run.indexOf("gh release create")).toBeGreaterThan(run.indexOf("release-notes.ts"));
 		expect(run).toContain('--target "$GITHUB_SHA"');
 		expect(run).toContain("--notes-file");
+	});
+});
+
+describe("dependabot.yml", () => {
+	test("keeps xmldom on 0.8: 0.9 changes the API the contracts use, so it gets its own change", () => {
+		const config = Bun.YAML.parse(text(".github/dependabot.yml")) as {
+			updates: { "package-ecosystem": string; "ignore"?: unknown[] }[];
+		};
+		const bun = config.updates.find((update) => update["package-ecosystem"] === "bun");
+		expect(bun?.ignore).toContainEqual({
+			"dependency-name": "@xmldom/xmldom",
+			"update-types": ["version-update:semver-major", "version-update:semver-minor"],
+		});
 	});
 });

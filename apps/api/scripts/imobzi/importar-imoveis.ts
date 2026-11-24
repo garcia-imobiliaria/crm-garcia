@@ -396,25 +396,6 @@ async function gravarImovel(
 	return imovelId;
 }
 
-/**
- * Busca o detalhe de todos os imóveis, sem gravar nem mostrar nada deles.
- *
- * @returns Os imóveis encontrados e quantas buscas falharam.
- */
-async function buscarImoveis(): Promise<{ encontrados: ImovelImobzi[]; falhas: number }> {
-	const encontrados: ImovelImobzi[] = [];
-	let falhas = 0;
-	for (const id of await buscarTodosOsIds()) {
-		try {
-			encontrados.push(await chamarImobzi<ImovelImobzi>(`/property/${id}`));
-		} catch {
-			falhas++;
-		}
-		await pausa(150);
-	}
-	return { encontrados, falhas };
-}
-
 async function importar() {
 	if (!CHAVE) {
 		console.error("❌ IMOBZI_SECRET_KEY não encontrada no .env");
@@ -457,4 +438,4 @@ async function importar() {
 }
 
 if (import.meta.main) await executarScript(importar);
-export { buscarImoveis, gravarImovel, mapearImovel, traduzirSituacao };
+export { gravarImovel, mapearImovel, traduzirSituacao };

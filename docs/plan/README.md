@@ -78,7 +78,7 @@ Opened on 2026-10-16 from the project review: the VM deploy had no CD and left t
 | F-14 | Domain package                     | `@crm/domain`: business rules and Drizzle repositories per module, free of HTTP and React. |
 | F-15 | API into Next.js route handlers    | Same `/api/*` URLs served by Next; server components call the domain; `apps/api` and the proxy removed. |
 | F-16 | Cloud deployments per branch       | Every pull request into `dev` and `dev` itself on Vercel and Neon, from GitHub Actions. |
-| F-17 | Anonymized Imobzi data in the cloud | Manual import into the Neon branch `dev`, people's data replaced with stable fakes. |
+| F-17 | Anonymized Imobzi data in the cloud | Hermano's local copy into the Neon branch `dev`, people's data replaced with stable fakes. |
 
 ### M1 — MVP in use
 
@@ -107,7 +107,7 @@ Scope cut: the **internal panel only**. Imobzi keeps feeding OLX and the current
 Driven by what the team reports. Known candidates, to be specced when picked:
 
 - Google Maps with the agency's key. Since 2026-10-16 the Imobzi import brings coordinates and features when Imobzi has them; geocode only the properties still without a point.
-- Copy imported photos from Imobzi's servers to our storage. Today they are links to Imobzi; cancelling Imobzi could break every imported photo. Due before M3.
+- Copy imported photos from Imobzi's servers to our storage. Today they are links to Imobzi; cancelling Imobzi could break every imported photo, and the subscription has not been paid since about September 2026: check the links first.
 - Upgrade-with-data tests for migrations (due at the first migration after go-live, see guardrail 7).
 
 ### M3 — Replace Imobzi publishing
@@ -184,5 +184,7 @@ bun run db:seed                              # realistic local data
 Gate before any commit that touches code: `bun run format:check && bun run check && bun run lint && bun run test`, plus `test:integration`, `test:smoke` or `test:e2e` for the layer the change touches.
 
 ## Known external follow-ups
+
+- **Imobzi is no longer paid (user, 2026-11-24).** Its API answers 401. The plan above still says that Imobzi feeds OLX and the current site until M3 (M1 scope, D2, M3): whether the listings and the site are still up is unknown, and the user decides what changes once Hermano answers. M1-07 depends on Hermano's local copy, which may be the only source of the data.
 
 - Never run the Imobzi scripts unless the user asks (`AGENTS.md`).
