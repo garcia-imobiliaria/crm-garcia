@@ -93,8 +93,8 @@ Em Settings → Secrets and variables → Actions do repositório:
 
 Em Actions → **Import Imobzi (anonymized)** → Run workflow, no branch `dev` (o workflow aparece na lista depois de chegar ao `main`). Ele grava no branch `dev` do Neon os imóveis, as características e os proprietários:
 
-- **Reais:** tipo, situação, preço, medidas, rua, bairro, cidade, CEP, código e características.
-- **Fictícios ou apagados:** nomes, telefones, e-mails, número, complemento, textos e títulos do anúncio. O ponto no mapa muda até cerca de 1,5 km.
+- **Reais:** tudo do imóvel, inclusive títulos, textos do anúncio, condomínio, links, rua, CEP, ponto no mapa, preço e características.
+- **Fictícios ou apagados:** nome, telefone e e-mail dos proprietários, número e complemento do endereço. Nos textos, documentos, telefones, e-mails e o nome completo dos proprietários viram `[documento]`, `[fone]`, `[e-mail]` e `[nome]`. Um primeiro nome, ou alguém que não é proprietário, continua no texto.
 - Os dados são anonimizados na memória, antes da gravação. Se um CPF, CNPJ, telefone ou e-mail real aparecer no destino, nada é gravado e a execução falha.
 - Rodar de novo atualiza os mesmos registros com os mesmos dados fictícios, e desfaz edições feitas na homologação nesses imóveis e contatos.
 - As prévias criadas depois copiam os dados. As que já existiam, não.

@@ -16,8 +16,9 @@ const fonte = {
 		{
 			db_id: 7001,
 			code: "AP-101",
-			building_name: "Casa de Maria",
-			description: "Falar com Maria, CPF 529.982.247-25, (83) 98888-7777",
+			building_name: "Edifício Mar Azul",
+			description:
+				"Vista para o mar. Falar com Maria Aparecida dos Reis, CPF 529.982.247-25, (83) 98888-7777",
 			property_type: "casa",
 			sale_value: 350_000,
 			address: "Rua Treze de Maio, 452",
@@ -91,12 +92,21 @@ afterAll(async () => {
 describe("gravarAnonimizado", () => {
 	test("grava imóveis, características e proprietários sem nenhum dado real de pessoas", async () => {
 		expect(await importar(fonte)).toEqual({ imoveis: 2, contatos: 1, vinculos: 1, falhas: 0 });
-		const { rows } = await pool.query<{ codigo: string; bairro: string; valor: string }>(
-			"SELECT codigo_referencia AS codigo, bairro, valor_venda AS valor FROM imoveis WHERE imobzi_id='7001'",
+		const { rows } = await pool.query<Record<string, string>>(
+			"SELECT codigo_referencia AS codigo, bairro, valor_venda AS valor, titulo, descricao, latitude FROM imoveis WHERE imobzi_id='7001'",
 		);
-		expect(rows).toEqual([{ codigo: "AP-101", bairro: "Manaíra", valor: "350000.00" }]);
+		expect(rows).toEqual([
+			{
+				codigo: "AP-101",
+				bairro: "Manaíra",
+				valor: "350000.00",
+				titulo: "Edifício Mar Azul",
+				descricao: "Vista para o mar. Falar com [nome], CPF [documento], [fone]",
+				latitude: "-7.1012345",
+			},
+		]);
 		const texto = await gravado();
-		for (const trecho of ["Maria", "529", "98888", "provedor", "452", "7.1012345"])
+		for (const trecho of ["Maria", "529", "98888", "provedor", "452"])
 			expect(texto, trecho).not.toContain(trecho);
 		const caracteristicas = await pool.query("SELECT 1 FROM imovel_caracteristicas");
 		expect(caracteristicas.rowCount).toBe(1);

@@ -65,14 +65,55 @@ describe("anonimizarImovel", () => {
 		});
 	});
 
-	test("troca número e complemento e apaga todo texto livre", () => {
-		const anonimo = anonimizarImovel(imovelReal);
-		const tudo = JSON.stringify(anonimo);
-		for (const trecho of ["452", "casa 3", "Fundos", "Maria", "Seu Zé", "98888", "exemplo.com"])
-			expect(tudo, trecho).not.toContain(trecho);
-		expect(anonimo.logradouro).toBe("Rua Treze de Maio");
+	test("troca número e complemento; códigos, bloco, condomínio e link do anúncio ficam", () => {
+		const anonimo = anonimizarImovel(
+			mapearImovel({
+				db_id: 7002,
+				alternative_code: "ALT-9",
+				building_name: "Edifício Mar Azul",
+				address: "Rua Treze de Maio, 452, casa 3",
+				address_complement: "Fundos",
+				property_block: "Bloco B",
+				site_title: "Apartamento com 120 m² por R$ 350.000",
+				site_meta_description: "A 2 quadras do mar, IPTU 2023-2024 pago",
+				platform_listing_url: "https://portal.example/imovel/83988887777",
+			}),
+		);
+		expect(anonimo).toMatchObject({
+			codigo_alternativo: "ALT-9",
+			titulo: "Edifício Mar Azul",
+			nome_condominio: "Edifício Mar Azul",
+			quadra_bloco: "Bloco B",
+			titulo_site: "Apartamento com 120 m² por R$ 350.000",
+			meta_descricao_site: "A 2 quadras do mar, IPTU 2023-2024 pago",
+			link_anuncio_externo: "https://portal.example/imovel/83988887777",
+			logradouro: "Rua Treze de Maio",
+			complemento: null,
+		});
 		expect(anonimo.numero).toMatch(/^\d+$/);
-		expect(anonimo.titulo).toBe("casa em Manaíra");
+	});
+
+	test.each([
+		["Falar com Maria Aparecida dos Reis hoje", "Falar com [nome] hoje"],
+		["Casa de MARIA APARECIDA DOS REIS", "Casa de [nome]"],
+		["Ligar (83) 98888-7777 ou 3222-1111", "Ligar [fone] ou [fone]"],
+		["Ligar 98888-7777", "Ligar [fone]"],
+		["CPF 529.982.247-25 e CNPJ 11.222.333/0001-81", "CPF [documento] e CNPJ [documento]"],
+		["Escreva para Maria@provedor.com.br.", "Escreva para [e-mail]."],
+		["Casa de 3 quartos, 120 m², R$ 350.000,00", "Casa de 3 quartos, 120 m², R$ 350.000,00"],
+	])("na descrição, '%s' vira '%s'", (description, esperado) => {
+		const imovel = mapearImovel({ db_id: 1, description });
+		expect(anonimizarImovel(imovel, ["Maria Aparecida dos Reis", "Ana"]).descricao).toBe(esperado);
+	});
+
+	test("um nome de uma só palavra não mexe no texto", () => {
+		const imovel = mapearImovel({ db_id: 1, description: "Bairro Santana, perto da Ana" });
+		expect(anonimizarImovel(imovel, ["Ana"]).descricao).toBe("Bairro Santana, perto da Ana");
+	});
+
+	test("um link de WhatsApp é um telefone, e sai", () => {
+		const imovel = mapearImovel({ db_id: 1, platform_listing_url: "https://wa.me/5583988887777" });
+		expect(anonimizarImovel(imovel).link_anuncio_externo).toBeNull();
 	});
 
 	test.each([
@@ -89,12 +130,11 @@ describe("anonimizarImovel", () => {
 		expect(anonimizarImovel(mapearImovel({ db_id: 1, address })).logradouro).toBe(esperado);
 	});
 
-	test("o ponto no mapa fica a menos de 2 km, mas nunca no lugar exato", () => {
-		const { latitude, longitude } = anonimizarImovel(imovelReal);
-		expect(Math.abs(Number(latitude) + 7.1012345)).toBeLessThan(0.015);
-		expect(Math.abs(Number(longitude) + 34.8412345)).toBeLessThan(0.015);
-		expect(latitude).not.toBeCloseTo(-7.1012345, 4);
-		expect(longitude).not.toBeCloseTo(-34.8412345, 4);
+	test("o ponto no mapa fica no lugar exato", () => {
+		expect(anonimizarImovel(imovelReal)).toMatchObject({
+			latitude: -7.1012345,
+			longitude: -34.8412345,
+		});
 	});
 
 	test("imóvel sem ponto continua sem ponto, e reimportar dá o mesmo resultado", () => {
@@ -165,10 +205,16 @@ describe("sobreviventes", () => {
 		expect(sobreviventes(reais, [{ observacao: { texto } }])).toBe(1);
 	});
 
+	test("não confunde o número de um anúncio no link com um telefone", () => {
+		const link = "https://portal.example/imovel/83977776666";
+		const daFonte = identificadoresReais([{ platform_listing_url: link }]);
+		expect(sobreviventes(daFonte, [{ link_anuncio_externo: link }])).toBe(0);
+	});
+
 	test("não acusa os dados anonimizados nem um id que contém os dígitos", () => {
 		const linhas = [
 			anonimizarContato(contatoReal),
-			anonimizarImovel(imovelReal),
+			anonimizarImovel(imovelReal, [contatoReal.fullname]),
 			{ id: "9952998224725" },
 		];
 		expect(sobreviventes(reais, linhas)).toBe(0);

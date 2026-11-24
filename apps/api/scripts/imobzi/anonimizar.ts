@@ -1,6 +1,6 @@
-// Anonimização dos dados do Imobzi para a nuvem (F-17): o mercado fica real (cidade, bairro, rua,
-// preço, medidas) e tudo o que fala de pessoas vira fictício. O resultado é montado só com os
-// campos permitidos, então um campo novo da fonte fica de fora até alguém liberá-lo aqui.
+// Anonimização dos dados do Imobzi para a nuvem (F-17): o imóvel fica real e o que fala de pessoas
+// vira fictício. Textos do anúncio ficam, com nomes, telefones, e-mails e documentos cobertos. Um
+// campo novo da fonte fica de fora até ser incluído aqui.
 import { createHash } from "node:crypto";
 
 import { cnpj, faker, isValidCpf, reseedFor } from "@crm/testing";
@@ -50,44 +50,71 @@ function apenasRua(endereco: string | null): string | null {
 	return (semNumero.includes(" ") ? semNumero : rua) || null;
 }
 
+const CPF = /(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/g;
+const CNPJ = /(?<!\d)\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?!\d)/g;
+const TELEFONE = /(?<!\d)(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-.\s]?\d{4}(?!\d)/g;
+
+/** Telefone sem DDD: celular, ou fixo da região (começa com 3) com hífen, para não cobrir "2023-2024". */
+const TELEFONE_SEM_DDD = /(?<!\d)(?:9\d{4}[-.\s]?\d{4}|3\d{3}-\d{4})(?!\d)/g;
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+const LINK_DE_CONVERSA = /wa\.me|whatsapp|^(?:tel|mailto):/i;
+
+/** Ids, códigos e links da fonte são mantidos de propósito, e seus dígitos não são telefones. */
+const CHAVE_MANTIDA = /(?:^|_)(?:id|code|url)$|^link_anuncio_externo$/;
+
 /**
- * Ponto a até cerca de 1,5 km do real: arredondado a centésimos de grau e espalhado na quadrícula.
+ * Cobre num texto os nomes completos conhecidos, documentos, telefones e e-mails.
  *
- * @param valor - Latitude ou longitude real.
- * @param registro - Id do registro no Imobzi.
- * @param uso - Qual coordenada é.
+ * @param texto - Texto do anúncio.
+ * @param nomes - Nomes completos dos contatos da importação; nomes de uma palavra são ignorados.
  *
- * @returns A coordenada aproximada.
+ * @returns O texto coberto, ou nulo se não havia texto.
  */
-function aproximar(valor: number, registro: string, uso: string): number {
-	const desvio = (numeroEstavel(registro, uso, 1000) - 500) / 100_000;
-	return Number((Math.round(valor * 100) / 100 + desvio).toFixed(5));
+function cobrir(texto: string | null, nomes: readonly string[]): string | null {
+	if (texto === null) return null;
+	const semIdentificadores = texto
+		.replaceAll(EMAIL, "[e-mail]")
+		.replaceAll(CNPJ, "[documento]")
+		.replaceAll(CPF, (trecho) =>
+			trecho.includes(".") || isValidCpf(trecho.replaceAll(/\D/g, "")) ? "[documento]" : trecho,
+		)
+		.replaceAll(TELEFONE, "[fone]")
+		.replaceAll(TELEFONE_SEM_DDD, "[fone]");
+	return nomes
+		.map((nome) => nome.trim())
+		.filter((nome) => nome.includes(" "))
+		.reduce(
+			(coberto, nome) => coberto.replaceAll(new RegExp(RegExp.escape(nome), "gi"), "[nome]"),
+			semIdentificadores,
+		);
 }
 
 /**
  * Anonimiza as colunas de um imóvel antes de gravar.
  *
  * @param imovel - Colunas de `mapearImovel`.
+ * @param nomes - Nomes completos a cobrir nos textos.
  *
- * @returns Só as colunas permitidas, com endereço e textos fictícios e sem fotos.
+ * @returns As colunas permitidas: número fictício, sem complemento, e textos com as pessoas cobertas.
  */
-export function anonimizarImovel(imovel: ImovelMapeado) {
+export function anonimizarImovel(imovel: ImovelMapeado, nomes: readonly string[] = []) {
 	const registro = imovel.imobzi_id;
 	const { latitude, longitude } = imovel;
 	const ponto =
 		latitude !== undefined && longitude !== undefined ?
 			{
-				latitude: aproximar(latitude, registro, "latitude"),
-				longitude: aproximar(longitude, registro, "longitude"),
+				latitude,
+				longitude,
 			}
 		:	{};
+	const link = imovel.link_anuncio_externo;
 	return {
 		imobzi_id: registro,
 		...ponto,
 		codigo_referencia: imovel.codigo_referencia,
-		codigo_alternativo: null,
-		titulo: imovel.bairro ? `${imovel.tipo_imovel} em ${imovel.bairro}` : imovel.tipo_imovel,
-		descricao: "Descrição fictícia: os textos do anúncio não vêm para este ambiente.",
+		codigo_alternativo: cobrir(imovel.codigo_alternativo, nomes),
+		titulo: cobrir(imovel.titulo, nomes),
+		descricao: cobrir(imovel.descricao, nomes),
 		tipo_imovel: imovel.tipo_imovel,
 		finalidade: imovel.finalidade,
 		status: imovel.status,
@@ -109,16 +136,16 @@ export function anonimizarImovel(imovel: ImovelMapeado) {
 		suites: imovel.suites,
 		banheiros: imovel.banheiros,
 		vagas_garagem: imovel.vagas_garagem,
-		nome_condominio: null,
+		nome_condominio: cobrir(imovel.nome_condominio, nomes),
 		publicado_site: imovel.publicado_site,
 		mostrar_valor_site: imovel.mostrar_valor_site,
-		quadra_bloco: null,
+		quadra_bloco: cobrir(imovel.quadra_bloco, nomes),
 		andares: imovel.andares,
 		elevadores: imovel.elevadores,
 		parcelas_iptu: imovel.parcelas_iptu,
-		titulo_site: null,
-		meta_descricao_site: null,
-		link_anuncio_externo: null,
+		titulo_site: cobrir(imovel.titulo_site, nomes),
+		meta_descricao_site: cobrir(imovel.meta_descricao_site, nomes),
+		link_anuncio_externo: link !== null && LINK_DE_CONVERSA.test(link) ? null : link,
 	};
 }
 
@@ -153,12 +180,6 @@ export function anonimizarContato(contato: ContatoImobzi): ContatoImobzi {
 	};
 }
 
-const CPF = /(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/g;
-const CNPJ = /(?<!\d)\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?!\d)/g;
-const TELEFONE = /(?<!\d)(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-.\s]?\d{4}(?!\d)/g;
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
-const CHAVE_DE_ID = /(?:^|_)(?:id|code)$/;
-
 /**
  * Identificadores pessoais escritos num texto, em forma comparável.
  *
@@ -180,7 +201,7 @@ function identificadoresDoTexto(texto: string): string[] {
 }
 
 /**
- * Percorre um JSON e junta os identificadores de cada texto, sem os ids e códigos da fonte, que
+ * Percorre um JSON e junta os identificadores de cada texto, sem ids, códigos e links, que
  * são mantidos de propósito.
  *
  * @param valor - Qualquer valor JSON.
@@ -192,7 +213,7 @@ function identificadores(valor: unknown, chave = ""): string[] {
 	if (Array.isArray(valor)) return valor.flatMap((item) => identificadores(item, chave));
 	if (typeof valor === "object" && valor !== null)
 		return Object.entries(valor).flatMap(([nome, item]) => identificadores(item, nome));
-	if (CHAVE_DE_ID.test(chave)) return [];
+	if (CHAVE_MANTIDA.test(chave)) return [];
 	if (typeof valor === "string") return identificadoresDoTexto(valor);
 	return typeof valor === "number" ? identificadoresDoTexto(String(valor)) : [];
 }

@@ -105,9 +105,12 @@ export async function gravarAnonimizado(
 	await conexao.query("BEGIN");
 	try {
 		await recusarDadosReais(conexao);
+		const nomes = fonte.contatos.flatMap((contato) =>
+			[contato.fullname, contato.name].filter((nome) => typeof nome === "string"),
+		);
 		for (const detalhe of fonte.imoveis) {
 			const id = await isolar(conexao, () =>
-				gravarImovel(conexao, anonimizarImovel(mapearImovel(detalhe)), {
+				gravarImovel(conexao, anonimizarImovel(mapearImovel(detalhe), nomes), {
 					features: detalhe.features,
 				}),
 			);
