@@ -104,6 +104,17 @@ jobs:
           curl --fail --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
             -H "x-vercel-protection-bypass: $API_PROTECTION_BYPASS" \
             "${{ steps.api.outputs.url }}/health"
+      - name: Proof of F-02 (never merged)
+        env:
+          API_PROTECTION_BYPASS: ${{ secrets.VERCEL_API_BYPASS_SECRET }}
+          API: ${{ steps.api.outputs.url }}
+        run: |
+          h="x-vercel-protection-bypass: $API_PROTECTION_BYPASS"
+          curl --silent --max-time 120 -w '\nprova HTTP %{http_code} in %{time_total}s\n' -H "$h" "$API/health/prova" || true
+          curl --silent --max-time 120 -o /dev/null -w 'stream HTTP %{http_code} %{size_download} bytes\n' -H "$h" "$API/health/grande" || true
+          curl --silent --max-time 120 -o /dev/null -w 'buffer HTTP %{http_code} %{size_download} bytes\n' -H "$h" "$API/health/grande?modo=buffer" || true
+          head -c 5242880 /dev/zero > corpo.bin
+          curl --silent --max-time 120 -o /dev/null -w 'upload 5 MB HTTP %{http_code}\n' -H "$h" -H 'Content-Type: application/pdf' --data-binary @corpo.bin "$API/health" || true
       - name: Deploy the panel
         id: web
         env:
