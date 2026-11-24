@@ -74,12 +74,48 @@ async function provaS3() {
 	}
 }
 
+const clienteFalso = (endpoint: string) =>
+	new S3Client({ endpoint, accessKeyId: "AKIAPROVAPROVAPROVA0", secretAccessKey: "b", bucket: "prova-f02", region: "us-east-1" });
+
+async function provaServidor() {
+	const servidor = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("oi") });
+	try {
+		const url = `http://127.0.0.1:${String(servidor.port)}`;
+		return { url: url.length > 0, texto: await (await fetch(url)).text() };
+	} finally {
+		void servidor.stop(true);
+	}
+}
+
+async function provaS3Pequeno() {
+	const servidor = Bun.serve({
+		port: 0,
+		hostname: "127.0.0.1",
+		async fetch(req) {
+			await req.arrayBuffer();
+			return new Response(null, { headers: { ETag: '"1"' } });
+		},
+	});
+	try {
+		return await clienteFalso(`http://127.0.0.1:${String(servidor.port)}`).write("a", "pequeno");
+	} finally {
+		void servidor.stop(true);
+	}
+}
+
 async function tentar(acao: () => unknown) {
 	const inicio = performance.now();
 	try {
 		return { ok: true, valor: await acao(), ms: Math.round(performance.now() - inicio) };
 	} catch (erro) {
-		return { ok: false, erro: String(erro).slice(0, 300) };
+		const detalhe = erro as { code?: string; cause?: unknown; name?: string; path?: string };
+		return {
+			ok: false,
+			erro: String(erro).slice(0, 300),
+			codigo: detalhe.code,
+			causa: detalhe.cause === undefined ? undefined : String(detalhe.cause).slice(0, 200),
+			ms: Math.round(performance.now() - inicio),
+		};
 	}
 }
 
@@ -97,6 +133,12 @@ export async function prova(req: Request, res: Response) {
 				.bytes();
 			return { original: original.length, jpeg: saida.length, soi: saida[0] === 0xff };
 		}),
+		proxy: Object.keys(process.env).filter((nome) => /proxy/i.test(nome)),
+		servidor: await tentar(provaServidor),
+		presign: await tentar(() => clienteFalso("https://s3.us-east-1.amazonaws.com").presign("a").length),
+		s3_rede_leitura: await tentar(() => clienteFalso("https://s3.us-east-1.amazonaws.com").file("a").text()),
+		s3_rede_escrita: await tentar(() => clienteFalso("https://s3.us-east-1.amazonaws.com").write("a", "x")),
+		s3_local_pequeno: await tentar(provaS3Pequeno),
 		s3: await tentar(provaS3),
 		memoria_mb: Math.round(process.memoryUsage().rss / 1048576),
 	});
