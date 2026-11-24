@@ -32,15 +32,40 @@ Order:
 
 ### F-02 One storage for every file
 
-- **Problem:** photos are on the API's disk (`services/arquivosLocais.ts`) and contact documents, contact photos, cadastro documents and contract files are `BYTEA` in PostgreSQL. A managed host has no durable disk, and Neon's free plan holds 0.5 GB, which files would fill.
+Revised on 2026-11-24 (**proposed, waiting for the user**): the cloud runs on Vercel and Neon now, and MinIO is gone.
+
+- **Problem:** property photos are on the API's disk (`packages/domain/src/armazenamento/arquivosLocais.ts`), which Vercel loses. Property documents, contact documents, contact photos and contract files are `BYTEA` in PostgreSQL, which Neon's free 0.5 GB cannot hold. The imported photos are links to Imobzi, which is no longer paid.
+- **Facts checked on 2026-11-24:**
+  - R2 free plan: 10 GB-month, 1 million writes and 10 million reads a month, no egress charge ([pricing](https://developers.cloudflare.com/r2/pricing/)). Whether enabling it asks for a card is unclear: official pages and reports disagree.
+  - Vercel Functions take request bodies up to 4.5 MB and responses up to 4.5 MB unless streamed ([limits](https://vercel.com/docs/functions/limitations)). The larger beta limit needs a paid plan. The app accepts files up to 10 MB, so **object storage alone does not fix large uploads on Vercel**.
+  - Bun's `S3Client` supports R2 through `endpoint`, with `write`, `delete`, `stat`, `stream` and `presign` ([docs](https://bun.com/docs/runtime/s3)). Its docs say nothing about Vercel's Bun runtime.
+  - MinIO stopped publishing images in October 2025 and its repository was archived in April 2026.
+
+#### F-02a Storage module and the five file kinds
+
 - **Acceptance:**
-  - One module in `packages/domain` (`armazenamento`) with `salvar`, `ler`, `remover` and two drivers chosen by configuration: local disk (development and tests) and S3-compatible (Cloudflare R2) through **Bun's built-in `S3Client`** (no new package).
-  - Every file kind uses it; the `BYTEA` columns become object keys plus metadata (size, MIME, checksum). The schema changes directly (free before go-live, [decision](decisions/pre-go-live-schema.md)); the seed and builders follow.
-  - Reads stay authorized by the app as today (no public bucket in M1). Size limits, magic-byte checks and the DOCX safety checks are unchanged.
-  - The root `docker-compose.yml` gains MinIO so the S3 driver runs locally; one integration test runs the S3 driver against it, the rest of the suite uses the disk driver.
-  - Configuration refuses to boot in production without the S3 driver.
-- **Out of scope:** public photo URLs and image variants (M3), copying Imobzi photos (M2).
-- **Risks / questions:** document retention (45 days) now deletes objects too; the deletion runs after the database transaction commits.
+  - `packages/domain/src/armazenamento` offers `salvar`, `abrir` (a stream), `remover` with two drivers chosen by configuration: local disk (development and tests) and S3-compatible through Bun's `S3Client` (no new package). Nothing else in the domain reads or writes uploaded files.
+  - Property photos, property documents, contact documents, contact photos and contract files use it. The four `BYTEA` columns become `chave`, `tamanho` and `sha256` (plus `mime` where it is missing), in a generated migration; local databases are re-created ([decision](decisions/pre-go-live-schema.md)). Photos that are outside links stay links.
+  - Keys start with the environment (`staging/`, `preview/<branch>/`, `local/`). **An environment only deletes keys under its own prefix:** previews are copies of staging's rows, so without this a deletion in a preview erases staging's file. Covered by a test.
+  - The object is written before the row is committed and deleted if the transaction fails; a deletion removes the object after the commit. A failed deletion is logged with the key and never undoes the operation.
+  - Reads stay authorized by the app, and the bucket stays private. Downloads are streamed, so files over 4.5 MB open on Vercel. Size limits, magic-byte checks and the DOCX checks are unchanged, and the existing upload and download tests keep their assertions.
+  - On Vercel the API refuses to start with the disk driver.
+  - The driver contract has one test suite that runs on both drivers; the S3 one runs against an S3-compatible container in `docker-compose.yml` and CI.
+- **Order:** (1) a spike that writes, streams and deletes with `S3Client` in a deployed preview, and picks the container (SeaweedFS first; it must work with Bun's client); stop and report if it fails. (2) The module and its suite. (3) One file kind per commit: photos first. (4) Staging bucket, secrets, runbook.
+
+#### F-02b Uploads over 4.5 MB on Vercel
+
+- **Acceptance:** the panel shrinks property photos in the browser before sending (longest side 2560 px, JPEG), so a phone photo fits and the free 10 GB last longer. A file that is still too large for the host gets a clear pt-BR message before the upload starts.
+- **Out of scope:** direct uploads to R2 with presigned URLs. They would lift the limit for PDFs, but the server could check the content only after it is stored. Decide with the production host.
+
+#### F-02c Copy the Imobzi photos
+
+- **Acceptance:** a script copies each linked photo into storage and points the row at it. It can be re-run, skips what is done and counts what failed.
+- **Condition:** only if Hermano's links still open (the guide asks him). It can be pulled ahead of the rest as a plain download to disk if they are about to stop.
+
+- **Out of scope:** public photo URLs and image variants (M3), the PDF cache (F-04), a sweep of orphaned objects.
+- **Risks / questions:** document retention (45 days) now deletes objects too, after the commit; the preview cleanup leaves objects under `preview/<branch>/` until a bucket lifecycle rule removes them.
+- **User actions:** a Cloudflare account with R2 enabled, a private bucket, an access key limited to that bucket, and its secrets on GitHub (the runbook will list them).
 
 ### F-03 Stateless runtime
 
