@@ -32,40 +32,44 @@ Order:
 
 ### F-02 One storage for every file
 
-Revised on 2026-11-24 (**proposed, waiting for the user**): the cloud runs on Vercel and Neon now, and MinIO is gone.
+Revised on 2026-11-24 with the user. The design and its reasons are in [storage.md](decisions/storage.md) (D9).
 
-- **Problem:** property photos are on the API's disk (`packages/domain/src/armazenamento/arquivosLocais.ts`), which Vercel loses. Property documents, contact documents, contact photos and contract files are `BYTEA` in PostgreSQL, which Neon's free 0.5 GB cannot hold. The imported photos are links to Imobzi, which is no longer paid.
-- **Facts checked on 2026-11-24:**
-  - R2 free plan: 10 GB-month, 1 million writes and 10 million reads a month, no egress charge ([pricing](https://developers.cloudflare.com/r2/pricing/)). Whether enabling it asks for a card is unclear: official pages and reports disagree.
-  - Vercel Functions take request bodies up to 4.5 MB and responses up to 4.5 MB unless streamed ([limits](https://vercel.com/docs/functions/limitations)). The larger beta limit needs a paid plan. The app accepts files up to 10 MB, so **object storage alone does not fix large uploads on Vercel**.
-  - Bun's `S3Client` supports R2 through `endpoint`, with `write`, `delete`, `stat`, `stream` and `presign` ([docs](https://bun.com/docs/runtime/s3)). Its docs say nothing about Vercel's Bun runtime.
-  - MinIO stopped publishing images in October 2025 and its repository was archived in April 2026.
+- **Problem:**
+  - Property photos are on the API's disk, which Vercel loses. Documents, contact photos and contract files are `BYTEA` in PostgreSQL, which Neon's free 0.5 GB cannot hold.
+  - Archive events keep only photo links: removing a photo from the gallery deletes the file the event shows, and nobody can open an archived photo once its property is deleted. Reopening an event can leave two properties sharing a file. Deleting a property leaves its photo files behind.
+  - Five file kinds go through about 820 lines in seven files that repeat the same checks, reads and headers.
+- **Facts checked on 2026-11-24:** R2 free plan: 10 GB-month, 1 million writes, 10 million reads, free egress ([pricing](https://developers.cloudflare.com/r2/pricing/)); no region in South America, and location hints are best effort ([location](https://developers.cloudflare.com/r2/reference/data-location/)); keys scope to a bucket, the pages read mention no prefix scope ([tokens](https://developers.cloudflare.com/r2/api/tokens/)). Vercel Functions take bodies up to 4.5 MB, and responses up to 4.5 MB unless streamed ([limits](https://vercel.com/docs/functions/limitations)). MinIO's images and repository are discontinued.
 
-#### F-02a Storage module and the five file kinds
+#### F-02a Storage, in four pull requests
 
-- **Acceptance:**
-  - `packages/domain/src/armazenamento` offers `salvar`, `abrir` (a stream), `remover` with two drivers chosen by configuration: local disk (development and tests) and S3-compatible through Bun's `S3Client` (no new package). Nothing else in the domain reads or writes uploaded files.
-  - Property photos, property documents, contact documents, contact photos and contract files use it. The four `BYTEA` columns become `chave`, `tamanho` and `sha256` (plus `mime` where it is missing), in a generated migration; local databases are re-created ([decision](decisions/pre-go-live-schema.md)). Photos that are outside links stay links.
-  - Keys start with the environment (`staging/`, `preview/<branch>/`, `local/`). **An environment only deletes keys under its own prefix:** previews are copies of staging's rows, so without this a deletion in a preview erases staging's file. Covered by a test.
-  - The object is written before the row is committed and deleted if the transaction fails; a deletion removes the object after the commit. A failed deletion is logged with the key and never undoes the operation.
-  - Reads stay authorized by the app, and the bucket stays private. Downloads are streamed, so files over 4.5 MB open on Vercel. Size limits, magic-byte checks and the DOCX checks are unchanged, and the existing upload and download tests keep their assertions.
-  - On Vercel the API refuses to start with the disk driver.
-  - The driver contract has one test suite that runs on both drivers; the S3 one runs against an S3-compatible container in `docker-compose.yml` and CI.
-- **Order:** (1) a spike that writes, streams and deletes with `S3Client` in a deployed preview, and picks the container (SeaweedFS first; it must work with Bun's client); stop and report if it fails. (2) The module and its suite. (3) One file kind per commit: photos first. (4) Staging bucket, secrets, runbook.
+1. **Proof** (not merged): on a deployed preview, `S3Client` writes, streams and deletes, and `Bun.Image` re-encodes; locally, `S3Client` works with SeaweedFS, or Garage if it does not. Report before going on; stop if it fails.
+2. **Module, property photos, archive:**
+   - `packages/domain/src/armazenamento` owns size and real-type checks, storing, streaming, deletion and response headers, with a disk and an S3 driver. One test suite runs on both. Nothing else touches uploaded files.
+   - Table of stored objects (`objeto`, size, type, hash). The object's row is committed, then the file is written, then the change refers to it, so a crash at any point leaves something the cleanup can find. What nothing refers to is deleted right after the commit, and a cleanup removes anything unreferenced for over an hour. The cleanup runs after deletions until F-03 schedules it.
+   - A photo has an `objeto` **or** an outside link, enforced by the database, and the contract says which. Served from `/api/fotos/:id`, streamed, `private, max-age=86400`.
+   - Archive events get photo rows that cannot change afterwards; the JSON loses `fotos`. An archived photo is visible to whoever can open the event.
+   - A photo over 2560 px or 1.5 MB is re-encoded as JPEG quality 82 (`Bun.Image`), without metadata.
+3. **The four document kinds:** property documents, contact documents, contact photos, contract files. Documents are stored byte for byte. `contrato_arquivos` becomes `contrato_documentos`, with routes and contracts. The migration **refuses to run** if any of the four tables holds rows: Hermano's copy is the only source of the real files.
+4. **Staging:** R2 bucket (private, `enam`), secrets, a rule that deletes `preview/` objects after 30 days, the runbook, and the seed with photos.
 
-#### F-02b Uploads over 4.5 MB on Vercel
+- **Acceptance across them:**
+  - Keys start with the environment (`staging/`, `preview/<branch>/`, `local/`); an environment only deletes under its own prefix. The cleanup skips the others.
+  - Uploads stop with a clear message when stored objects reach the limit (8 GB by default).
+  - On Vercel the API refuses to start with the disk driver. Documents and contact photos stay `no-store`.
+  - Existing upload, download and permission tests keep their assertions, except for renamed addresses.
 
-- **Acceptance:** the panel shrinks property photos in the browser before sending (longest side 2560 px, JPEG), so a phone photo fits and the free 10 GB last longer. A file that is still too large for the host gets a clear pt-BR message before the upload starts.
-- **Out of scope:** direct uploads to R2 with presigned URLs. They would lift the limit for PDFs, but the server could check the content only after it is stored. Decide with the production host.
+#### F-02b Shrink photos in the browser
 
-#### F-02c Copy the Imobzi photos
+- **Acceptance:** the panel sends property photos as JPEG of at most 2560 px, without GPS data. A file still too large for the host gets a clear pt-BR message before the upload starts. PDFs over 4.5 MB fail on Vercel until the production host is chosen.
 
-- **Acceptance:** a script copies each linked photo into storage and points the row at it. It can be re-run, skips what is done and counts what failed.
-- **Condition:** only if Hermano's links still open (the guide asks him). It can be pulled ahead of the rest as a plain download to disk if they are about to stop.
+#### F-02c Fetch the Imobzi photos
 
-- **Out of scope:** public photo URLs and image variants (M3), the PDF cache (F-04), a sweep of orphaned objects.
-- **Risks / questions:** document retention (45 days) now deletes objects too, after the commit; the preview cleanup leaves objects under `preview/<branch>/` until a bucket lifecycle rule removes them.
-- **User actions:** a Cloudflare account with R2 enabled, a private bucket, an access key limited to that bucket, and its secrets on GitHub (the runbook will list them).
+- **Condition:** Hermano's links still open. If so, downloading comes before everything else.
+- **Acceptance:** a script keeps the originals, unchanged, on a disk outside the repository, can be re-run, and counts failures. Compressed copies are imported from that folder. ffmpeg may be used here.
+
+- **Out of scope:** video uploads, thumbnails and WebP (M3), compressing PDFs or Word files, direct uploads with presigned URLs, the PDF cache (F-04), squashing migrations.
+- **Open, with the production host:** where clients' personal documents live. R2 has no Brazilian region, and LGPD's international transfer rules need legal advice. Only property photos may reach the cloud before that.
+- **User actions:** a Cloudflare account with R2, the bucket, a key limited to it and the GitHub secrets. Hermano must not pull or migrate until his copy is confirmed.
 
 ### F-03 Stateless runtime
 
