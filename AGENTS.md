@@ -35,6 +35,7 @@ Bun (version in `.bun-version`) is the runtime and package manager, with workspa
 | `bun run test:smoke` | Built panel + API over HTTP (builds first, needs `db:up`) |
 | `bun run test:e2e` | Playwright browser flows (builds first, needs `db:up`) |
 | `bun run test:ambiente` | Built panel with seeded data on http://localhost:3201 for looking at the app ([docs/qa/README.md](docs/qa/README.md)) |
+| `bun run release:prepare minor` | Bump the version (below 1.0.0) and date the changelog ([releases.md](docs/plan/decisions/releases.md)) |
 | `bun run db:migrate` | Apply pending migrations (an empty database gets the whole schema) |
 | `bun run db:generate` | Generate the SQL migration for a schema change in `packages/database/src/schema` |
 
@@ -56,6 +57,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 - Use the domain terms in `GLOSSARY.md`; do not invent synonyms. Add a row when a new concept appears.
 - Choose the simplest code that meets the current requirement. Exception: the database schema and API contracts (`packages/shared/src/contracts`) are designed for the long term, even though they may still change. Fix the cause, not the symptom.
 - Commits: English Conventional Commits (`feat(api): ...`), one logical change each. Do not commit unless asked.
+- Changelog: add what people notice under `## [Unreleased]` in `CHANGELOG.md`, in the same PR. Never write a version heading or bump `version` by hand, and never reach 1.0.0 (`docs/plan/decisions/releases.md`).
 - Branches: work on a branch from `dev` and merge through a PR into `dev`; `main` only takes PRs from `dev` (`docs/plan/decisions/branches.md`). Never push to `main`.
 - Migrations: change the Drizzle schema in `packages/database/src/schema`, run `bun run db:generate`, review and commit the generated SQL (CI fails without it). Never edit an applied migration. Functions, triggers and data go in a custom migration (`drizzle-kit generate --custom`). Before go-live migrations may be squashed into a new baseline, but say so first, since local databases then need re-creating.
 - API layering: routes wire HTTP, controllers parse requests and shape responses, services hold business rules, SQL stays parameterized.

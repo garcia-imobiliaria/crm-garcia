@@ -1,0 +1,50 @@
+# Tags the version in package.json and publishes its CHANGELOG.md section as a GitHub Release when a
+# release pull request reaches main. A push that does not change the version does nothing. Deploys
+# nothing. How to release: docs/plan/decisions/releases.md.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    name: Tag and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - name: Version
+        id: version
+        run: echo "tag=v$(jq -er .version package.json)" >> "$GITHUB_OUTPUT"
+      - name: Is it already released?
+        id: guard
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          found=$(gh release list --limit 1000 --json tagName | jq --arg tag "$TAG" 'any(.[]; .tagName == $tag)')
+          echo "exists=$found" >> "$GITHUB_OUTPUT"
+      - name: Notes from the changelog
+        if: steps.guard.outputs.exists == 'false'
+        run: bun tools/ci/src/cli/release-notes.ts release-notes.md
+      - name: Publish
+        if: steps.guard.outputs.exists == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file release-notes.md --latest
