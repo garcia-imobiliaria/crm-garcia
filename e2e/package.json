@@ -8,11 +8,11 @@
 		"lint": "eslint"
 	},
 	"devDependencies": {
-		"@axe-core/playwright": "^4.13.0",
+		"@axe-core/playwright": "^4.14.0",
 		"@crm/shared": "workspace:*",
 		"@crm/testing": "workspace:*",
-		"@playwright/test": "^1.64.0",
-		"@types/node": "^26.6.5",
-		"jszip": "3.10.1"
+		"@playwright/test": "^1.65.1",
+		"@types/node": "^26.6.6",
+		"jszip": "3.10.2"
 	}
 }
