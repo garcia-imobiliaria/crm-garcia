@@ -64,7 +64,9 @@ async function provaS3() {
 		const dados = Buffer.alloc(10 * 1024 * 1024, 7);
 		await cliente.write("staging/x", dados);
 		let lidos = 0;
-		for await (const parte of cliente.file("staging/x").stream()) lidos += parte.byteLength;
+		const leitor = cliente.file("staging/x").stream().getReader();
+		for (let parte = await leitor.read(); !parte.done; parte = await leitor.read())
+			lidos += parte.value.byteLength;
 		await cliente.delete("staging/x");
 		return { lidos, depois: await cliente.exists("staging/x") };
 	} finally {
