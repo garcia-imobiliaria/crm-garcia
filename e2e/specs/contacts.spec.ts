@@ -207,6 +207,47 @@ test("edição: vínculo pessoal recíproco e documentos anexados e excluídos",
 	await expect(page.getByText(`${pessoa.nome} é irmã deste contato`)).toBeVisible();
 });
 
+test("a ficha só aparece depois de atualizada: o que se abre nela após salvar continua aberto", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const { dados: contato } = checked(
+		await gerente.post("/api/contatos", { nome: buildContact({ tipo_pessoa: "fisica" }).nome }),
+		201,
+		contactWriteResponse,
+	);
+	const nomeNovo = `${contato.nome} Atualizado`;
+
+	await entrar(page, "gerente");
+	// `?editar=1` abre no editor, como o atalho da lista de contatos.
+	await page.goto(`/contatos/${contato.id}?editar=1`, { waitUntil: "networkidle" });
+	await page.getByLabel("Nome completo").fill(nomeNovo);
+
+	// A atualização da página depois de salvar chega com atraso, como numa rede lenta.
+	let atualizacoes = 0;
+	await page.route(
+		(url) => url.pathname === `/contatos/${contato.id}`,
+		async (rota) => {
+			await new Promise((resolve) => {
+				setTimeout(resolve, 2000);
+			});
+			await rota.continue();
+			atualizacoes++;
+		},
+	);
+	await page.getByRole("button", { name: "Salvar contato" }).click();
+	const ficha = page.locator("main");
+	await expect(ficha.getByRole("heading", { level: 1, name: contato.nome })).toBeVisible();
+	await page.getByText("Documentos", { exact: true }).click();
+	await expect(page.getByText("Nenhum documento anexado.")).toBeVisible();
+
+	await expect.poll(() => atualizacoes).toBeGreaterThan(0);
+	await page.waitForLoadState("networkidle");
+	await expect(ficha.getByRole("heading", { level: 1, name: nomeNovo })).toBeVisible();
+	await expect(page.getByText("Nenhum documento anexado.")).toBeVisible();
+});
+
 test("lista mostra a ficha ao lado e leva à edição", async ({ page, api }) => {
 	const contato = checked(
 		await (

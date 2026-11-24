@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useState, useTransition } from "react";
 
 import { acknowledgement } from "@crm/shared";
 
@@ -56,6 +56,9 @@ export default function FichaContato({
 }) {
 	const router = useRouter(),
 		idInformacoes = useId(),
+		// A ficha só substitui o editor junto com os dados novos: antes disso, o que se abrisse nela
+		// seria refeito quando a página atualizasse.
+		[atualizando, iniciarAtualizacao] = useTransition(),
 		[editando, setEditando] = useState(!contato || iniciarEdicao),
 		[texto, setTexto] = useState(""),
 		[imovel, setImovel] = useState(""),
@@ -82,8 +85,10 @@ export default function FichaContato({
 	const aposSalvar = (contatoSalvo: { id: string }) => {
 		if (!contato) router.push(`/contatos/${contatoSalvo.id}`);
 		else {
-			setEditando(false);
-			recarregar();
+			iniciarAtualizacao(() => {
+				setEditando(false);
+				recarregar();
+			});
 		}
 	};
 	return (
@@ -112,7 +117,7 @@ export default function FichaContato({
 					<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">
 						{contato ? "Editar contato" : "Novo contato"}
 					</h1>
-					<div className="crm-contact-form-centered">
+					<div className="crm-contact-form-centered" inert={atualizando}>
 						<ContatoEditor
 							semTitulo
 							inicial={contato ?? {}}
