@@ -1,34 +1,25 @@
 // A migração das fotos para objetos (0012_fotos_em_objetos): um banco parado na 0011 recebe
 // fotos nos formatos antigos e depois as migrações restantes.
 import { randomBytes } from "node:crypto";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 
-import { Pool } from "pg";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
-import { migrar, opcoesPool, PASTA_MIGRACOES } from "@crm/database";
+import { migrar } from "@crm/database";
 
-const servidor = new Pool({ ...opcoesPool(process.env), max: 1 });
-let pastaAte0011 = "";
-const bancos: string[] = [];
+import { bancosAte, mensagemDoBanco } from "../support/migracoes";
+
+import type { Pool } from "pg";
+
+import type { BancosAntigos } from "../support/migracoes";
+
+let bancos: BancosAntigos | undefined;
 
 beforeAll(async () => {
-	pastaAte0011 = await mkdtemp(path.join(os.tmpdir(), "crm-migracoes-"));
-	await cp(PASTA_MIGRACOES, pastaAte0011, { recursive: true });
-	const arquivoJournal = path.join(pastaAte0011, "meta", "_journal.json");
-	const journal = JSON.parse(await readFile(arquivoJournal, "utf8")) as {
-		entries: { idx: number }[];
-	};
-	journal.entries = journal.entries.filter((entrada) => entrada.idx <= 11);
-	await writeFile(arquivoJournal, JSON.stringify(journal));
+	bancos = await bancosAte(11);
 });
 
 afterAll(async () => {
-	for (const nome of bancos) await servidor.query(`DROP DATABASE IF EXISTS ${nome} WITH (FORCE)`);
-	await servidor.end();
-	await rm(pastaAte0011, { recursive: true, force: true });
+	await bancos?.apagar();
 });
 
 /**
@@ -37,12 +28,8 @@ afterAll(async () => {
  * @returns O pool do banco.
  */
 async function bancoNa0011() {
-	const nome = `crm_teste_${randomBytes(8).toString("hex")}`;
-	await servidor.query(`CREATE DATABASE ${nome}`);
-	bancos.push(nome);
-	const pool = new Pool({ ...opcoesPool(process.env, nome), max: 1 });
-	await migrar(pool, pastaAte0011);
-	return pool;
+	if (!bancos) throw new Error("Bancos não preparados.");
+	return bancos.criar();
 }
 
 /**
@@ -152,7 +139,9 @@ test("banco com fotos na pasta de uploads é recusado, com o caminho para recri�
 		const pool = await bancoNa0011();
 		try {
 			await preencher(pool, [...galeria], [...evento]);
-			await expect(migrar(pool)).rejects.toThrow(/pasta de uploads.*db:migrate.*db:seed/s);
+			await expect(migrar(pool)).rejects.toSatisfy((erro) =>
+				/pasta de uploads.*db:migrate.*db:seed/s.test(mensagemDoBanco(erro)),
+			);
 			const { rows } = await pool.query(
 				"SELECT to_regclass('arquivo_fotos') IS NOT NULL AS existe",
 			);
