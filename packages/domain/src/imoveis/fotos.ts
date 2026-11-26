@@ -1,9 +1,10 @@
 // Galeria do imóvel: envio, título, ordem e remoção de fotos, e a leitura das fotos guardadas no
-// disco. A primeira foto da galeria é a capa.
-import path from "node:path";
-
+// armazenamento. A primeira foto da galeria é a capa.
+import { podeVerEvento } from "../acesso/acessoArquivo";
 import { gestao, podeVer } from "../acesso/acessoImoveis";
-import * as arquivos from "../armazenamento/arquivosLocais";
+import { prepararFoto, tipoDaImagem } from "../armazenamento/conteudo";
+import * as armazenamento from "../armazenamento/servico";
+import * as arquivoRepositorio from "../arquivo/repositorio";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 
@@ -12,9 +13,6 @@ import * as repositorio from "./repositorio";
 import type { Banco } from "@crm/database";
 
 import type { Usuario } from "../comum/tipos";
-
-/** Prefixo das URLs das fotos guardadas no disco. */
-const PREFIXO = "/api/arquivos/";
 
 /** Fotos por imóvel. */
 const LIMITE_FOTOS = 60;
@@ -55,23 +53,25 @@ async function autorizar(banco: Banco, usuario: Usuario, imovelId: string) {
 }
 
 /**
- * Apaga do disco os arquivos de fotos que saíram da galeria. Uma falha não desfaz a operação:
- * o arquivo fica para limpeza.
+ * Confere, com o imóvel travado, se a galeria aceita mais uma foto.
  *
- * @param urls - URLs removidas.
+ * @param banco - Transação em curso.
+ * @param usuario - Quem envia.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns As fotos atuais.
  */
-async function apagarArquivos(urls: string[]) {
-	for (const url of urls.filter((endereco) => endereco.startsWith(PREFIXO)))
-		try {
-			await arquivos.remover(url.slice(PREFIXO.length));
-		} catch {
-			console.error("Foto removida da galeria; arquivo pendente de limpeza.");
-		}
+async function vagaNaGaleria(banco: Banco, usuario: Usuario, imovelId: string) {
+	await autorizar(banco, usuario, imovelId);
+	const fotos = await repositorio.fotosDoImovel(banco, imovelId);
+	if (fotos.length >= LIMITE_FOTOS)
+		throw new ErroDominio(`O limite é de ${String(LIMITE_FOTOS)} fotos por imóvel.`, 409);
+	return fotos;
 }
 
 /**
- * Grava uma foto enviada no fim da galeria (a primeira vira a capa). O arquivo é apagado se a
- * operação não se completar.
+ * Grava uma foto enviada no fim da galeria (a primeira vira a capa). A permissão e a vaga são
+ * conferidas antes de guardar e de novo ao gravar a foto; o objeto é solto se a foto não entrar.
  *
  * @param usuario - Quem envia.
  * @param imovelId - Id do imóvel.
@@ -86,28 +86,31 @@ export async function enviarFoto(
 	imovelId: string,
 	foto: { conteudo: unknown; mime: string },
 ) {
-	const extensao = arquivos.extensaoImagem(foto.conteudo, foto.mime);
-	if (!extensao || !Buffer.isBuffer(foto.conteudo))
+	const tipo = tipoDaImagem(foto.conteudo, foto.mime);
+	if (!tipo || !(foto.conteudo instanceof Uint8Array))
 		throw new ErroDominio("Envie uma imagem JPEG, PNG ou WebP válida de até 10 MB.");
-	const conteudo = foto.conteudo;
-	let nome: string | undefined;
+	await emTransacao(({ banco }) => vagaNaGaleria(banco, usuario, imovelId));
+	let preparada;
+	try {
+		preparada = await prepararFoto(foto.conteudo, tipo);
+	} catch (erro) {
+		// O cabeçalho passou pela conferência, mas a imagem não decodifica.
+		throw new ErroDominio("A imagem está corrompida. Envie outro arquivo.", 400, { cause: erro });
+	}
+	const objetoId = await armazenamento.guardar(preparada.bytes, preparada.tipo);
 	try {
 		return await emTransacao(async ({ banco }) => {
-			await autorizar(banco, usuario, imovelId);
-			const fotos = await repositorio.fotosDoImovel(banco, imovelId);
-			if (fotos.length >= LIMITE_FOTOS)
-				throw new ErroDominio(`O limite é de ${String(LIMITE_FOTOS)} fotos por imóvel.`, 409);
-			nome = await arquivos.salvar(conteudo, extensao);
+			const fotos = await vagaNaGaleria(banco, usuario, imovelId);
 			await repositorio.inserirFoto(banco, {
 				imovel_id: imovelId,
-				url: PREFIXO + nome,
+				objeto_id: objetoId,
 				ordem: Math.max(-1, ...fotos.map((atual) => atual.ordem)) + 1,
 				is_capa: fotos.length === 0,
 			});
 			return repositorio.fotosDoImovel(banco, imovelId);
 		});
 	} catch (erro) {
-		if (nome) await apagarArquivos([PREFIXO + nome]);
+		await armazenamento.soltar([objetoId]);
 		throw erro;
 	}
 }
@@ -161,7 +164,7 @@ export async function renomearFoto(
 }
 
 /**
- * Remove fotos da galeria, reordena as restantes e apaga os arquivos do disco.
+ * Remove fotos da galeria, reordena as restantes e solta os objetos que ficaram sem uso.
  *
  * @param usuario - Quem remove.
  * @param imovelId - Id do imóvel.
@@ -176,19 +179,17 @@ async function removerDaGaleria(
 	ids: string[],
 	mudou: ErroDominio,
 ) {
-	const { restantes, removidas } = await emTransacao(async ({ banco }) => {
+	const { restantes, objetos } = await emTransacao(async ({ banco }) => {
 		await autorizar(banco, usuario, imovelId);
 		const atuais = await repositorio.fotosDoImovel(banco, imovelId);
 		if (ids.some((id) => !atuais.some((foto) => foto.id === id))) throw mudou;
+		const usados = await repositorio.objetosDasFotos(banco, imovelId, ids);
 		await repositorio.removerFotos(banco, imovelId, ids);
 		const ficam = atuais.filter((foto) => !ids.includes(foto.id)).map((foto) => foto.id);
 		await repositorio.ordenarFotos(banco, imovelId, ficam);
-		return {
-			restantes: await repositorio.fotosDoImovel(banco, imovelId),
-			removidas: atuais.filter((foto) => ids.includes(foto.id)).map((foto) => foto.url),
-		};
+		return { restantes: await repositorio.fotosDoImovel(banco, imovelId), objetos: usados };
 	});
-	await apagarArquivos(removidas);
+	await armazenamento.soltarELimpar(objetos);
 	return restantes;
 }
 
@@ -231,18 +232,25 @@ export async function removerFotos(usuario: Usuario, imovelId: string, ids: unkn
 }
 
 /**
- * Caminho no disco de uma foto local, para quem pode ver o imóvel dono dela. Só serve arquivos
- * ainda ligados a uma foto; nunca expõe a pasta inteira.
+ * Foto guardada, para quem pode ver um imóvel cuja galeria a usa ou um registro do Arquivo que a
+ * guarda. Para os demais, a foto não existe.
  *
  * @param usuario - Quem pede.
- * @param nome - Nome do arquivo.
+ * @param objetoId - Id do objeto.
  *
- * @returns O caminho do arquivo.
+ * @returns Tipo, tamanho e o fluxo dos bytes.
  */
-export async function arquivoDaFoto(usuario: Usuario, nome: string) {
-	const naoEncontrado = new ErroDominio("Arquivo não encontrado.", 404);
-	if (!arquivos.nomeValido(nome)) throw naoEncontrado;
-	const imovel = await repositorio.imovelDaFoto(conexaoPadrao().banco, PREFIXO + nome);
-	if (!imovel || !podeVer(usuario, imovel)) throw naoEncontrado;
-	return path.join(arquivos.raiz(), nome);
+export async function abrirFoto(usuario: Usuario, objetoId: string) {
+	const naoEncontrada = new ErroDominio("Foto não encontrada.", 404);
+	if (!UUID.test(objetoId)) throw naoEncontrada;
+	const { banco } = conexaoPadrao();
+	const imoveis = await repositorio.imoveisDoObjeto(banco, objetoId);
+	const visivel =
+		imoveis.some((imovel) => podeVer(usuario, imovel)) ||
+		(await arquivoRepositorio.eventosDoObjeto(banco, objetoId)).some((evento) =>
+			podeVerEvento(usuario, evento),
+		);
+	const foto = visivel ? await armazenamento.abrir(objetoId) : undefined;
+	if (!foto) throw naoEncontrada;
+	return foto;
 }

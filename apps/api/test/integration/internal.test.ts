@@ -23,9 +23,10 @@ import {
 	propertyCreatedResponse,
 	propertyDetailResponse,
 	propertyWriteResponse,
+	showcaseDetailResponse,
 	showcaseListResponse,
 } from "@crm/shared";
-import { checked, item, presente, rawItems, readResponse } from "@crm/testing";
+import { checked, item, png, presente, rawItems, readResponse } from "@crm/testing";
 
 import { gravarImovel } from "../../scripts/imobzi/importar-imoveis";
 import app from "../../src/app";
@@ -247,15 +248,36 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 		showcaseListResponse,
 	);
 	expect(acimaDoMaximo.total).toBe(0);
-	expect((await publico("/publico/fotos/00000000-0000-0000-0000-000000000000.jpg")).status).toBe(
-		404,
+	expect((await publico("/publico/fotos/00000000-0000-0000-0000-000000000000")).status).toBe(404);
+	const imagem = png();
+	const envio = await fetch(`${base}/api/imoveis/${imovel.id}/fotos`, {
+		method: "POST",
+		headers: {
+			"Content-Type": "image/png",
+			"Authorization": `Bearer ${presente(tokens.get("gerente"), "token do gerente")}`,
+		},
+		body: Buffer.from(imagem),
+	});
+	expect(envio.status).toBe(201);
+	const ficha = checked(
+		await publico(`/publico/imoveis/${imovel.id}`),
+		200,
+		showcaseDetailResponse,
 	);
+	const fotoPublica = item(ficha.dados.fotos).url;
+	expect(fotoPublica).toMatch(/^\/site\/fotos\/[0-9a-f-]{36}$/);
+	const caminhoFoto = fotoPublica.replace("/site/fotos/", "/publico/fotos/");
+	const servida = await fetch(`${base}${caminhoFoto}`);
+	expect(servida.status).toBe(200);
+	expect(servida.headers.get("cache-control")).toBe("no-store");
+	expect(new Uint8Array(await servida.arrayBuffer())).toEqual(imagem);
 	checked(
 		await request(`/imoveis/${imovel.id}`, "gerente", "PUT", { publicado_site: false }),
 		200,
 		propertyWriteResponse,
 	);
 	expect((await publico(`/publico/imoveis/${imovel.id}`)).status).toBe(404);
+	expect((await publico(caminhoFoto)).status).toBe(404);
 });
 
 test("vitrine pública: filtros inválidos respondem com o envelope de erro", async () => {

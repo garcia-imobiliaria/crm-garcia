@@ -100,7 +100,7 @@ test("status e preferência respeitados; mensal e diária não se sobrepõem sil
 });
 test("arquivos locais, PNG, fotos duplicadas, tipo desconhecido e texto longo bloqueiam", () => {
 	for (const url of [
-		"/api/arquivos/a.jpg",
+		"/api/fotos/0b7c1e2a-5d6f-4a8b-9c0d-1e2f3a4b5c6d",
 		"http://localhost/a.jpg",
 		"http://127.0.0.1/a.jpg",
 		"https://fotos.example.com/a.png",

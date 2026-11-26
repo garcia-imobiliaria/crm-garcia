@@ -159,18 +159,20 @@ Integração, smoke, e2e e o ambiente manual criam um schema `crm_teste_<aleató
 - Importadores do Imobzi são manuais e podem sobrescrever dados locais. Não os agende como sincronização antes de definir qual sistema é a fonte oficial e como tratar conflitos.
 - Upload, recuperação de senha, gestão completa de usuários, auditoria geral, backups operacionais e observabilidade ainda constam nas pendências. Esta entrega estabiliza o núcleo; não conclui todo o CRM de produção.
 
-## Fotos locais — primeira entrega de 25/09/2026
+## Fotos e armazenamento
 
-Abra o detalhe de um imóvel salvo para adicionar fotos, escolher capa, mudar ordem e remover com confirmação. JPEG, PNG e WebP, até 10 MB por arquivo e 60 fotos por imóvel. A primeira foto da ordem é a capa. Envios múltiplos são sequenciais: se um falhar, os anteriores permanecem salvos e a tela informa quantos foram confirmados. Não reenviar todo o lote sem conferir a galeria.
+Abra o detalhe de um imóvel salvo para adicionar fotos, escolher capa, mudar ordem e remover com confirmação. JPEG, PNG e WebP, até 10 MB por arquivo e 60 fotos por imóvel. A primeira foto da ordem é a capa. Envios múltiplos são sequenciais: se um falhar, os anteriores permanecem salvos e a tela informa quantos foram confirmados.
 
-A pasta padrão é apps/api/uploads, resolvida a partir da localização da API, independentemente de onde o servidor foi iniciado. Para outra pasta, configure UPLOAD_DIR com caminho absoluto no apps/api/.env e reinicie a API. Trocar a configuração não move arquivos automaticamente. A pasta deve estar acessível ao processo da API. Não guardar arquivos sensíveis ou backups dentro dela.
+Uma foto acima de 2560 px ou de 1,5 MB é guardada como JPEG de qualidade 82, com no máximo 2560 px no lado maior e sem metadados; o original não é guardado. Fotos menores ficam como vieram. Os bytes são conferidos por assinatura; SVG e HTML não são aceitos.
 
-As URLs locais são relativas (/api/arquivos/...) e passam pela sessão do painel. Sem login, a API não serve as fotos; o site público terá sua própria política de publicação posteriormente. Fotos externas já importadas permanecem com suas URLs e não são baixadas automaticamente. Remover uma foto externa remove apenas o vínculo. Upload local é permitido para Admin/Gerente e corretor criador; cadastro legado sem criador é gerenciado pela gestão. A matriz completa nova de permissões, incluindo Marketing, ainda está pendente.
+Cada arquivo enviado é um **objeto** do armazenamento (tabela `objetos`, decisão [D9](docs/plan/decisions/storage.md)). Uma foto aponta para um objeto ou para um link externo (fotos importadas). O painel serve a foto em `/api/fotos/:id` a quem vê um imóvel ou um registro do Arquivo que a usa, com cache privado de um dia; o site público, em `/site/fotos/:id`, só para imóveis publicados. O fechamento copia as fotos para o Arquivo apontando para os mesmos objetos: remover a foto da galeria não a apaga do registro. Um objeto é apagado quando nada mais o usa, e uma limpeza apaga objetos sem uso há mais de uma hora.
 
-Rotas: POST /api/imoveis/:id/fotos recebe o conteúdo binário de uma foto com Content-Type image/jpeg, image/png ou image/webp; PUT /api/imoveis/:id/fotos/ordem recebe {ids: [...]} com a lista completa e a capa em primeiro; DELETE /api/imoveis/:id/fotos/:fotoId remove a foto. As respostas retornam a galeria atual. Lista desatualizada retorna 409. O nome de arquivo é gerado pelo servidor e os bytes são verificados por assinatura; SVG e HTML não são aceitos. Não há compressão, conversão, marca d'água ou validação completa por decodificador nesta etapa.
+- **Onde ficam:** `ARMAZENAMENTO=disco` (padrão) usa a pasta `UPLOAD_DIR` (padrão `apps/api/uploads`); `ARMAZENAMENTO=s3` usa um bucket compatível com S3 pelas variáveis `S3_*` do Bun. As chaves começam pelo prefixo do ambiente (`ARMAZENAMENTO_PREFIXO`: `local`, `staging` ou `preview/<branch>`), e um ambiente só apaga arquivos do próprio prefixo.
+- **Limite:** os envios param, com mensagem, quando o total guardado chega a `ARMAZENAMENTO_LIMITE` bytes (8 GB por padrão).
+- **Local:** `bun run db:up` também sobe um SeaweedFS (S3 em `http://localhost:8333`, bucket `crm`) para testar o driver S3.
+- **Backup:** banco e armazenamento juntos, com gravações suspensas.
 
-Faça backup do PostgreSQL e de toda a pasta UPLOAD_DIR juntos, com gravações suspensas, para preservar as referências. A exclusão de foto remove o arquivo local após a transação; eventual falha de limpeza deixa arquivo não servido. Exclusão do imóvel inteiro e importações podem deixar arquivos órfãos: conservar até uma limpeza controlada futura, nunca apagar uma pasta em massa. Os arquivos são originais; mantenha cópias de segurança separadas.
-
+Rotas: POST /api/imoveis/:id/fotos recebe o conteúdo binário de uma foto com Content-Type image/jpeg, image/png ou image/webp; PUT /api/imoveis/:id/fotos/ordem recebe {ids: [...]} com a lista completa e a capa em primeiro; DELETE /api/imoveis/:id/fotos/:fotoId remove a foto; GET /api/fotos/:id entrega o arquivo. As respostas de galeria retornam a galeria atual. Lista desatualizada retorna 409.
 
 ## Permissões e interface — atualização de 25/09/2026
 

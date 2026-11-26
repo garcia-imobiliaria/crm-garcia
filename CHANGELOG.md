@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- Photos larger than 2560 px or 1.5 MB are saved as JPEG of at most 2560 px, without metadata.
+- Removing a photo from a gallery no longer removes it from the archive record of a closing: the archive keeps its own copy of the photos, which never changes.
+- Photos are served from `/api/fotos/:id` (panel) and `/site/fotos/:id` (public site), and the browser keeps panel photos for a day. Uploads stop with a clear message when storage is full.
+
 ### Fixed
 
 - After saving a contact, sections opened on its page no longer close by themselves, and a contact opened for editing from the list no longer goes back to the editor.

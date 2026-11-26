@@ -30,7 +30,7 @@
 		"format:check": "bun fmt --no-script --check",
 		"release:prepare": "bun tools/ci/src/cli/prepare-release.ts",
 		"knip": "bunx knip@6.41.0",
-		"db:up": "docker compose up -d --wait db mail",
+		"db:up": "docker compose up -d --wait db mail s3 && docker compose exec -T s3 sh -c \"echo s3.bucket.create -name crm | weed shell\"",
 		"db:migrate": "bun run --filter @crm/database migrate",
 		"db:generate": "bun run --filter @crm/database generate",
 		"db:seed": "bun packages/testing/src/cli/seed-dev.ts",

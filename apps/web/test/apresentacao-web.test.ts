@@ -28,7 +28,7 @@ test("imagem maior preserva uploads, URLs assinadas e outros hosts", async () =>
 		"https://lh3.googleusercontent.com/abc_DEF-1=s1600",
 	);
 	for (const url of [
-		"/api/arquivos/foto.jpg",
+		"/api/fotos/0b7c1e2a-5d6f-4a8b-9c0d-1e2f3a4b5c6d",
 		"https://example.com/foto.jpg",
 		"https://lh3.googleusercontent.com/abc?token=x",
 		"https://lh3.googleusercontent.com/abc=s400",

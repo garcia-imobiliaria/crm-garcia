@@ -147,6 +147,24 @@ jobs:
         with:
           path: ~/apt-pacotes
           key: apt-libreoffice-${{ steps.imagem.outputs.versao }}-v1
+      # The unit job runs the storage driver suite on disk only; here it also runs on S3, against
+      # SeaweedFS (the same server as `bun run db:up`).
+      - name: SeaweedFS for the S3 driver
+        run: |
+          docker run -d --name s3 -p 8333:8333 chrislusf/seaweedfs:3.97 server -s3 -dir=/data
+          for _ in $(seq 1 60); do
+            curl -sf -o /dev/null http://127.0.0.1:8333/healthz && break
+            sleep 1
+          done
+          echo "s3.bucket.create -name crm" | docker exec -i s3 weed shell
+      - name: Storage drivers on disk and S3
+        env:
+          S3_ENDPOINT: http://127.0.0.1:8333
+          S3_BUCKET: crm
+          S3_REGION: us-east-1
+          S3_ACCESS_KEY_ID: local
+          S3_SECRET_ACCESS_KEY: local
+        run: bun run --filter @crm/domain test test/armazenamento
       - run: bun run build
       - run: bun run --filter @crm/api test:stack
       - run: bun run --filter @crm/api test:integration

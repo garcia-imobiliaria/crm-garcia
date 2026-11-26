@@ -8,3 +8,4 @@ export * from "./imoveis";
 export * from "./solicitacoes";
 export * from "./usuarios";
 export * from "./mapeamento";
+export * from "./objetos";

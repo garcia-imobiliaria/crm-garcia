@@ -16,8 +16,6 @@ import LocalizacaoImovel from "./LocalizacaoImovel";
 import PrecosDetalhe from "./PrecosDetalhe";
 import { dadosDaResposta, mensagemDeErro } from "./tipos";
 
-import type { Foto } from "@/lib/tipos";
-
 import type { FotoGaleria, RegistroArquivo } from "./tipos";
 
 /**
@@ -34,9 +32,7 @@ export default function FichaArquivo({ registro }: { registro: RegistroArquivo }
 		[erro, setErro] = useState(""),
 		[expandido, setExpandido] = useState(false);
 	const imovel = registro.dados;
-	const fotos: FotoGaleria[] = ((imovel.fotos ?? []) as (Foto | string)[]).map((foto, posicao) =>
-		typeof foto === "string" ? { id: posicao, url: foto } : foto,
-	);
+	const fotos: FotoGaleria[] = registro.fotos;
 	async function reabrir() {
 		setBusy(true);
 		setErro("");

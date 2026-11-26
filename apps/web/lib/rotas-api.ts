@@ -76,7 +76,7 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 	["GET", /^caracteristicas$/],
 	["GET", /^solicitacoes-edicao$/],
 	["POST", new RegExp(`^solicitacoes-edicao/${uuid}/revisao$`)],
-	["GET", /^arquivos\/[0-9a-f-]{36}\.(jpg|png|webp)$/],
+	["GET", new RegExp(`^fotos/${uuid}$`)],
 	["POST", new RegExp(`^imoveis/${uuid}/fotos$`)],
 	["PUT", new RegExp(`^imoveis/${uuid}/fotos/ordem$`)],
 	["DELETE", new RegExp(`^imoveis/${uuid}/fotos/${uuid}$`)],
@@ -99,7 +99,7 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
  */
 export function arquivoBinario(caminho: string): boolean {
 	return (
-		caminho.startsWith("arquivos/") ||
+		new RegExp(`^fotos/${uuid}$`).test(caminho) ||
 		caminho.startsWith("documentos/") ||
 		caminho === "contratos/modelo-base" ||
 		new RegExp(

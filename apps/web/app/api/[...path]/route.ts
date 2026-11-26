@@ -135,7 +135,10 @@ async function encaminhar(
 				headers: {
 					"Content-Type": resposta.headers.get("content-type") ?? "application/octet-stream",
 					...(disposicao ? { "Content-Disposition": disposicao } : {}),
-					"Cache-Control": "no-store",
+					// Fotos guardadas nunca mudam: a API diz por quanto tempo o navegador as guarda.
+					// Documentos não ficam em cache.
+					"Cache-Control":
+						(caminho.startsWith("fotos/") && resposta.headers.get("cache-control")) || "no-store",
 					"X-Content-Type-Options": "nosniff",
 					"Content-Security-Policy": "default-src 'none'; sandbox",
 				},

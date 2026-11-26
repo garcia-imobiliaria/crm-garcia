@@ -148,17 +148,17 @@ export async function publicado(executor: Executor, id: string) {
 }
 
 /**
- * Se a URL é de uma foto de imóvel publicado.
+ * Se o objeto é uma foto da galeria de um imóvel publicado.
  *
  * @param executor - Conexão.
- * @param url - URL da foto no painel.
+ * @param objetoId - Id do objeto.
  *
  * @returns `true` quando a foto pode aparecer na vitrine.
  */
-export async function fotoPublicada(executor: Executor, url: string) {
+export async function fotoPublicada(executor: Executor, objetoId: string) {
 	const { rowCount } = await executor.query(
-		`SELECT 1 FROM imovel_fotos f JOIN imoveis i ON i.id=f.imovel_id WHERE ${ELEGIVEL} AND f.url=$1 LIMIT 1`,
-		[url],
+		`SELECT 1 FROM imovel_fotos f JOIN imoveis i ON i.id=f.imovel_id WHERE ${ELEGIVEL} AND f.objeto_id=$1 LIMIT 1`,
+		[objetoId],
 	);
 	return Boolean(rowCount);
 }

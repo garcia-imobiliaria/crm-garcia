@@ -1,7 +1,7 @@
 import * as z from "zod";
 
 import { archiveOriginSchema } from "./enums";
-import { propertyInput, propertyOwnerShare, propertySnapshotJson } from "./properties";
+import { photoRecord, propertyInput, propertyOwnerShare, propertySnapshotJson } from "./properties";
 
 const numericText = z.string().nullable();
 
@@ -13,11 +13,15 @@ export const archiveSnapshot = propertySnapshotJson.extend({
 	proprietarios: z.array(propertyOwnerShare).optional(),
 });
 
-/** Archive event row: a snapshot of a property at the time of a deal. */
+/**
+ * Archive event row: a snapshot of a property at the time of a deal, with its photos as they were
+ * (rows that never change; the snapshot itself holds none).
+ */
 export const archiveEventRecord = z.object({
 	id: z.uuid(),
 	imovel_id: z.uuid().nullable(),
 	dados: archiveSnapshot,
+	fotos: z.array(photoRecord),
 	data_evento: z.iso.date(),
 	origem: archiveOriginSchema,
 	criado_por: z.uuid().nullable(),
