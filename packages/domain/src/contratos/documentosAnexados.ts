@@ -1,7 +1,7 @@
-// Arquivos de contrato: nome seguro dos downloads e inspeção dos anexos externos.
+// Documentos anexados aos contratos: nome seguro dos downloads e conferência dos anexos.
 import JSZip from "jszip";
 
-import { AGREEMENT_FILE_MAX_BYTES } from "@crm/shared";
+import { AGREEMENT_DOCUMENT_MAX_BYTES } from "@crm/shared";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -37,8 +37,8 @@ export function nomeArquivo(titulo: string, extensao: "pdf" | "docx"): string {
  *
  * @returns Verdadeiro quando o arquivo pode ser guardado.
  */
-export async function arquivoValido(conteudo: Buffer, mime: string): Promise<boolean> {
-	if (!conteudo.length || conteudo.length > AGREEMENT_FILE_MAX_BYTES) return false;
+export async function documentoValido(conteudo: Buffer, mime: string): Promise<boolean> {
+	if (!conteudo.length || conteudo.length > AGREEMENT_DOCUMENT_MAX_BYTES) return false;
 	if (mime === "application/pdf") return conteudo.subarray(0, 5).toString() === "%PDF-";
 	if (mime !== DOCX) return false;
 	let zip: JSZip;

@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import pool from "@crm/domain/src/comum/pool";
+import { gravarFotoImportada } from "@crm/domain/src/contatos/documentos";
 import { agreementData } from "@crm/shared";
 
 import { executarScript } from "../executar";
@@ -36,14 +37,15 @@ async function importar() {
 		"contato_imoveis",
 		"contratos",
 		"contrato_versoes",
-		"contrato_arquivos",
+		"contrato_documentos",
 		"imoveis",
 		"imovel_fotos",
 		"imovel_caracteristicas",
 		"contato_fotos",
 	];
 	for (const tabela of tabelas) {
-		// Cópia de segurança da tabela inteira: cada linha como um registro JSON.
+		// Cópia de segurança da tabela inteira: cada linha como um registro JSON. Os arquivos ficam no
+		// armazenamento; a cópia guarda só as linhas que apontam para eles.
 		const rows = (
 			await pool.query<{ registro: unknown }>(
 				`SELECT to_jsonb(linha) AS registro FROM ${tabela} linha`,
@@ -162,10 +164,7 @@ async function importar() {
 				if (resposta.ok && ["image/jpeg", "image/png", "image/webp"].includes(mime)) {
 					const bytes = Buffer.from(await resposta.arrayBuffer());
 					if (bytes.length && bytes.length <= 2097152)
-						await pool.query(
-							"INSERT INTO contato_fotos(contato_id,mime,conteudo) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
-							[contactId, mime, bytes],
-						);
+						await gravarFotoImportada(contactId, { mime, conteudo: bytes });
 				}
 			} catch {
 				conflitos.push({ codigo: fonte.code, campo: "foto", motivo: "Download indisponível" });

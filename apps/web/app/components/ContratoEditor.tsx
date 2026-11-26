@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import {
 	AGREEMENT_SIGNING_CITY,
 	agreementDetailResponse,
-	agreementFileResponse,
+	agreementDocumentResponse,
 	agreementWriteResponse,
 	contactDetailResponse,
 	contactSpouseResponse,
@@ -437,7 +437,7 @@ export default function ContratoEditor({
 			if (externo && arquivo) {
 				await enviarArquivo(
 					`/contratos/${resposta.dados.id}/documentos`,
-					agreementFileResponse,
+					agreementDocumentResponse,
 					arquivo,
 				);
 				setArquivo(null);
@@ -456,7 +456,11 @@ export default function ContratoEditor({
 		setBusy(true);
 		setErro("");
 		try {
-			await enviarArquivo(`/contratos/${registro.id}/documentos`, agreementFileResponse, arquivo);
+			await enviarArquivo(
+				`/contratos/${registro.id}/documentos`,
+				agreementDocumentResponse,
+				arquivo,
+			);
 			const novo = await enviarApi(`/contratos/${registro.id}`, agreementDetailResponse, {
 				method: "GET",
 			});
@@ -970,7 +974,7 @@ export default function ContratoEditor({
 							Anexar
 						</button>
 						<ul className="crm-contract-files">
-							{registro?.arquivos.map((arquivo) => (
+							{registro?.documentos.map((arquivo) => (
 								<li key={arquivo.id}>
 									<span>
 										{arquivo.nome}

@@ -15,7 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { imoveis } from "./imoveis";
-import { bytea } from "./tipos";
+import { objetos } from "./objetos";
 import { usuarios } from "./usuarios";
 
 import type {
@@ -86,23 +86,23 @@ export const contrato_versoes = pgTable(
 	],
 );
 
-export const contrato_arquivos = pgTable(
-	"contrato_arquivos",
+export const contrato_documentos = pgTable(
+	"contrato_documentos",
 	{
 		id: uuid().defaultRandom().primaryKey().notNull(),
 		contrato_id: uuid().notNull(),
 		versao: integer().notNull(),
 		nome: text().notNull(),
 		mime: text().notNull(),
-		conteudo: bytea("conteudo").notNull(),
+		objeto_id: uuid().notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 		// Cada categoria guarda o histórico de anexos dela; os antigos são do contrato.
 		categoria: text().$type<AgreementDocumentCategory>().default("contrato").notNull(),
 	},
 	(table) => [
-		index("contrato_arquivos_contrato").using("btree", table.contrato_id),
-		index("contrato_arquivos_categoria").using(
+		index("contrato_documentos_contrato").using("btree", table.contrato_id),
+		index("contrato_documentos_categoria").using(
 			"btree",
 			table.contrato_id,
 			table.categoria,
@@ -110,26 +110,28 @@ export const contrato_arquivos = pgTable(
 			table.id.desc(),
 		),
 		check(
-			"contrato_arquivos_categoria_check",
+			"contrato_documentos_categoria_check",
 			sql`categoria IN ('contrato', 'administracao', 'vistoria_entrada', 'vistoria_saida')`,
 		),
 		foreignKey({
 			columns: [table.contrato_id],
 			foreignColumns: [contratos.id],
-			name: "contrato_arquivos_contrato_id_fkey",
+			name: "contrato_documentos_contrato_id_fkey",
 		}),
+		foreignKey({
+			columns: [table.objeto_id],
+			foreignColumns: [objetos.id],
+			name: "contrato_documentos_objeto_id_fkey",
+		}).onDelete("restrict"),
+		index("contrato_documentos_objeto").using("btree", table.objeto_id),
 		foreignKey({
 			columns: [table.criado_por],
 			foreignColumns: [usuarios.id],
-			name: "contrato_arquivos_criado_por_fkey",
+			name: "contrato_documentos_criado_por_fkey",
 		}),
 		check(
-			"contrato_arquivos_mime_check",
+			"contrato_documentos_mime_check",
 			sql`mime = ANY (ARRAY['application/pdf'::text, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'::text])`,
-		),
-		check(
-			"contrato_arquivos_conteudo_check",
-			sql`(octet_length(conteudo) >= 1) AND (octet_length(conteudo) <= 10485760)`,
 		),
 	],
 );

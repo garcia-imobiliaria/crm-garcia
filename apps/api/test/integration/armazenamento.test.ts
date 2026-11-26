@@ -8,9 +8,11 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { criarBancoDescartavel, opcoesPool } from "@crm/database";
+import { REFERENCIAS } from "@crm/domain/src/armazenamento/repositorio";
 import * as armazenamento from "@crm/domain/src/armazenamento/servico";
 import { ErroDominio } from "@crm/domain/src/comum/erros";
 import pool from "@crm/domain/src/comum/pool";
+import { gravarFotoImportada } from "@crm/domain/src/contatos/documentos";
 import { png } from "@crm/testing";
 
 import type { BancoDescartavel } from "@crm/database";
@@ -18,6 +20,7 @@ import type { BancoDescartavel } from "@crm/database";
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), "crm-armazenamento-"));
 let banco: BancoDescartavel | undefined;
 let imovelId = "";
+let usuarioId = "";
 
 beforeAll(async () => {
 	banco = await criarBancoDescartavel(process.env);
@@ -34,6 +37,7 @@ beforeAll(async () => {
 		[usuario?.id],
 	);
 	imovelId = imovel?.id ?? "";
+	usuarioId = usuario?.id ?? "";
 });
 
 beforeEach(() => {
@@ -188,4 +192,86 @@ test("referência gravada durante a exclusão mantém o objeto e o arquivo", asy
 	}
 	expect(await linha(id)).toBeDefined();
 	expect(fs.existsSync(arquivoDe(`local/${id}`))).toBe(true);
+});
+
+test("documentos, fotos de contatos e documentos de contratos também prendem o objeto", async () => {
+	const {
+		rows: [contato],
+	} = await pool.query<{ id: string }>(
+		"INSERT INTO contatos (nome, criado_por) VALUES ('Pessoa', $1) RETURNING id",
+		[usuarioId],
+	);
+	const {
+		rows: [contrato],
+	} = await pool.query<{ id: string }>(
+		"INSERT INTO contratos (titulo, dados, imovel_id, criado_por) VALUES ('Contrato', '{}', $1, $2) RETURNING id",
+		[imovelId, usuarioId],
+	);
+	const referencias = [
+		[
+			"INSERT INTO imovel_documentos (imovel_id, tipo, nome, objeto_id, criado_por) VALUES ($1, 'outros', 'a.pdf', $2, $3)",
+			imovelId,
+		],
+		[
+			"INSERT INTO contato_documentos (contato_id, nome, tipo, mime, objeto_id, criado_por) VALUES ($1, 'a.pdf', 'outros', 'application/pdf', $2, $3)",
+			contato?.id,
+		],
+		[
+			"INSERT INTO contrato_documentos (contrato_id, versao, nome, mime, objeto_id, criado_por) VALUES ($1, 1, 'a.pdf', 'application/pdf', $2, $3)",
+			contrato?.id,
+		],
+	] as const;
+	const ids: string[] = [];
+	for (const [sql, dono] of referencias) {
+		const id = await armazenamento.guardar(new TextEncoder().encode("%PDF-1.4"), "application/pdf");
+		await pool.query(sql, [dono, id, usuarioId]);
+		ids.push(id);
+	}
+	const foto = await armazenamento.guardar(png(), "image/png");
+	await pool.query(
+		"INSERT INTO contato_fotos (contato_id, mime, objeto_id) VALUES ($1, 'image/png', $2)",
+		[contato?.id, foto],
+	);
+	ids.push(foto);
+	for (const id of ids) await envelhecer(id);
+	await armazenamento.soltar(ids);
+	await armazenamento.limpar();
+	for (const id of ids) expect(await linha(id)).toBeDefined();
+	expect(await armazenamento.lerBytes(foto)).toEqual(Buffer.from(png()));
+});
+
+test("a lista de referências cobre toda chave estrangeira para objetos", async () => {
+	const { rows } = await pool.query<{ tabela: string }>(
+		`SELECT conrelid::regclass::text AS tabela FROM pg_constraint
+		WHERE contype = 'f' AND confrelid = 'objetos'::regclass ORDER BY 1`,
+	);
+	expect(rows.map((linha) => linha.tabela)).toEqual([...REFERENCIAS].sort());
+});
+
+test("foto importada do Imobzi: guarda a primeira e não deixa objeto ao repetir", async () => {
+	const {
+		rows: [contato],
+	} = await pool.query<{ id: string }>(
+		"INSERT INTO contatos (nome, criado_por) VALUES ('Importado', $1) RETURNING id",
+		[usuarioId],
+	);
+	const contatoId = contato?.id ?? "";
+	const primeira = png({ rgb: [1, 2, 3] });
+	expect(await gravarFotoImportada(contatoId, { mime: "image/png", conteudo: primeira })).toBe(
+		true,
+	);
+	const contar = async () =>
+		Number((await pool.query<{ n: string }>("SELECT count(*) AS n FROM objetos")).rows[0]?.n ?? 0);
+	const antes = await contar();
+	expect(
+		await gravarFotoImportada(contatoId, { mime: "image/png", conteudo: png({ rgb: [9, 9, 9] }) }),
+	).toBe(false);
+	expect(await contar()).toBe(antes);
+	const {
+		rows: [foto],
+	} = await pool.query<{ objeto_id: string }>(
+		"SELECT objeto_id FROM contato_fotos WHERE contato_id = $1",
+		[contatoId],
+	);
+	expect(await armazenamento.lerBytes(foto?.objeto_id ?? "")).toEqual(Buffer.from(primeira));
 });

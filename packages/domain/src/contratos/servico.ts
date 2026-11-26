@@ -1,8 +1,9 @@
 // Operações dos contratos de locação, venda e temporada: quem pode o quê, versões, anexos e
 // documentos. A camada HTTP só lê a requisição e escreve a resposta.
-import { AGREEMENT_FILES_MAX, AGREEMENT_KINDS, agreementDocumentCategory } from "@crm/shared";
+import { AGREEMENT_DOCUMENTS_MAX, AGREEMENT_KINDS, agreementDocumentCategory } from "@crm/shared";
 
 import { gestao } from "../acesso/acessoImoveis";
+import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { restricaoUnicaViolada } from "../comum/erros";
 import { buscarCaracteristicas } from "../imoveis/caracteristicas";
@@ -13,11 +14,11 @@ import {
 	wordAdministracao,
 	wordAdministracaoBase,
 } from "./administracaoContrato";
-import { arquivoValido, nomeArquivo } from "./arquivosContrato";
 import { validarConfiguracao } from "./configuracaoContrato";
 import { conferirAcesso, conferirCasaisVendedores, sincronizarContatos } from "./contatosContrato";
 import { pdfDePlanilha, pdfDeWord } from "./conversaoPdf";
 import * as documentos from "./documentoContrato";
+import { documentoValido, nomeArquivo } from "./documentosAnexados";
 import { carregarProprios, idsProprios } from "./imoveisProprios";
 import { prepararModeloBase } from "./modeloBaseContrato";
 import { renderizar } from "./preenchimentoDocx";
@@ -160,7 +161,7 @@ export async function salvarContrato(
 }
 
 /**
- * Contratos de uma modalidade que o usuário pode ver, com o arquivo atual de cada um.
+ * Contratos de uma modalidade que o usuário pode ver, com o documento atual de cada um.
  *
  * @param usuario - Usuário autenticado.
  * @param modalidade - Filtro opcional (`locacao`, `venda`, `temporada`).
@@ -224,14 +225,14 @@ export async function listarContratos(usuario: Usuario, modalidade?: string) {
 				:	fimPadrao,
 			externo: conteudo.externo,
 			com_administracao: !!conteudo.com_administracao,
-			arquivo: await repositorio.arquivoAtual(conexao.banco, contrato, conteudo.externo),
+			documento: await repositorio.documentoAtual(conexao.banco, contrato, conteudo.externo),
 		});
 	}
 	return linhas;
 }
 
 /**
- * Contrato com arquivos, histórico de versões e pendências.
+ * Contrato com documentos, histórico de versões e pendências.
  *
  * @param usuario - Usuário autenticado.
  * @param id - Id do contrato.
@@ -244,7 +245,7 @@ export async function detalharContrato(usuario: Usuario, id: string) {
 	return {
 		...contrato,
 		dados: dadosVisiveis(usuario, contrato.dados),
-		arquivos: await repositorio.listarArquivos(conexao.banco, contrato.id),
+		documentos: await repositorio.listarDocumentos(conexao.banco, contrato.id),
 		versoes: await repositorio.listarVersoes(conexao.banco, contrato.id),
 		pendencias: pendencias(contrato.dados),
 		pode_baixar: gestao(usuario),
@@ -348,7 +349,7 @@ export async function documentoDaVersao(
  *
  * @returns Id, nome e versão do anexo.
  */
-export async function anexarArquivo(
+export async function anexarDocumento(
 	usuario: Usuario,
 	id: string,
 	arquivo: { mime: string; conteudo: unknown; nome: string | undefined; categoria?: unknown },
@@ -356,7 +357,7 @@ export async function anexarArquivo(
 	const categoria = agreementDocumentCategory.safeParse(arquivo.categoria ?? "contrato");
 	if (!categoria.success) throw new ErroContrato("Selecione um tipo de documento válido.");
 	const { mime, conteudo } = arquivo;
-	if (!Buffer.isBuffer(conteudo) || !(await arquivoValido(conteudo, mime)))
+	if (!Buffer.isBuffer(conteudo) || !(await documentoValido(conteudo, mime)))
 		throw new ErroContrato("Arquivo inválido: envie um PDF ou DOCX íntegro de até 10 MB.");
 	let nome: string;
 	try {
@@ -365,25 +366,38 @@ export async function anexarArquivo(
 		throw new ErroContrato("Nome de arquivo inválido.");
 	}
 	nome = nome.replaceAll(/[\\/\p{Cc}]/gu, "_").slice(0, 180) || "Contrato";
-	return emTransacao(async (conexao) => {
+	const vaga = async (conexao: Conexao) => {
 		const contrato = await obter(conexao, usuario, id, true);
 		if (contrato.dados.modalidade === "venda" && categoria.data !== "contrato")
 			throw new ErroContrato("Venda permite somente arquivo de contrato.");
-		if ((await repositorio.contarArquivos(conexao.banco, contrato.id)) >= AGREEMENT_FILES_MAX)
+		if ((await repositorio.contarDocumentos(conexao.banco, contrato.id)) >= AGREEMENT_DOCUMENTS_MAX)
 			throw new ErroContrato(
-				`Limite de ${String(AGREEMENT_FILES_MAX)} arquivos por contrato.`,
+				`Limite de ${String(AGREEMENT_DOCUMENTS_MAX)} documentos por contrato.`,
 				409,
 			);
-		return repositorio.inserirArquivo(conexao.banco, {
-			contrato_id: contrato.id,
-			versao: contrato.versao,
-			nome,
-			mime,
-			conteudo,
-			criado_por: usuario.id,
-			categoria: categoria.data,
+		return contrato;
+	};
+	// Acesso e vaga são conferidos antes de guardar e de novo ao gravar o documento, que fica na
+	// versão atual no momento da gravação.
+	await emTransacao(vaga);
+	const objetoId = await armazenamento.guardar(conteudo, mime);
+	try {
+		return await emTransacao(async (conexao) => {
+			const contrato = await vaga(conexao);
+			return repositorio.inserirDocumento(conexao.banco, {
+				contrato_id: contrato.id,
+				versao: contrato.versao,
+				nome,
+				mime,
+				objeto_id: objetoId,
+				criado_por: usuario.id,
+				categoria: categoria.data,
+			});
 		});
-	});
+	} catch (erro) {
+		await armazenamento.soltar([objetoId]);
+		throw erro;
+	}
 }
 
 /**
@@ -391,32 +405,33 @@ export async function anexarArquivo(
  *
  * @param usuario - Usuário autenticado.
  * @param id - Id do contrato.
- * @param arquivoId - Id do arquivo.
+ * @param documentoId - Id do arquivo.
  * @param formato - `pdf` para converter um Word.
  *
  * @returns O documento.
  */
-export async function arquivoDoContrato(
+export async function documentoDoContrato(
 	usuario: Usuario,
 	id: string,
-	arquivoId: string,
+	documentoId: string,
 	formato?: unknown,
 ): Promise<Documento> {
 	const conexao = conexaoPadrao();
 	const contrato = await obter(conexao, usuario, id);
-	if (!UUID.test(arquivoId)) throw new ErroContrato("Arquivo não encontrado.", 404);
-	const arquivo = await repositorio.lerArquivo(conexao.banco, contrato.id, arquivoId);
-	if (!arquivo) throw new ErroContrato("Arquivo não encontrado.", 404);
-	if (formato === "pdf" && arquivo.mime !== "application/pdf")
+	if (!UUID.test(documentoId)) throw new ErroContrato("Arquivo não encontrado.", 404);
+	const documento = await repositorio.lerDocumento(conexao.banco, contrato.id, documentoId);
+	const conteudo = documento && (await armazenamento.lerBytes(documento.objeto_id));
+	if (!documento || !conteudo) throw new ErroContrato("Arquivo não encontrado.", 404);
+	if (formato === "pdf" && documento.mime !== "application/pdf")
 		return {
-			conteudo: await pdfDeWord(arquivo.conteudo),
+			conteudo: await pdfDeWord(conteudo),
 			mime: "application/pdf",
 			nome: nomeArquivo(contrato.titulo, "pdf"),
 		};
 	return {
-		conteudo: arquivo.conteudo,
-		mime: arquivo.mime,
-		nome: nomeArquivo(contrato.titulo, arquivo.mime === "application/pdf" ? "pdf" : "docx"),
+		conteudo,
+		mime: documento.mime,
+		nome: nomeArquivo(contrato.titulo, documento.mime === "application/pdf" ? "pdf" : "docx"),
 	};
 }
 
@@ -518,25 +533,28 @@ export async function documentoVistoria(
 }
 
 /**
- * Exclui um anexo confirmado, serializando a operação com os envios do mesmo contrato.
+ * Exclui um anexo confirmado, com o arquivo dele, serializando a operação com os envios do
+ * mesmo contrato.
  *
  * @param usuario - Usuário autenticado.
  * @param id - Contrato.
- * @param arquivoId - Anexo a excluir.
+ * @param documentoId - Anexo a excluir.
  * @param confirmado - Confirmação explícita da exclusão.
  */
-export async function excluirArquivo(
+export async function excluirDocumento(
 	usuario: Usuario,
 	id: string,
-	arquivoId: string,
+	documentoId: string,
 	confirmado: boolean,
 ): Promise<void> {
 	if (!gestao(usuario)) throw new ErroContrato("Acesso negado.", 403);
 	if (!confirmado) throw new ErroContrato("Confirme a exclusão do documento.");
-	if (!UUID.test(arquivoId)) throw new ErroContrato("Arquivo não encontrado.", 404);
-	await emTransacao(async (conexao) => {
+	if (!UUID.test(documentoId)) throw new ErroContrato("Arquivo não encontrado.", 404);
+	const objetoId = await emTransacao(async (conexao) => {
 		const contrato = await obter(conexao, usuario, id, true);
-		if (!(await repositorio.excluirArquivo(conexao.banco, contrato.id, arquivoId)))
-			throw new ErroContrato("Arquivo não encontrado.", 404);
+		const removido = await repositorio.excluirDocumento(conexao.banco, contrato.id, documentoId);
+		if (!removido) throw new ErroContrato("Arquivo não encontrado.", 404);
+		return removido;
 	});
+	await armazenamento.soltarELimpar([objetoId]);
 }

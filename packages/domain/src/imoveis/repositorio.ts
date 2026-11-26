@@ -144,15 +144,23 @@ export async function possuiContrato(banco: Banco, id: string) {
  * @param banco - Transação em curso, com o imóvel travado.
  * @param id - Id do imóvel.
  *
- * @returns Os objetos que as fotos do imóvel usavam, para soltar depois da transação.
+ * @returns Os objetos que as fotos e os documentos do imóvel usavam, para soltar depois da
+ *   transação.
  */
 export async function excluirImovel(banco: Banco, id: string) {
-	const objetos = await banco
+	const fotos = await banco
 		.select({ objeto_id: imovel_fotos.objeto_id })
 		.from(imovel_fotos)
 		.where(and(eq(imovel_fotos.imovel_id, id), isNotNull(imovel_fotos.objeto_id)));
+	const documentos = await banco
+		.select({ objeto_id: imovel_documentos.objeto_id })
+		.from(imovel_documentos)
+		.where(eq(imovel_documentos.imovel_id, id));
 	await banco.delete(imoveis).where(eq(imoveis.id, id));
-	return objetos.flatMap((foto) => (foto.objeto_id ? [foto.objeto_id] : []));
+	return [
+		...fotos.flatMap((foto) => (foto.objeto_id ? [foto.objeto_id] : [])),
+		...documentos.map((documento) => documento.objeto_id),
+	];
 }
 
 /**
@@ -497,7 +505,7 @@ export async function inserirDocumento(
 }
 
 /**
- * Documento com o conteúdo e o autor do imóvel dono dele.
+ * Documento com o objeto e o autor do imóvel dono dele.
  *
  * @param banco - Conexão.
  * @param id - Id do documento.
@@ -509,7 +517,7 @@ export async function buscarDocumento(banco: Banco, id: string) {
 		.select({
 			tipo: imovel_documentos.tipo,
 			nome: imovel_documentos.nome,
-			conteudo: imovel_documentos.conteudo,
+			objeto_id: imovel_documentos.objeto_id,
 			dono: imoveis.criado_por,
 		})
 		.from(imovel_documentos)
@@ -524,11 +532,11 @@ export async function buscarDocumento(banco: Banco, id: string) {
  * @param banco - Transação em curso.
  * @param id - Id do documento.
  *
- * @returns O autor do imóvel, ou `undefined` sem documento.
+ * @returns O autor do imóvel e o objeto do documento, ou `undefined` sem documento.
  */
 export async function travarDonoDoDocumento(banco: Banco, id: string) {
 	const [documento] = await banco
-		.select({ dono: imoveis.criado_por })
+		.select({ dono: imoveis.criado_por, objeto_id: imovel_documentos.objeto_id })
 		.from(imovel_documentos)
 		.innerJoin(imoveis, eq(imoveis.id, imovel_documentos.imovel_id))
 		.where(eq(imovel_documentos.id, id))

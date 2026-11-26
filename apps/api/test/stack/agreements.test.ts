@@ -1,9 +1,11 @@
+import fs from "node:fs";
+
 import JSZip from "jszip";
 import { expect, test } from "vitest";
 
 import {
 	agreementDetailResponse,
-	agreementFileResponse,
+	agreementDocumentResponse,
 	agreementListResponse,
 	agreementSettingsResponse,
 	agreementWriteResponse,
@@ -19,7 +21,7 @@ import {
 } from "@crm/shared";
 import { checked, faker, parsed, presente, rawData } from "@crm/testing";
 
-import { como, db, novoImovel, stack } from "../support/stack";
+import { como, db, novoImovel, objetoDe, objetoExiste, stack } from "../support/stack";
 
 import type { AgreementSettings, Perfil } from "@crm/shared";
 import type { Session } from "@crm/testing";
@@ -233,7 +235,7 @@ test("locação: cria, completa os contatos, versiona e recusa versão desatuali
 		agreementDetailResponse,
 	).dados;
 	expect(detalhe.versoes.map((versao) => versao.versao)).toEqual([2, 1]);
-	expect(detalhe).toMatchObject({ titulo: "Versão nova", pode_baixar: true, arquivos: [] });
+	expect(detalhe).toMatchObject({ titulo: "Versão nova", pode_baixar: true, documentos: [] });
 
 	const lista = checked(
 		await gerente.get("/api/contratos?modalidade=locacao"),
@@ -245,7 +247,7 @@ test("locação: cria, completa os contatos, versiona e recusa versão desatuali
 		valor: "1500.00",
 		locadores: [contatos[0].nome],
 		externo: false,
-		arquivo: null,
+		documento: null,
 	});
 	expect(
 		checked(
@@ -420,14 +422,14 @@ test("contrato externo: anexos validados, visualização e histórico", async ()
 	const arquivo = checked(
 		await anexar(gerente, contrato.id, pdf()),
 		201,
-		agreementFileResponse,
+		agreementDocumentResponse,
 	).dados;
 	const lista = checked(
 		await gerente.get("/api/contratos?modalidade=temporada"),
 		200,
 		agreementListResponse,
 	).dados;
-	expect(lista.find((item) => item.id === contrato.id)?.arquivo?.id).toBe(arquivo.id);
+	expect(lista.find((item) => item.id === contrato.id)?.documento?.id).toBe(arquivo.id);
 
 	const url = `/api/contratos/${contrato.id}/documentos/${arquivo.id}`;
 	const ver = await gerente.get(`${url}?visualizar=1`);
@@ -456,13 +458,13 @@ test("contrato externo: anexos validados, visualização e histórico", async ()
 		200,
 		agreementListResponse,
 	).dados;
-	expect(atual.find((item) => item.id === contrato.id)?.arquivo?.id).toBe(arquivo.id);
+	expect(atual.find((item) => item.id === contrato.id)?.documento?.id).toBe(arquivo.id);
 	const detalhe = checked(
 		await gerente.get(`/api/contratos/${contrato.id}`),
 		200,
 		agreementDetailResponse,
 	).dados;
-	expect([detalhe.versoes.length, detalhe.arquivos.length]).toEqual([2, 1]);
+	expect([detalhe.versoes.length, detalhe.documentos.length]).toEqual([2, 1]);
 	expect(detalhe.versoes.every((versao) => versao.externo)).toBe(true);
 });
 
@@ -478,7 +480,7 @@ test("anexo Word é convertido em PDF para visualizar e o limite de arquivos é 
 	const arquivo = checked(
 		await anexar(gerente, contrato.id, word, DOCX),
 		201,
-		agreementFileResponse,
+		agreementDocumentResponse,
 	).dados;
 	const original = await gerente.get(`/api/contratos/${contrato.id}/documentos/${arquivo.id}`);
 	expect(original.headers.get("content-type")).toBe(DOCX);
@@ -487,7 +489,7 @@ test("anexo Word é convertido em PDF para visualizar e o limite de arquivos é 
 	);
 	expect(convertido.headers.get("content-type")).toBe("application/pdf");
 	for (let tentativa = 1; tentativa < 20; tentativa++)
-		checked(await anexar(gerente, contrato.id, pdf()), 201, agreementFileResponse);
+		checked(await anexar(gerente, contrato.id, pdf()), 201, agreementDocumentResponse);
 	expect((await anexar(gerente, contrato.id, pdf())).status).toBe(409);
 });
 
@@ -1284,24 +1286,24 @@ test("documentos por categoria preservam histórico e isolam contrato, ADM e vis
 		upload(sessaoGerente, contratoCriado.id, "contrato"),
 		upload(sessaoGerente, contratoCriado.id, "contrato"),
 	]);
-	resultados.forEach((resposta) => checked(resposta, 201, agreementFileResponse));
+	resultados.forEach((resposta) => checked(resposta, 201, agreementDocumentResponse));
 	const detalhe = checked(
 		await sessaoGerente.get(`/api/contratos/${contratoCriado.id}`),
 		200,
 		agreementDetailResponse,
 	).dados;
-	expect(detalhe.arquivos.filter((anexo) => anexo.categoria === "contrato")).toHaveLength(2);
-	expect(detalhe.arquivos.some((anexo) => anexo.categoria === "administracao")).toBe(true);
-	expect(detalhe.arquivos.some((anexo) => anexo.categoria === "vistoria_saida")).toBe(true);
+	expect(detalhe.documentos.filter((anexo) => anexo.categoria === "contrato")).toHaveLength(2);
+	expect(detalhe.documentos.some((anexo) => anexo.categoria === "administracao")).toBe(true);
+	expect(detalhe.documentos.some((anexo) => anexo.categoria === "vistoria_saida")).toBe(true);
 	const lista = checked(
 		await sessaoGerente.get("/api/contratos?modalidade=locacao"),
 		200,
 		agreementListResponse,
 	).dados;
-	expect(lista.find((anexo) => anexo.id === contratoCriado.id)?.arquivo?.categoria).toBe(
+	expect(lista.find((anexo) => anexo.id === contratoCriado.id)?.documento?.categoria).toBe(
 		"contrato",
 	);
-	for (const anexo of detalhe.arquivos)
+	for (const anexo of detalhe.documentos)
 		expect(
 			(await sessaoGerente.get(`/api/contratos/${contratoCriado.id}/documentos/${anexo.id}`))
 				.status,
@@ -1401,11 +1403,14 @@ test("exclusão de documento exige confirmação e gestão, isola arquivos e ser
 		201,
 		agreementWriteResponse,
 	).dados;
+	const conteudo = pdf();
 	const anexo = checked(
-		await anexar(gerente, contrato.id, pdf()),
+		await anexar(gerente, contrato.id, conteudo),
 		201,
-		agreementFileResponse,
+		agreementDocumentResponse,
 	).dados;
+	const guardado = presente(await objetoDe("contrato_documentos", "id", anexo.id), "objeto");
+	expect(fs.readFileSync(guardado.arquivo)).toEqual(Buffer.from(conteudo));
 	const url = `/api/contratos/${contrato.id}/documentos/${anexo.id}`;
 	checked(await gerente.request("DELETE", url), 400, failureEnvelope);
 	for (const perfil of PERFIS.filter(
@@ -1436,13 +1441,15 @@ test("exclusão de documento exige confirmação e gestão, isola arquivos e ser
 	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([204, 404]);
 	expect(
 		checked(await gerente.get(`/api/contratos/${contrato.id}`), 200, agreementDetailResponse).dados
-			.arquivos,
+			.documentos,
 	).toHaveLength(0);
 	expect((await gerente.get(url)).status).toBe(404);
+	expect(await objetoExiste(guardado.id)).toBe(false);
+	expect(fs.existsSync(guardado.arquivo)).toBe(false);
 	const segundo = checked(
 		await anexar(gerente, contrato.id, pdf()),
 		201,
-		agreementFileResponse,
+		agreementDocumentResponse,
 	).dados;
 	expect(
 		(

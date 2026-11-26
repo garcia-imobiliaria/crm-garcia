@@ -57,6 +57,57 @@ afterAll(async () => {
 	await db.end();
 });
 
+/** Object behind a row that refers to storage. */
+export interface ObjetoGuardado {
+	/** Object id. */
+	id: string;
+
+	/** SHA-256 the API recorded. */
+	hash: string;
+
+	/** Path of the file in the disk storage of the stack. */
+	arquivo: string;
+}
+
+/**
+ * Stored object a row points to, read straight from the database.
+ *
+ * @param tabela - Table that refers to `objetos`.
+ * @param coluna - Column that identifies the row (`id`, `contato_id`).
+ * @param valor - Value of that column.
+ *
+ * @returns The object, or `undefined` when the row or its object is gone.
+ */
+export async function objetoDe(
+	tabela: "imovel_documentos" | "contato_documentos" | "contato_fotos" | "contrato_documentos",
+	coluna: "id" | "contato_id",
+	valor: string,
+): Promise<ObjetoGuardado | undefined> {
+	const { rows } = await db.query<{ id: string; hash: string; chave: string }>(
+		`SELECT o.id, o.hash, o.chave FROM ${tabela} r JOIN objetos o ON o.id = r.objeto_id WHERE r.${coluna} = $1`,
+		[valor],
+	);
+	const [objeto] = rows;
+	return (
+		objeto && {
+			id: objeto.id,
+			hash: objeto.hash,
+			arquivo: path.join(pastaUploads, ...objeto.chave.split("/")),
+		}
+	);
+}
+
+/**
+ * Whether an object row is still in the database.
+ *
+ * @param id - Object id.
+ *
+ * @returns `true` while the row exists.
+ */
+export async function objetoExiste(id: string): Promise<boolean> {
+	return (await db.query("SELECT 1 FROM objetos WHERE id = $1", [id])).rows.length > 0;
+}
+
 /**
  * Creates a fresh account through the admin API and logs into it, so a test can change the
  * account (password, status, role) without disturbing the shared seeded sessions.

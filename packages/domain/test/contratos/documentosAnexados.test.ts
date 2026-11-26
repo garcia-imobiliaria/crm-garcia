@@ -4,9 +4,9 @@ import path from "node:path";
 import JSZip from "jszip";
 import { afterEach, expect, test } from "vitest";
 
-import { arquivoValido, nomeArquivo } from "../../src/contratos/arquivosContrato";
 import { validarConfiguracao } from "../../src/contratos/configuracaoContrato";
 import { pdfDeWord, usarConversor } from "../../src/contratos/conversaoPdf";
+import { documentoValido, nomeArquivo } from "../../src/contratos/documentosAnexados";
 import { ErroContrato } from "../../src/contratos/validacaoContrato";
 
 afterEach(() => usarConversor());
@@ -39,15 +39,15 @@ test("nome do download: título seguro, acentos preservados e sem extensão dupl
 
 test("anexos: PDF pelo cabeçalho; Word sem macros, objetos incorporados ou caminhos suspeitos", async () => {
 	const pdf = Buffer.from("%PDF-1.4\n%%EOF");
-	expect(await arquivoValido(pdf, "application/pdf")).toBe(true);
-	expect(await arquivoValido(Buffer.from("falso"), "application/pdf")).toBe(false);
+	expect(await documentoValido(pdf, "application/pdf")).toBe(true);
+	expect(await documentoValido(Buffer.from("falso"), "application/pdf")).toBe(false);
 	const mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-	expect(await arquivoValido(await docx(), mime)).toBe(true);
-	expect(await arquivoValido(Buffer.from("falso"), mime)).toBe(false);
-	expect(await arquivoValido(await docx({ "word/vbaProject.bin": "x" }), mime)).toBe(false);
-	expect(await arquivoValido(await docx({ "word/embeddings/a.bin": "x" }), mime)).toBe(false);
-	expect(await arquivoValido(await docx({}, "<Types macroEnabled/>"), mime)).toBe(false);
-	expect(await arquivoValido(pdf, "text/html")).toBe(false);
+	expect(await documentoValido(await docx(), mime)).toBe(true);
+	expect(await documentoValido(Buffer.from("falso"), mime)).toBe(false);
+	expect(await documentoValido(await docx({ "word/vbaProject.bin": "x" }), mime)).toBe(false);
+	expect(await documentoValido(await docx({ "word/embeddings/a.bin": "x" }), mime)).toBe(false);
+	expect(await documentoValido(await docx({}, "<Types macroEnabled/>"), mime)).toBe(false);
+	expect(await documentoValido(pdf, "text/html")).toBe(false);
 });
 
 test("configuração padrão: índice, prazo, percentuais e as três cláusulas", () => {

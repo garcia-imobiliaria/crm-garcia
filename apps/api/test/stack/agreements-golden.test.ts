@@ -2,7 +2,7 @@ import JSZip from "jszip";
 import { expect, test } from "vitest";
 
 import {
-	agreementFileResponse,
+	agreementDocumentResponse,
 	agreementSettingsResponse,
 	agreementWriteResponse,
 	contactWriteResponse,
@@ -414,7 +414,7 @@ test("downloads: cabeçalhos e status por perfil como o painel responde", async 
 			headers: { "X-File-Name": encodeURIComponent("Contrato assinado.pdf") },
 		}),
 		201,
-		agreementFileResponse,
+		agreementDocumentResponse,
 	).dados;
 	const base = `/api/contratos/${contrato.id}`;
 	const rotas = {

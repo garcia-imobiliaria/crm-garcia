@@ -1,6 +1,6 @@
 import * as imoveisProprios from "@crm/domain/src/contratos/imoveisProprios";
 import * as contratos from "@crm/domain/src/contratos/servico";
-import { AGREEMENT_FILE_TYPES } from "@crm/shared";
+import { AGREEMENT_DOCUMENT_TYPES } from "@crm/shared";
 
 import { parametro, parametroOpcional } from "../validacoes/parametros";
 
@@ -61,7 +61,7 @@ async function salvar(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
- * GET /contratos?modalidade=: contratos de uma modalidade, com o arquivo atual de cada um.
+ * GET /contratos?modalidade=: contratos de uma modalidade, com o documento atual de cada um.
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
@@ -77,7 +77,7 @@ async function listar(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
- * GET /contratos/:id: contrato com arquivos, histórico de versões e pendências.
+ * GET /contratos/:id: contrato com documentos, histórico de versões e pendências.
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
@@ -143,9 +143,9 @@ async function baixar(req: Request, res: Response, next: NextFunction) {
 async function anexar(req: Request, res: Response, next: NextFunction) {
 	try {
 		const mime = req.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
-		if (!AGREEMENT_FILE_TYPES.some((tipo) => tipo === mime))
+		if (!AGREEMENT_DOCUMENT_TYPES.some((tipo) => tipo === mime))
 			return res.status(415).json({ sucesso: false, mensagem: "Envie PDF ou DOCX." });
-		const anexo = await contratos.anexarArquivo(usuarioDe(req), parametro(req, "id"), {
+		const anexo = await contratos.anexarDocumento(usuarioDe(req), parametro(req, "id"), {
 			mime,
 			conteudo: req.body,
 			nome: req.get("x-file-name"),
@@ -158,19 +158,19 @@ async function anexar(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
- * GET /contratos/:id/documentos/:arquivoId: baixa o arquivo anexado, ou o PDF dele com
+ * GET /contratos/:id/documentos/:documentoId: baixa o arquivo anexado, ou o PDF dele com
  * `?formato=pdf` quando é Word.
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
  * @param next - Encaminha erros inesperados ao tratador do Express.
  */
-async function arquivo(req: Request, res: Response, next: NextFunction) {
+async function documento(req: Request, res: Response, next: NextFunction) {
 	try {
-		const documento = await contratos.arquivoDoContrato(
+		const documento = await contratos.documentoDoContrato(
 			usuarioDe(req),
 			parametro(req, "id"),
-			parametro(req, "arquivoId"),
+			parametro(req, "documentoId"),
 			req.query.formato,
 		);
 		enviar(res, documento, req.query.visualizar === "1");
@@ -259,12 +259,12 @@ async function proprios(req: Request, res: Response, next: NextFunction) {
  * @param res - Resposta HTTP.
  * @param next - Próximo middleware.
  */
-async function excluirArquivo(req: Request, res: Response, next: NextFunction) {
+async function excluirDocumento(req: Request, res: Response, next: NextFunction) {
 	try {
-		await contratos.excluirArquivo(
+		await contratos.excluirDocumento(
 			usuarioDe(req),
 			parametro(req, "id"),
-			parametro(req, "arquivoId"),
+			parametro(req, "documentoId"),
 			req.query.confirmar === "true",
 		);
 		res.status(204).end();
@@ -274,9 +274,9 @@ async function excluirArquivo(req: Request, res: Response, next: NextFunction) {
 }
 
 export {
-	excluirArquivo,
+	excluirDocumento,
 	anexar,
-	arquivo,
+	documento,
 	baixar,
 	configuracao,
 	detalhe,

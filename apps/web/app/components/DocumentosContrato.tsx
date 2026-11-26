@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { agreementDetailResponse, agreementFileResponse } from "@crm/shared";
+import { agreementDetailResponse, agreementDocumentResponse } from "@crm/shared";
 
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
 
@@ -11,7 +11,7 @@ import DownloadContratoBase from "./DownloadContratoBase";
 import DownloadDocumento from "./DownloadDocumento";
 import { mensagemDeErro } from "./tipos";
 
-import type { AgreementDetail, AgreementDocumentCategory, AgreementFile } from "@crm/shared";
+import type { AgreementDetail, AgreementDocument, AgreementDocumentCategory } from "@crm/shared";
 
 const nomes: Record<AgreementDocumentCategory, string> = {
 	contrato: "Contrato",
@@ -39,7 +39,7 @@ function Arquivos({
 }: {
 	c: AgreementDetail;
 	categoria: AgreementDocumentCategory;
-	arquivo?: AgreementFile;
+	arquivo?: AgreementDocument;
 	baseVistoria?: boolean;
 }) {
 	const vistoria = categoria.startsWith("vistoria_");
@@ -53,7 +53,7 @@ function Arquivos({
 		: vistoria ? `${base}/vistoria`
 		: `${base}/baixar`;
 	const visualizar =
-		arquivo ? `/contratos/${c.id}/visualizar?arquivo=${arquivo.id}`
+		arquivo ? `/contratos/${c.id}/visualizar?documento=${arquivo.id}`
 		: vistoria ? `${download}/pdf?visualizar=1`
 		: `/contratos/${c.id}/visualizar${consulta}`;
 	if (
@@ -131,7 +131,7 @@ export default function DocumentosContrato({
 		(categoriaDocumento) => !venda || categoriaDocumento === "contrato",
 	);
 	const atual = (categoriaDocumento: AgreementDocumentCategory) =>
-		contrato.arquivos.find(
+		contrato.documentos.find(
 			(anexo) =>
 				anexo.categoria === categoriaDocumento &&
 				(categoriaDocumento !== "contrato" ||
@@ -166,7 +166,7 @@ export default function DocumentosContrato({
 		try {
 			await enviarArquivo(
 				`/contratos/${contrato.id}/documentos?categoria=${categoria}`,
-				agreementFileResponse,
+				agreementDocumentResponse,
 				arquivo,
 			);
 			const resposta = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
@@ -181,7 +181,7 @@ export default function DocumentosContrato({
 			setBusy(false);
 		}
 	}
-	async function excluir(arquivo: AgreementFile) {
+	async function excluir(arquivo: AgreementDocument) {
 		if (
 			busy ||
 			!window.confirm(
@@ -195,7 +195,7 @@ export default function DocumentosContrato({
 		try {
 			await enviarApi(
 				`/contratos/${contrato.id}/documentos/${arquivo.id}?confirmar=true`,
-				agreementFileResponse,
+				agreementDocumentResponse,
 				{ method: "DELETE" },
 			);
 			const resposta = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
@@ -256,10 +256,10 @@ export default function DocumentosContrato({
 					</div>
 				)}
 			</div>
-			{gestor && contrato.arquivos.some((anexo) => atual(anexo.categoria)?.id !== anexo.id) && (
+			{gestor && contrato.documentos.some((anexo) => atual(anexo.categoria)?.id !== anexo.id) && (
 				<details className="crm-document-history">
 					<summary>Documentos anteriores</summary>
-					{contrato.arquivos
+					{contrato.documentos
 						.filter((anexo) => atual(anexo.categoria)?.id !== anexo.id)
 						.map((atual) => (
 							<div key={atual.id}>
