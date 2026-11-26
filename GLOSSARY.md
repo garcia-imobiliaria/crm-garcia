@@ -140,6 +140,8 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `publicar_portais` | publish to portals | Property is included in the portal feed. | `imoveis.publicar_portais` |
 | `mapeamento` / `erros` / `avisos` | mapping / errors / warnings | Feature mapping and checks per property; `erros` block the export. | `contracts/olx.ts` |
 | `imobzi_id` | Imobzi id | Id of the record in Imobzi, the previous CRM it was imported from. | `imoveis`, `contatos`, `apps/api/scripts/imobzi/` |
+| `armazenamento` | storage | Where uploaded files are kept. | `domain/armazenamento/` |
+| `objeto` | stored object | A file kept in storage, named by its key. Not `arquivo`, which is the archive, nor `chave`, which is a contact's identity key. | planned (F-02) |
 | `geocodificacao` | geocoding | Address to coordinates through Google Geocoding. | `POST /api/geocodificacao` |
 | `enderecos/sugestoes` | address suggestions | Address autocomplete through Google. | `POST /api/enderecos/sugestoes`, `domain/enderecos/sugestoesEndereco.ts` |
 | `email` | e-mail (SMTP; Mailpit in tests) | Outgoing mail, used for password reset. | `domain/comum/email.ts` |
