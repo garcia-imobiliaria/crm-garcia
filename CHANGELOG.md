@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Changed
 
+- Property and contact documents, contact photos and agreement documents are kept in storage instead of the database, byte for byte. Removing one, replacing a contact photo, deleting a property or the 45-day retention also removes the file.
 - Photos larger than 2560 px or 1.5 MB are saved as JPEG of at most 2560 px, without metadata.
 - Removing a photo from a gallery no longer removes it from the archive record of a closing: the archive keeps its own copy of the photos, which never changes.
 - Photos are served from `/api/fotos/:id` (panel) and `/site/fotos/:id` (public site), and the browser keeps panel photos for a day. Uploads stop with a clear message when storage is full.

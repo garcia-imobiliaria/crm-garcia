@@ -1,6 +1,6 @@
 # Extended Imobzi import
 
-`apps/api/scripts/imobzi/importar-completo.ts` imports a private JSON export from the official read-only Imobzi endpoints. It requires an export folder, `--apply` and `--database=<actual database name>`; it creates a timestamped backup of affected tables before writing. Run with the API environment. Do not commit exports, backups, uploaded files or credentials.
+`apps/api/scripts/imobzi/importar-completo.ts` imports a private JSON export from the official read-only Imobzi endpoints. It requires an export folder, `--apply` and `--database=<actual database name>`; it creates a timestamped backup of affected tables before writing (rows only: files such as contact photos live in storage, `ARMAZENAMENTO`). Run with the API environment. Do not commit exports, backups, uploaded files or credentials.
 
 Contacts include supported identification, qualification, phones, address, the primary bank/Pix account, photo, ownership and recognized personal relationships. Existing local values and privacy settings are preserved. Reserved identity collisions are omitted from the imported fields and recorded in the private report; people are not silently merged. Additional source accounts and unsupported fields remain in the original export. Person and organization codes have separate namespaces and must use different export filenames.
 
