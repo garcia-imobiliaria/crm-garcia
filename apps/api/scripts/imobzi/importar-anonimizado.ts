@@ -1,19 +1,15 @@
-// Importação do Imobzi para a nuvem (F-17), rodada só pelo workflow `import-imobzi.yml`. Os dados
-// reais ficam na memória deste processo: cada registro é anonimizado antes de ir ao banco, e a
-// transação só é confirmada se nenhum identificador real aparecer no destino. O log mostra
-// contagens, nunca dados.
-import pool from "@crm/domain/src/comum/pool";
-
-import { executarScript } from "../executar";
-
+// Gravação anonimizada de dados do Imobzi na nuvem (F-17). Os dados reais ficam na memória: cada
+// registro é anonimizado antes de ir ao banco, e a transação só é confirmada se nenhum identificador
+// real aparecer no destino. A API do Imobzi não responde mais (2026-11-24): falta a fonte, que virá
+// da cópia local do Hermano.
 import {
 	anonimizarContato,
 	anonimizarImovel,
 	identificadoresReais,
 	sobreviventes,
 } from "./anonimizar";
-import { buscarImoveis, gravarImovel, mapearImovel } from "./importar-imoveis";
-import { buscarProprietarios, gravarContato, vincularImovel } from "./importar-proprietarios";
+import { gravarImovel, mapearImovel } from "./importar-imoveis";
+import { gravarContato, vincularImovel } from "./importar-proprietarios";
 
 import type { PoolClient } from "pg";
 
@@ -145,27 +141,3 @@ export async function gravarAnonimizado(
 		throw erro;
 	}
 }
-
-/** Busca tudo no Imobzi e grava anonimizado no banco de `DATABASE_URL`. */
-async function importar() {
-	if (!process.env.IMOBZI_SECRET_KEY) throw new Error("Defina IMOBZI_SECRET_KEY.");
-	const imoveis = await buscarImoveis();
-	const proprietarios = await buscarProprietarios();
-	console.log(
-		`Buscados: ${imoveis.encontrados.length} imóveis e ${proprietarios.encontrados.length} proprietários; ${imoveis.falhas + proprietarios.falhas} falhas de busca.`,
-	);
-	const conexao = await pool.connect();
-	try {
-		const resumo = await gravarAnonimizado(conexao, {
-			imoveis: imoveis.encontrados,
-			contatos: proprietarios.encontrados,
-		});
-		console.log(
-			`Gravados: ${resumo.imoveis} imóveis, ${resumo.contatos} contatos e ${resumo.vinculos} vínculos; ${resumo.falhas} registros recusados pelo banco.`,
-		);
-	} finally {
-		conexao.release();
-	}
-}
-
-if (import.meta.main) await executarScript(importar);

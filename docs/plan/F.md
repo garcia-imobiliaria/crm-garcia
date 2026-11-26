@@ -220,7 +220,7 @@ Re-scoped on 2026-11-23 ([hosting](decisions/hosting.md)): from one review previ
 - **Problem:** the cloud deployments need the agency's real catalog to be useful, but no cloud environment may hold real people's data before production ([hosting](decisions/hosting.md)).
 - **Acceptance:**
   - An anonymizer (pure function, unit tests first) replaces names, CPF/CNPJ (valid fakes), phones and emails with fakes seeded by the record id, so a re-import gives the same fakes. Everything else about a property stays real, including the full address, titles, listing texts, links, photos and the map point (user decision, 2026-11-24); owners' full names, documents, phones and emails inside a text are covered. Panel users are not touched.
-  - A manual workflow (`workflow_dispatch`) imports into the Neon branch `dev`. Records are anonymized in memory **before** they are written (revised 2026-11-24: importing first and anonymizing after would leave raw data in Neon and its history). One transaction, rolled back if any CPF, CNPJ, phone or email seen in the source is in the target. Logs show counts only.
-  - Photos are links to Imobzi; copying them to storage follows F-02.
+  - Data reaches the Neon branch `dev` from Hermano's local copy (revised 2026-11-24: Imobzi's API answers 401, the agency stopped paying about two months before, and the workflow is removed). The format is open until the copy arrives. Records are anonymized in memory **before** they are written (revised 2026-11-24: importing first and anonymizing after would leave raw data in Neon and its history). One transaction, rolled back if any CPF, CNPJ, phone or email seen in the source is in the target. Logs show counts only.
+  - Photos are links to Imobzi and may already be broken: check them when the copy arrives; copying them to storage is F-02.
 - **Out of scope:** the production import (once, into the empty production database, D2).
-- **User actions:** `IMOBZI_SECRET_KEY` as a GitHub secret.
+- **User actions:** get Hermano's copy (database dump, export folder, photos) over a private channel, outside the repository.

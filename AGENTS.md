@@ -71,7 +71,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 ## Never
 
 - Commit `.env*` (except `.env.example`), uploads, database dumps, spreadsheets with client data, or generated output (code graphs such as `graphify-out/`, screenshots, build output).
-- Run the Imobzi scripts in `apps/api/scripts/imobzi/` unless asked. They change real data. Cloud environments get Imobzi data only through the anonymizing import workflow, never by running the scripts against a Neon branch.
+- Run the Imobzi scripts in `apps/api/scripts/imobzi/` unless asked. They change real data. Cloud environments get Imobzi data only anonymized in memory before it is written (`gravarAnonimizado`), never by running the other scripts against a Neon branch.
 
 ## Agent skills
 

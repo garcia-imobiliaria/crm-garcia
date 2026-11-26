@@ -59,7 +59,6 @@ Em Settings → Secrets and variables → Actions do repositório:
 | Segredo  | `VERCEL_PROJECT_ID_API`     | Project ID do `crm-garcia-api`                            |
 | Segredo  | `VERCEL_API_BYPASS_SECRET`  | Segredo de bypass do `crm-garcia-api` (1.2, passo 4)      |
 | Segredo  | `PREVIEW_JWT_SECRET`        | Gere com `openssl rand -base64 48`                        |
-| Segredo  | `IMOBZI_SECRET_KEY`         | Chave da API do Imobzi, usada só pela importação anonimizada (2.1) |
 | Segredo  | `PREVIEW_SMTP_HOST`, `PREVIEW_SMTP_PORT`, `PREVIEW_SMTP_USER`, `PREVIEW_SMTP_PASS`, `PREVIEW_SMTP_FROM` | Caixa de teste (1.3) |
 
 ### 1.5 Primeira publicação e primeiro administrador
@@ -74,7 +73,7 @@ Em Settings → Secrets and variables → Actions do repositório:
 
    As variáveis exatas estão em `packages/domain/src/usuarios/administradorInicial.ts`. As prévias criadas depois copiam os usuários do `dev`. Prévias que já existiam não recebem o novo usuário: feche e reabra o PR, ou apague o branch `preview/<branch>` no Neon e publique de novo.
 3. Hermano e os demais entram com usuários do próprio app, criados pelo administrador.
-4. Opcional, antes da importação anonimizada (2.1): preencha a homologação vazia com dados fictícios. Sem fotos, porque a Vercel ainda não guarda arquivos (F-02). As prévias criadas depois copiam esses dados.
+4. Opcional, enquanto não há dados do Imobzi (2.1): preencha a homologação vazia com dados fictícios. Sem fotos, porque a Vercel ainda não guarda arquivos (F-02). As prévias criadas depois copiam esses dados.
 
    ```bash
    SEED_BASE_URL='https://<prefixo>-staging.vercel.app' SEED_ADMIN_EMAIL='...' SEED_ADMIN_PASSWORD='...' \
@@ -91,13 +90,7 @@ Em Settings → Secrets and variables → Actions do repositório:
 
 ### 2.1 Dados do Imobzi na homologação
 
-Em Actions → **Import Imobzi (anonymized)** → Run workflow, no branch `dev` (o workflow aparece na lista depois de chegar ao `main`). Ele grava no branch `dev` do Neon os imóveis, as características e os proprietários:
-
-- **Reais:** tudo do imóvel, inclusive endereço completo, ponto no mapa, títulos, textos do anúncio, condomínio, links, preço, características e fotos (links para o Imobzi, que param de abrir se ele for cancelado).
-- **Fictícios ou apagados:** nome, telefone e e-mail dos proprietários. Nos textos, documentos, telefones, e-mails e o nome completo dos proprietários viram `[documento]`, `[fone]`, `[e-mail]` e `[nome]`. Um primeiro nome, ou alguém que não é proprietário, continua no texto.
-- Os dados são anonimizados na memória, antes da gravação. Se um CPF, CNPJ, telefone ou e-mail real aparecer no destino, nada é gravado e a execução falha.
-- Rodar de novo atualiza os mesmos registros com os mesmos dados fictícios, e desfaz edições feitas na homologação nesses imóveis e contatos.
-- As prévias criadas depois copiam os dados. As que já existiam, não.
+A API do Imobzi não responde mais (401 em 24/11/2026; a assinatura não é paga há cerca de dois meses). O workflow de importação foi removido. Os dados virão da cópia local do Hermano, anonimizados antes de chegar ao Neon (F-17). Nenhum dado real de pessoas vai para a nuvem. Até lá, use o seed (1.5).
 
 ## 3. O que ainda não funciona na nuvem
 
@@ -106,7 +99,7 @@ Em Actions → **Import Imobzi (anonymized)** → Run workflow, no branch `dev` 
 | Fotos e documentos enviados se perdem (disco da função) e a Vercel limita o corpo a 4,5 MB. | F-02 (R2) |
 | PDF de contratos: sem LibreOffice na Vercel. Use o Word. | F-04 (Gotenberg) |
 | O limite de tentativas de login vale por instância, e a exclusão automática de documentos de contatos não roda. | F-03 |
-| Contratos e contatos que não são proprietários não vêm na importação anonimizada (2.1). | Sem previsão |
+| Não há dados do Imobzi na homologação (2.1). | F-17 |
 
 ## 4. Primeira publicação
 
