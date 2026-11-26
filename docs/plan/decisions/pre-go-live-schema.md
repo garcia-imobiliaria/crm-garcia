@@ -11,7 +11,7 @@ Status: accepted. Applies until the first real deployment (roadmap M1, on the ma
 - Change schema, enumerated values, JSON keys, table and column names **directly**. No data-converting migrations, no compatibility shims in the migration runner.
 - Roadmap slice M1-02 edits the schema without back-fills, before real data is loaded.
 - Local databases are re-initialized on an empty database and refilled with `bun run db:seed`. A slice that requires this says so in its final message (the "say so first" rule in `AGENTS.md`).
-- Real client data from earlier Imobzi imports in a local database is **not** carried over; it is re-imported with the (renamed) import scripts when the user chooses to.
+- Real client data cannot be re-imported: Imobzi's API no longer answers (revised 2026-11-24). Hermano's local copy is the only known source. It stays untouched and encrypted in two places outside the repository, and real data is **converted** from it.
 - Upgrade-with-data tests wait for go-live (checkpoint step 2).
 
 ## Go-live checkpoint (do before the first real deployment)
