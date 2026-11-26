@@ -102,6 +102,9 @@ export const photoRecord = z.object({
 	ordem: z.number().int(),
 	is_capa: z.boolean(),
 	titulo: nullableText,
+
+	/** `true` for a file kept in storage (`url` is `/api/fotos/:id`), `false` for an outside link. */
+	armazenada: z.boolean(),
 });
 
 /** Property detail: the row plus its gallery and features. */
@@ -217,27 +220,11 @@ export const propertyListQuery = z.object({
 export type PropertyListQuery = z.infer<typeof propertyListQuery>;
 
 /**
- * Photo inside a snapshot. Writers differ: a closing stores `{ url, titulo }`, a manually
- * registered event `{ url, is_capa }`, imports a plain URL, and a gallery copy the full record.
- */
-export const snapshotPhoto = z.union([
-	z.string(),
-	z.object({
-		url: z.string(),
-		id: z.string().optional(),
-		titulo: z.string().nullable().optional(),
-		ordem: z.number().int().optional(),
-		is_capa: z.boolean().optional(),
-	}),
-]);
-
-/**
  * Property as seen in lists and snapshots: every field optional, because the API
  * omits fields by profile and archived snapshots keep only the fields that existed then.
  */
 
 export const propertySnapshot = propertyRecord.partial().extend({
-	fotos: z.array(snapshotPhoto).optional(),
 	caracteristicas: z.array(z.string()).optional(),
 	caracteristicas_detalhes: z
 		.array(

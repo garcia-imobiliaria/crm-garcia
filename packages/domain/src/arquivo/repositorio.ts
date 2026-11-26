@@ -7,11 +7,12 @@ import { schema } from "@crm/database";
 import type { Banco } from "@crm/database";
 
 import type { DadosImovel, Executor } from "../comum/tipos";
+import type { FotoNova } from "../imoveis/repositorio";
 
-const { arquivo_eventos, imovel_caracteristicas, imovel_fotos, imoveis } = schema;
+const { arquivo_eventos, arquivo_fotos, imovel_caracteristicas, imoveis } = schema;
 
-/** Dados guardados num evento do Arquivo: o imóvel como estava, com as fotos por URL. */
-export type DadosEvento = Omit<DadosImovel, "fotos"> & { fotos?: (string | { url: string })[] };
+/** Dados guardados num evento do Arquivo: o imóvel como estava. As fotos ficam em `arquivo_fotos`. */
+export type DadosEvento = Omit<DadosImovel, "fotos">;
 
 /**
  * Códigos das características do imóvel.
@@ -30,19 +31,107 @@ export async function codigosCaracteristicas(banco: Banco, imovelId: string) {
 }
 
 /**
- * Fotos do imóvel na ordem da galeria, capa primeiro.
+ * Copia a galeria do imóvel para as fotos do evento, na mesma ordem e com a mesma capa. As cópias
+ * apontam para os mesmos objetos: nenhum arquivo é duplicado.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param eventoId - Id do evento.
+ * @param imovelId - Id do imóvel.
+ */
+export async function copiarGaleria(banco: Banco, eventoId: string, imovelId: string) {
+	await banco.execute(sql`
+		INSERT INTO arquivo_fotos (evento_id, objeto_id, link, titulo, ordem, is_capa)
+		SELECT ${eventoId}, objeto_id, link, titulo,
+			(row_number() OVER (ORDER BY is_capa DESC, ordem, id) - 1)::smallint, is_capa
+		FROM imovel_fotos WHERE imovel_id = ${imovelId}`);
+}
+
+/**
+ * Grava os links como fotos do evento; o primeiro é a capa.
  *
  * @param banco - Transação em curso.
- * @param imovelId - Id do imóvel.
- *
- * @returns URL e título de cada foto.
+ * @param eventoId - Id do evento.
+ * @param links - URLs na ordem recebida.
  */
-export function fotosDoImovel(banco: Banco, imovelId: string) {
+export async function inserirLinks(banco: Banco, eventoId: string, links: string[]) {
+	if (!links.length) return;
+	await banco
+		.insert(arquivo_fotos)
+		.values(
+			links.map((link, ordem) => ({ evento_id: eventoId, link, ordem, is_capa: ordem === 0 })),
+		);
+}
+
+/**
+ * Fotos do evento, capa primeiro, com o objeto de cada uma.
+ *
+ * @param banco - Conexão ou transação.
+ * @param eventoId - Id do evento.
+ *
+ * @returns As fotos.
+ */
+function linhasDasFotos(banco: Banco, eventoId: string) {
 	return banco
-		.select({ url: imovel_fotos.url, titulo: imovel_fotos.titulo })
-		.from(imovel_fotos)
-		.where(eq(imovel_fotos.imovel_id, imovelId))
-		.orderBy(desc(imovel_fotos.is_capa), imovel_fotos.ordem, imovel_fotos.id);
+		.select({
+			id: arquivo_fotos.id,
+			url: sql<string>`${arquivo_fotos.url}`,
+			ordem: arquivo_fotos.ordem,
+			is_capa: arquivo_fotos.is_capa,
+			titulo: arquivo_fotos.titulo,
+			objeto_id: arquivo_fotos.objeto_id,
+			link: arquivo_fotos.link,
+		})
+		.from(arquivo_fotos)
+		.where(eq(arquivo_fotos.evento_id, eventoId))
+		.orderBy(desc(arquivo_fotos.is_capa), arquivo_fotos.ordem, arquivo_fotos.id);
+}
+
+/**
+ * Fotos do evento como a resposta as mostra.
+ *
+ * @param banco - Conexão.
+ * @param eventoId - Id do evento.
+ *
+ * @returns Id, URL, ordem, capa, título e se a foto está no armazenamento.
+ */
+export async function fotosDoEvento(banco: Banco, eventoId: string) {
+	const linhas = await linhasDasFotos(banco, eventoId);
+	return linhas.map(({ objeto_id: objetoId, link: _link, ...foto }) => ({
+		...foto,
+		armazenada: objetoId !== null,
+	}));
+}
+
+/**
+ * Fotos do evento como uma galeria nova as recebe: objeto ou link, e o título.
+ *
+ * @param banco - Transação em curso.
+ * @param eventoId - Id do evento.
+ *
+ * @returns As fotos, capa primeiro.
+ */
+export async function fotosParaGaleria(banco: Banco, eventoId: string): Promise<FotoNova[]> {
+	const linhas = await linhasDasFotos(banco, eventoId);
+	return linhas.flatMap(({ objeto_id: objetoId, link, titulo }): FotoNova[] => {
+		if (objetoId) return [{ objeto_id: objetoId, titulo }];
+		return link ? [{ link, titulo }] : [];
+	});
+}
+
+/**
+ * Autores dos eventos que guardam um objeto.
+ *
+ * @param banco - Conexão.
+ * @param objetoId - Id do objeto.
+ *
+ * @returns Um registro por evento.
+ */
+export function eventosDoObjeto(banco: Banco, objetoId: string) {
+	return banco
+		.select({ criado_por: arquivo_eventos.criado_por })
+		.from(arquivo_fotos)
+		.innerJoin(arquivo_eventos, eq(arquivo_eventos.id, arquivo_fotos.evento_id))
+		.where(eq(arquivo_fotos.objeto_id, objetoId));
 }
 
 /**
@@ -201,13 +290,11 @@ export async function inserirEvento(banco: Banco, evento: typeof arquivo_eventos
 /** Evento como a lista do Arquivo o lê. */
 export interface EventoListado {
 	id: string;
-	dados: Record<string, unknown> & {
-		foto_capa?: string | null;
-		fotos?: { url: string; is_capa?: boolean }[];
-	};
+	dados: Record<string, unknown>;
 	data_evento: string;
 	origem: string;
 	imovel_id: string | null;
+	foto_capa: string | null;
 }
 
 /**
@@ -235,7 +322,7 @@ export async function listarEventos(
 		valores,
 	);
 	const { rows } = await executor.query<EventoListado>(
-		`SELECT e.id,e.dados,e.data_evento::text AS data_evento,e.origem,e.imovel_id ${origem} ORDER BY e.data_evento DESC,e.criado_em DESC,e.id LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
+		`SELECT e.id,e.dados,e.data_evento::text AS data_evento,e.origem,e.imovel_id,(SELECT f.url FROM arquivo_fotos f WHERE f.evento_id=e.id ORDER BY f.is_capa DESC,f.ordem,f.id LIMIT 1) AS foto_capa ${origem} ORDER BY e.data_evento DESC,e.criado_em DESC,e.id LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
 		[...valores, pagina.limite, pagina.deslocamento],
 	);
 	return { total: contagem[0]?.total ?? 0, eventos: rows };

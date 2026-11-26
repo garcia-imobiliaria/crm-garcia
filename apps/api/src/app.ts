@@ -33,7 +33,7 @@ app.get("/health", (req, res) => res.json({ status: "ok" }));
 
 app.get("/publico/imoveis", vitrine.listar);
 app.get("/publico/imoveis/:id", vitrine.buscar);
-app.get("/publico/fotos/:nome", vitrine.foto);
+app.get("/publico/fotos/:id", vitrine.foto);
 app.get("/integracoes/grupo-olx.xml", grupoOlxController.feed);
 app.use("/api", usuarioRoutes);
 app.use("/api", imovelRoutes);

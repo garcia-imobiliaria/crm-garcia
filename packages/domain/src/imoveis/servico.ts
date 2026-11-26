@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 
 import * as acesso from "../acesso/acessoImoveis";
+import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import * as contatosRepositorio from "../contatos/repositorio";
@@ -231,11 +232,12 @@ export async function atualizarImovel(usuario: Usuario, id: string, entrada: unk
  * @param id - Id do imóvel.
  */
 export async function removerImovel(usuario: Usuario, id: string) {
-	await emTransacao(async ({ banco }) => {
+	const objetos = await emTransacao(async ({ banco }) => {
 		if (!(await repositorio.buscarImovel(banco, id, true)))
 			throw new ErroDominio("Imóvel não encontrado.", 404);
 		await garantirExcluivel(banco, id);
 		await solicitacoesRepositorio.aprovarExclusoesPendentes(banco, id, usuario.id);
-		await repositorio.excluirImovel(banco, id);
+		return repositorio.excluirImovel(banco, id);
 	});
+	await armazenamento.soltarELimpar(objetos);
 }

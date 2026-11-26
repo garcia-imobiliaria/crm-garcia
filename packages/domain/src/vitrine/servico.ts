@@ -1,8 +1,6 @@
 // Vitrine pública: busca e ficha dos imóveis publicados, sem dados privados nem endereço exato
 // (a localização sai como região aproximada).
-import path from "node:path";
-
-import * as arquivos from "../armazenamento/arquivosLocais";
+import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import { campoDe } from "../comum/registro";
@@ -11,6 +9,9 @@ import { regiaoPublica } from "../imoveis/regiaoPublica";
 import * as repositorio from "./repositorio";
 
 import type { CriteriosVitrine, ImovelPublico } from "./repositorio";
+
+/** Início da URL de uma foto guardada no painel; na vitrine ela vira `/site/fotos/:id`. */
+const PREFIXO_PAINEL = "/api/fotos/";
 
 /** Imóveis por página da vitrine. */
 const POR_PAGINA = 12;
@@ -72,7 +73,7 @@ function publico(imovel: ImovelPublico) {
 	saida.fotos = imovel.fotos
 		.map((foto) => ({
 			url:
-				foto.url?.startsWith("/api/arquivos/") ? foto.url.replace("/api/arquivos/", "/site/midia/")
+				foto.url?.startsWith(PREFIXO_PAINEL) ? foto.url.replace(PREFIXO_PAINEL, "/site/fotos/")
 				: /^https?:\/\//i.test(foto.url ?? "") ? foto.url
 				: null,
 		}))
@@ -179,17 +180,14 @@ export async function detalhar(id: string) {
 }
 
 /**
- * Caminho no disco de uma foto de imóvel publicado.
+ * Foto guardada de um imóvel publicado.
  *
- * @param nome - Nome do arquivo.
+ * @param objetoId - Id do objeto.
  *
- * @returns O caminho, ou `undefined` quando a foto não está na vitrine.
+ * @returns Tipo, tamanho e o fluxo dos bytes, ou `undefined` quando a foto não está na vitrine.
  */
-export async function arquivoDaFoto(nome: string) {
-	if (!arquivos.nomeValido(nome)) return undefined;
-	const publicada = await repositorio.fotoPublicada(
-		conexaoPadrao().executor,
-		`/api/arquivos/${nome}`,
-	);
-	return publicada ? path.join(arquivos.raiz(), nome) : undefined;
+export async function abrirFoto(objetoId: string) {
+	if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(objetoId)) return undefined;
+	const publicada = await repositorio.fotoPublicada(conexaoPadrao().executor, objetoId);
+	return publicada ? armazenamento.abrir(objetoId) : undefined;
 }

@@ -9,7 +9,9 @@ test("fotos e documentos de contatos são arquivos; a ficha e a lista continuam 
 	expect(arquivoBinario(`contatos/${id}/foto`)).toBe(true);
 	expect(arquivoBinario(`contatos/${id}/documentos/${documento}`)).toBe(true);
 	expect(arquivoBinario(`documentos/${documento}`)).toBe(true);
-	expect(arquivoBinario(`arquivos/${documento}.jpg`)).toBe(true);
+	expect(arquivoBinario(`fotos/${documento}`)).toBe(true);
+	expect(arquivoBinario(`fotos/${documento}/extra`)).toBe(false);
+	expect(arquivoBinario(`arquivos/${documento}.jpg`)).toBe(false);
 	expect(arquivoBinario(`contatos/${id}`)).toBe(false);
 	expect(arquivoBinario(`contatos/${id}/documentos`)).toBe(false);
 	expect(arquivoBinario(`contatos/${id}/foto/extra`)).toBe(false);

@@ -3,7 +3,7 @@
 
 import express from "express";
 
-import { LIMITE_FOTO } from "@crm/domain/src/armazenamento/arquivosLocais";
+import { LIMITE_FOTO } from "@crm/domain/src/armazenamento/conteudo";
 import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
 import * as arquivo from "../controllers/arquivoController";
@@ -197,7 +197,7 @@ router.post(
 	fotos.removerLote,
 );
 
-router.get("/arquivos/:nome", fotos.ler);
+router.get("/fotos/:id", fotos.ler);
 router.post(
 	"/imoveis/:id/fotos",
 	autorizar("administrador", "gerente", "corretor", "marketing"),

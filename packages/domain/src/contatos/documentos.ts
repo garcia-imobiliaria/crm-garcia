@@ -7,7 +7,7 @@ import {
 	CONTACT_PHOTO_MAX_BYTES,
 } from "@crm/shared";
 
-import { extensaoImagem } from "../armazenamento/arquivosLocais";
+import { extensaoImagem } from "../armazenamento/conteudo";
 import { emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 

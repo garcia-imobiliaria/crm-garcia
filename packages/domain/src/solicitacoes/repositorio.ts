@@ -210,16 +210,6 @@ export async function travarImovel(banco: Banco, id: string) {
 }
 
 /**
- * Exclui o imóvel; fotos e vínculos saem em cascata e os pedidos guardam o histórico.
- *
- * @param banco - Transação em curso, com o imóvel travado.
- * @param id - Id do imóvel.
- */
-export async function excluirImovel(banco: Banco, id: string) {
-	await banco.delete(imoveis).where(eq(imoveis.id, id));
-}
-
-/**
  * Se o imóvel já tem um pedido de exclusão pendente.
  *
  * @param banco - Transação em curso.

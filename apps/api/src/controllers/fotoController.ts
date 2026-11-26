@@ -2,7 +2,8 @@ import * as fotos from "@crm/domain/src/imoveis/fotos";
 
 import { parametro } from "../validacoes/parametros";
 
-import { comoErro, tratarErroDominio, usuarioDe } from "./erros";
+import { tratarErroDominio, usuarioDe } from "./erros";
+import { enviarObjeto } from "./objetos";
 
 import type { NextFunction, Request, Response } from "express";
 
@@ -72,7 +73,8 @@ async function remover(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
- * GET /arquivos/:nome: serve uma foto local a quem pode ver o imóvel dono dela.
+ * GET /fotos/:id: serve uma foto guardada a quem pode ver um imóvel ou um registro do Arquivo que
+ * a usa.
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
@@ -80,15 +82,7 @@ async function remover(req: Request, res: Response, next: NextFunction) {
  */
 async function ler(req: Request, res: Response, next: NextFunction) {
 	try {
-		const caminho = await fotos.arquivoDaFoto(usuarioDe(req), parametro(req, "nome"));
-		res.set("X-Content-Type-Options", "nosniff");
-		res.set("Content-Security-Policy", "default-src 'none'");
-		res.sendFile(caminho, { cacheControl: false }, (erro) => {
-			if (!erro) return;
-			if (comoErro(erro).code === "ENOENT")
-				res.status(404).json({ sucesso: false, mensagem: "Arquivo não encontrado." });
-			else next(erro);
-		});
+		await enviarObjeto(res, await fotos.abrirFoto(usuarioDe(req), parametro(req, "id")), "privado");
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
 	}
