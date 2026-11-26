@@ -22,6 +22,7 @@ import {
 
 import { caracteristicas } from "./caracteristicas";
 import { contatos } from "./contatos";
+import { objetos } from "./objetos";
 import { bytea } from "./tipos";
 import { usuarios } from "./usuarios";
 
@@ -141,13 +142,22 @@ export const imovel_fotos = pgTable(
 	{
 		id: uuid().defaultRandom().primaryKey().notNull(),
 		imovel_id: uuid().notNull(),
-		url: text().notNull(),
+		link: text(),
+		objeto_id: uuid(),
+		url: text().generatedAlwaysAs(sql`COALESCE(link, '/api/fotos/' || objeto_id::text)`),
 		ordem: smallint().default(0).notNull(),
 		is_capa: boolean().default(false).notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 		titulo: varchar({ length: 160 }),
 	},
 	(table) => [
+		index("idx_imovel_fotos_objeto").using("btree", table.objeto_id),
+		foreignKey({
+			columns: [table.objeto_id],
+			foreignColumns: [objetos.id],
+			name: "imovel_fotos_objeto_id_fkey",
+		}).onDelete("restrict"),
+		check("imovel_fotos_origem_check", sql`(objeto_id IS NULL) <> (link IS NULL)`),
 		uniqueIndex("idx_imovel_uma_capa")
 			.using("btree", table.imovel_id)
 			.where(sql`(is_capa = true)`),

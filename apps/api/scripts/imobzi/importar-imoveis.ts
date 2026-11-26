@@ -388,7 +388,7 @@ async function gravarImovel(
 	);
 	for (const [indice, foto] of listaFotos.entries()) {
 		await client.query(
-			"INSERT INTO imovel_fotos (imovel_id, url, ordem, is_capa) VALUES ($1, $2, $3, $4)",
+			"INSERT INTO imovel_fotos (imovel_id, link, ordem, is_capa) VALUES ($1, $2, $3, $4)",
 			[imovelId, foto.url, foto.position || 0, indice === indiceCapa],
 		);
 	}

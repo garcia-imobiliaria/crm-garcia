@@ -78,6 +78,27 @@
       "when": 1793731896272,
       "tag": "0010_consumo_street_view",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795696640306,
+      "tag": "0011_objetos",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795696641213,
+      "tag": "0012_fotos_em_objetos",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795696663010,
+      "tag": "0013_url_das_fotos",
+      "breakpoints": true
     }
   ]
 }
