@@ -31,5 +31,20 @@ services:
       timeout: 3s
       retries: 30
 
+  # S3 local (SeaweedFS) para o driver S3 do armazenamento. `bun run db:up` cria o bucket `crm`.
+  s3:
+    image: chrislusf/seaweedfs:3.97
+    command: server -s3 -dir=/data
+    ports:
+      - "127.0.0.1:${CRM_S3_PORT:-8333}:8333"
+    volumes:
+      - crm_s3:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   crm_pgdata:
+  crm_s3:

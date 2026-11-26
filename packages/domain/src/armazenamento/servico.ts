@@ -1,0 +1,158 @@
+// Armazenamento dos arquivos enviados (D9). A linha do objeto é confirmada antes de o arquivo ser
+// gravado e a referência vem depois: uma queda em qualquer ponto deixa um objeto sem referências,
+// que a limpeza encontra. Um objeto é apagado quando nada o referencia; o arquivo, só se a chave
+// for do prefixo deste ambiente.
+import { createHash, randomUUID } from "node:crypto";
+
+import { ErroDominio } from "../comum/erros";
+import pool from "../comum/pool";
+import transacao from "../comum/transacao";
+
+import { driverDoAmbiente } from "./drivers";
+import * as repositorio from "./repositorio";
+
+/** Limite padrão do total guardado: 8 GB (o R2 cobra acima de 10 GB). */
+const LIMITE_PADRAO = 8 * 1024 ** 3;
+
+/** Idade a partir da qual um objeto sem referências é lixo. */
+const IDADE_LIXO_MINUTOS = 60;
+
+/**
+ * Prefixo das chaves deste ambiente (`ARMAZENAMENTO_PREFIXO`): `local`, `staging` ou
+ * `preview/<branch>`.
+ *
+ * @returns O prefixo, sem barra no fim.
+ */
+export function prefixo(): string {
+	return (process.env.ARMAZENAMENTO_PREFIXO || "local").replace(/\/+$/, "");
+}
+
+/**
+ * Total que o armazenamento aceita (`ARMAZENAMENTO_LIMITE`, em bytes).
+ *
+ * @returns O limite em bytes.
+ */
+function limite(): number {
+	const configurado = Number(process.env.ARMAZENAMENTO_LIMITE);
+	return Number.isFinite(configurado) && configurado > 0 ? configurado : LIMITE_PADRAO;
+}
+
+/**
+ * Guarda um arquivo e devolve o id do objeto, ainda sem referências: quem chama grava a
+ * referência em seguida e chama `soltar` se não conseguir.
+ *
+ * @param bytes - Conteúdo, já conferido e preparado.
+ * @param tipo - Tipo MIME.
+ *
+ * @returns O id do objeto.
+ */
+export async function guardar(bytes: Uint8Array, tipo: string): Promise<string> {
+	const id = randomUUID();
+	const chave = `${prefixo()}/${id}`;
+	const hash = createHash("sha256").update(bytes).digest("hex");
+	const cabe = await transacao((cliente) =>
+		repositorio.inserirSeCouber(cliente, {
+			id,
+			chave,
+			tipo,
+			tamanho: bytes.length,
+			hash,
+			limite: limite(),
+		}),
+	);
+	if (!cabe)
+		throw new ErroDominio(
+			"O espaço de armazenamento está cheio. Remova fotos que não são usadas ou fale com a gestão.",
+			507,
+		);
+	try {
+		await driverDoAmbiente().gravar(chave, bytes, tipo);
+	} catch (erro) {
+		await repositorio.apagar(pool, id);
+		throw erro;
+	}
+	return id;
+}
+
+/**
+ * Abre um objeto para leitura.
+ *
+ * @param id - Id do objeto.
+ *
+ * @returns Tipo, tamanho e o fluxo dos bytes, ou `undefined` se o objeto ou o arquivo não existe.
+ */
+export async function abrir(id: string) {
+	const objeto = await repositorio.buscar(pool, id);
+	if (!objeto) return undefined;
+	const corpo = await driverDoAmbiente().ler(objeto.chave);
+	if (!corpo) return undefined;
+	return { tipo: objeto.tipo, tamanho: objeto.tamanho, corpo };
+}
+
+/**
+ * Apaga, entre os objetos dados, os que nada referencia. A linha fica travada até o arquivo sair,
+ * então uma referência gravada ao mesmo tempo espera e mantém o objeto. Uma falha não é
+ * propagada: o objeto fica para a próxima limpeza.
+ *
+ * @param ids - Objetos que perderam uma referência.
+ */
+export async function soltar(ids: Iterable<string>): Promise<void> {
+	const proprio = `${prefixo()}/`;
+	for (const id of new Set(ids))
+		try {
+			await transacao(async (cliente) => {
+				const objeto = await repositorio.travarSeSolto(cliente, id);
+				if (!objeto) return;
+				if (objeto.chave.startsWith(proprio)) await driverDoAmbiente().apagar(objeto.chave);
+				await repositorio.apagar(cliente, id);
+			});
+		} catch (erro) {
+			console.error("Objeto sem referências mantido para a limpeza:", erro);
+		}
+}
+
+/**
+ * Apaga os objetos deste ambiente sem referências há mais de uma hora: sobras de quedas, de
+ * transações desfeitas e de exclusões em cascata. Objetos de outros prefixos ficam.
+ */
+export async function limpar(): Promise<void> {
+	await soltar(await repositorio.soltosAntigos(pool, `${prefixo()}/`, IDADE_LIXO_MINUTOS));
+}
+
+/**
+ * Soltar seguido da limpeza: o que roda depois de qualquer exclusão, até a F-03 agendar a
+ * limpeza.
+ *
+ * @param ids - Objetos que perderam uma referência.
+ */
+export async function soltarELimpar(ids: Iterable<string>): Promise<void> {
+	await soltar(ids);
+	await limpar();
+}
+
+/** Como uma resposta com o objeto pode ser guardada em cache. */
+export type CacheObjeto = "privado" | "sem-cache";
+
+/**
+ * Cabeçalhos da resposta que entrega um objeto. Fotos do painel ficam um dia no cache do
+ * navegador (o conteúdo de um objeto nunca muda); documentos e a vitrine não ficam.
+ *
+ * @param objeto - Tipo e tamanho do objeto.
+ * @param objeto.tipo - Tipo MIME.
+ * @param objeto.tamanho - Tamanho em bytes.
+ * @param cache - Política de cache.
+ *
+ * @returns Os cabeçalhos.
+ */
+export function cabecalhos(
+	objeto: { tipo: string; tamanho: number },
+	cache: CacheObjeto,
+): Record<string, string> {
+	return {
+		"Content-Type": objeto.tipo,
+		"Content-Length": String(objeto.tamanho),
+		"Cache-Control": cache === "privado" ? "private, max-age=86400" : "no-store",
+		"X-Content-Type-Options": "nosniff",
+		"Content-Security-Policy": "default-src 'none'",
+	};
+}
