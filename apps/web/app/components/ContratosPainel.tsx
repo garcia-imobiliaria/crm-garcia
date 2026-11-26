@@ -529,11 +529,11 @@ export default function ContratosPainel({
 									</p>
 								))}
 								{gestor &&
-									detalhe.arquivos.map((anexo) => (
+									detalhe.documentos.map((anexo) => (
 										<p key={anexo.id}>
 											<Link
 												target="_blank"
-												href={`/contratos/${detalhe.id}/visualizar?arquivo=${anexo.id}`}
+												href={`/contratos/${detalhe.id}/visualizar?documento=${anexo.id}`}
 											>
 												{anexo.nome} · {new Date(anexo.criado_em).toLocaleDateString("pt-BR")}
 											</Link>

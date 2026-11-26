@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+
 import { expect, test } from "vitest";
 
 import {
@@ -9,7 +12,7 @@ import {
 } from "@crm/shared";
 import { buildDocumentPdf, checked, faker, presente } from "@crm/testing";
 
-import { como, ficha, novoImovel } from "../support/stack";
+import { como, ficha, novoImovel, objetoDe, objetoExiste } from "../support/stack";
 
 import type { Session } from "@crm/testing";
 
@@ -46,6 +49,9 @@ test("documentos PDF: anexar, consultar, baixar e remover respeita autorização
 		201,
 		createdIdResponse,
 	).dados;
+	const guardado = presente(await objetoDe("imovel_documentos", "id", id), "objeto do documento");
+	expect(guardado.hash).toBe(createHash("sha256").update(pdf).digest("hex"));
+	expect(fs.readFileSync(guardado.arquivo)).toEqual(Buffer.from(pdf));
 	const salvo = await ficha("corretor", imovel.id);
 	expect(salvo.documentos).toHaveLength(1);
 	expect(presente(salvo.qualidade_documental, "qualidade documental").percentual).toBe(33);
@@ -71,6 +77,21 @@ test("documentos PDF: anexar, consultar, baixar e remover respeita autorização
 	expect((await anexar(corretor, outro.id, "ficha_cadastral", pdf)).status).toBe(404);
 	checked(await corretor.delete(`/api/documentos/${id}`), 200, messageResponse);
 	expect((await corretor.get(`/api/documentos/${id}`)).status).toBe(404);
+	expect(await objetoExiste(guardado.id)).toBe(false);
+	expect(fs.existsSync(guardado.arquivo)).toBe(false);
+});
+
+test("excluir o imóvel apaga os documentos dele do armazenamento", async () => {
+	const imovel = await novoImovel("corretor");
+	const { id } = checked(
+		await anexar(como("corretor"), imovel.id, "outros", buildDocumentPdf()),
+		201,
+		createdIdResponse,
+	).dados;
+	const guardado = presente(await objetoDe("imovel_documentos", "id", id), "objeto do documento");
+	expect((await como("gerente").delete(`/api/imoveis/${imovel.id}`)).status).toBe(204);
+	expect(await objetoExiste(guardado.id)).toBe(false);
+	expect(fs.existsSync(guardado.arquivo)).toBe(false);
 });
 
 test("download de contrato continua reservado a administrador e gerente", async () => {

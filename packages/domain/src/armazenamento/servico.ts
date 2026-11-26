@@ -90,8 +90,22 @@ export async function abrir(id: string) {
 }
 
 /**
+ * Conteúdo inteiro de um objeto, para quem precisa dos bytes (conversão de Word em PDF,
+ * documentos de até 10 MB).
+ *
+ * @param id - Id do objeto.
+ *
+ * @returns Os bytes, ou `undefined` se o objeto ou o arquivo não existe.
+ */
+export async function lerBytes(id: string): Promise<Buffer | undefined> {
+	const objeto = await abrir(id);
+	return objeto && Buffer.from(await new Response(objeto.corpo).arrayBuffer());
+}
+
+/**
  * Apaga, entre os objetos dados, os que nada referencia. A linha fica travada até o arquivo sair,
- * então uma referência gravada ao mesmo tempo espera e mantém o objeto. Uma falha não é
+ * então uma referência gravada ao mesmo tempo espera e mantém o objeto; se o arquivo não sai, a
+ * transação desfaz a exclusão da linha. Uma falha não é
  * propagada: o objeto fica para a próxima limpeza.
  *
  * @param ids - Objetos que perderam uma referência.
@@ -103,8 +117,10 @@ export async function soltar(ids: Iterable<string>): Promise<void> {
 			await transacao(async (cliente) => {
 				const objeto = await repositorio.travarSeSolto(cliente, id);
 				if (!objeto) return;
-				if (objeto.chave.startsWith(proprio)) await driverDoAmbiente().apagar(objeto.chave);
+				// A linha sai antes do arquivo: se algo ainda a referencia, a chave estrangeira recusa
+				// e o arquivo fica.
 				await repositorio.apagar(cliente, id);
+				if (objeto.chave.startsWith(proprio)) await driverDoAmbiente().apagar(objeto.chave);
 			});
 		} catch (erro) {
 			console.error("Objeto sem referências mantido para a limpeza:", erro);

@@ -1,3 +1,4 @@
+import * as armazenamento from "../armazenamento/servico";
 import { emTransacao } from "../comum/conexao";
 
 import * as repositorio from "./repositorio";
@@ -12,16 +13,19 @@ const PRAZO_DIAS = 45;
 const INTERVALO_MS = 60 * 60 * 1000;
 
 /**
- * Exclui os documentos de contatos sem vínculo com imóvel há 45 dias ou mais e registra cada
- * exclusão no histórico do contato. Uma execução simultânea apenas retorna 0.
+ * Exclui os documentos de contatos sem vínculo com imóvel há 45 dias ou mais, com os arquivos, e
+ * registra cada exclusão no histórico do contato. Uma execução simultânea apenas retorna 0.
  *
  * @returns Quantos documentos foram excluídos.
  */
 export async function excluirVencidos(): Promise<number> {
-	return emTransacao(async ({ banco }) => {
-		if (!(await repositorio.travarRetencao(banco, TRAVA_RETENCAO))) return 0;
-		return (await repositorio.excluirDocumentosVencidos(banco, PRAZO_DIAS)).length;
+	const excluidos = await emTransacao(async ({ banco }) => {
+		if (!(await repositorio.travarRetencao(banco, TRAVA_RETENCAO))) return [];
+		return repositorio.excluirDocumentosVencidos(banco, PRAZO_DIAS);
 	});
+	// Os arquivos saem do armazenamento depois da exclusão confirmada.
+	await armazenamento.soltarELimpar(excluidos.map((documento) => documento.objeto_id));
+	return excluidos.length;
 }
 
 /**

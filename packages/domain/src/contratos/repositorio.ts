@@ -1,4 +1,4 @@
-// Consultas dos contratos (tabelas `contratos`, `contrato_versoes`, `contrato_arquivos`,
+// Consultas dos contratos (tabelas `contratos`, `contrato_versoes`, `contrato_documentos`,
 // `contrato_configuracao` e `imoveis_proprios_config`). Só este arquivo conhece as tabelas; o
 // serviço decide o resto.
 import { and, count, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
@@ -9,7 +9,7 @@ import type { Banco } from "@crm/database";
 import type { AgreementSettingsData, OwnedPropertyData } from "@crm/shared";
 
 const {
-	contrato_arquivos,
+	contrato_documentos,
 	contrato_configuracao,
 	contrato_versoes,
 	contratos,
@@ -30,13 +30,13 @@ const colunasContrato = {
 };
 
 /** Metadados de um arquivo anexado, sem o conteúdo. */
-const colunasArquivo = {
-	id: contrato_arquivos.id,
-	nome: contrato_arquivos.nome,
-	mime: contrato_arquivos.mime,
-	versao: contrato_arquivos.versao,
-	criado_em: contrato_arquivos.criado_em,
-	categoria: contrato_arquivos.categoria,
+const colunasDocumento = {
+	id: contrato_documentos.id,
+	nome: contrato_documentos.nome,
+	mime: contrato_documentos.mime,
+	versao: contrato_documentos.versao,
+	criado_em: contrato_documentos.criado_em,
+	categoria: contrato_documentos.categoria,
 };
 
 /** Contrato ativo, como as respostas o expõem. */
@@ -99,25 +99,25 @@ export function listarContratos(banco: Banco, filtro: { modalidade?: string; cri
  *
  * @returns Os metadados do arquivo, ou `null`.
  */
-export async function arquivoAtual(
+export async function documentoAtual(
 	banco: Banco,
 	contrato: { id: string; versao: number },
 	externo: boolean,
 ) {
 	const [arquivo] = await banco
-		.select(colunasArquivo)
-		.from(contrato_arquivos)
+		.select(colunasDocumento)
+		.from(contrato_documentos)
 		.where(
 			and(
-				eq(contrato_arquivos.contrato_id, contrato.id),
-				eq(contrato_arquivos.categoria, "contrato"),
+				eq(contrato_documentos.contrato_id, contrato.id),
+				eq(contrato_documentos.categoria, "contrato"),
 				or(
-					eq(contrato_arquivos.versao, contrato.versao),
-					externo ? lte(contrato_arquivos.versao, contrato.versao) : undefined,
+					eq(contrato_documentos.versao, contrato.versao),
+					externo ? lte(contrato_documentos.versao, contrato.versao) : undefined,
 				),
 			),
 		)
-		.orderBy(desc(contrato_arquivos.criado_em), desc(contrato_arquivos.id))
+		.orderBy(desc(contrato_documentos.criado_em), desc(contrato_documentos.id))
 		.limit(1);
 	return arquivo ?? null;
 }
@@ -130,12 +130,12 @@ export async function arquivoAtual(
  *
  * @returns Os metadados dos arquivos.
  */
-export function listarArquivos(banco: Banco, contratoId: string) {
+export function listarDocumentos(banco: Banco, contratoId: string) {
 	return banco
-		.select(colunasArquivo)
-		.from(contrato_arquivos)
-		.where(eq(contrato_arquivos.contrato_id, contratoId))
-		.orderBy(desc(contrato_arquivos.criado_em), desc(contrato_arquivos.id));
+		.select(colunasDocumento)
+		.from(contrato_documentos)
+		.where(eq(contrato_documentos.contrato_id, contratoId))
+		.orderBy(desc(contrato_documentos.criado_em), desc(contrato_documentos.id));
 }
 
 /**
@@ -247,11 +247,11 @@ export async function marcarExcluido(banco: Banco, id: string, usuarioId: string
  *
  * @returns O total.
  */
-export async function contarArquivos(banco: Banco, contratoId: string) {
+export async function contarDocumentos(banco: Banco, contratoId: string) {
 	const [linha] = await banco
 		.select({ total: count() })
-		.from(contrato_arquivos)
-		.where(eq(contrato_arquivos.contrato_id, contratoId));
+		.from(contrato_documentos)
+		.where(eq(contrato_documentos.contrato_id, contratoId));
 	return linha?.total ?? 0;
 }
 
@@ -259,37 +259,42 @@ export async function contarArquivos(banco: Banco, contratoId: string) {
  * Anexa um arquivo à versão indicada.
  *
  * @param banco - Transação.
- * @param arquivo - Linha de `contrato_arquivos`.
+ * @param arquivo - Linha de `contrato_documentos`.
  *
  * @returns Id, nome e versão do anexo.
  */
-export async function inserirArquivo(banco: Banco, arquivo: typeof contrato_arquivos.$inferInsert) {
-	const [criado] = await banco.insert(contrato_arquivos).values(arquivo).returning({
-		id: contrato_arquivos.id,
-		nome: contrato_arquivos.nome,
-		versao: contrato_arquivos.versao,
+export async function inserirDocumento(
+	banco: Banco,
+	arquivo: typeof contrato_documentos.$inferInsert,
+) {
+	const [criado] = await banco.insert(contrato_documentos).values(arquivo).returning({
+		id: contrato_documentos.id,
+		nome: contrato_documentos.nome,
+		versao: contrato_documentos.versao,
 	});
 	return criado;
 }
 
 /**
- * Conteúdo de um arquivo do contrato.
+ * Documento do contrato com o objeto que guarda o conteúdo.
  *
  * @param banco - Conexão.
  * @param contratoId - Id do contrato.
- * @param arquivoId - Id do arquivo.
+ * @param documentoId - Id do arquivo.
  *
- * @returns Nome, tipo e bytes, ou `undefined`.
+ * @returns Nome, tipo e objeto, ou `undefined`.
  */
-export async function lerArquivo(banco: Banco, contratoId: string, arquivoId: string) {
+export async function lerDocumento(banco: Banco, contratoId: string, documentoId: string) {
 	const [arquivo] = await banco
 		.select({
-			nome: contrato_arquivos.nome,
-			mime: contrato_arquivos.mime,
-			conteudo: contrato_arquivos.conteudo,
+			nome: contrato_documentos.nome,
+			mime: contrato_documentos.mime,
+			objeto_id: contrato_documentos.objeto_id,
 		})
-		.from(contrato_arquivos)
-		.where(and(eq(contrato_arquivos.contrato_id, contratoId), eq(contrato_arquivos.id, arquivoId)));
+		.from(contrato_documentos)
+		.where(
+			and(eq(contrato_documentos.contrato_id, contratoId), eq(contrato_documentos.id, documentoId)),
+		);
 	return arquivo;
 }
 
@@ -445,18 +450,16 @@ export async function proprietariosComImoveis(banco: Banco) {
  *
  * @param banco - Conexão da transação.
  * @param contratoId - Contrato proprietário.
- * @param arquivoId - Arquivo a remover.
+ * @param documentoId - Arquivo a remover.
  *
- * @returns Se um arquivo foi removido.
+ * @returns O objeto do documento removido, ou `undefined`.
  */
-export async function excluirArquivo(
-	banco: Banco,
-	contratoId: string,
-	arquivoId: string,
-): Promise<boolean> {
-	const removidos = await banco
-		.delete(contrato_arquivos)
-		.where(and(eq(contrato_arquivos.contrato_id, contratoId), eq(contrato_arquivos.id, arquivoId)))
-		.returning({ id: contrato_arquivos.id });
-	return removidos.length > 0;
+export async function excluirDocumento(banco: Banco, contratoId: string, documentoId: string) {
+	const [removido] = await banco
+		.delete(contrato_documentos)
+		.where(
+			and(eq(contrato_documentos.contrato_id, contratoId), eq(contrato_documentos.id, documentoId)),
+		)
+		.returning({ objeto_id: contrato_documentos.objeto_id });
+	return removido?.objeto_id;
 }

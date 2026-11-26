@@ -4,7 +4,7 @@
 import express from "express";
 
 import { LIMITE_FOTO } from "@crm/domain/src/armazenamento/conteudo";
-import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+import { AGREEMENT_DOCUMENT_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
 import * as arquivo from "../controllers/arquivoController";
 import { listarCaracteristicas } from "../controllers/caracteristicaController";
@@ -129,16 +129,21 @@ router.post(
 	"/contratos/:id/documentos",
 	equipeContratos,
 	validarId,
-	express.raw({ type: [...AGREEMENT_FILE_TYPES], limit: "10mb" }),
+	express.raw({ type: [...AGREEMENT_DOCUMENT_TYPES], limit: "10mb" }),
 	contratos.anexar,
 );
 router.delete(
-	"/contratos/:id/documentos/:arquivoId",
+	"/contratos/:id/documentos/:documentoId",
 	gestaoContratos,
 	validarId,
-	contratos.excluirArquivo,
+	contratos.excluirDocumento,
 );
-router.get("/contratos/:id/documentos/:arquivoId", gestaoContratos, validarId, contratos.arquivo);
+router.get(
+	"/contratos/:id/documentos/:documentoId",
+	gestaoContratos,
+	validarId,
+	contratos.documento,
+);
 
 router.get("/opcoes-cadastro", autorizar("administrador", "gerente", "corretor"), opcoesCadastro);
 router.post("/contatos", autorizar("administrador", "gerente", "corretor"), contatos.salvar);

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import * as z from "zod";
 
-import { AGREEMENT_FILE_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+import { AGREEMENT_DOCUMENT_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
 import { API_URL, CABECALHOS_API, COOKIE_SESSAO } from "@/lib/api-server";
 import { arquivoBinario, pdfDeContrato, ROTAS_API } from "@/lib/rotas-api";
@@ -67,7 +67,7 @@ async function encaminhar(
 		// Documentos de contatos aceitam também imagens (RG, comprovantes fotografados).
 		const formatos: readonly string[] =
 			documento ?
-				caminho.startsWith("contratos/") ? AGREEMENT_FILE_TYPES
+				caminho.startsWith("contratos/") ? AGREEMENT_DOCUMENT_TYPES
 				: caminho.startsWith("contatos/") ? CONTACT_DOCUMENT_TYPES
 				: ["application/pdf"]
 			:	CONTACT_PHOTO_TYPES;

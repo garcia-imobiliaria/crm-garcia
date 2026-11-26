@@ -1,10 +1,23 @@
-// Consultas da tabela `objetos`. As referências a um objeto ficam listadas em `SOLTO`: uma tabela
-// nova que aponte para objetos entra ali.
+// Consultas da tabela `objetos`.
 import type { Executor } from "../comum/tipos";
 
+/**
+ * Tabelas que apontam para objetos (`objeto_id`). Um teste compara a lista com as chaves
+ * estrangeiras do banco: uma tabela nova que guarde arquivos entra aqui.
+ */
+export const REFERENCIAS = [
+	"imovel_fotos",
+	"arquivo_fotos",
+	"imovel_documentos",
+	"contato_documentos",
+	"contato_fotos",
+	"contrato_documentos",
+] as const;
+
 /** Condição sobre `o` (o objeto) verdadeira quando nada o referencia. */
-const SOLTO = `NOT EXISTS (SELECT 1 FROM imovel_fotos WHERE objeto_id = o.id)
-	AND NOT EXISTS (SELECT 1 FROM arquivo_fotos WHERE objeto_id = o.id)`;
+const SOLTO = REFERENCIAS.map(
+	(tabela) => `NOT EXISTS (SELECT 1 FROM ${tabela} WHERE objeto_id = o.id)`,
+).join(" AND ");
 
 /**
  * Insere o objeto se o total guardado, com ele, não passar do limite. A trava de transação

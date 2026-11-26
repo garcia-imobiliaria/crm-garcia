@@ -667,7 +667,7 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	).dados;
 	expect(atualizado.dados.externo).toBe(true);
 	expect("garantia" in atualizado.dados && atualizado.dados.garantia).toBe("seguro");
-	expect(atualizado.arquivos).toHaveLength(3);
+	expect(atualizado.documentos).toHaveLength(3);
 	await page.goto(
 		`/imovel/00000000-0000-4000-8000-000000000000/editar?vistoria=1&contrato=${contrato.id}&modalidade=locacao`,
 	);

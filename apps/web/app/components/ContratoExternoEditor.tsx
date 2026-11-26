@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import {
 	AGREEMENT_SIGNING_CITY,
-	agreementFileResponse,
+	agreementDocumentResponse,
 	agreementWriteResponse,
 	contactDetailResponse,
 	contactSpouseResponse,
@@ -238,7 +238,7 @@ export default function ContratoExternoEditor({
 			if (arquivo)
 				await enviarArquivo(
 					`/contratos/${resposta.dados.id}/documentos`,
-					agreementFileResponse,
+					agreementDocumentResponse,
 					arquivo,
 				);
 			router.push(voltar);
