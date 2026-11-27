@@ -81,6 +81,12 @@ jobs:
           SMTP_USER: ${{ secrets.PREVIEW_SMTP_USER }}
           SMTP_PASS: ${{ secrets.PREVIEW_SMTP_PASS }}
           SMTP_FROM: ${{ secrets.PREVIEW_SMTP_FROM }}
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+        # Files go to R2 under this deployment's prefix (staging or preview/<branch>); an
+        # environment only deletes its own keys. R2's region is always "auto".
         run: |
           origem="https://${{ steps.names.outputs.panel_host }}"
           url=$(bunx vercel@66.6.0 deploy --yes \
@@ -93,7 +99,14 @@ jobs:
             --env SMTP_PORT="$SMTP_PORT" \
             --env SMTP_USER="$SMTP_USER" \
             --env SMTP_PASS="$SMTP_PASS" \
-            --env SMTP_FROM="$SMTP_FROM" | tail -n 1)
+            --env SMTP_FROM="$SMTP_FROM" \
+            --env ARMAZENAMENTO=s3 \
+            --env ARMAZENAMENTO_PREFIXO=${{ steps.names.outputs.storage_prefix }} \
+            --env S3_ENDPOINT="$S3_ENDPOINT" \
+            --env S3_BUCKET="$S3_BUCKET" \
+            --env S3_REGION=auto \
+            --env S3_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" \
+            --env S3_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY" | tail -n 1)
           [[ "$url" == https://* ]] || { echo "Vercel did not return a deployment URL: $url"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
       # A wrong bypass secret answers 302 to Vercel's login; a crash answers 500.
@@ -104,6 +117,14 @@ jobs:
           curl --fail --silent --show-error --max-time 60 --retry 3 --retry-all-errors \
             -H "x-vercel-protection-bypass: $API_PROTECTION_BYPASS" \
             "${{ steps.api.outputs.url }}/health"
+      # Writes, streams back and deletes a 1 MB object on R2 from the deployed function.
+      - name: Check the storage
+        env:
+          API_PROTECTION_BYPASS: ${{ secrets.VERCEL_API_BYPASS_SECRET }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 \
+            -H "x-vercel-protection-bypass: $API_PROTECTION_BYPASS" \
+            "${{ steps.api.outputs.url }}/health/armazenamento"
       - name: Deploy the panel
         id: web
         env:

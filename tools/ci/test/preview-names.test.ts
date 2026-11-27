@@ -8,6 +8,7 @@ describe("previewNames", () => {
 			environment: "staging",
 			neonBranch: "dev",
 			panelHost: "crm-garcia-staging.vercel.app",
+			storagePrefix: "staging",
 		});
 	});
 
@@ -16,6 +17,7 @@ describe("previewNames", () => {
 			environment: "preview",
 			neonBranch: "preview/feat-vercel-previews",
 			panelHost: "crm-garcia-feat-vercel-previews.vercel.app",
+			storagePrefix: "preview/feat-vercel-previews",
 		});
 	});
 
@@ -40,6 +42,14 @@ describe("previewNames", () => {
 		const names = previewNames({ branch: "staging", prefix: "crm-garcia" });
 		expect(names.panelHost).not.toBe("crm-garcia-staging.vercel.app");
 		expect(names.neonBranch).toBe("preview/staging");
+		expect(names.storagePrefix).toBe("preview/staging");
+	});
+
+	test("the storage prefix is a valid key start for every branch", () => {
+		for (const branch of ["dev", "Fix/Contratos__PDF--v2.", `feat/${"a".repeat(80)}`, "staging"])
+			expect(previewNames({ branch, prefix: "crm" }).storagePrefix).toMatch(
+				/^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*$/,
+			);
 	});
 
 	test("rejects a prefix that is not a DNS label part", () => {
