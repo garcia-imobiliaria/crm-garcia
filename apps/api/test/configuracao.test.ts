@@ -76,6 +76,47 @@ describe("origensCors", () => {
 });
 
 describe("problemasDeConfiguracao", () => {
+	test("na Vercel o armazenamento precisa ser S3, com bucket e chaves", () => {
+		const comS3 = {
+			ARMAZENAMENTO: "s3",
+			ARMAZENAMENTO_PREFIXO: "preview/feat-x",
+			S3_ENDPOINT: "https://conta.r2.cloudflarestorage.com",
+			S3_BUCKET: "crm-garcia-dev",
+			S3_ACCESS_KEY_ID: "chave",
+			S3_SECRET_ACCESS_KEY: "segredo",
+		};
+		expect(problemasDeConfiguracao({ ...producao, VERCEL: "1", ...comS3 })).toEqual([]);
+		expect(problemasDeConfiguracao({ ...producao, VERCEL: "1" })).toEqual([
+			"Na Vercel o disco não guarda arquivos: configure ARMAZENAMENTO=s3 e as variáveis S3_*.",
+		]);
+		const { S3_BUCKET: _bucket, S3_SECRET_ACCESS_KEY: _segredo, ...incompleto } = comS3;
+		expect(problemasDeConfiguracao({ ...producao, VERCEL: "1", ...incompleto })).toEqual([
+			"ARMAZENAMENTO=s3 precisa de S3_BUCKET, S3_SECRET_ACCESS_KEY.",
+		]);
+		// Fora da produção vale o mesmo: o armazenamento quebrado só apareceria no primeiro envio.
+		expect(problemasDeConfiguracao({ JWT_SECRET: segredo, ...incompleto })).toHaveLength(1);
+	});
+
+	test("armazenamento, prefixo e limite inválidos bloqueiam", () => {
+		expect(problemasDeConfiguracao({ ...producao, ARMAZENAMENTO: "ftp" })).toEqual([
+			"ARMAZENAMENTO deve ser disco ou s3 (recebido: ftp).",
+		]);
+		expect(problemasDeConfiguracao({ ...producao, ARMAZENAMENTO_PREFIXO: "../fora" })).toEqual([
+			"ARMAZENAMENTO_PREFIXO inválido (../fora): use segmentos minúsculos separados por /, como staging ou preview/feat-x.",
+		]);
+		expect(problemasDeConfiguracao({ ...producao, ARMAZENAMENTO_LIMITE: "8GB" })).toEqual([
+			"ARMAZENAMENTO_LIMITE deve ser um número de bytes maior que zero (recebido: 8GB).",
+		]);
+		expect(
+			problemasDeConfiguracao({
+				...producao,
+				ARMAZENAMENTO: "disco",
+				ARMAZENAMENTO_PREFIXO: "local",
+				ARMAZENAMENTO_LIMITE: "1000",
+			}),
+		).toEqual([]);
+	});
+
 	test("produção completa não tem problemas", () => {
 		expect(problemasDeConfiguracao(producao)).toEqual([]);
 		const {

@@ -3,6 +3,7 @@ import express from "express";
 
 import { confiancaProxy, origensCors } from "./configuracao";
 import * as grupoOlxController from "./controllers/grupoOlxController";
+import * as saude from "./controllers/saudeController";
 import * as vitrine from "./controllers/vitrineController";
 import imovelRoutes from "./routes/imovelRoutes";
 import usuarioRoutes from "./routes/usuarioRoutes";
@@ -30,6 +31,7 @@ app.use("/api", (req, res, next) => {
 	next();
 });
 app.get("/health", (req, res) => res.json({ status: "ok" }));
+app.get("/health/armazenamento", saude.armazenamento);
 
 app.get("/publico/imoveis", vitrine.listar);
 app.get("/publico/imoveis/:id", vitrine.buscar);

@@ -11,6 +11,8 @@ import transacao from "../comum/transacao";
 import { driverDoAmbiente } from "./drivers";
 import * as repositorio from "./repositorio";
 
+import type { Driver } from "./drivers";
+
 /** Limite padrão do total guardado: 8 GB (o R2 cobra acima de 10 GB). */
 const LIMITE_PADRAO = 8 * 1024 ** 3;
 
@@ -171,4 +173,39 @@ export function cabecalhos(
 		"X-Content-Type-Options": "nosniff",
 		"Content-Security-Policy": "default-src 'none'",
 	};
+}
+
+/** Tamanho do objeto da verificação: grande o bastante para passar por mais de uma parte. */
+const BYTES_VERIFICACAO = 1024 * 1024;
+
+/**
+ * Verifica o armazenamento de ponta a ponta: grava um objeto de teste sob
+ * `<prefixo>/verificacao/`, lê de volta em fluxo conferindo o hash e o apaga. Não passa pela
+ * tabela de objetos.
+ *
+ * @param driver - Onde verificar; o do ambiente por padrão.
+ *
+ * @returns O tamanho do objeto e quanto levou.
+ *
+ * @throws {Error} Quando os bytes lidos diferem dos gravados ou o objeto continua depois de
+ *   apagado; uma falha do driver propaga o erro dele.
+ */
+export async function verificar(driver: Driver = driverDoAmbiente()) {
+	const inicio = performance.now();
+	const chave = `${prefixo()}/verificacao/${randomUUID()}`;
+	const bytes = new Uint8Array(BYTES_VERIFICACAO).map((_, posicao) => (posicao * 7) % 256);
+	const esperado = createHash("sha256").update(bytes).digest("hex");
+	await driver.gravar(chave, bytes, "application/octet-stream");
+	try {
+		const corpo = await driver.ler(chave);
+		const lido = corpo && new Uint8Array(await new Response(corpo).arrayBuffer());
+		if (!lido || createHash("sha256").update(lido).digest("hex") !== esperado)
+			throw new Error(`O armazenamento devolveu outros bytes em ${chave}.`);
+		await driver.apagar(chave);
+		if ((await driver.ler(chave)) !== undefined)
+			throw new Error(`O armazenamento não apagou ${chave}.`);
+		return { bytes: BYTES_VERIFICACAO, ms: Math.round(performance.now() - inicio) };
+	} finally {
+		await driver.apagar(chave);
+	}
 }

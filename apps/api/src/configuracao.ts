@@ -1,6 +1,8 @@
 // Leitura e validação das variáveis de ambiente da API. Funções puras: recebem o ambiente.
 import net from "node:net";
 
+import { CHAVE } from "@crm/domain/src/armazenamento/drivers";
+
 /** Variáveis de ambiente, como `process.env`. */
 export type Ambiente = Readonly<Partial<Record<string, string>>>;
 
@@ -113,6 +115,44 @@ export function segredoJwt(): string {
 	return segredo;
 }
 
+/** Variáveis que o driver S3 do Bun precisa. */
+const VARIAVEIS_S3 = ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"];
+
+/**
+ * Problemas do armazenamento: driver, prefixo, limite e, na Vercel, o disco (que não guarda
+ * nada entre chamadas). Valem em qualquer ambiente, porque um armazenamento quebrado só
+ * apareceria no primeiro envio.
+ *
+ * @param env - Variáveis de ambiente.
+ *
+ * @returns Mensagens em pt-BR, uma por problema.
+ */
+function problemasDeArmazenamento(env: Ambiente): string[] {
+	const problemas: string[] = [];
+	const driver = env.ARMAZENAMENTO?.trim() || "disco";
+	if (driver !== "disco" && driver !== "s3")
+		problemas.push(`ARMAZENAMENTO deve ser disco ou s3 (recebido: ${driver}).`);
+	else if (driver === "disco" && env.VERCEL)
+		problemas.push(
+			"Na Vercel o disco não guarda arquivos: configure ARMAZENAMENTO=s3 e as variáveis S3_*.",
+		);
+	if (driver === "s3") {
+		const faltando = VARIAVEIS_S3.filter((nome) => !env[nome]?.trim());
+		if (faltando.length) problemas.push(`ARMAZENAMENTO=s3 precisa de ${faltando.join(", ")}.`);
+	}
+	const prefixo = env.ARMAZENAMENTO_PREFIXO?.trim();
+	if (prefixo && !CHAVE.test(prefixo))
+		problemas.push(
+			`ARMAZENAMENTO_PREFIXO inválido (${prefixo}): use segmentos minúsculos separados por /, como staging ou preview/feat-x.`,
+		);
+	const limite = env.ARMAZENAMENTO_LIMITE?.trim();
+	if (limite && !(/^\d+$/.test(limite) && Number(limite) > 0))
+		problemas.push(
+			`ARMAZENAMENTO_LIMITE deve ser um número de bytes maior que zero (recebido: ${limite}).`,
+		);
+	return problemas;
+}
+
 /**
  * Problemas do ambiente que impedem a API de iniciar com segurança. O segredo dos tokens e o
  * formato de `TRUST_PROXY` valem sempre; com `NODE_ENV=production` também o banco, o endereço
@@ -128,6 +168,7 @@ export function problemasDeConfiguracao(env: Ambiente): string[] {
 		problemas.push("Configure JWT_SECRET com pelo menos 32 bytes.");
 	const proxy = lerProxy(env.TRUST_PROXY);
 	if ("erro" in proxy) problemas.push(proxy.erro);
+	problemas.push(...problemasDeArmazenamento(env));
 	if (env.NODE_ENV !== "production") return problemas;
 
 	const faltando = ["DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME"].filter(

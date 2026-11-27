@@ -611,3 +611,25 @@ test("feed externo permanece desativado ou protegido e não libera XML parcial",
 		else process.env.OLX_FEED_TOKEN = anterior;
 	}
 });
+
+test("verificação do armazenamento: 200 quando grava, lê e apaga; 503 quando o driver falha", async () => {
+	const certa = await publico("/health/armazenamento");
+	expect(certa.status).toBe(200);
+	expect(JSON.parse(certa.text)).toMatchObject({
+		sucesso: true,
+		bytes: 1024 * 1024,
+	});
+	const ocupado = path.join(pastaFotosTeste, "ocupado");
+	fs.writeFileSync(ocupado, "");
+	process.env.UPLOAD_DIR = ocupado;
+	try {
+		const quebrada = await publico("/health/armazenamento");
+		expect(quebrada.status).toBe(503);
+		expect(Object.keys(JSON.parse(quebrada.text) as object).sort()).toEqual([
+			"mensagem",
+			"sucesso",
+		]);
+	} finally {
+		process.env.UPLOAD_DIR = pastaFotosTeste;
+	}
+});
