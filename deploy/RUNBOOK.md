@@ -44,7 +44,18 @@ navegador ──HTTPS──> painel (Vercel, gru1) ──bypass──> API (Verc
 
 Crie uma caixa SMTP de teste gratuita (Mailtrap Email Sandbox ou similar) e anote host, porta (587 ou 465), usuário, senha e um remetente qualquer.
 
-### 1.4 GitHub
+### 1.4 Cloudflare R2 (arquivos enviados)
+
+Fotos, documentos e fotos de contatos ficam num bucket do R2 (decisão D9). Um bucket só serve a homologação e todas as prévias; cada ambiente grava e apaga só sob o próprio prefixo (`staging/`, `preview/<branch>/`).
+
+1. Crie a conta em <https://dash.cloudflare.com> e ative o R2 (o plano gratuito pede um cartão; cobra só acima de 10 GB guardados, e os envios param em 8 GB, `ARMAZENAMENTO_LIMITE`).
+2. R2 → Create bucket: nome `crm-garcia-dev`, **privado** (sem acesso público), dica de local **Eastern North America** (`enam`; o R2 não tem região na América do Sul, e esta é a mais próxima).
+3. No bucket, Settings → Object lifecycle rules: regra que apaga objetos com prefixo `preview/` depois de **30 dias**. As prévias fechadas deixam os arquivos para essa regra.
+4. R2 → Manage API tokens → Create API token: permissão **Object Read & Write**, só para esse bucket. Anote o Access Key ID, o Secret Access Key e o endpoint `https://<account-id>.r2.cloudflarestorage.com`.
+
+Só fotos de imóveis de dados reais podem ir para o R2 antes da produção; documentos pessoais de clientes, não (D9, LGPD).
+
+### 1.5 GitHub
 
 Em Settings → Secrets and variables → Actions do repositório:
 
@@ -60,8 +71,13 @@ Em Settings → Secrets and variables → Actions do repositório:
 | Segredo  | `VERCEL_API_BYPASS_SECRET`  | Segredo de bypass do `crm-garcia-api` (1.2, passo 4)      |
 | Segredo  | `PREVIEW_JWT_SECRET`        | Gere com `openssl rand -base64 48`                        |
 | Segredo  | `PREVIEW_SMTP_HOST`, `PREVIEW_SMTP_PORT`, `PREVIEW_SMTP_USER`, `PREVIEW_SMTP_PASS`, `PREVIEW_SMTP_FROM` | Caixa de teste (1.3) |
+| Segredo  | `S3_ENDPOINT`               | Endpoint do R2 (1.4, passo 4)                             |
+| Segredo  | `S3_BUCKET`                 | Nome do bucket (`crm-garcia-dev`)                         |
+| Segredo  | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Token do R2 limitado ao bucket (1.4, passo 4) |
 
-### 1.5 Primeira publicação e primeiro administrador
+Depois de publicar a API, o workflow chama `/health/armazenamento`: grava, lê e apaga 1 MB sob o prefixo do ambiente. Sem os segredos do R2, a API recusa iniciar na Vercel e a publicação falha.
+
+### 1.6 Primeira publicação e primeiro administrador
 
 1. Rode o workflow **Preview** num push em `dev`, ou abra um PR para `dev`. As migrações criam as tabelas no branch `dev` do Neon.
 2. Crie o administrador no branch `dev`. Use a connection string **direta** (sem `-pooler`) do branch, copiada do painel do Neon:
@@ -73,11 +89,11 @@ Em Settings → Secrets and variables → Actions do repositório:
 
    As variáveis exatas estão em `packages/domain/src/usuarios/administradorInicial.ts`. As prévias criadas depois copiam os usuários do `dev`. Prévias que já existiam não recebem o novo usuário: feche e reabra o PR, ou apague o branch `preview/<branch>` no Neon e publique de novo.
 3. Hermano e os demais entram com usuários do próprio app, criados pelo administrador.
-4. Opcional, enquanto não há dados do Imobzi (2.1): preencha a homologação vazia com dados fictícios. Sem fotos, porque a Vercel ainda não guarda arquivos (F-02). As prévias criadas depois copiam esses dados.
+4. Opcional, enquanto não há dados do Imobzi (2.1): preencha a homologação vazia com dados fictícios, com fotos (ficam no R2 sob `staging/`). As prévias criadas depois copiam esses dados e mostram as mesmas fotos, mas não as apagam.
 
    ```bash
    SEED_BASE_URL='https://<prefixo>-staging.vercel.app' SEED_ADMIN_EMAIL='...' SEED_ADMIN_PASSWORD='...' \
-     bun run db:seed --no-photos
+     bun run db:seed
    ```
 
 ## 2. Uso diário
@@ -90,13 +106,13 @@ Em Settings → Secrets and variables → Actions do repositório:
 
 ### 2.1 Dados do Imobzi na homologação
 
-A API do Imobzi não responde mais (401 em 24/11/2026; a assinatura não é paga há cerca de dois meses). O workflow de importação foi removido. Os dados virão da cópia local do Hermano, anonimizados antes de chegar ao Neon (F-17). Nenhum dado real de pessoas vai para a nuvem. Até lá, use o seed (1.5).
+A API do Imobzi não responde mais (401 em 24/11/2026; a assinatura não é paga há cerca de dois meses). O workflow de importação foi removido. Os dados virão da cópia local do Hermano, anonimizados antes de chegar ao Neon (F-17). Nenhum dado real de pessoas vai para a nuvem. Até lá, use o seed (1.6).
 
 ## 3. O que ainda não funciona na nuvem
 
 | Falha | Resolve |
 | --- | --- |
-| Fotos e documentos enviados se perdem (disco da função) e a Vercel limita o corpo a 4,5 MB. | F-02 (R2) |
+| A Vercel limita o corpo da requisição a 4,5 MB: fotos e PDFs maiores não sobem. | F-02b (fotos reduzidas no navegador) e a hospedagem de produção (PDFs) |
 | PDF de contratos: sem LibreOffice na Vercel. Use o Word. | F-04 (Gotenberg) |
 | O limite de tentativas de login vale por instância, e a exclusão automática de documentos de contatos não roda. | F-03 |
 | Não há dados do Imobzi na homologação (2.1). | F-17 |

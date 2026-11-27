@@ -8,6 +8,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { criarBancoDescartavel, opcoesPool } from "@crm/database";
+import { driverDisco } from "@crm/domain/src/armazenamento/drivers";
 import { REFERENCIAS } from "@crm/domain/src/armazenamento/repositorio";
 import * as armazenamento from "@crm/domain/src/armazenamento/servico";
 import { ErroDominio } from "@crm/domain/src/comum/erros";
@@ -274,4 +275,35 @@ test("foto importada do Imobzi: guarda a primeira e não deixa objeto ao repetir
 		[contatoId],
 	);
 	expect(await armazenamento.lerBytes(foto?.objeto_id ?? "")).toEqual(Buffer.from(primeira));
+});
+
+test("a verificação grava, lê em fluxo e apaga um objeto de teste sob o prefixo", async () => {
+	const resultado = await armazenamento.verificar();
+	expect(resultado).toMatchObject({ bytes: 1024 * 1024 });
+	// O arquivo de teste não fica no armazenamento.
+	const pastaVerificacao = path.join(pasta, "local", "verificacao");
+	expect(fs.existsSync(pastaVerificacao) ? fs.readdirSync(pastaVerificacao) : []).toEqual([]);
+});
+
+test("a verificação falha quando o armazenamento devolve outros bytes", async () => {
+	const disco = driverDisco(pasta);
+	const corrompido = {
+		...disco,
+		ler: async (chave: string) =>
+			(await disco.ler(chave)) && new Blob([new Uint8Array(1024 * 1024)]).stream(),
+	};
+	await expect(armazenamento.verificar(corrompido)).rejects.toThrow(/outros bytes/);
+});
+
+test("a verificação falha quando o objeto continua lá depois de apagado", async () => {
+	const disco = driverDisco(pasta);
+	const ignoradas: string[] = [];
+	const naoApaga = {
+		...disco,
+		apagar: async (chave: string) => {
+			ignoradas.push(chave);
+		},
+	};
+	await expect(armazenamento.verificar(naoApaga)).rejects.toThrow(/não apagou/);
+	await Promise.all(ignoradas.map((chave) => disco.apagar(chave)));
 });

@@ -17,7 +17,8 @@ export interface Driver {
 	apagar(chave: string): Promise<void>;
 }
 
-const CHAVE = /^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*$/;
+/** Forma de uma chave (e de um prefixo): segmentos minúsculos separados por `/`. */
+export const CHAVE = /^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*$/;
 
 /**
  * Confere a chave: segmentos minúsculos separados por `/`, sem `..` nem caminho absoluto.

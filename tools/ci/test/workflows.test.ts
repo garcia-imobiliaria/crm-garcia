@@ -296,6 +296,27 @@ describe("preview.yml", () => {
 		expect(steps[panelCheck]?.run).toContain("--fail");
 	});
 
+	test("the API stores files on S3 under the branch's prefix, checked before the panel", () => {
+		const job = deploy();
+		const steps = job?.steps ?? [];
+		const api = position(job, (step) => step.id === "api");
+		const storageCheck = position(job, (step) =>
+			(step.run ?? "").includes("/health/armazenamento"),
+		);
+		const web = position(job, (step) => step.id === "web");
+		const run = steps[api]?.run ?? "";
+		expect(run).toContain("ARMAZENAMENTO=s3");
+		expect(run).toContain("ARMAZENAMENTO_PREFIXO=${{ steps.names.outputs.storage_prefix }}");
+		for (const nome of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"]) {
+			expect(run).toContain(`--env ${nome}=`);
+			expect(steps[api]?.env?.[nome]).toBe(`\${{ secrets.${nome} }}`);
+		}
+		expect(storageCheck).toBeGreaterThan(api);
+		expect(web).toBeGreaterThan(storageCheck);
+		expect(steps[storageCheck]?.run).toContain("x-vercel-protection-bypass");
+		expect(steps[storageCheck]?.run).toContain("--fail");
+	});
+
 	test("prints the API's runtime logs when a deployment fails", () => {
 		const logs = deploy()?.steps.find((step) => (step.run ?? "").includes("logs"));
 		expect(logs?.if).toBe("failure() && steps.api.outputs.url");
