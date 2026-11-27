@@ -218,9 +218,13 @@ Re-scoped on 2026-11-23 ([hosting](decisions/hosting.md)): from one review previ
 ### F-17 Anonymized Imobzi data in the cloud
 
 - **Problem:** the cloud deployments need the agency's real catalog to be useful, but no cloud environment may hold real people's data before production ([hosting](decisions/hosting.md)).
-- **Acceptance:**
-  - An anonymizer (pure function, unit tests first) replaces names, CPF/CNPJ (valid fakes), phones and emails with fakes seeded by the record id, so a re-import gives the same fakes. Everything else about a property stays real, including the full address, titles, listing texts, links, photos and the map point (user decision, 2026-11-24); owners' full names, documents, phones and emails inside a text are covered. Panel users are not touched.
-  - Data reaches the Neon branch `dev` from Hermano's local copy (revised 2026-11-24: Imobzi's API answers 401, the agency stopped paying about two months before, and the workflow is removed). The format is open until the copy arrives. Records are anonymized in memory **before** they are written (revised 2026-11-24: importing first and anonymizing after would leave raw data in Neon and its history). One transaction, rolled back if any CPF, CNPJ, phone or email seen in the source is in the target. Logs show counts only.
-  - Photos are links to Imobzi and may already be broken: check them when the copy arrives; copying them to storage is F-02.
-- **Out of scope:** the production import (once, into the empty production database, D2).
-- **User actions:** get Hermano's copy (database dump, export folder, photos) over a private channel, outside the repository.
+- **Source (2026-11-27):** Hermano's copy of 2026-11-26 (a pg_dump 18 of his CRM database, our schema at migration 0010 plus the tables of his `Cadastro` branch, and 1,092 photo files). He froze it: it also feeds the production import (M1-07). Imobzi's API answers 401 since 2026-11-24.
+- **Acceptance (revised 2026-11-27, `apps/api/scripts/copia-local/`, runbook 2.1):**
+  - The copy is restored twice on the developer's machine (raw and copy); every script refuses a database that is not local.
+  - `preparar` drops the `cadastro_*` tables and the contact photos stored in the database (real people, and migration 0014 refuses them), then runs our migrations.
+  - `anonimizar` runs in one transaction with triggers off, so history, dates and retention do not change. Contacts (name, CPF/CNPJ, RG, phones, e-mail, spouse, bank data), agreement parties (a party that is a contact, by id, document or name, gets that contact's fake), owners in mapped areas, key holders and Hermano's users (`Usuário importado N`, inactive) become stable fakes keyed by record id. Other texts are covered (documents, phones, e-mails, known full names). Properties stay real, including full address, titles, texts, links, photos and the map point (user decision, 2026-11-24); people's home addresses stay (2026-11-27). Contact search keys are rebuilt.
+  - `verificar` collects every CPF, CNPJ, phone, e-mail and multi-word person name of the raw copy and scans every row of every table of the anonymized one; it writes the dump only when none survives. Logs show counts only.
+  - `carregar` replaces the Neon branch `dev` with the dump in one transaction (direct connection, PostgreSQL 16 or later, refused when the target has contacts with real e-mails) and keeps the team's accounts that were there.
+  - Photos stay links to Imobzi; copying the 1,092 local files to storage is F-02c.
+- **Out of scope:** the production import (once, into the empty production database, D2); the `Cadastro` feature, reviewed separately.
+- **User actions:** run steps 2.1 of the runbook on the real copy; the agent checks the result with read-only queries.

@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Changed
 
 - On the cloud previews and staging, uploaded photos and documents are kept (Cloudflare R2) instead of being lost.
+- Staging can hold the agency's real catalog from Hermano's copy, with every person (contacts, agreement parties, owners in mapped areas, users) replaced by stable fakes on this machine before anything reaches the cloud.
 - Property and contact documents, contact photos and agreement documents are kept in storage instead of the database, byte for byte. Removing one, replacing a contact photo, deleting a property or the 45-day retention also removes the file.
 - Photos larger than 2560 px or 1.5 MB are saved as JPEG of at most 2560 px, without metadata.
 - Removing a photo from a gallery no longer removes it from the archive record of a closing: the archive keeps its own copy of the photos, which never changes.
@@ -18,7 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Removed
 
-- The manual Imobzi import workflow of 0.1.0, which never ran successfully: Imobzi's API no longer answers. The anonymizer stays, for another source of the data.
+- The manual Imobzi import workflow of 0.1.0, which never ran successfully: Imobzi's API no longer answers. The anonymized importer it fed is replaced by the local-copy scripts.
 
 ### Security
 
