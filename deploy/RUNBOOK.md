@@ -89,7 +89,7 @@ Depois de publicar a API, o workflow chama `/health/armazenamento`: grava, lê e
 
    As variáveis exatas estão em `packages/domain/src/usuarios/administradorInicial.ts`. As prévias criadas depois copiam os usuários do `dev`. Prévias que já existiam não recebem o novo usuário: feche e reabra o PR, ou apague o branch `preview/<branch>` no Neon e publique de novo.
 3. Hermano e os demais entram com usuários do próprio app, criados pelo administrador.
-4. Opcional, enquanto não há dados do Imobzi (2.1): preencha a homologação vazia com dados fictícios, com fotos (ficam no R2 sob `staging/`). As prévias criadas depois copiam esses dados e mostram as mesmas fotos, mas não as apagam.
+4. Opcional, antes de carregar os dados reais (2.1), que substituem tudo: preencha a homologação vazia com dados fictícios, com fotos (ficam no R2 sob `staging/`). As prévias criadas depois copiam esses dados e mostram as mesmas fotos, mas não as apagam.
 
    ```bash
    SEED_BASE_URL='https://<prefixo>-staging.vercel.app' SEED_ADMIN_EMAIL='...' SEED_ADMIN_PASSWORD='...' \
@@ -104,9 +104,49 @@ Depois de publicar a API, o workflow chama `/health/armazenamento`: grava, lê e
 - **Banco de uma prévia estragado:** apague o branch `preview/<branch>` no painel do Neon e rode o workflow de novo (push no PR). Ele recria o branch a partir do `dev`.
 - **Limites gratuitos:** o Neon free tem cerca de 10 branches. Feche PRs parados para liberar branches.
 
-### 2.1 Dados do Imobzi na homologação
+### 2.1 Dados reais anonimizados na homologação
 
-A API do Imobzi não responde mais (401 em 24/11/2026; a assinatura não é paga há cerca de dois meses). O workflow de importação foi removido. Os dados virão da cópia local do Hermano, anonimizados antes de chegar ao Neon (F-17). Nenhum dado real de pessoas vai para a nuvem. Até lá, use o seed (1.6).
+A API do Imobzi não responde mais (401 em 24/11/2026). Os dados vêm da cópia local do Hermano (o `.7z` de 26/11/2026, congelado nessa data), anonimizada **nesta máquina** antes de ir para o Neon (F-17). A cópia bruta nunca sai daqui: os scripts recusam um banco que não seja local, e só o despejo verificado vai para a nuvem.
+
+Os imóveis ficam reais: endereço, textos, links, fotos e ponto no mapa. Nomes, CPF/CNPJ, RG, telefones, e-mails e dados bancários de contatos, partes de contratos, proprietários de áreas mapeadas e de quem guarda a chave viram fictícios estáveis. Uma parte de contrato que é contato recebe o fictício dele. Os endereços das pessoas ficam. Nos demais textos, documentos, telefones, e-mails e nomes completos são cobertos (`[nome]`, `[fone]`). Os usuários do Hermano viram `Usuário importado N`, inativos. As tabelas do cadastro público (ramo `Cadastro`) e as fotos de contatos não vão.
+
+Precisa de Docker e do `pg_dump`/`pg_restore` 18 (`postgresql-client-18`). Use pastas fora do repositório (aqui, `~/copia-hermano`).
+
+1. Extraia o `.7z` (senha no gerenciador de senhas) para `~/copia-hermano`. Ele traz `crm-imobzi.dump`, `fotos/` e `manifesto-fotos.csv`.
+2. Suba um PostgreSQL 18 só local e restaure a cópia duas vezes: `bruto` fica como chegou, `copia` é anonimizada.
+
+   ```bash
+   docker run -d --name crm-copia-pg18 -e POSTGRES_PASSWORD=copia-local -p 127.0.0.1:5442:5432 \
+     -v ~/copia-hermano:/carga:ro postgres:18
+   for banco in bruto copia; do
+     docker exec crm-copia-pg18 createdb -U postgres "$banco"
+     docker exec crm-copia-pg18 pg_restore --no-owner --no-privileges -U postgres -d "$banco" /carga/crm-imobzi.dump
+   done
+   ```
+
+3. Prepare, anonimize e verifique (cada passo mostra só contagens). O último grava o despejo só se nenhum CPF, CNPJ, telefone, e-mail ou nome completo da cópia bruta sobrou:
+
+   ```bash
+   cd apps/api
+   export BRUTO_URL=postgresql://postgres:copia-local@127.0.0.1:5442/bruto
+   export COPIA_URL=postgresql://postgres:copia-local@127.0.0.1:5442/copia
+   bun scripts/copia-local/preparar.ts
+   bun scripts/copia-local/anonimizar.ts
+   DESPEJO=~/copia-hermano/copia-anonimizada.dump bun scripts/copia-local/verificar.ts
+   ```
+
+   Se `verificar.ts` disser que algo sobrou, nada foi gravado: avise o agente com as contagens, que nunca mostram o dado.
+4. Carregue na homologação com a connection string **direta** (sem `-pooler`) do branch `dev` do Neon. O script recusa um destino local, pelo pooler, com PostgreSQL abaixo de 16 ou com contatos de e-mail real. Ele apaga o banco do `dev`, restaura o despejo e devolve as contas da equipe que já estavam lá; as do seed (`@teste.example`) saem.
+
+   ```bash
+   DESTINO_URL='postgresql://...ep-....sa-east-1.aws.neon.tech/neondb?sslmode=require' \
+   DESPEJO=~/copia-hermano/copia-anonimizada.dump bun scripts/copia-local/carregar.ts
+   ```
+
+5. As prévias criadas depois copiam esses dados. As que já existiam ficam com os antigos: feche e reabra o PR.
+6. Limpe: `docker rm -f crm-copia-pg18` e apague `~/copia-hermano`. Guarde só o `.7z`, para a importação de produção (M1-07).
+
+Repetir é seguro: os fictícios saem do id de cada registro, então outra carga dá os mesmos nomes.
 
 ## 3. O que ainda não funciona na nuvem
 
@@ -115,7 +155,6 @@ A API do Imobzi não responde mais (401 em 24/11/2026; a assinatura não é paga
 | A Vercel limita o corpo da requisição a 4,5 MB: fotos e PDFs maiores não sobem. | F-02b (fotos reduzidas no navegador) e a hospedagem de produção (PDFs) |
 | PDF de contratos: sem LibreOffice na Vercel. Use o Word. | F-04 (Gotenberg) |
 | O limite de tentativas de login vale por instância, e a exclusão automática de documentos de contatos não roda. | F-03 |
-| Não há dados do Imobzi na homologação (2.1). | F-17 |
 
 ## 4. Primeira publicação
 

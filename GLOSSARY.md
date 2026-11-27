@@ -140,6 +140,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `publicar_portais` | publish to portals | Property is included in the portal feed. | `imoveis.publicar_portais` |
 | `mapeamento` / `erros` / `avisos` | mapping / errors / warnings | Feature mapping and checks per property; `erros` block the export. | `contracts/olx.ts` |
 | `imobzi_id` | Imobzi id | Id of the record in Imobzi, the previous CRM it was imported from. | `imoveis`, `contatos`, `apps/api/scripts/imobzi/` |
+| `copia-local` (cópia local) | local copy | Hermano's database dump, restored on this machine, upgraded and anonymized there before the checked dump goes to staging. The raw copy never leaves the machine. | `apps/api/scripts/copia-local/`, `deploy/RUNBOOK.md` 2.1 |
 | `armazenamento` | storage | Where uploaded files are kept. | `domain/armazenamento/` |
 | `objeto` | stored object | A file kept in storage, named by its key. Not `arquivo`, which is the archive, nor `chave`, which is a contact's identity key. | `objetos`, `domain/armazenamento/` |
 | `geocodificacao` | geocoding | Address to coordinates through Google Geocoding. | `POST /api/geocodificacao` |
