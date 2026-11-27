@@ -34,6 +34,22 @@ const ids = {
 };
 
 /**
+ * Pool de um banco descartável. Como o pool compartilhado, registra a conexão ociosa que o
+ * `DROP DATABASE ... WITH (FORCE)` da limpeza derruba, em vez de deixá-la como erro não tratado.
+ *
+ * @param nome - Nome do banco.
+ *
+ * @returns O pool.
+ */
+function abrir(nome: string | undefined): Pool {
+	const pool = new Pool(opcoesPool(process.env, nome));
+	pool.on("error", (erro) => {
+		console.error("Conexão ociosa de teste caiu:", erro.message);
+	});
+	return pool;
+}
+
+/**
  * As mesmas pessoas reais nos dois bancos.
  *
  * @param pool - Banco a preencher.
@@ -122,8 +138,8 @@ function urlDe(nome: string): string {
 beforeAll(async () => {
 	for (let vez = 0; vez < 2; vez++) bancos.push(await criarBancoDescartavel(process.env));
 	const [deBruto, deCopia] = bancos;
-	bruto = new Pool(opcoesPool(process.env, deBruto?.nome));
-	copia = new Pool(opcoesPool(process.env, deCopia?.nome));
+	bruto = abrir(deBruto?.nome);
+	copia = abrir(deCopia?.nome);
 	await semear(bruto);
 	await semear(copia);
 });
@@ -218,7 +234,7 @@ test("anonimiza sem gatilhos, refaz as chaves, e a verificação limpa grava o d
 test("a carga troca o destino pelo despejo e mantém só as contas da equipe", async () => {
 	const destino = await criarBancoDescartavel(process.env);
 	bancos.push(destino);
-	const pool = new Pool(opcoesPool(process.env, destino.nome));
+	const pool = abrir(destino.nome);
 	try {
 		await pool.query(
 			"INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES ('Admin', 'admin@agencia.com.br', 'h1', 'administrador'), ('Seed', 'gerente.ab12@teste.example', 'h2', 'gerente')",

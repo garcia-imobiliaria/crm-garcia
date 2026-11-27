@@ -1,5 +1,7 @@
 // Cópia local no banco (F-17): prepara a cópia restaurada, anonimiza numa transação sem gatilhos,
 // verifica contra a cópia bruta e só então grava o despejo que vai para a nuvem.
+import { Pool } from "pg";
+
 import { migrar } from "@crm/database";
 
 import {
@@ -14,7 +16,7 @@ import { pessoaFicticia } from "./pessoas";
 import { CHAVE_MANTIDA, cobrirJson } from "./textos";
 import { colherReais, contarSobreviventes, TABELAS_DA_AGENCIA } from "./verificacao";
 
-import type { Pool, PoolClient } from "pg";
+import type { PoolClient } from "pg";
 
 import type { LinhaContato } from "./anonimizacao";
 import type { Sobreviventes, Tabela } from "./verificacao";
@@ -51,6 +53,23 @@ const TRATADAS: Readonly<Record<string, ReadonlySet<string>>> = {
 };
 
 const TIPOS_DE_TEXTO = new Set(["text", "varchar", "bpchar", "jsonb", "json", "_text", "_varchar"]);
+
+/**
+ * Abre uma conexão com o banco. Uma conexão ociosa que o servidor derruba (o Neon fecha as
+ * paradas; um `DROP DATABASE ... WITH (FORCE)` também) vira uma linha no log, sem dados, em vez de
+ * derrubar o processo.
+ *
+ * @param url - URL de conexão.
+ *
+ * @returns O pool, com uma conexão.
+ */
+export function abrirPool(url: string): Pool {
+	const pool = new Pool({ connectionString: url, max: 1 });
+	pool.on("error", (erro) => {
+		console.error(`Uma conexão ociosa com o PostgreSQL caiu: ${descreverFalha(erro)}`);
+	});
+	return pool;
+}
 
 /**
  * Recusa um banco que não está nesta máquina: a cópia bruta nunca sai dela.
