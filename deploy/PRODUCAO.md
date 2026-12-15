@@ -234,21 +234,30 @@ Não entram no backup: `/etc/crm-garcia/producao.env`, `/etc/crm-garcia/backup.e
 
 ### 8.1 Google Drive (uma vez)
 
-Use a conta Google Workspace do **proprietário** (garcia@garciaimoveis.com.br, a confirmar com ele): a pasta fica no "Meu Drive" dele, só ele a abre, e não deve ser compartilhada. No servidor:
+Use a conta Google Workspace do **proprietário** (garcia@garciaimoveis.com.br): a pasta fica no "Meu Drive" dele, só ele a abre, e não deve ser compartilhada.
+
+O servidor não tem navegador, então a autorização passa por duas máquinas: o `rclone config` no servidor mostra um comando `rclone authorize`; você o roda num computador com navegador, entra com a conta do proprietário e cola de volta no servidor o código que aparece.
+
+**App próprio no Google Cloud (uma vez).** O app do Google que vem com o rclone é compartilhado por todos os seus usuários e esbarra no limite de autorizações (`Erro 403: rate_limit_exceeded`). Com a conta do proprietário, em [console.cloud.google.com](https://console.cloud.google.com):
+
+1. **Novo projeto** `crm-garcia-backup`; em **APIs e serviços → Biblioteca**, ative a **Google Drive API**.
+2. **Tela de consentimento OAuth** (ou **Google Auth Platform**): nome `CRM Garcia backup`, público **Interno** (só contas `@garciaimoveis.com.br`; sem verificação do Google e sem a autorização expirar em 7 dias). Em **Acesso a dados**, adicione o escopo `.../auth/drive.file`.
+3. **Clientes → Criar cliente**, tipo **App para computador**, nome `rclone`. Guarde o ID e a chave secreta do cliente no gerenciador de senhas da empresa.
+
+No servidor (o `servidor.sh` já instalou o rclone):
 
 ```bash
-sudo apt install -y rclone
 rclone config
 ```
 
 Responda:
 
 1. `n` (novo remoto), nome **`gdrive-crm`**, tipo **`drive`** (Google Drive).
-2. `client_id` e `client_secret`: deixe em branco (Enter).
+2. `client_id` e `client_secret`: os do app próprio.
 3. `scope`: escolha **`drive.file`** (o rclone só enxerga o que ele mesmo criou, não o resto do Drive).
 4. `service_account_file`: em branco. "Edit advanced config?": `n`.
-5. "Use web browser to automatically authenticate?": **`n`** (o servidor não tem navegador). O rclone mostra um comando `rclone authorize "drive" "..."`.
-6. Num computador com navegador, instale o rclone ([rclone.org/downloads](https://rclone.org/downloads/)), rode esse comando, entre com a conta do proprietário e autorize. Copie o código que aparece no terminal e cole no servidor.
+5. "Use web browser to automatically authenticate?": **`n`**. O rclone mostra um comando `rclone authorize "drive" "..."`, que já leva o app próprio.
+6. Num computador com navegador, instale o rclone (no Ubuntu ou WSL, `sudo apt install -y rclone`; outros sistemas: [rclone.org/downloads](https://rclone.org/downloads/)) e rode esse comando inteiro. No WSL, abra no navegador do Windows o link `http://127.0.0.1:53682/...` que ele mostra. Entre com a conta do proprietário, autorize e cole no servidor o código entre `--->` e `<---End paste`.
 7. "Configure this as a Shared Drive?": `n`. Confirme com `y` e saia com `q`.
 
 Se o Google recusar com "app bloqueado", o administrador do Workspace precisa liberar o rclone em Admin → Segurança → Controles de API. Depois:
