@@ -128,11 +128,28 @@ jobs:
           printf '%s\n' "$GHCR_TOKEN" | servidor "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin >/dev/null"
           servidor "VERSAO=$VERSAO IMAGEM=$IMAGEM bash -s" <<'EOF'
           set -euo pipefail
-          printf 'CRM_VERSAO=%s\nCRM_IMAGEM=%s\n' "$VERSAO" "$IMAGEM" > /etc/crm-garcia/versao.env.novo
           crm() {
-            docker compose --env-file /etc/crm-garcia/producao.env --env-file /etc/crm-garcia/versao.env.novo \
+            docker compose --env-file /etc/crm-garcia/producao.env --env-file "$versao" \
               -f /opt/crm-garcia/deploy/compose.yml "$@"
           }
+          # Migrações só avançam: backup antes de implantar. Um servidor novo ainda não tem banco
+          # com tabelas e nada a perder; qualquer outra falha cancela a implantação.
+          versao=/etc/crm-garcia/versao.env
+          tabelas=0
+          if [[ -n $(crm ps -q db) ]]; then
+            tabelas=$(crm exec -T db psql -U crm -d crm_imobiliario -At \
+              -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
+          fi
+          if ((tabelas > 0)); then
+            TZ=America/Sao_Paulo /opt/crm-garcia/deploy/backup.sh || {
+              echo "Backup falhou; implantação cancelada. Se outro backup estava em andamento, rode de novo." >&2
+              exit 1
+            }
+          else
+            echo "Banco sem tabelas (servidor novo): implantação sem backup antes."
+          fi
+          versao=/etc/crm-garcia/versao.env.novo
+          printf 'CRM_VERSAO=%s\nCRM_IMAGEM=%s\n' "$VERSAO" "$IMAGEM" > "$versao"
           crm pull --quiet
           crm up -d --wait --wait-timeout 300 --remove-orphans
           mv /etc/crm-garcia/versao.env.novo /etc/crm-garcia/versao.env
@@ -146,9 +163,18 @@ jobs:
         env:
           CRM_ORIGEM: ${{ vars.CRM_ORIGEM }}
           SITE_ORIGEM: ${{ vars.SITE_ORIGEM }}
+          VERIFICAR_SITE: ${{ vars.VERIFICAR_SITE }}
         run: |
           set -euo pipefail
-          for url in "$CRM_ORIGEM/login" "$SITE_ORIGEM/"; do
+          urls=("$CRM_ORIGEM/login")
+          # Até o DNS do site apontar para o servidor, o Caddy não tem certificado para ele
+          # (PRODUCAO.md, 1.2): a variável VERIFICAR_SITE=sim liga a conferência depois da troca.
+          if [[ ${VERIFICAR_SITE:-} == sim ]]; then
+            urls+=("$SITE_ORIGEM/")
+          else
+            echo "::notice::Site não conferido: defina VERIFICAR_SITE=sim no ambiente producao depois da troca do DNS (PRODUCAO.md, 1.2)."
+          fi
+          for url in "${urls[@]}"; do
             curl -fsS -o /dev/null --retry 5 --retry-all-errors --retry-delay 5 "$url"
             echo "OK $url"
           done

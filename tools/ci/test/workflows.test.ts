@@ -509,6 +509,181 @@ describe("deploy.yml", () => {
 			const publicacao = chamadas.find((chamada) => chamada.comando.includes("bash -s"));
 			expect(publicacao?.entrada).toMatch(/docker image prune -af\b/);
 		});
+
+		describe("the script it runs on the server", () => {
+			/** How the fake server is set up for one run. */
+			interface Servidor {
+				bancoNoAr: boolean;
+				tabelas: number;
+				backupFalha?: boolean;
+			}
+
+			/**
+			 * Runs the deploy script that the step sends to the server, with a fake `docker` and a fake
+			 * `backup.sh`, and the server's folders moved to a temporary one.
+			 *
+			 * @param servidor - Whether the database is running, how many tables it has and whether
+			 *   the backup fails.
+			 *
+			 * @returns Exit status, output and the commands run, in order.
+			 */
+			function rodarNoServidor(servidor: Servidor) {
+				const roteiro = rodarPasso().chamadas.find((chamada) =>
+					chamada.comando.includes("bash -s"),
+				)?.entrada;
+				const pasta = mkdtempSync(join(tmpdir(), "deploy-servidor-"));
+				const config = join(pasta, "etc");
+				const raiz = join(pasta, "opt");
+				const bin = join(pasta, "bin");
+				const registro = join(pasta, "comandos.log");
+				for (const diretorio of [config, join(raiz, "deploy"), bin])
+					mkdirSync(diretorio, { recursive: true });
+				writeFileSync(join(config, "versao.env"), "CRM_VERSAO=antiga\n");
+				writeFileSync(
+					join(bin, "docker"),
+					[
+						"#!/usr/bin/env bash",
+						'echo "docker $*" >>"$REGISTRO"',
+						'if [[ $* == *" ps -q db"* ]]; then [[ -z $BANCO_NO_AR ]] || echo abc123; fi',
+						'if [[ $* == *"pg_tables"* ]]; then echo "$TABELAS"; fi',
+						"exit 0",
+					].join("\n"),
+				);
+				writeFileSync(
+					join(raiz, "deploy", "backup.sh"),
+					[
+						"#!/usr/bin/env bash",
+						'echo "backup.sh TZ=$TZ" >>"$REGISTRO"',
+						'[[ -z $BACKUP_FALHA ]] || { echo "Outro backup está em andamento." >&2; exit 1; }',
+					].join("\n"),
+				);
+				chmodSync(join(bin, "docker"), 0o755);
+				chmodSync(join(raiz, "deploy", "backup.sh"), 0o755);
+				const resultado = spawnSync(
+					"bash",
+					[
+						"-c",
+						(roteiro ?? "")
+							.replaceAll("/etc/crm-garcia", config)
+							.replaceAll("/opt/crm-garcia", raiz),
+					],
+					{
+						encoding: "utf8",
+						env: {
+							PATH: `${bin}:${process.env.PATH ?? ""}`,
+							REGISTRO: registro,
+							BANCO_NO_AR: servidor.bancoNoAr ? "1" : "",
+							TABELAS: String(servidor.tabelas),
+							BACKUP_FALHA: servidor.backupFalha ? "1" : "",
+							VERSAO: "b".repeat(40),
+							IMAGEM: "ghcr.io/dono/repo",
+						},
+					},
+				);
+				const comandos = readFileSync(registro, "utf8").trim().split("\n");
+				return {
+					status: resultado.status,
+					saida: resultado.stdout + resultado.stderr,
+					comandos,
+					versao: readFileSync(join(config, "versao.env"), "utf8"),
+				};
+			}
+
+			const posicao = (comandos: string[], trecho: string) =>
+				comandos.findIndex((comando) => comando.includes(trecho));
+
+			test("backs up a database with tables, in Brasília time, before pulling the new images", () => {
+				const { status, comandos } = rodarNoServidor({ bancoNoAr: true, tabelas: 30 });
+				expect(status).toBe(0);
+				expect(posicao(comandos, "backup.sh TZ=America/Sao_Paulo")).toBeGreaterThanOrEqual(0);
+				expect(posicao(comandos, "backup.sh")).toBeLessThan(posicao(comandos, " pull"));
+			});
+
+			test("stops before pulling and keeps the current version when the backup fails", () => {
+				const { status, saida, comandos, versao } = rodarNoServidor({
+					bancoNoAr: true,
+					tabelas: 30,
+					backupFalha: true,
+				});
+				expect(status).not.toBe(0);
+				expect(posicao(comandos, " pull")).toBe(-1);
+				expect(versao).toBe("CRM_VERSAO=antiga\n");
+				expect(saida).toContain("rode de novo");
+			});
+
+			test("skips the backup and says so when there is no database to lose", () => {
+				for (const servidor of [
+					{ bancoNoAr: false, tabelas: 0 },
+					{ bancoNoAr: true, tabelas: 0 },
+				]) {
+					const { status, saida, comandos, versao } = rodarNoServidor(servidor);
+					expect(status).toBe(0);
+					expect(posicao(comandos, "backup.sh")).toBe(-1);
+					expect(posicao(comandos, " pull")).toBeGreaterThanOrEqual(0);
+					expect(saida).toContain("sem backup");
+					expect(versao).toContain(`CRM_VERSAO=${"b".repeat(40)}`);
+				}
+			});
+		});
+	});
+});
+
+describe("deploy.yml site check", () => {
+	/**
+	 * Runs the step that checks the panel and the site, with a fake `curl` that records each URL.
+	 *
+	 * @param verificarSite - Value of the `VERIFICAR_SITE` variable of the environment.
+	 *
+	 * @returns Exit status, output and the URLs fetched.
+	 */
+	function conferir(verificarSite: string) {
+		const passo = workflow(".github/workflows/deploy.yml").jobs.servidor?.steps.find(
+			(step) => step.name === "Check the panel and the site",
+		);
+		const pasta = mkdtempSync(join(tmpdir(), "deploy-curl-"));
+		const registro = join(pasta, "urls.log");
+		writeFileSync(join(pasta, "curl"), '#!/usr/bin/env bash\necho "${@: -1}" >>"$REGISTRO"\n');
+		chmodSync(join(pasta, "curl"), 0o755);
+		writeFileSync(registro, "");
+		const resultado = spawnSync(
+			"bash",
+			["--noprofile", "--norc", "-eo", "pipefail", "-c", passo?.run ?? ""],
+			{
+				encoding: "utf8",
+				env: {
+					PATH: `${pasta}:${process.env.PATH ?? ""}`,
+					REGISTRO: registro,
+					CRM_ORIGEM: "https://crm.exemplo.com.br",
+					SITE_ORIGEM: "https://exemplo.com.br",
+					VERIFICAR_SITE: verificarSite,
+				},
+			},
+		);
+		return {
+			status: resultado.status,
+			saida: resultado.stdout,
+			urls: readFileSync(registro, "utf8").trim().split("\n"),
+		};
+	}
+
+	test("checks only the panel, with a notice, until the site's DNS points to the server", () => {
+		const { status, saida, urls } = conferir("");
+		expect(status).toBe(0);
+		expect(urls).toEqual(["https://crm.exemplo.com.br/login"]);
+		expect(saida).toMatch(/^::notice::.*VERIFICAR_SITE/m);
+	});
+
+	test("checks the panel and the site once VERIFICAR_SITE is sim", () => {
+		const { status, urls } = conferir("sim");
+		expect(status).toBe(0);
+		expect(urls).toEqual(["https://crm.exemplo.com.br/login", "https://exemplo.com.br/"]);
+	});
+
+	test("takes VERIFICAR_SITE from the producao environment's variables", () => {
+		const passo = workflow(".github/workflows/deploy.yml").jobs.servidor?.steps.find(
+			(step) => step.name === "Check the panel and the site",
+		);
+		expect(passo?.env?.VERIFICAR_SITE).toBe("${{ vars.VERIFICAR_SITE }}");
 	});
 });
 
