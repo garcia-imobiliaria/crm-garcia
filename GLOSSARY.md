@@ -148,6 +148,13 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `email` | e-mail (SMTP; Mailpit in tests) | Outgoing mail, used for password reset. | `domain/comum/email.ts` |
 | `conversaoPdf` | PDF conversion | Word and spreadsheet to PDF through local LibreOffice. | `domain/contratos/conversaoPdf.ts` |
 
+## Operations (Operação)
+
+| Term (code) | English name (tests/docs) | Meaning | Where |
+| --- | --- | --- | --- |
+| `implantacao` (implantação) / `implantar` | deploy | Putting a version of the system on a server. Not `publicar`, which is putting a property on the showcase or the portals. | `.github/workflows/deploy.yml`, `deploy/PRODUCAO.md` |
+| `reversao` (reversão) | rollback | An implantação of an earlier version; data and migrations stay as they are. | `deploy/PRODUCAO.md` 4 |
+
 ## Status values
 
 Values are exact, as in the Drizzle schema (`check`) or the shared contracts. Sets marked "not checked" are enforced only by the API (or not at all).

@@ -1,0 +1,18 @@
+# Constrói as imagens da API e do painel a partir do código local, com o nome que compose.yml
+# monta de CRM_IMAGEM e CRM_VERSAO (ex.: CRM_IMAGEM=crm-garcia/local e CRM_VERSAO=local).
+# Só para ensaios locais (deploy/PRODUCAO.md, seção 9) e para emergências no servidor.
+#   docker compose --env-file ARQUIVO -f deploy/compose.yml -f deploy/compose.build.yml build
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:-}
+        NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID: ${NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID:-}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}

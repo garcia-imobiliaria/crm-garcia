@@ -2,7 +2,7 @@
 
 Internal real-estate CRM (listings, contacts, closings, public showcase) for a single agency. User-facing text and domain code are in Brazilian Portuguese (pt-BR); keep that language for identifiers, messages, and UI. Tooling, contributor docs, and commits are in English.
 
-**Not live yet.** There is no production deployment and no backwards-compatibility requirement. Schema, API contracts, routes, file layout, and dependencies may change freely when the work justifies it. Prefer the clean change over a shim, alias, or deprecation path. Exception: keep the mapping in the Imobzi import scripts working, since it migrates real agency data. Remove this paragraph when the system goes live.
+**Not live yet.** There is no production deployment and no backwards-compatibility requirement. Schema, API contracts, routes, file layout, and dependencies may change freely when the work justifies it. Prefer the clean change over a shim, alias, or deprecation path. Exception: keep the mapping in the Imobzi import scripts working, since it migrates real agency data. The system goes live when real agency data is first loaded into production (M1-07, `deploy/PRODUCAO.md` 1.2): remove this paragraph then.
 
 ## Layout
 
