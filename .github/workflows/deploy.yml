@@ -120,13 +120,14 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # O token do workflow só vale durante esta execução; o servidor sai do registro no fim.
-          printf '%s\n' "$GHCR_TOKEN" | ssh -o StrictHostKeyChecking=yes -o BatchMode=yes "$SERVIDOR" \
-            "VERSAO=$VERSAO IMAGEM=$IMAGEM ATOR=$GITHUB_ACTOR bash -s" <<'EOF'
+          servidor() { ssh -o StrictHostKeyChecking=yes -o BatchMode=yes "$SERVIDOR" "$@"; }
+          # O token do workflow só vale durante esta execução; o servidor sai do registro no fim,
+          # mesmo se a publicação falhar. Login e publicação são chamadas separadas: o token vai
+          # pela entrada do login, e o roteiro pela entrada da publicação.
+          trap 'servidor "docker logout ghcr.io >/dev/null" || true' EXIT
+          printf '%s\n' "$GHCR_TOKEN" | servidor "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin >/dev/null"
+          servidor "VERSAO=$VERSAO IMAGEM=$IMAGEM bash -s" <<'EOF'
           set -euo pipefail
-          read -r token
-          printf '%s\n' "$token" | docker login ghcr.io -u "$ATOR" --password-stdin >/dev/null
-          trap 'docker logout ghcr.io >/dev/null' EXIT
           printf 'CRM_VERSAO=%s\nCRM_IMAGEM=%s\n' "$VERSAO" "$IMAGEM" > /etc/crm-garcia/versao.env.novo
           crm() {
             docker compose --env-file /etc/crm-garcia/producao.env --env-file /etc/crm-garcia/versao.env.novo \
@@ -136,7 +137,9 @@ jobs:
           crm up -d --wait --wait-timeout 300 --remove-orphans
           mv /etc/crm-garcia/versao.env.novo /etc/crm-garcia/versao.env
           echo "$(date -Is) $VERSAO" >> /opt/crm-garcia/publicacoes.log
-          docker image prune -f >/dev/null
+          # Imagens sem contêiner, inclusive as de publicações anteriores (têm tag, então -a). Uma
+          # reversão baixa de novo do registro.
+          docker image prune -af >/dev/null
           crm ps
           EOF
       - name: Check the panel and the site
