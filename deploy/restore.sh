@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restaura um backup feito por backup.sh: banco e volume de uploads. Ver deploy/RUNBOOK.md.
+# Restaura um backup feito por backup.sh: banco e volume de uploads. Ver deploy/PRODUCAO.md, seção 8.5.
 #
 # Uso: deploy/restore.sh [--substituir] ultimo|AAAA-MM-DD|AAAA-MM-DD_HHMMSS|PASTA
 #   ultimo / data / nome  procura em BACKUP_DIR e, se não achar, baixa de BACKUP_REMOTO
