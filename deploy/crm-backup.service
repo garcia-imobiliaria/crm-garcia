@@ -1,4 +1,4 @@
-# Backup noturno do CRM Garcia. Instalação e conferência: deploy/RUNBOOK.md, seção 8.
+# Backup noturno do CRM Garcia. Instalação e conferência: deploy/PRODUCAO.md, seção 8.
 [Unit]
 Description=Backup do CRM Garcia (banco e uploads para o Google Drive)
 Wants=network-online.target

@@ -2,7 +2,8 @@
 # Backup do CRM: dump do banco (pg_dump -Fc) e arquivo tar das fotos e documentos, numa pasta
 # AAAA-MM-DD_HHMMSS em BACKUP_DIR, copiada para BACKUP_REMOTO (Google Drive) com rclone. Mantém
 # os BACKUP_MANTER mais novos aqui e no remoto. Sai com código diferente de zero em qualquer falha
-# e avisa o monitor (BACKUP_AVISO_URL). Agendado pelo crm-backup.timer; ver deploy/RUNBOOK.md.
+# e avisa o monitor (BACKUP_AVISO_URL). Agendado pelo crm-backup.timer e rodado antes de cada
+# implantação pelo workflow Deploy; ver deploy/PRODUCAO.md, seção 8.
 set -euo pipefail
 umask 077
 
