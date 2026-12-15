@@ -20,6 +20,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Fixed
 
+- The browser tab shows the Garcia logo instead of Vercel's, on the panel and on the site.
+- A deploy to production no longer ends green without updating the server when the database is already running.
 - After saving a contact, sections opened on its page no longer close by themselves, and a contact opened for editing from the list no longer goes back to the editor.
 
 ### Removed
