@@ -438,11 +438,11 @@ describe("deploy.yml", () => {
 		/**
 		 * Runs the step's script with a fake `ssh` that records each call instead of connecting.
 		 *
-		 * @param falharPublicacao - Makes the call that runs the deploy script exit with 1.
+		 * @param falharImplantacao - Makes the call that runs the deploy script exit with 1.
 		 *
 		 * @returns The step's exit status and the ssh calls, in order.
 		 */
-		function rodarPasso(falharPublicacao = false) {
+		function rodarPasso(falharImplantacao = false) {
 			const pasta = mkdtempSync(join(tmpdir(), "deploy-ssh-"));
 			const registro = join(pasta, "chamadas");
 			mkdirSync(registro);
@@ -454,7 +454,7 @@ describe("deploy.yml", () => {
 					'numero=$(find "$REGISTRO" -name "*.cmd" | wc -l)',
 					`printf '%s' "$comando" >"$REGISTRO/$numero.cmd"`,
 					'cat >"$REGISTRO/$numero.in"',
-					'[[ -z $FALHAR_PUBLICACAO || $comando != *"bash -s"* ]] || exit 1',
+					'[[ -z $FALHAR_IMPLANTACAO || $comando != *"bash -s"* ]] || exit 1',
 				].join("\n"),
 			);
 			chmodSync(join(pasta, "ssh"), 0o755);
@@ -466,7 +466,7 @@ describe("deploy.yml", () => {
 					env: {
 						PATH: `${pasta}:${process.env.PATH ?? ""}`,
 						REGISTRO: registro,
-						FALHAR_PUBLICACAO: falharPublicacao ? "1" : "",
+						FALHAR_IMPLANTACAO: falharImplantacao ? "1" : "",
 						GHCR_TOKEN: TOKEN,
 						SERVIDOR: "crm@192.0.2.10",
 						VERSAO: "a".repeat(40),
@@ -491,10 +491,10 @@ describe("deploy.yml", () => {
 			);
 			expect(chamadas[login]?.comando).toContain("--password-stdin");
 			expect(chamadas[login]?.entrada).toBe(`${TOKEN}\n`);
-			const publicacao = chamadas.findIndex((chamada) => chamada.comando.includes("bash -s"));
-			expect(chamadas[publicacao]?.entrada).toContain("crm pull");
+			const implantacao = chamadas.findIndex((chamada) => chamada.comando.includes("bash -s"));
+			expect(chamadas[implantacao]?.entrada).toContain("crm pull");
 			expect(login).toBeGreaterThanOrEqual(0);
-			expect(login).toBeLessThan(publicacao);
+			expect(login).toBeLessThan(implantacao);
 			expect(chamadas.every((chamada) => !chamada.comando.includes(TOKEN))).toBe(true);
 		});
 
@@ -506,8 +506,8 @@ describe("deploy.yml", () => {
 
 		test("removes the images of earlier deploys, not only the untagged ones", () => {
 			const { chamadas } = rodarPasso();
-			const publicacao = chamadas.find((chamada) => chamada.comando.includes("bash -s"));
-			expect(publicacao?.entrada).toMatch(/docker image prune -af\b/);
+			const implantacao = chamadas.find((chamada) => chamada.comando.includes("bash -s"));
+			expect(implantacao?.entrada).toMatch(/docker image prune -af\b/);
 		});
 
 		describe("the script it runs on the server", () => {

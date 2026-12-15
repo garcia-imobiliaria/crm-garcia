@@ -1,5 +1,5 @@
 # Produção do CRM Garcia num servidor só: banco, API, painel e site, e Caddy (HTTPS). Só o Caddy
-# publica portas. As imagens vêm do GitHub Container Registry, publicadas pelo workflow Deploy
+# expõe portas. As imagens vêm do GitHub Container Registry, enviadas pelo workflow Deploy
 # (.github/workflows/deploy.yml); ver deploy/PRODUCAO.md.
 # Uso no servidor (atalho `crm`):
 #   docker compose --env-file /etc/crm-garcia/producao.env -f /opt/crm-garcia/deploy/compose.yml up -d --wait
