@@ -153,6 +153,7 @@ jobs:
           crm pull --quiet
           crm up -d --wait --wait-timeout 300 --remove-orphans
           mv /etc/crm-garcia/versao.env.novo /etc/crm-garcia/versao.env
+          versao=/etc/crm-garcia/versao.env
           echo "$(date -Is) $VERSAO" >> /opt/crm-garcia/implantacoes.log
           # Imagens sem contêiner, inclusive as de implantações anteriores (têm tag, então -a). Uma
           # reversão baixa de novo do registro.
