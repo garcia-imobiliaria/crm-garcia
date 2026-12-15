@@ -59,7 +59,9 @@ Abra **outro** terminal e confirme que `ssh crm@IP_DO_SERVIDOR` entra sem senha.
 O DNS de `garciaimoveis.com.br` é administrado onde os servidores DNS do Registro.br apontam. Em duas etapas:
 
 1. **Agora:** crie `A crm` com o IP do servidor (e `AAAA crm` com o IPv6, se houver), TTL 3600. Baixe para 300 o TTL dos registros `@` e `www` atuais, para a troca da etapa 2 valer rápido.
-2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup: troque `@` (A/AAAA) e `www` para o IP do servidor.
+2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup: troque `@` (A/AAAA) e `www` para o IP do servidor. Quando `dig +short garciaimoveis.com.br` mostrar o IP do servidor, defina `VERIFICAR_SITE=sim` no ambiente `producao` do GitHub (2.2) para o workflow passar a conferir o site.
+
+   A importação dos dados reais é a entrada no ar do sistema: na mesma hora, remova o parágrafo **Not live yet** do `AGENTS.md` (num PR para `dev`). A partir dela, esquema e contratos da API precisam continuar compatíveis com os dados de produção.
 
 **Não altere** os registros de e-mail (MX, SPF, DKIM, DMARC) nem os de verificação do Google. Conferir: `dig +short crm.garciaimoveis.com.br`. O Caddy só obtém o certificado de cada nome depois que ele aponta para o servidor; até a etapa 2, o log do Caddy mostra falhas para `garciaimoveis.com.br`, e isso é esperado.
 
@@ -87,6 +89,7 @@ Em **Settings → Environments → New environment**, crie `producao`. Em **Depl
 | Variável | `CRM_ORIGEM` | `https://crm.garciaimoveis.com.br` |
 | Variável | `SITE_ORIGEM` | `https://garciaimoveis.com.br` (vira `NEXT_PUBLIC_SITE_URL`) |
 | Variável | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Chave de navegador restrita aos dois domínios, e o ID do mapa. |
+| Variável | `VERIFICAR_SITE` | Deixe sem definir até o DNS do site apontar para o servidor (1.2, etapa 2); depois, `sim`. Sem ela, o workflow confere só o painel e deixa um aviso. |
 
 As variáveis `NEXT_PUBLIC_*` são embutidas na imagem do painel: mudar uma exige publicar de novo.
 
@@ -110,9 +113,11 @@ O atalho `crm`, criado pelo `servidor.sh` no `~/.bashrc`, equivale a:
 docker compose --env-file /etc/crm-garcia/producao.env --env-file /etc/crm-garcia/versao.env -f /opt/crm-garcia/deploy/compose.yml
 ```
 
-### 2.4 Publicar
+### 2.4 Implantar
 
-Em **Actions → Deploy → Run workflow**, rode em `main`. O workflow constrói as imagens, copia `deploy/` para o servidor, entra no registro com um token que só vale durante a execução, sobe tudo com `up -d --wait` e confere o painel e o site. Na primeira subida a API cria o esquema no banco vazio. Até o DNS do site mudar (1.2, etapa 2), a conferência do site falha: isso é esperado.
+Em **Actions → Deploy → Run workflow**, rode em `main`. O workflow constrói as imagens, copia `deploy/` para o servidor, entra no registro com um token que só vale durante a execução, sobe tudo com `up -d --wait` e confere o painel (e o site, com `VERIFICAR_SITE=sim`). Na primeira subida a API cria o esquema no banco vazio.
+
+Antes de baixar as imagens, o workflow roda o backup (seção 8) e cancela a implantação se ele falhar. Só quando o banco ainda não tem tabelas (a primeira implantação num servidor novo) ele pula o backup e diz isso no log. Por isso, configure o backup (seção 8) antes da segunda implantação.
 
 ### 2.5 Primeiro administrador
 
@@ -132,7 +137,7 @@ O comando só funciona com o banco sem usuários (a senha fica no histórico do 
 
 ## 3. Atualização regular
 
-Cada push em `main` publica sozinho (workflow **Deploy**). Antes de publicar uma versão com migração, faça um backup: `sudo systemctl start crm-backup.service` (seção 8.4). Migrações novas rodam quando a API reinicia; se uma falhar, a API não sobe, o workflow falha e o motivo aparece em `crm logs api`.
+Cada push em `main` implanta sozinho (workflow **Deploy**), sempre com um backup antes (2.4): o mesmo do horário noturno, aqui e no Drive. Se a implantação cair no horário do backup noturno, ela falha com "outro backup em andamento"; rode o workflow de novo. Migrações novas rodam quando a API reinicia; se uma falhar, a API não sobe, o workflow falha e o motivo aparece em `crm logs api`.
 
 Cada publicação fica registrada em `/opt/crm-garcia/publicacoes.log` (data e commit). `/etc/crm-garcia/versao.env` só muda quando todos os serviços sobem saudáveis.
 
@@ -146,7 +151,7 @@ tail -n 5 /opt/crm-garcia/publicacoes.log     # a penúltima linha é a versão 
 
 Em **Actions → Deploy → Run workflow**, informe em `versao` o commit (SHA completo) dessa publicação. As imagens dele já estão no registro: o workflow não reconstrói, só copia os arquivos de `deploy/` daquela versão e sobe as imagens dela.
 
-Migrações não são desfeitas. Se a versão revertida tinha aplicado uma migração, o código anterior passa a rodar sobre o schema novo; mudanças que só acrescentam colunas ou tabelas costumam funcionar. Se não funcionar, restaure o backup feito antes da atualização.
+Migrações não são desfeitas. Se a versão revertida tinha aplicado uma migração, o código anterior passa a rodar sobre o schema novo; mudanças que só acrescentam colunas ou tabelas costumam funcionar. Se não funcionar, restaure o backup que o workflow fez antes da atualização (8.5).
 
 ## 5. Logs e situação
 
