@@ -43,8 +43,11 @@ KbdInteractiveAuthentication no
 PermitRootLogin no
 EOF
 sshd -t
+# Lê a configuração inteira antes de procurar: `sshd -T | grep -q` faria o sshd morrer de SIGPIPE
+# quando o grep para no primeiro achado, e o pipefail acusaria uma falha que não existe.
+config_sshd=$(sshd -T)
 for opcao in 'passwordauthentication no' 'kbdinteractiveauthentication no' 'permitrootlogin no'; do
-	if ! sshd -T | grep -qx "$opcao"; then
+	if ! grep -qx "$opcao" <<<"$config_sshd"; then
 		echo "O sshd não ficou com '$opcao'; confira /etc/ssh/sshd_config e sshd_config.d." >&2
 		exit 1
 	fi
