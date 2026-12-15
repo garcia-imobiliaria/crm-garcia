@@ -35,12 +35,20 @@ chown crm:crm /home/crm/.ssh/authorized_keys
 chmod 600 /home/crm/.ssh/authorized_keys
 
 echo "== SSH só por chave, sem root"
-cat >/etc/ssh/sshd_config.d/99-crm.conf <<'EOF'
+# O sshd fica com o primeiro valor que lê, e lê sshd_config.d em ordem alfabética: o prefixo 00
+# passa à frente do 50-cloud-init.conf das imagens da nuvem, que pode ligar a senha.
+cat >/etc/ssh/sshd_config.d/00-crm.conf <<'EOF'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
 EOF
 sshd -t
+for opcao in 'passwordauthentication no' 'kbdinteractiveauthentication no' 'permitrootlogin no'; do
+	if ! sshd -T | grep -qx "$opcao"; then
+		echo "O sshd não ficou com '$opcao'; confira /etc/ssh/sshd_config e sshd_config.d." >&2
+		exit 1
+	fi
+done
 systemctl reload ssh
 
 echo "== Firewall: 22, 80 e 443"
