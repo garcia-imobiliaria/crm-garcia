@@ -511,3 +511,13 @@ describe("deploy.yml", () => {
 		});
 	});
 });
+
+describe("servidor.sh", () => {
+	test("its sshd settings sort before cloud-init's, since sshd keeps the first value it reads", () => {
+		const arquivo = /\/etc\/ssh\/sshd_config\.d\/([\w.-]+\.conf)/.exec(
+			text("deploy/servidor.sh"),
+		)?.[1];
+		expect(arquivo).toBeDefined();
+		expect([arquivo, "50-cloud-init.conf"].sort()[0]).toBe(arquivo);
+	});
+});
