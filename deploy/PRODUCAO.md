@@ -37,11 +37,22 @@ navegador ──HTTPS──> caddy (80/443) ──> web (painel e site, Next :30
 
 ### 1.1 Rodar o preparo
 
+Os comandos rodam no **seu computador**, na raiz do repositório. Primeiro, confira que o root aceita a sua chave (sem ela o script para no começo):
+
+```bash
+ssh -o PasswordAuthentication=no root@IP_DO_SERVIDOR true && echo chave ok
+```
+
+Se pedir senha ou recusar, rode `ssh-copy-id root@IP_DO_SERVIDOR` (pede a senha de root uma vez) e confira de novo. Depois:
+
 ```bash
 scp deploy/servidor.sh root@IP_DO_SERVIDOR:
-ssh root@IP_DO_SERVIDOR 'bash servidor.sh'
-ssh -t root@IP_DO_SERVIDOR 'passwd crm'      # senha usada só para sudo
+ssh -t root@IP_DO_SERVIDOR 'bash servidor.sh; passwd crm'   # a senha do crm serve só para o sudo
 ```
+
+O `passwd crm` vai no mesmo comando, e roda mesmo se o script falhar, porque o script desliga o login de root por SSH: uma conexão nova como root é recusada, e sem a senha o `crm` não usa `sudo`. Guarde a senha do `crm` no gerenciador de senhas da empresa.
+
+Se o script parar no meio (um espelho do Ubuntu com `404 Not Found`, por exemplo), espere alguns minutos e rode de novo. Se ele já tiver passado da etapa "SSH só por chave", o root não entra mais: rode como `crm`, com `scp deploy/servidor.sh crm@IP_DO_SERVIDOR:` e `ssh -t crm@IP_DO_SERVIDOR 'sudo bash servidor.sh'`.
 
 O script, que pode ser repetido sem estragar nada:
 
@@ -52,7 +63,7 @@ O script, que pode ser repetido sem estragar nada:
 - 2 GB de swap, Docker pelo repositório oficial, `rclone`, fuso `America/Sao_Paulo`.
 - Pastas `/etc/crm-garcia` e `/var/backups/crm-garcia` (só o `crm` lê) e `/opt/crm-garcia/deploy`, e o atalho `crm` (2.3).
 
-Abra **outro** terminal e confirme que `ssh crm@IP_DO_SERVIDOR` entra sem senha.
+Confirme que `ssh crm@IP_DO_SERVIDOR` entra sem senha e que, lá dentro, `sudo -v` aceita a senha do `crm` e `docker ps` mostra uma lista vazia. `ssh root@IP_DO_SERVIDOR` passa a ser recusado.
 
 ### 1.2 DNS
 

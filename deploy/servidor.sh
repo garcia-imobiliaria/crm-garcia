@@ -106,6 +106,6 @@ atalho="alias crm='docker compose --env-file /etc/crm-garcia/producao.env --env-
 grep -qxF "$atalho" /home/crm/.bashrc || echo "$atalho" >>/home/crm/.bashrc
 
 echo
-echo "Pronto. Agora, ainda como root, defina a senha de sudo do usuário crm:  passwd crm"
+echo "Pronto. Se ainda não definiu a senha de sudo do usuário crm, defina agora, nesta mesma sessão:  passwd crm"
 echo "Depois, em OUTRO terminal, confirme que  ssh crm@$(hostname -I | awk '{print $1}')  entra sem senha."
 echo "O login de root por SSH já está desligado; o console da Hostinger continua disponível."
