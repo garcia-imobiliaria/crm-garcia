@@ -67,10 +67,14 @@ Confirme que `ssh crm@IP_DO_SERVIDOR` entra sem senha e que, lá dentro, `sudo -
 
 ### 1.2 DNS
 
-O DNS de `garciaimoveis.com.br` é administrado onde os servidores DNS do Registro.br apontam. Em duas etapas:
+Os servidores DNS de `garciaimoveis.com.br` no Registro.br apontam para a **Cloudflare** (`*.ns.cloudflare.com`): os registros se criam no painel da Cloudflare, em **DNS → Records**. **Não** mexa em "Alterar servidores DNS" no Registro.br, que tiraria o site e o e-mail do ar.
 
-1. **Agora:** crie `A crm` com o IP do servidor (e `AAAA crm` com o IPv6, se houver), TTL 3600. Baixe para 300 o TTL dos registros `@` e `www` atuais, para a troca da etapa 2 valer rápido.
-2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup: troque `@` (A/AAAA) e `www` para o IP do servidor. Quando `dig +short garciaimoveis.com.br` mostrar o IP do servidor, defina `VERIFICAR_SITE=sim` no ambiente `producao` do GitHub (2.2) para o workflow passar a conferir o site.
+Todo registro que aponta para o servidor fica com **Proxy status: DNS only** (nuvem cinza), para o Caddy receber as conexões direto e obter os certificados sozinho. TTL `Auto` na Cloudflare vale 300 segundos.
+
+Em duas etapas:
+
+1. **Agora:** crie `A crm` com o IPv4 do servidor e `AAAA crm` com o IPv6 (no servidor, `ip -6 addr show scope global`: o endereço depois de `inet6`, sem o `/64`), os dois DNS only e TTL `Auto`. Nos registros `@` e `www` atuais, se estiverem DNS only com outro TTL, mude para `Auto`, para a troca da etapa 2 valer rápido; com nuvem laranja, não há o que mudar.
+2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup: troque `@` (A/AAAA) e `www` para o IP do servidor, DNS only. Quando `dig +short garciaimoveis.com.br` mostrar o IP do servidor, defina `VERIFICAR_SITE=sim` no ambiente `producao` do GitHub (2.2) para o workflow passar a conferir o site.
 
    A importação dos dados reais é a entrada no ar do sistema: na mesma hora, remova o parágrafo **Not live yet** do `AGENTS.md` (num PR para `dev`). A partir dela, esquema e contratos da API precisam continuar compatíveis com os dados de produção.
 
