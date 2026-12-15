@@ -67,7 +67,14 @@ Confirme que `ssh crm@IP_DO_SERVIDOR` entra sem senha e que, lá dentro, `sudo -
 
 ### 1.2 DNS
 
-Os servidores DNS de `garciaimoveis.com.br` no Registro.br apontam para a **Cloudflare** (`*.ns.cloudflare.com`): os registros se criam no painel da Cloudflare, em **DNS → Records**. **Não** mexa em "Alterar servidores DNS" no Registro.br, que tiraria o site e o e-mail do ar.
+Até dezembro de 2026, o DNS de `garciaimoveis.com.br` ficava na conta da Cloudflare do **Imobzi** (servidores `phoenix.ns.cloudflare.com` e `vern.ns.cloudflare.com` no Registro.br), junto com o site antigo, que passou a mostrar "Página suspensa" depois do fim da assinatura. Sem acesso a essa conta, o DNS passa para uma conta da Cloudflare da imobiliária:
+
+1. Na Cloudflare da imobiliária, **Add a domain** com `garciaimoveis.com.br`. A Cloudflare copia os registros que encontra. Confira que vieram os 5 `MX` do Google e o TXT do SPF (`v=spf1 ...`): sem eles, o e-mail da imobiliária para. O TXT `hosting-site=imobzi-site-production` pode ser apagado.
+2. Crie os registros do `crm` (etapa 1, abaixo) já nessa zona.
+3. **Continue to activation**: a Cloudflare mostra dois servidores DNS novos. No Registro.br, em **DNS → Alterar servidores DNS**, troque os dois pelos novos e salve. **Não** use "Utilizar DNS do Registro.br". O DNSSEC está desligado no domínio (`dig +short DS garciaimoveis.com.br` vazio), então não há outro passo.
+4. A troca vale em minutos ou algumas horas; a Cloudflare avisa por e-mail quando a zona fica **Active**. Conferir: `dig +short NS garciaimoveis.com.br` mostra os servidores novos. Mande um e-mail de fora para um endereço `@garciaimoveis.com.br` e confira que chega.
+
+Até a etapa 2, `@` e `www` continuam apontando para o Imobzi e mostram uma página de erro: o site antigo já estava fora do ar.
 
 Todo registro que aponta para o servidor fica com **Proxy status: DNS only** (nuvem cinza), para o Caddy receber as conexões direto e obter os certificados sozinho. TTL `Auto` na Cloudflare vale 300 segundos.
 
@@ -78,7 +85,7 @@ Em duas etapas:
 
    A importação dos dados reais é a entrada no ar do sistema: na mesma hora, remova o parágrafo **Not live yet** do `AGENTS.md` (num PR para `dev`). A partir dela, esquema e contratos da API precisam continuar compatíveis com os dados de produção.
 
-**Não altere** os registros de e-mail (MX, SPF, DKIM, DMARC) nem os de verificação do Google. Conferir: `dig +short crm.garciaimoveis.com.br`. O Caddy só obtém o certificado de cada nome depois que ele aponta para o servidor; até a etapa 2, o log do Caddy mostra falhas para `garciaimoveis.com.br`, e isso é esperado.
+**Não altere** os registros de e-mail (MX, SPF, DKIM, DMARC) nem os de verificação do Google. Conferir: `dig +short crm.garciaimoveis.com.br`; se continuar vazio logo depois da troca, consulte direto um dos servidores novos (`dig +short crm.garciaimoveis.com.br @SERVIDOR_NOVO`): o provedor de internet guarda a resposta "não existe" por até 30 minutos. O Caddy só obtém o certificado de cada nome depois que ele aponta para o servidor; até a etapa 2, o log do Caddy mostra falhas para `garciaimoveis.com.br`, e isso é esperado.
 
 ## 2. Primeira implantação
 
@@ -120,7 +127,14 @@ openssl rand -hex 48    # use como JWT_SECRET
 nano /etc/crm-garcia/producao.env
 ```
 
-Preencha ao menos `ACME_EMAIL`, `DB_PASSWORD`, `JWT_SECRET` e o SMTP (senha de app do Google Workspace). Guarde `DB_PASSWORD` e `JWT_SECRET` também no gerenciador de senhas da empresa. Sem os obrigatórios, o `docker compose` recusa iniciar e diz qual falta; API e painel recusam configuração insegura e explicam o motivo nos logs.
+Preencha ao menos `ACME_EMAIL`, `DB_PASSWORD` e `JWT_SECRET`. O SMTP (senha de app de uma conta de usuário do Google Workspace, não de um grupo) pode vir depois: sem ele, só "Esqueci minha senha" fica indisponível; ao preencher, rode `crm up -d`. Guarde `DB_PASSWORD` e `JWT_SECRET` também no gerenciador de senhas da empresa. Sem os obrigatórios, o `docker compose` recusa iniciar e diz qual falta; API e painel recusam configuração insegura e explicam o motivo nos logs.
+
+Para conferir os obrigatórios antes da primeira implantação, copie o `compose.yml` (o workflow o sobrescreve depois) e rode `crm config --quiet && echo OK`:
+
+```bash
+# No seu computador: scp deploy/compose.yml crm@IP_DO_SERVIDOR:/opt/crm-garcia/deploy/
+crm config --quiet && echo OK
+```
 
 O atalho `crm`, criado pelo `servidor.sh` no `~/.bashrc`, equivale a:
 
