@@ -74,14 +74,14 @@ Até dezembro de 2026, o DNS de `garciaimoveis.com.br` ficava na conta da Cloudf
 3. **Continue to activation**: a Cloudflare mostra dois servidores DNS novos. No Registro.br, em **DNS → Alterar servidores DNS**, troque os dois pelos novos e salve. **Não** use "Utilizar DNS do Registro.br". O DNSSEC está desligado no domínio (`dig +short DS garciaimoveis.com.br` vazio), então não há outro passo.
 4. A troca vale em minutos ou algumas horas; a Cloudflare avisa por e-mail quando a zona fica **Active**. Conferir: `dig +short NS garciaimoveis.com.br` mostra os servidores novos. Mande um e-mail de fora para um endereço `@garciaimoveis.com.br` e confira que chega.
 
-Até a etapa 2, `@` e `www` continuam apontando para o Imobzi e mostram uma página de erro: o site antigo já estava fora do ar.
+Até a etapa 2, `@` e `www` continuam apontando para o Imobzi e mostram o "Error 1000" da Cloudflare (registro com proxy apontando para um IP da própria Cloudflare): o site antigo já estava fora do ar. Em dezembro de 2026 a imobiliária preferiu a vitrine vazia a essa página e fez a etapa 2 antes da importação.
 
 Todo registro que aponta para o servidor fica com **Proxy status: DNS only** (nuvem cinza), para o Caddy receber as conexões direto e obter os certificados sozinho. TTL `Auto` na Cloudflare vale 300 segundos.
 
 Em duas etapas:
 
 1. **Agora:** crie `A crm` com o IPv4 do servidor e `AAAA crm` com o IPv6 (no servidor, `ip -6 addr show scope global`: o endereço depois de `inet6`, sem o `/64`), os dois DNS only e TTL `Auto`. Nos registros `@` e `www` atuais, se estiverem DNS only com outro TTL, mude para `Auto`, para a troca da etapa 2 valer rápido; com nuvem laranja, não há o que mudar.
-2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup: troque `@` (A/AAAA) e `www` para o IP do servidor, DNS only. Quando `dig +short garciaimoveis.com.br` mostrar o IP do servidor, defina `VERIFICAR_SITE=sim` no ambiente `producao` do GitHub (2.2) para o workflow passar a conferir o site.
+2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup, ou antes, se a vitrine vazia for melhor que uma página de erro: troque `@` (A/AAAA) e `www` para o IP do servidor, DNS only, um registro de cada tipo (apague os outros). Quando `dig +short garciaimoveis.com.br` mostrar o IP do servidor, defina `VERIFICAR_SITE=sim` no ambiente `producao` do GitHub (2.2) para o workflow passar a conferir o site.
 
    A importação dos dados reais é a entrada no ar do sistema: na mesma hora, remova o parágrafo **Not live yet** do `AGENTS.md` (num PR para `dev`). A partir dela, esquema e contratos da API precisam continuar compatíveis com os dados de produção.
 
