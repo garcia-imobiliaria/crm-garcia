@@ -1,4 +1,13 @@
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+	chmodSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
@@ -141,6 +150,7 @@ describe("runners and actions", () => {
 		".github/workflows/nightly.yml",
 		".github/workflows/preview.yml",
 		".github/workflows/release.yml",
+		".github/workflows/deploy.yml",
 	];
 	const jobs = () => arquivos.flatMap((arquivo) => Object.values(workflow(arquivo).jobs));
 	// First major of each action that runs on Node 24; Node 20 is deprecated on the runners.
@@ -379,5 +389,310 @@ describe("dependabot.yml", () => {
 			"dependency-name": "@xmldom/xmldom",
 			"update-types": ["version-update:semver-major", "version-update:semver-minor"],
 		});
+	});
+});
+
+describe("deploy.yml", () => {
+	const deploy = () => workflow(".github/workflows/deploy.yml");
+
+	test("runs on pushes to main and by hand, one at a time and never cancelled", () => {
+		expect(Object.keys(deploy().on).sort()).toEqual(["push", "workflow_dispatch"]);
+		expect(deploy().on.push).toEqual({ branches: ["main"] });
+		expect(deploy().concurrency?.["cancel-in-progress"]).toBe(false);
+	});
+
+	test("a rollback skips the build and deploys the images already published for that commit", () => {
+		expect(deploy().jobs.imagens?.if).toBe("inputs.versao == ''");
+		expect(needs(deploy().jobs.servidor)).toEqual(["imagens"]);
+		expect(deploy().jobs.servidor?.if).toContain("needs.imagens.result == 'skipped'");
+	});
+
+	test("pins the server's host key and copies the deploy files of the same version", () => {
+		const servidor = deploy().jobs.servidor;
+		const checkout = servidor?.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+		expect(checkout?.with?.ref).toBe("${{ env.VERSAO }}");
+		const run = commands(servidor);
+		expect(run).toContain("StrictHostKeyChecking=yes");
+		expect(run).not.toContain("StrictHostKeyChecking=no");
+	});
+
+	test("keeps the new version only when every service came up healthy", () => {
+		const run = commands(deploy().jobs.servidor);
+		expect(run.indexOf("mv /etc/crm-garcia/versao.env.novo")).toBeGreaterThan(
+			run.indexOf("up -d --wait"),
+		);
+		expect(run).toContain("docker logout ghcr.io");
+	});
+
+	describe("the step that updates the server", () => {
+		const TOKEN = "token-do-workflow";
+		const passo = () =>
+			deploy().jobs.servidor?.steps.find((step) => step.name === "Pull the images and restart");
+
+		/** An ssh call recorded by the fake `ssh`: the remote command and what it got on stdin. */
+		interface ChamadaSsh {
+			comando: string;
+			entrada: string;
+		}
+
+		/**
+		 * Runs the step's script with a fake `ssh` that records each call instead of connecting.
+		 *
+		 * @param falharImplantacao - Makes the call that runs the deploy script exit with 1.
+		 *
+		 * @returns The step's exit status and the ssh calls, in order.
+		 */
+		function rodarPasso(falharImplantacao = false) {
+			const pasta = mkdtempSync(join(tmpdir(), "deploy-ssh-"));
+			const registro = join(pasta, "chamadas");
+			mkdirSync(registro);
+			writeFileSync(
+				join(pasta, "ssh"),
+				[
+					"#!/usr/bin/env bash",
+					'comando="${@: -1}"',
+					'numero=$(find "$REGISTRO" -name "*.cmd" | wc -l)',
+					`printf '%s' "$comando" >"$REGISTRO/$numero.cmd"`,
+					'cat >"$REGISTRO/$numero.in"',
+					'[[ -z $FALHAR_IMPLANTACAO || $comando != *"bash -s"* ]] || exit 1',
+				].join("\n"),
+			);
+			chmodSync(join(pasta, "ssh"), 0o755);
+			const resultado = spawnSync(
+				"bash",
+				["--noprofile", "--norc", "-eo", "pipefail", "-c", passo()?.run ?? ""],
+				{
+					encoding: "utf8",
+					env: {
+						PATH: `${pasta}:${process.env.PATH ?? ""}`,
+						REGISTRO: registro,
+						FALHAR_IMPLANTACAO: falharImplantacao ? "1" : "",
+						GHCR_TOKEN: TOKEN,
+						SERVIDOR: "crm@192.0.2.10",
+						VERSAO: "a".repeat(40),
+						IMAGEM: "ghcr.io/dono/repo",
+						GITHUB_ACTOR: "dono",
+					},
+				},
+			);
+			const total = readdirSync(registro).filter((arquivo) => arquivo.endsWith(".cmd")).length;
+			const chamadas: ChamadaSsh[] = Array.from({ length: total }, (_, numero) => ({
+				comando: readFileSync(join(registro, `${String(numero)}.cmd`), "utf8"),
+				entrada: readFileSync(join(registro, `${String(numero)}.in`), "utf8"),
+			}));
+			return { status: resultado.status, chamadas };
+		}
+
+		test("logs the server in to the registry with the workflow token on stdin", () => {
+			const { status, chamadas } = rodarPasso();
+			expect(status).toBe(0);
+			const login = chamadas.findIndex((chamada) =>
+				chamada.comando.includes("docker login ghcr.io"),
+			);
+			expect(chamadas[login]?.comando).toContain("--password-stdin");
+			expect(chamadas[login]?.entrada).toBe(`${TOKEN}\n`);
+			const implantacao = chamadas.findIndex((chamada) => chamada.comando.includes("bash -s"));
+			expect(chamadas[implantacao]?.entrada).toContain("crm pull");
+			expect(login).toBeGreaterThanOrEqual(0);
+			expect(login).toBeLessThan(implantacao);
+			expect(chamadas.every((chamada) => !chamada.comando.includes(TOKEN))).toBe(true);
+		});
+
+		test("logs the server out of the registry even when the deploy fails", () => {
+			const { status, chamadas } = rodarPasso(true);
+			expect(status).not.toBe(0);
+			expect(chamadas.at(-1)?.comando).toContain("docker logout ghcr.io");
+		});
+
+		test("removes the images of earlier deploys, not only the untagged ones", () => {
+			const { chamadas } = rodarPasso();
+			const implantacao = chamadas.find((chamada) => chamada.comando.includes("bash -s"));
+			expect(implantacao?.entrada).toMatch(/docker image prune -af\b/);
+		});
+
+		describe("the script it runs on the server", () => {
+			/** How the fake server is set up for one run. */
+			interface Servidor {
+				bancoNoAr: boolean;
+				tabelas: number;
+				backupFalha?: boolean;
+			}
+
+			/**
+			 * Runs the deploy script that the step sends to the server, with a fake `docker` and a fake
+			 * `backup.sh`, and the server's folders moved to a temporary one.
+			 *
+			 * @param servidor - Whether the database is running, how many tables it has and whether
+			 *   the backup fails.
+			 *
+			 * @returns Exit status, output and the commands run, in order.
+			 */
+			function rodarNoServidor(servidor: Servidor) {
+				const roteiro = rodarPasso().chamadas.find((chamada) =>
+					chamada.comando.includes("bash -s"),
+				)?.entrada;
+				const pasta = mkdtempSync(join(tmpdir(), "deploy-servidor-"));
+				const config = join(pasta, "etc");
+				const raiz = join(pasta, "opt");
+				const bin = join(pasta, "bin");
+				const registro = join(pasta, "comandos.log");
+				for (const diretorio of [config, join(raiz, "deploy"), bin])
+					mkdirSync(diretorio, { recursive: true });
+				writeFileSync(join(config, "versao.env"), "CRM_VERSAO=antiga\n");
+				writeFileSync(
+					join(bin, "docker"),
+					[
+						"#!/usr/bin/env bash",
+						'echo "docker $*" >>"$REGISTRO"',
+						'if [[ $* == *" ps -q db"* ]]; then [[ -z $BANCO_NO_AR ]] || echo abc123; fi',
+						'if [[ $* == *"pg_tables"* ]]; then echo "$TABELAS"; fi',
+						"exit 0",
+					].join("\n"),
+				);
+				writeFileSync(
+					join(raiz, "deploy", "backup.sh"),
+					[
+						"#!/usr/bin/env bash",
+						'echo "backup.sh TZ=$TZ" >>"$REGISTRO"',
+						'[[ -z $BACKUP_FALHA ]] || { echo "Outro backup está em andamento." >&2; exit 1; }',
+					].join("\n"),
+				);
+				chmodSync(join(bin, "docker"), 0o755);
+				chmodSync(join(raiz, "deploy", "backup.sh"), 0o755);
+				const resultado = spawnSync(
+					"bash",
+					[
+						"-c",
+						(roteiro ?? "")
+							.replaceAll("/etc/crm-garcia", config)
+							.replaceAll("/opt/crm-garcia", raiz),
+					],
+					{
+						encoding: "utf8",
+						env: {
+							PATH: `${bin}:${process.env.PATH ?? ""}`,
+							REGISTRO: registro,
+							BANCO_NO_AR: servidor.bancoNoAr ? "1" : "",
+							TABELAS: String(servidor.tabelas),
+							BACKUP_FALHA: servidor.backupFalha ? "1" : "",
+							VERSAO: "b".repeat(40),
+							IMAGEM: "ghcr.io/dono/repo",
+						},
+					},
+				);
+				const comandos = readFileSync(registro, "utf8").trim().split("\n");
+				return {
+					status: resultado.status,
+					saida: resultado.stdout + resultado.stderr,
+					comandos,
+					versao: readFileSync(join(config, "versao.env"), "utf8"),
+				};
+			}
+
+			const posicao = (comandos: string[], trecho: string) =>
+				comandos.findIndex((comando) => comando.includes(trecho));
+
+			test("backs up a database with tables, in Brasília time, before pulling the new images", () => {
+				const { status, comandos } = rodarNoServidor({ bancoNoAr: true, tabelas: 30 });
+				expect(status).toBe(0);
+				expect(posicao(comandos, "backup.sh TZ=America/Sao_Paulo")).toBeGreaterThanOrEqual(0);
+				expect(posicao(comandos, "backup.sh")).toBeLessThan(posicao(comandos, " pull"));
+			});
+
+			test("stops before pulling and keeps the current version when the backup fails", () => {
+				const { status, saida, comandos, versao } = rodarNoServidor({
+					bancoNoAr: true,
+					tabelas: 30,
+					backupFalha: true,
+				});
+				expect(status).not.toBe(0);
+				expect(posicao(comandos, " pull")).toBe(-1);
+				expect(versao).toBe("CRM_VERSAO=antiga\n");
+				expect(saida).toContain("rode de novo");
+			});
+
+			test("skips the backup and says so when there is no database to lose", () => {
+				for (const servidor of [
+					{ bancoNoAr: false, tabelas: 0 },
+					{ bancoNoAr: true, tabelas: 0 },
+				]) {
+					const { status, saida, comandos, versao } = rodarNoServidor(servidor);
+					expect(status).toBe(0);
+					expect(posicao(comandos, "backup.sh")).toBe(-1);
+					expect(posicao(comandos, " pull")).toBeGreaterThanOrEqual(0);
+					expect(saida).toContain("sem backup");
+					expect(versao).toContain(`CRM_VERSAO=${"b".repeat(40)}`);
+				}
+			});
+		});
+	});
+});
+
+describe("deploy.yml site check", () => {
+	/**
+	 * Runs the step that checks the panel and the site, with a fake `curl` that records each URL.
+	 *
+	 * @param verificarSite - Value of the `VERIFICAR_SITE` variable of the environment.
+	 *
+	 * @returns Exit status, output and the URLs fetched.
+	 */
+	function conferir(verificarSite: string) {
+		const passo = workflow(".github/workflows/deploy.yml").jobs.servidor?.steps.find(
+			(step) => step.name === "Check the panel and the site",
+		);
+		const pasta = mkdtempSync(join(tmpdir(), "deploy-curl-"));
+		const registro = join(pasta, "urls.log");
+		writeFileSync(join(pasta, "curl"), '#!/usr/bin/env bash\necho "${@: -1}" >>"$REGISTRO"\n');
+		chmodSync(join(pasta, "curl"), 0o755);
+		writeFileSync(registro, "");
+		const resultado = spawnSync(
+			"bash",
+			["--noprofile", "--norc", "-eo", "pipefail", "-c", passo?.run ?? ""],
+			{
+				encoding: "utf8",
+				env: {
+					PATH: `${pasta}:${process.env.PATH ?? ""}`,
+					REGISTRO: registro,
+					CRM_ORIGEM: "https://crm.exemplo.com.br",
+					SITE_ORIGEM: "https://exemplo.com.br",
+					VERIFICAR_SITE: verificarSite,
+				},
+			},
+		);
+		return {
+			status: resultado.status,
+			saida: resultado.stdout,
+			urls: readFileSync(registro, "utf8").trim().split("\n"),
+		};
+	}
+
+	test("checks only the panel, with a notice, until the site's DNS points to the server", () => {
+		const { status, saida, urls } = conferir("");
+		expect(status).toBe(0);
+		expect(urls).toEqual(["https://crm.exemplo.com.br/login"]);
+		expect(saida).toMatch(/^::notice::.*VERIFICAR_SITE/m);
+	});
+
+	test("checks the panel and the site once VERIFICAR_SITE is sim", () => {
+		const { status, urls } = conferir("sim");
+		expect(status).toBe(0);
+		expect(urls).toEqual(["https://crm.exemplo.com.br/login", "https://exemplo.com.br/"]);
+	});
+
+	test("takes VERIFICAR_SITE from the producao environment's variables", () => {
+		const passo = workflow(".github/workflows/deploy.yml").jobs.servidor?.steps.find(
+			(step) => step.name === "Check the panel and the site",
+		);
+		expect(passo?.env?.VERIFICAR_SITE).toBe("${{ vars.VERIFICAR_SITE }}");
+	});
+});
+
+describe("servidor.sh", () => {
+	test("its sshd settings sort before cloud-init's, since sshd keeps the first value it reads", () => {
+		const arquivo = /\/etc\/ssh\/sshd_config\.d\/([\w.-]+\.conf)/.exec(
+			text("deploy/servidor.sh"),
+		)?.[1];
+		expect(arquivo).toBeDefined();
+		expect([arquivo, "50-cloud-init.conf"].sort()[0]).toBe(arquivo);
 	});
 });

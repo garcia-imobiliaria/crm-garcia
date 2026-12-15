@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- Production runs on the agency's own server: the panel at crm.garciaimoveis.com.br and the public site at garciaimoveis.com.br, with automatic HTTPS. Each merge into `main` is deployed after a backup, and an earlier version can be rolled back to.
+- Nightly backups of the database, photos and documents, kept on the server and in the agency's Google Drive, with a tested restore.
+
 ### Changed
 
 - On the cloud previews and staging, uploaded photos and documents are kept (Cloudflare R2) instead of being lost.

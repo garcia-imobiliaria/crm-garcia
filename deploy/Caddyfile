@@ -1,0 +1,42 @@
+# HTTPS do painel (CRM_DOMINIO) e do site da imobiliária (SITE_DOMINIO e www). Certificados
+# automáticos (Let's Encrypt) para os domínios públicos; para nomes locais como crm.localhost o
+# Caddy usa a própria autoridade interna. Painel e site são o mesmo app Next (o site fica em /site).
+{
+	email {$ACME_EMAIL}
+}
+
+(seguranca) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+{$CRM_DOMINIO} {
+	import seguranca
+	# Sem trusted_proxies, o Caddy descarta X-Forwarded-For vindo do cliente e grava o endereço
+	# real da conexão; o painel repassa esse valor à API (limite de tentativas de login).
+	# Sem log de acesso (IPs de clientes são dados pessoais); erros do Caddy saem em `logs caddy`.
+	reverse_proxy web:3000
+}
+
+www.{$SITE_DOMINIO} {
+	redir https://{$SITE_DOMINIO}{uri} permanent
+}
+
+{$SITE_DOMINIO} {
+	import seguranca
+	# A página inicial do domínio é a vitrine; os links internos do site já usam /site/...
+	rewrite / /site
+	@site path /site /site/* /_next/* /favicon.ico /*.png /*.svg
+	handle @site {
+		reverse_proxy web:3000
+	}
+	# Login, painel e API só no domínio do CRM.
+	handle {
+		redir https://{$CRM_DOMINIO}{uri}
+	}
+}
