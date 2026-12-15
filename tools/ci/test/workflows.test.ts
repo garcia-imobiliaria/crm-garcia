@@ -538,12 +538,20 @@ describe("deploy.yml", () => {
 				const registro = join(pasta, "comandos.log");
 				for (const diretorio of [config, join(raiz, "deploy"), bin])
 					mkdirSync(diretorio, { recursive: true });
+				writeFileSync(join(config, "producao.env"), "DB_PASSWORD=teste\n");
 				writeFileSync(join(config, "versao.env"), "CRM_VERSAO=antiga\n");
 				writeFileSync(
 					join(bin, "docker"),
 					[
 						"#!/usr/bin/env bash",
 						'echo "docker $*" >>"$REGISTRO"',
+						// Like Compose, refuse an --env-file that does not exist.
+						'argumentos=("$@")',
+						'for posicao in "${!argumentos[@]}"; do',
+						"  if [[ ${argumentos[posicao]} == --env-file && ! -e ${argumentos[posicao + 1]} ]]; then",
+						'    echo "couldn\'t find env file: ${argumentos[posicao + 1]}" >&2; exit 1',
+						"  fi",
+						"done",
 						'if [[ $* == *" ps -q db"* ]]; then [[ -z $BANCO_NO_AR ]] || echo abc123; fi',
 						'if [[ $* == *"pg_tables"* ]]; then echo "$TABELAS"; fi',
 						"exit 0",
@@ -609,6 +617,14 @@ describe("deploy.yml", () => {
 				expect(posicao(comandos, " pull")).toBe(-1);
 				expect(versao).toBe("CRM_VERSAO=antiga\n");
 				expect(saida).toContain("rode de novo");
+			});
+
+			test("reads the installed version file after moving the new one into place", () => {
+				const { status, saida, comandos } = rodarNoServidor({ bancoNoAr: true, tabelas: 30 });
+				expect(saida).not.toContain("couldn't find env file");
+				expect(status).toBe(0);
+				const depoisDoUp = comandos.slice(posicao(comandos, " up -d") + 1);
+				expect(depoisDoUp.filter((comando) => comando.includes("versao.env.novo"))).toEqual([]);
 			});
 
 			test("skips the backup and says so when there is no database to lose", () => {
