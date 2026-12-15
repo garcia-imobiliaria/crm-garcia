@@ -1,6 +1,6 @@
 # Operação do CRM Garcia em produção
 
-Roteiro para publicar e manter o painel em `https://crm.garciaimoveis.com.br` e o site em `https://garciaimoveis.com.br` num servidor só (VPS KVM 1 da Hostinger no Brasil, Ubuntu 24.04 LTS). Decisão: [`docs/plan/decisions/hosting.md`](../docs/plan/decisions/hosting.md). Prévias e homologação continuam na Vercel e no Neon ([`RUNBOOK.md`](RUNBOOK.md)).
+Roteiro para implantar e manter o painel em `https://crm.garciaimoveis.com.br` e o site em `https://garciaimoveis.com.br` num servidor só (VPS KVM 1 da Hostinger no Brasil, Ubuntu 24.04 LTS). Decisão: [`docs/plan/decisions/hosting.md`](../docs/plan/decisions/hosting.md). Prévias e homologação continuam na Vercel e no Neon ([`RUNBOOK.md`](RUNBOOK.md)).
 
 ## Como funciona
 
@@ -19,9 +19,9 @@ navegador ──HTTPS──> caddy (80/443) ──> web (painel e site, Next :30
 | `deploy/backup.sh`, `deploy/restore.sh` | Backup noturno para o Google Drive e restauração (seção 8). |
 | `deploy/crm-backup.service`, `.timer` | Agendamento do backup no systemd (todo dia às 2h30, horário de Brasília). |
 
-- **Só o Caddy publica portas** (80 e 443). Banco, API e painel ficam numa rede interna do Docker; o Caddy alcança apenas o painel.
+- **Só o Caddy expõe portas** (80 e 443). Banco, API e painel ficam numa rede interna do Docker; o Caddy alcança apenas o painel.
 - **Dados em volumes nomeados:** `pgdata` (banco), `uploads` (fotos e documentos, `ARMAZENAMENTO=disco`), `caddy_data` (certificados). `docker compose down` preserva os volumes; **nunca** use `down -v` em produção.
-- **Segredos** num único arquivo fora do repositório: `/etc/crm-garcia/producao.env`. A versão publicada fica em `/etc/crm-garcia/versao.env`, escrita pelo workflow.
+- **Segredos** num único arquivo fora do repositório: `/etc/crm-garcia/producao.env`. A versão implantada fica em `/etc/crm-garcia/versao.env`, escrita pelo workflow.
 - O servidor não guarda o código: o workflow copia para `/opt/crm-garcia/deploy` só os arquivos de `deploy/` usados lá.
 - Logs de cada contêiner limitados a 5 arquivos de 10 MB.
 - **Backups:** banco e fotos toda noite, 14 cópias no servidor e 14 no Google Drive da imobiliária (seção 8). **Não carregue dados reais antes do primeiro backup bem-sucedido no servidor** (seção 8.4).
@@ -47,7 +47,7 @@ O script, que pode ser repetido sem estragar nada:
 
 - Cria o usuário `crm` com a mesma chave do root, no grupo `sudo` e no grupo `docker` (quem está no grupo `docker` tem poder de root no servidor: só o `crm`).
 - Desliga o login por senha e o login de root no SSH. O console da Hostinger continua disponível se a chave se perder.
-- Firewall (ufw): só 22, 80 e 443 (TCP) e 443 (UDP, HTTP/3). Portas publicadas pelo Docker passam por fora do ufw; por isso nenhum serviço além do `caddy` pode ter `ports:` no `compose.yml`.
+- Firewall (ufw): só 22, 80 e 443 (TCP) e 443 (UDP, HTTP/3). Portas expostas pelo Docker passam por fora do ufw; por isso nenhum serviço além do `caddy` pode ter `ports:` no `compose.yml`.
 - Atualizações de segurança automáticas, com reinício às 4h quando o kernel muda. Os contêineres voltam sozinhos (`restart: unless-stopped`).
 - 2 GB de swap, Docker pelo repositório oficial, `rclone`, fuso `America/Sao_Paulo`.
 - Pastas `/etc/crm-garcia` e `/var/backups/crm-garcia` (só o `crm` lê) e `/opt/crm-garcia/deploy`, e o atalho `crm` (2.3).
@@ -65,9 +65,9 @@ O DNS de `garciaimoveis.com.br` é administrado onde os servidores DNS do Regist
 
 **Não altere** os registros de e-mail (MX, SPF, DKIM, DMARC) nem os de verificação do Google. Conferir: `dig +short crm.garciaimoveis.com.br`. O Caddy só obtém o certificado de cada nome depois que ele aponta para o servidor; até a etapa 2, o log do Caddy mostra falhas para `garciaimoveis.com.br`, e isso é esperado.
 
-## 2. Primeira publicação
+## 2. Primeira implantação
 
-### 2.1 Chave de publicação
+### 2.1 Chave de implantação
 
 O workflow entra no servidor com uma chave só dele. No seu computador:
 
@@ -91,7 +91,7 @@ Em **Settings → Environments → New environment**, crie `producao`. Em **Depl
 | Variável | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Chave de navegador restrita aos dois domínios, e o ID do mapa. |
 | Variável | `VERIFICAR_SITE` | Deixe sem definir até o DNS do site apontar para o servidor (1.2, etapa 2); depois, `sim`. Sem ela, o workflow confere só o painel e deixa um aviso. |
 
-As variáveis `NEXT_PUBLIC_*` são embutidas na imagem do painel: mudar uma exige publicar de novo.
+As variáveis `NEXT_PUBLIC_*` são embutidas na imagem do painel: mudar uma exige implantar de novo.
 
 ### 2.3 Arquivo de ambiente
 
@@ -139,17 +139,17 @@ O comando só funciona com o banco sem usuários (a senha fica no histórico do 
 
 Cada push em `main` implanta sozinho (workflow **Deploy**), sempre com um backup antes (2.4): o mesmo do horário noturno, aqui e no Drive. Se a implantação cair no horário do backup noturno, ela falha com "outro backup em andamento"; rode o workflow de novo. Migrações novas rodam quando a API reinicia; se uma falhar, a API não sobe, o workflow falha e o motivo aparece em `crm logs api`.
 
-Cada publicação fica registrada em `/opt/crm-garcia/publicacoes.log` (data e commit). `/etc/crm-garcia/versao.env` só muda quando todos os serviços sobem saudáveis.
+Cada implantação fica registrada em `/opt/crm-garcia/implantacoes.log` (data e commit). `/etc/crm-garcia/versao.env` só muda quando todos os serviços sobem saudáveis.
 
 Mudou só o arquivo de ambiente? `crm up -d` recria os serviços afetados. Mudou uma variável `NEXT_PUBLIC_*`? Ela é embutida na imagem: rode o workflow de novo.
 
 ## 4. Reverter para a versão anterior
 
 ```bash
-tail -n 5 /opt/crm-garcia/publicacoes.log     # a penúltima linha é a versão anterior
+tail -n 5 /opt/crm-garcia/implantacoes.log     # a penúltima linha é a versão anterior
 ```
 
-Em **Actions → Deploy → Run workflow**, informe em `versao` o commit (SHA completo) dessa publicação. As imagens dele já estão no registro: o workflow não reconstrói, só copia os arquivos de `deploy/` daquela versão e sobe as imagens dela.
+Em **Actions → Deploy → Run workflow**, informe em `versao` o commit (SHA completo) dessa implantação. As imagens dele já estão no registro: o workflow não reconstrói, só copia os arquivos de `deploy/` daquela versão e sobe as imagens dela.
 
 Migrações não são desfeitas. Se a versão revertida tinha aplicado uma migração, o código anterior passa a rodar sobre o schema novo; mudanças que só acrescentam colunas ou tabelas costumam funcionar. Se não funcionar, restaure o backup que o workflow fez antes da atualização (8.5).
 

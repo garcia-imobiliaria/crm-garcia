@@ -1,6 +1,6 @@
 # Ambientes na nuvem do CRM Garcia
 
-Cada pull request para `dev` ganha uma **prévia** na nuvem, e cada push em `dev` atualiza a **homologação**. Tudo é publicado pelo GitHub Actions na Vercel (painel e API) e no Neon (PostgreSQL). Os dados são do Imobzi, **anonimizados**, e nenhum ambiente na nuvem guarda dados reais de clientes. A produção roda num servidor próprio: [`PRODUCAO.md`](PRODUCAO.md). Decisão completa: [`docs/plan/decisions/hosting.md`](../docs/plan/decisions/hosting.md).
+Cada pull request para `dev` ganha uma **prévia** na nuvem, e cada push em `dev` atualiza a **homologação**. Tudo é implantado pelo GitHub Actions na Vercel (painel e API) e no Neon (PostgreSQL). Os dados são do Imobzi, **anonimizados**, e nenhum ambiente na nuvem guarda dados reais de clientes. A produção roda num servidor próprio: [`PRODUCAO.md`](PRODUCAO.md). Decisão completa: [`docs/plan/decisions/hosting.md`](../docs/plan/decisions/hosting.md).
 
 ## Como funciona
 
@@ -16,7 +16,7 @@ navegador ──HTTPS──> painel (Vercel, gru1) ──bypass──> API (Verc
 
 - PRs do Dependabot não têm prévia: o GitHub não entrega os segredos do Actions a essas execuções. A CI roda normalmente.
 - Workflow: [`.github/workflows/preview.yml`](../.github/workflows/preview.yml). Os nomes vêm de `tools/ci/src/preview-names.ts`.
-- `apps/web/vercel.json` e `apps/api/vercel.json`: runtime Bun, região `gru1` (São Paulo) e deploy automático da Vercel desligado. Quem publica é só o workflow.
+- `apps/web/vercel.json` e `apps/api/vercel.json`: runtime Bun, região `gru1` (São Paulo) e deploy automático da Vercel desligado. Quem implanta é só o workflow.
 - O painel é público e protegido pelo login do app. Nenhuma página é indexada por buscadores (`X-Robots-Tag: noindex`). A API fica atrás da proteção da Vercel, e só o painel a alcança, com o segredo de bypass.
 - E-mails de recuperação de senha vão para uma caixa de teste (SMTP sandbox) e não são entregues a ninguém.
 
@@ -31,11 +31,11 @@ navegador ──HTTPS──> painel (Vercel, gru1) ──bypass──> API (Verc
 ### 1.2 Vercel
 
 1. Crie a conta Hobby em <https://vercel.com> com o GitHub.
-2. Crie **dois projetos** importando este repositório, sem publicar nada ainda:
+2. Crie **dois projetos** importando este repositório, sem implantar nada ainda:
    - `crm-garcia-web`: Root Directory `apps/web`, framework Next.js.
    - `crm-garcia-api`: Root Directory `apps/api`, framework Express.
 3. Nos dois projetos, em Settings → General, marque **Include files outside the Root Directory** (os pacotes do monorepo ficam fora da pasta do app).
-4. No `crm-garcia-api`: Settings → Deployment Protection → **Vercel Authentication** ligada para todas as publicações. Em **Protection Bypass for Automation**, gere um segredo e guarde-o.
+4. No `crm-garcia-api`: Settings → Deployment Protection → **Vercel Authentication** ligada para todas as implantações. Em **Protection Bypass for Automation**, gere um segredo e guarde-o.
 5. No `crm-garcia-web`: Settings → Deployment Protection → Vercel Authentication **desligada** (o login do app protege o painel).
 6. Anote o **Project ID** de cada projeto (Settings → General) e o **Team ID** da conta (Settings da conta).
 7. Crie um **token** em Account Settings → Tokens, com escopo na sua conta.
@@ -75,9 +75,9 @@ Em Settings → Secrets and variables → Actions do repositório:
 | Segredo  | `S3_BUCKET`                 | Nome do bucket (`crm-garcia-dev`)                         |
 | Segredo  | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Token do R2 limitado ao bucket (1.4, passo 4) |
 
-Depois de publicar a API, o workflow chama `/health/armazenamento`: grava, lê e apaga 1 MB sob o prefixo do ambiente. Sem os segredos do R2, a API recusa iniciar na Vercel e a publicação falha.
+Depois de implantar a API, o workflow chama `/health/armazenamento`: grava, lê e apaga 1 MB sob o prefixo do ambiente. Sem os segredos do R2, a API recusa iniciar na Vercel e a implantação falha.
 
-### 1.6 Primeira publicação e primeiro administrador
+### 1.6 Primeira implantação e primeiro administrador
 
 1. Rode o workflow **Preview** num push em `dev`, ou abra um PR para `dev`. As migrações criam as tabelas no branch `dev` do Neon.
 2. Crie o administrador no branch `dev`. Use a connection string **direta** (sem `-pooler`) do branch, copiada do painel do Neon:
@@ -99,8 +99,8 @@ Depois de publicar a API, o workflow chama `/health/armazenamento`: grava, lê e
 ## 2. Uso diário
 
 - **Ver uma mudança:** abra o PR para `dev` e espere o comentário com o endereço (alguns minutos).
-- **Logs:** no projeto da Vercel, aba Logs (filtre pela publicação). Falhas do workflow ficam na aba Actions do GitHub.
-- **Voltar uma versão:** reverta o commit em `dev` (PR de revert). A homologação é publicada de novo. As migrações não voltam sozinhas, então uma migração com problema se corrige com a próxima migração.
+- **Logs:** no projeto da Vercel, aba Logs (filtre pela implantação). Falhas do workflow ficam na aba Actions do GitHub.
+- **Voltar uma versão:** reverta o commit em `dev` (PR de revert). A homologação é implantada de novo. As migrações não voltam sozinhas, então uma migração com problema se corrige com a próxima migração.
 - **Banco de uma prévia estragado:** apague o branch `preview/<branch>` no painel do Neon e rode o workflow de novo (push no PR). Ele recria o branch a partir do `dev`.
 - **Limites gratuitos:** o Neon free tem cerca de 10 branches. Feche PRs parados para liberar branches.
 
@@ -156,13 +156,13 @@ Repetir é seguro: os fictícios saem do id de cada registro, então outra carga
 | PDF de contratos: sem LibreOffice na Vercel. Use o Word. | F-04 (Gotenberg) |
 | O limite de tentativas de login vale por instância, e a exclusão automática de documentos de contatos não roda. | F-03 |
 
-## 4. Primeira publicação
+## 4. Primeira implantação
 
 Feita em 23/11/2026 (PR #16, commit `031653a`):
 
 - A conta Hobby criou os endereços `<prefixo>-<branch>.vercel.app` e `<prefixo>-staging.vercel.app`.
 - `vercel deploy` a partir da raiz do repositório respeitou o Root Directory de cada projeto.
 - A API subiu com a entrada `src/app.ts`.
-- Na prévia do PR, logo depois da publicação, o painel respondeu 503 duas vezes antes de alcançar a API. O workflow tenta de novo sozinho.
+- Na prévia do PR, logo depois da implantação, o painel respondeu 503 duas vezes antes de alcançar a API. O workflow tenta de novo sozinho.
 
 Falta confirmar: o valor de `NODE_ENV` nas funções da Vercel e a geração de um contrato na nuvem.

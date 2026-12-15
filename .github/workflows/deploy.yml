@@ -1,6 +1,6 @@
-# Publica a produção no servidor (deploy/PRODUCAO.md). Cada push em main constrói as imagens da API
+# Implanta a produção no servidor (deploy/PRODUCAO.md). Cada push em main constrói as imagens da API
 # e do painel, envia ao GitHub Container Registry com a tag do commit e atualiza o servidor por SSH.
-# Para voltar a uma versão anterior, rode à mão com o commit de uma publicação que deu certo: as
+# Para voltar a uma versão anterior, rode à mão com o commit de uma implantação que deu certo (reversão): as
 # imagens dele já estão no registro e não são reconstruídas.
 #
 # Ambiente `producao` no GitHub (Settings -> Environments):
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       versao:
-        description: "Commit (SHA completo) de uma publicação anterior. Vazio publica o main atual."
+        description: "Commit (SHA completo) de uma implantação anterior. Vazio implanta o main atual."
         required: false
         default: ""
 
@@ -122,8 +122,8 @@ jobs:
           set -euo pipefail
           servidor() { ssh -o StrictHostKeyChecking=yes -o BatchMode=yes "$SERVIDOR" "$@"; }
           # O token do workflow só vale durante esta execução; o servidor sai do registro no fim,
-          # mesmo se a publicação falhar. Login e publicação são chamadas separadas: o token vai
-          # pela entrada do login, e o roteiro pela entrada da publicação.
+          # mesmo se a implantação falhar. Login e implantação são chamadas separadas: o token vai
+          # pela entrada do login, e o roteiro pela entrada da implantação.
           trap 'servidor "docker logout ghcr.io >/dev/null" || true' EXIT
           printf '%s\n' "$GHCR_TOKEN" | servidor "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin >/dev/null"
           servidor "VERSAO=$VERSAO IMAGEM=$IMAGEM bash -s" <<'EOF'
@@ -153,8 +153,8 @@ jobs:
           crm pull --quiet
           crm up -d --wait --wait-timeout 300 --remove-orphans
           mv /etc/crm-garcia/versao.env.novo /etc/crm-garcia/versao.env
-          echo "$(date -Is) $VERSAO" >> /opt/crm-garcia/publicacoes.log
-          # Imagens sem contêiner, inclusive as de publicações anteriores (têm tag, então -a). Uma
+          echo "$(date -Is) $VERSAO" >> /opt/crm-garcia/implantacoes.log
+          # Imagens sem contêiner, inclusive as de implantações anteriores (têm tag, então -a). Uma
           # reversão baixa de novo do registro.
           docker image prune -af >/dev/null
           crm ps

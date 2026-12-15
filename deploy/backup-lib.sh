@@ -60,7 +60,7 @@ opcoes_compose() {
 #   BACKUP_MANTER     quantos backups manter, aqui e no remoto (padrão 14)
 #   BACKUP_AVISO_URL  URL do monitor de execução (opcional): sucesso pinga a URL, falha pinga /fail
 #   CRM_ENV_FILE      arquivos de ambiente do compose, separados por ":" (padrão: producao.env e
-#                     versao.env em /etc/crm-garcia; o segundo guarda a versão publicada)
+#                     versao.env em /etc/crm-garcia; o segundo guarda a versão implantada)
 #   CRM_COMPOSE_FILE  compose da produção (padrão: compose.yml ao lado deste arquivo); vários
 #                     arquivos separados por ":" (ensaios locais com override)
 #   CRM_PROJETO       nome do projeto compose (vazio: o do compose.yml); só para ensaios locais
