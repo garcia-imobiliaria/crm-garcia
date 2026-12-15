@@ -1,4 +1,13 @@
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+	chmodSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
@@ -413,5 +422,92 @@ describe("deploy.yml", () => {
 			run.indexOf("up -d --wait"),
 		);
 		expect(run).toContain("docker logout ghcr.io");
+	});
+
+	describe("the step that updates the server", () => {
+		const TOKEN = "token-do-workflow";
+		const passo = () =>
+			deploy().jobs.servidor?.steps.find((step) => step.name === "Pull the images and restart");
+
+		/** An ssh call recorded by the fake `ssh`: the remote command and what it got on stdin. */
+		interface ChamadaSsh {
+			comando: string;
+			entrada: string;
+		}
+
+		/**
+		 * Runs the step's script with a fake `ssh` that records each call instead of connecting.
+		 *
+		 * @param falharPublicacao - Makes the call that runs the deploy script exit with 1.
+		 *
+		 * @returns The step's exit status and the ssh calls, in order.
+		 */
+		function rodarPasso(falharPublicacao = false) {
+			const pasta = mkdtempSync(join(tmpdir(), "deploy-ssh-"));
+			const registro = join(pasta, "chamadas");
+			mkdirSync(registro);
+			writeFileSync(
+				join(pasta, "ssh"),
+				[
+					"#!/usr/bin/env bash",
+					'comando="${@: -1}"',
+					'numero=$(find "$REGISTRO" -name "*.cmd" | wc -l)',
+					`printf '%s' "$comando" >"$REGISTRO/$numero.cmd"`,
+					'cat >"$REGISTRO/$numero.in"',
+					'[[ -z $FALHAR_PUBLICACAO || $comando != *"bash -s"* ]] || exit 1',
+				].join("\n"),
+			);
+			chmodSync(join(pasta, "ssh"), 0o755);
+			const resultado = spawnSync(
+				"bash",
+				["--noprofile", "--norc", "-eo", "pipefail", "-c", passo()?.run ?? ""],
+				{
+					encoding: "utf8",
+					env: {
+						PATH: `${pasta}:${process.env.PATH ?? ""}`,
+						REGISTRO: registro,
+						FALHAR_PUBLICACAO: falharPublicacao ? "1" : "",
+						GHCR_TOKEN: TOKEN,
+						SERVIDOR: "crm@192.0.2.10",
+						VERSAO: "a".repeat(40),
+						IMAGEM: "ghcr.io/dono/repo",
+						GITHUB_ACTOR: "dono",
+					},
+				},
+			);
+			const total = readdirSync(registro).filter((arquivo) => arquivo.endsWith(".cmd")).length;
+			const chamadas: ChamadaSsh[] = Array.from({ length: total }, (_, numero) => ({
+				comando: readFileSync(join(registro, `${String(numero)}.cmd`), "utf8"),
+				entrada: readFileSync(join(registro, `${String(numero)}.in`), "utf8"),
+			}));
+			return { status: resultado.status, chamadas };
+		}
+
+		test("logs the server in to the registry with the workflow token on stdin", () => {
+			const { status, chamadas } = rodarPasso();
+			expect(status).toBe(0);
+			const login = chamadas.findIndex((chamada) =>
+				chamada.comando.includes("docker login ghcr.io"),
+			);
+			expect(chamadas[login]?.comando).toContain("--password-stdin");
+			expect(chamadas[login]?.entrada).toBe(`${TOKEN}\n`);
+			const publicacao = chamadas.findIndex((chamada) => chamada.comando.includes("bash -s"));
+			expect(chamadas[publicacao]?.entrada).toContain("crm pull");
+			expect(login).toBeGreaterThanOrEqual(0);
+			expect(login).toBeLessThan(publicacao);
+			expect(chamadas.every((chamada) => !chamada.comando.includes(TOKEN))).toBe(true);
+		});
+
+		test("logs the server out of the registry even when the deploy fails", () => {
+			const { status, chamadas } = rodarPasso(true);
+			expect(status).not.toBe(0);
+			expect(chamadas.at(-1)?.comando).toContain("docker logout ghcr.io");
+		});
+
+		test("removes the images of earlier deploys, not only the untagged ones", () => {
+			const { chamadas } = rodarPasso();
+			const publicacao = chamadas.find((chamada) => chamada.comando.includes("bash -s"));
+			expect(publicacao?.entrada).toMatch(/docker image prune -af\b/);
+		});
 	});
 });
