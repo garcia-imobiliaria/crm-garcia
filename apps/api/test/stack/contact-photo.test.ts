@@ -1,3 +1,5 @@
+import fs from "node:fs";
+
 import { expect, test } from "vitest";
 
 import {
@@ -7,9 +9,9 @@ import {
 	contactWriteResponse,
 	failureEnvelope,
 } from "@crm/shared";
-import { checked, parsed, png } from "@crm/testing";
+import { checked, parsed, png, presente } from "@crm/testing";
 
-import { como, stack } from "../support/stack";
+import { como, objetoDe, objetoExiste, stack } from "../support/stack";
 
 import type { Session } from "@crm/testing";
 
@@ -51,6 +53,8 @@ test("foto de contato: enviar, ler, aparecer na lista e na ficha, e remover", as
 	expect(lida.headers.get("cache-control")).toBe("no-store");
 	expect(lida.headers.get("content-type")).toBe("image/png");
 	expect(lida.bytes).toEqual(imagem);
+	const primeira = presente(await objetoDe("contato_fotos", "contato_id", contato.id), "objeto");
+	expect(fs.readFileSync(primeira.arquivo)).toEqual(Buffer.from(imagem));
 
 	const ficha = await gerente.get(`/api/contatos/${contato.id}`);
 	expect(checked(ficha, 200, contactDetailResponse).dados.tem_foto).toBe(true);
@@ -66,9 +70,14 @@ test("foto de contato: enviar, ler, aparecer na lista e na ficha, e remover", as
 	const outra = png({ width: 3, height: 2 });
 	checked(await enviarFoto(gerente, contato.id, outra), 200, acknowledgement);
 	expect((await gerente.get(url)).bytes).toEqual(outra);
+	const segunda = presente(await objetoDe("contato_fotos", "contato_id", contato.id), "objeto");
+	expect(await objetoExiste(primeira.id)).toBe(false);
+	expect(fs.existsSync(primeira.arquivo)).toBe(false);
 
 	checked(await gerente.delete(url), 200, acknowledgement);
 	expect((await gerente.get(url)).status).toBe(404);
+	expect(await objetoExiste(segunda.id)).toBe(false);
+	expect(fs.existsSync(segunda.arquivo)).toBe(false);
 	expect(
 		checked(await gerente.get(`/api/contatos/${contato.id}`), 200, contactDetailResponse).dados
 			.tem_foto,

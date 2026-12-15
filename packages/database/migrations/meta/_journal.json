@@ -78,6 +78,48 @@
       "when": 1793731896272,
       "tag": "0010_consumo_street_view",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795696640306,
+      "tag": "0011_objetos",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795696641213,
+      "tag": "0012_fotos_em_objetos",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795696663010,
+      "tag": "0013_url_das_fotos",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795705490289,
+      "tag": "0014_documentos_sem_linhas",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795705594148,
+      "tag": "0015_documentos_sem_conteudo",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795705620776,
+      "tag": "0016_documentos_em_objetos",
+      "breakpoints": true
     }
   ]
 }

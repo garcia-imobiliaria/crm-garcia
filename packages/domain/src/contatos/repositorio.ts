@@ -525,7 +525,7 @@ const colunasDocumento = {
 	tipo: contato_documentos.tipo,
 	mime: contato_documentos.mime,
 	criado_em: contato_documentos.criado_em,
-	tamanho: sql<number>`octet_length(${contato_documentos.conteudo})`,
+	tamanho: sql<number>`(SELECT o.tamanho::int FROM objetos o WHERE o.id = ${contato_documentos.objeto_id})`,
 };
 
 /**
@@ -581,20 +581,20 @@ export async function inserirDocumento(
 }
 
 /**
- * Conteúdo de um documento do contato.
+ * Documento do contato com o objeto que guarda o conteúdo.
  *
  * @param banco - Transação.
  * @param contatoId - Id do contato.
  * @param documentoId - Id do documento.
  *
- * @returns Nome, tipo e bytes, ou `undefined`.
+ * @returns Nome, tipo e objeto, ou `undefined`.
  */
 export async function lerDocumento(banco: Banco, contatoId: string, documentoId: string) {
 	const [documento] = await banco
 		.select({
 			nome: contato_documentos.nome,
 			mime: contato_documentos.mime,
-			conteudo: contato_documentos.conteudo,
+			objeto_id: contato_documentos.objeto_id,
 		})
 		.from(contato_documentos)
 		.where(
@@ -610,16 +610,16 @@ export async function lerDocumento(banco: Banco, contatoId: string, documentoId:
  * @param contatoId - Id do contato.
  * @param documentoId - Id do documento.
  *
- * @returns Verdadeiro quando o documento existia.
+ * @returns O objeto do documento, ou `undefined` quando ele não existia.
  */
 export async function removerDocumento(banco: Banco, contatoId: string, documentoId: string) {
-	const removidos = await banco
+	const [removido] = await banco
 		.delete(contato_documentos)
 		.where(
 			and(eq(contato_documentos.id, documentoId), eq(contato_documentos.contato_id, contatoId)),
 		)
-		.returning({ id: contato_documentos.id });
-	return removidos.length > 0;
+		.returning({ objeto_id: contato_documentos.objeto_id });
+	return removido?.objeto_id;
 }
 
 /**
@@ -628,11 +628,11 @@ export async function removerDocumento(banco: Banco, contatoId: string, document
  * @param banco - Transação.
  * @param contatoId - Id do contato.
  *
- * @returns Tipo e bytes, ou `undefined`.
+ * @returns Tipo e objeto, ou `undefined`.
  */
 export async function lerFoto(banco: Banco, contatoId: string) {
 	const [foto] = await banco
-		.select({ mime: contato_fotos.mime, conteudo: contato_fotos.conteudo })
+		.select({ mime: contato_fotos.mime, objeto_id: contato_fotos.objeto_id })
 		.from(contato_fotos)
 		.where(eq(contato_fotos.contato_id, contatoId));
 	return foto;
@@ -641,17 +641,38 @@ export async function lerFoto(banco: Banco, contatoId: string) {
 /**
  * Grava ou troca a foto do contato.
  *
- * @param banco - Transação.
- * @param foto - Contato, tipo e bytes.
+ * @param banco - Transação, com o contato travado.
+ * @param foto - Contato, tipo e objeto.
+ *
+ * @returns O objeto da foto anterior, se havia uma.
  */
 export async function gravarFoto(banco: Banco, foto: typeof contato_fotos.$inferInsert) {
+	const anterior = await lerFoto(banco, foto.contato_id);
 	await banco
 		.insert(contato_fotos)
 		.values(foto)
 		.onConflictDoUpdate({
 			target: contato_fotos.contato_id,
-			set: { mime: foto.mime, conteudo: foto.conteudo, atualizado_em: sql`now()` },
+			set: { mime: foto.mime, objeto_id: foto.objeto_id, atualizado_em: sql`now()` },
 		});
+	return anterior?.objeto_id;
+}
+
+/**
+ * Grava a foto do contato se ele ainda não tem uma.
+ *
+ * @param banco - Transação.
+ * @param foto - Contato, tipo e objeto.
+ *
+ * @returns `true` se a foto foi gravada.
+ */
+export async function gravarFotoSeAusente(banco: Banco, foto: typeof contato_fotos.$inferInsert) {
+	const gravadas = await banco
+		.insert(contato_fotos)
+		.values(foto)
+		.onConflictDoNothing({ target: contato_fotos.contato_id })
+		.returning({ contato_id: contato_fotos.contato_id });
+	return gravadas.length > 0;
 }
 
 /**
@@ -659,9 +680,15 @@ export async function gravarFoto(banco: Banco, foto: typeof contato_fotos.$infer
  *
  * @param banco - Transação.
  * @param contatoId - Id do contato.
+ *
+ * @returns O objeto da foto, se havia uma.
  */
 export async function removerFoto(banco: Banco, contatoId: string) {
-	await banco.delete(contato_fotos).where(eq(contato_fotos.contato_id, contatoId));
+	const [removida] = await banco
+		.delete(contato_fotos)
+		.where(eq(contato_fotos.contato_id, contatoId))
+		.returning({ objeto_id: contato_fotos.objeto_id });
+	return removida?.objeto_id;
 }
 
 /**
@@ -795,7 +822,11 @@ export async function excluirDocumentosVencidos(banco: Banco, dias: number) {
 				sql`NOT contato_tem_vinculo(${contato_documentos.contato_id})`,
 			),
 		)
-		.returning({ id: contato_documentos.id, contato_id: contato_documentos.contato_id });
+		.returning({
+			id: contato_documentos.id,
+			contato_id: contato_documentos.contato_id,
+			objeto_id: contato_documentos.objeto_id,
+		});
 	if (excluidos.length)
 		await banco.insert(contato_historico).values(
 			excluidos.map((documento) => ({

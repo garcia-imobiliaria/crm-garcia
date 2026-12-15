@@ -2,6 +2,7 @@
 // registro pode voltar ao estoque como cadastro novo.
 import { randomBytes } from "node:crypto";
 
+import { podeVerEvento } from "../acesso/acessoArquivo";
 import { gestao, podeVer } from "../acesso/acessoImoveis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
@@ -169,7 +170,6 @@ export async function registrarFechamentoNaTransacao(
 	const codigos = await repositorio.codigosCaracteristicas(banco, imovel.id);
 	dados.caracteristicas = codigos;
 	dados.caracteristicas_detalhes = await arquivoSnapshot.caracteristicas(banco, codigos);
-	dados.fotos = await repositorio.fotosDoImovel(banco, imovel.id);
 	dados.status = status;
 	dados.finalidade = fechamento.modalidade;
 	for (const finalidade of ["venda", "aluguel", "temporada"])
@@ -181,6 +181,7 @@ export async function registrarFechamentoNaTransacao(
 		criado_por: usuario.id,
 		comissao: fechamento.comissao === null ? null : String(fechamento.comissao),
 	});
+	await repositorio.copiarGaleria(banco, eventoId, imovel.id);
 	await repositorio.encerrarImovel(banco, imovel.id, status);
 	return { evento_id: eventoId, status_imovel: status };
 }
@@ -236,9 +237,7 @@ export async function reabrir(usuario: Usuario, eventoId: string, entrada: unkno
 		];
 		if (erros.length) throw new ErroDominio(erros.join(" "), 400, { erros });
 		const { fotos: novasFotos, caracteristicas = [], proprietarios, ...campos } = dados;
-		const fotos =
-			novasFotos ??
-			(evento.dados.fotos ?? []).map((foto) => (typeof foto === "string" ? foto : foto.url));
+		const fotos = novasFotos ?? (await repositorio.fotosParaGaleria(banco, evento.id));
 		Object.assign(campos, {
 			status: "disponivel",
 			ativo: true,
@@ -264,25 +263,13 @@ const ORIGENS = ["imobiliaria", "concorrente", "externo"] as const;
 const PERIODOS = ["5anos", "todos", "personalizado"] as const;
 
 /**
- * Registro do Arquivo como a pessoa pode vê-lo: a gestão vê todos; o corretor, os seus.
- *
- * @param usuario - Quem consulta.
- * @param evento - Autor do registro.
- * @param evento.criado_por - Id do autor.
- *
- * @returns `true` quando o registro é visível.
- */
-const podeVerEvento = (usuario: Usuario, evento: { criado_por: string | null }) =>
-	gestao(usuario) || evento.criado_por === usuario.id;
-
-/**
  * Registra no Arquivo uma venda ou locação histórica (da imobiliária, de concorrente ou externa).
  * O registro não publica imóveis nem altera o cadastro vinculado.
  *
  * @param usuario - Quem registra.
  * @param entrada - Corpo com `dados` do imóvel, `data_evento`, `origem` e `imovel_id` opcional.
  *
- * @returns O evento registrado.
+ * @returns O evento registrado, com as fotos.
  */
 export async function registrarEvento(usuario: Usuario, entrada: unknown) {
 	const corpo = corpoDe(entrada);
@@ -308,6 +295,7 @@ export async function registrarEvento(usuario: Usuario, entrada: unknown) {
 			publicado_site: _site,
 			publicar_portais: _portais,
 			destaque: _destaque,
+			fotos = [],
 			...historico
 		} = dados;
 		const codigos = historico.caracteristicas ?? [];
@@ -316,13 +304,15 @@ export async function registrarEvento(usuario: Usuario, entrada: unknown) {
 			const falta = "Característica não encontrada no catálogo.";
 			throw new ErroDominio(falta, 400, { erros: [falta] });
 		}
-		return repositorio.inserirEvento(banco, {
+		const evento = await repositorio.inserirEvento(banco, {
 			dados: { ...historico, caracteristicas_detalhes: detalhes },
 			data_evento: dataEvento,
 			origem: origemValida,
 			criado_por: usuario.id,
 			imovel_id: typeof vinculo === "string" ? vinculo : null,
 		});
+		await repositorio.inserirLinks(banco, evento.id, fotos);
+		return { ...evento, fotos: await repositorio.fotosDoEvento(banco, evento.id) };
 	});
 }
 
@@ -343,7 +333,7 @@ export async function recusarEdicaoEvento(usuario: Usuario, id: string): Promise
 }
 
 /**
- * Registro do Arquivo com todos os dados guardados.
+ * Registro do Arquivo com todos os dados guardados e as fotos.
  *
  * @param usuario - Quem consulta.
  * @param id - Id do evento.
@@ -351,10 +341,11 @@ export async function recusarEdicaoEvento(usuario: Usuario, id: string): Promise
  * @returns O evento.
  */
 export async function detalharEvento(usuario: Usuario, id: string) {
-	const evento = await repositorio.buscarEvento(conexaoPadrao().banco, id);
+	const { banco } = conexaoPadrao();
+	const evento = await repositorio.buscarEvento(banco, id);
 	if (!evento || !podeVerEvento(usuario, evento))
 		throw new ErroDominio("Registro não encontrado.", 404);
-	return evento;
+	return { ...evento, fotos: await repositorio.fotosDoEvento(banco, id) };
 }
 
 /**
@@ -403,11 +394,7 @@ export async function listarEventos(usuario: Usuario, consulta: Record<string, u
 		dados: eventos.map((evento) => ({
 			...evento.dados,
 			...evento,
-			foto_capa:
-				evento.dados.foto_capa ||
-				evento.dados.fotos?.find((foto) => foto.is_capa)?.url ||
-				evento.dados.fotos?.[0]?.url ||
-				null,
+			foto_capa: evento.foto_capa,
 		})),
 		total,
 		page: filtros.page,

@@ -388,31 +388,12 @@ async function gravarImovel(
 	);
 	for (const [indice, foto] of listaFotos.entries()) {
 		await client.query(
-			"INSERT INTO imovel_fotos (imovel_id, url, ordem, is_capa) VALUES ($1, $2, $3, $4)",
+			"INSERT INTO imovel_fotos (imovel_id, link, ordem, is_capa) VALUES ($1, $2, $3, $4)",
 			[imovelId, foto.url, foto.position || 0, indice === indiceCapa],
 		);
 	}
 
 	return imovelId;
-}
-
-/**
- * Busca o detalhe de todos os imóveis, sem gravar nem mostrar nada deles.
- *
- * @returns Os imóveis encontrados e quantas buscas falharam.
- */
-async function buscarImoveis(): Promise<{ encontrados: ImovelImobzi[]; falhas: number }> {
-	const encontrados: ImovelImobzi[] = [];
-	let falhas = 0;
-	for (const id of await buscarTodosOsIds()) {
-		try {
-			encontrados.push(await chamarImobzi<ImovelImobzi>(`/property/${id}`));
-		} catch {
-			falhas++;
-		}
-		await pausa(150);
-	}
-	return { encontrados, falhas };
 }
 
 async function importar() {
@@ -457,4 +438,4 @@ async function importar() {
 }
 
 if (import.meta.main) await executarScript(importar);
-export { buscarImoveis, gravarImovel, mapearImovel, traduzirSituacao };
+export { gravarImovel, mapearImovel, traduzirSituacao };

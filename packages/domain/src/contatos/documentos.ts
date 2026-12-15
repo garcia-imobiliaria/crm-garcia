@@ -7,7 +7,8 @@ import {
 	CONTACT_PHOTO_MAX_BYTES,
 } from "@crm/shared";
 
-import { extensaoImagem } from "../armazenamento/arquivosLocais";
+import { extensaoImagem } from "../armazenamento/conteudo";
+import * as armazenamento from "../armazenamento/servico";
 import { emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 
@@ -107,28 +108,39 @@ export async function anexarDocumento(
 	const categoria = CONTACT_DOCUMENT_KINDS.find((tipoDocumento) => tipoDocumento === tipo);
 	if (!nome.trim() || nome.length > 160 || /[\\/\p{Cc}]/u.test(nome) || !categoria)
 		throw new ErroDominio("Informe uma categoria e um nome de arquivo válido.");
-	return comContatoTravado(usuario, id, async (banco) => {
+	const vaga = async (banco: Banco) => {
 		if ((await repositorio.contarDocumentos(banco, id)) >= CONTACT_DOCUMENTS_MAX)
 			throw new ErroDominio(
 				`Limite de ${String(CONTACT_DOCUMENTS_MAX)} documentos por contato.`,
 				409,
 			);
-		const documento = await repositorio.inserirDocumento(banco, {
-			contato_id: id,
-			nome: nome.trim(),
-			tipo: categoria,
-			mime,
-			conteudo,
-			criado_por: usuario.id,
+	};
+	// Acesso e vaga são conferidos antes de guardar e de novo ao gravar o documento.
+	await comContatoTravado(usuario, id, vaga);
+	const objetoId = await armazenamento.guardar(conteudo, mime);
+	try {
+		return await comContatoTravado(usuario, id, async (banco) => {
+			await vaga(banco);
+			const documento = await repositorio.inserirDocumento(banco, {
+				contato_id: id,
+				nome: nome.trim(),
+				tipo: categoria,
+				mime,
+				objeto_id: objetoId,
+				criado_por: usuario.id,
+			});
+			await repositorio.anotarHistorico(
+				banco,
+				[id],
+				`Documento anexado: ${documento.tipo} · ${documento.id}`,
+				usuario.id,
+			);
+			return documento;
 		});
-		await repositorio.anotarHistorico(
-			banco,
-			[id],
-			`Documento anexado: ${documento.tipo} · ${documento.id}`,
-			usuario.id,
-		);
-		return documento;
-	});
+	} catch (erro) {
+		await armazenamento.soltar([objetoId]);
+		throw erro;
+	}
 }
 
 /**
@@ -142,17 +154,20 @@ export async function anexarDocumento(
  */
 export async function lerDocumento(usuario: Usuario, id: string, documentoId: string) {
 	if (!UUID.test(documentoId)) throw naoEncontrado();
-	return comContatoTravado(usuario, id, async (banco) => {
-		const documento = await repositorio.lerDocumento(banco, id, documentoId);
-		if (!documento) throw naoEncontrado();
+	const documento = await comContatoTravado(usuario, id, async (banco) => {
+		const encontrado = await repositorio.lerDocumento(banco, id, documentoId);
+		if (!encontrado) throw naoEncontrado();
 		await repositorio.anotarHistorico(
 			banco,
 			[id],
 			`Documento consultado: ${documentoId}`,
 			usuario.id,
 		);
-		return documento;
+		return encontrado;
 	});
+	const conteudo = await armazenamento.lerBytes(documento.objeto_id);
+	if (!conteudo) throw naoEncontrado();
+	return { nome: documento.nome, mime: documento.mime, conteudo };
 }
 
 /**
@@ -164,15 +179,18 @@ export async function lerDocumento(usuario: Usuario, id: string, documentoId: st
  */
 export async function removerDocumento(usuario: Usuario, id: string, documentoId: string) {
 	if (!UUID.test(documentoId)) throw naoEncontrado();
-	await comContatoTravado(usuario, id, async (banco) => {
-		if (!(await repositorio.removerDocumento(banco, id, documentoId))) throw naoEncontrado();
+	const objetoId = await comContatoTravado(usuario, id, async (banco) => {
+		const removido = await repositorio.removerDocumento(banco, id, documentoId);
+		if (!removido) throw naoEncontrado();
 		await repositorio.anotarHistorico(
 			banco,
 			[id],
 			`Documento excluído: ${documentoId}`,
 			usuario.id,
 		);
+		return removido;
 	});
+	await armazenamento.soltarELimpar([objetoId]);
 }
 
 /**
@@ -185,8 +203,9 @@ export async function removerDocumento(usuario: Usuario, id: string, documentoId
  */
 export async function lerFoto(usuario: Usuario, id: string) {
 	const foto = await comContatoTravado(usuario, id, (banco) => repositorio.lerFoto(banco, id));
-	if (!foto) throw naoEncontrado();
-	return foto;
+	const conteudo = foto && (await armazenamento.lerBytes(foto.objeto_id));
+	if (!foto || !conteudo) throw naoEncontrado();
+	return { mime: foto.mime, conteudo };
 }
 
 /**
@@ -210,10 +229,26 @@ export async function gravarFoto(
 		!extensaoImagem(conteudo, mime)
 	)
 		throw new ErroDominio("Envie JPEG, PNG ou WebP de até 2 MB.");
-	await comContatoTravado(usuario, id, async (banco) => {
-		await repositorio.gravarFoto(banco, { contato_id: id, mime, conteudo });
-		await repositorio.anotarHistorico(banco, [id], "Foto do contato atualizada", usuario.id);
-	});
+	// O acesso é conferido antes de guardar e de novo ao trocar a foto.
+	if (!(await emTransacao(({ banco }) => repositorio.travarAcessivel(banco, usuario, id))))
+		throw naoEncontrado();
+	const objetoId = await armazenamento.guardar(conteudo, mime);
+	let anterior: string | undefined;
+	try {
+		anterior = await comContatoTravado(usuario, id, async (banco) => {
+			const substituida = await repositorio.gravarFoto(banco, {
+				contato_id: id,
+				mime,
+				objeto_id: objetoId,
+			});
+			await repositorio.anotarHistorico(banco, [id], "Foto do contato atualizada", usuario.id);
+			return substituida;
+		});
+	} catch (erro) {
+		await armazenamento.soltar([objetoId]);
+		throw erro;
+	}
+	if (anterior) await armazenamento.soltarELimpar([anterior]);
 }
 
 /**
@@ -223,8 +258,42 @@ export async function gravarFoto(
  * @param id - Id do contato.
  */
 export async function removerFoto(usuario: Usuario, id: string) {
-	await comContatoTravado(usuario, id, async (banco) => {
-		await repositorio.removerFoto(banco, id);
+	const objetoId = await comContatoTravado(usuario, id, async (banco) => {
+		const removida = await repositorio.removerFoto(banco, id);
 		await repositorio.anotarHistorico(banco, [id], "Foto do contato removida", usuario.id);
+		return removida;
 	});
+	if (objetoId) await armazenamento.soltarELimpar([objetoId]);
+}
+
+/**
+ * Grava a foto de um contato importado, só se ele ainda não tem foto (a importação não troca
+ * fotos). O tipo e o tamanho já foram conferidos por quem importa.
+ *
+ * @param contatoId - Id do contato.
+ * @param foto - Foto baixada.
+ * @param foto.mime - Tipo da imagem.
+ * @param foto.conteudo - Bytes da imagem.
+ *
+ * @returns `true` se a foto foi gravada; `false` se o contato já tinha uma.
+ */
+export async function gravarFotoImportada(
+	contatoId: string,
+	foto: { mime: string; conteudo: Uint8Array },
+): Promise<boolean> {
+	const objetoId = await armazenamento.guardar(foto.conteudo, foto.mime);
+	try {
+		const gravada = await emTransacao(({ banco }) =>
+			repositorio.gravarFotoSeAusente(banco, {
+				contato_id: contatoId,
+				mime: foto.mime,
+				objeto_id: objetoId,
+			}),
+		);
+		if (!gravada) await armazenamento.soltar([objetoId]);
+		return gravada;
+	} catch (erro) {
+		await armazenamento.soltar([objetoId]);
+		throw erro;
+	}
 }

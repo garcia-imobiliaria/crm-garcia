@@ -12,7 +12,7 @@ import type { ParametrosBusca } from "@/lib/tipos";
  *
  * @param props - Page props.
  * @param props.params - Route parameters.
- * @param props.searchParams - Query string: `versao` or `arquivo`.
+ * @param props.searchParams - Query string: `versao` or `documento`.
  *
  * @returns The page.
  */
@@ -30,10 +30,10 @@ export default async function Pdf({
 	const resposta = await buscarApi(`/contratos/${id}`, agreementDetailResponse);
 	if (!resposta) notFound();
 	const contrato = resposta.dados;
-	const arquivoId = typeof parametros.arquivo === "string" ? parametros.arquivo : "";
+	const documentoId = typeof parametros.documento === "string" ? parametros.documento : "";
 	const versao =
 		typeof parametros.versao === "string" ? parametros.versao : String(contrato.versao);
-	if (parametros.tipo === "administracao" && !arquivoId) {
+	if (parametros.tipo === "administracao" && !documentoId) {
 		if (!contrato.versoes.some((registro) => String(registro.versao) === versao)) notFound();
 		return (
 			<ContratoPdfAbrir
@@ -41,23 +41,23 @@ export default async function Pdf({
 			/>
 		);
 	}
-	// Contrato externo: o arquivo atual; gerado: a versão pedida.
-	const atual = contrato.arquivos.find(
+	// Contrato externo: o documento atual; gerado: a versão pedida.
+	const atual = contrato.documentos.find(
 		(anexo) =>
 			anexo.categoria === "contrato" &&
 			(contrato.dados.externo ? anexo.versao <= contrato.versao : anexo.versao === contrato.versao),
 	);
-	const arquivo =
-		arquivoId ? contrato.arquivos.find((anexo) => anexo.id === arquivoId)
+	const documento =
+		documentoId ? contrato.documentos.find((anexo) => anexo.id === documentoId)
 		: !parametros.versao ? atual
 		: undefined;
-	if (arquivoId && !arquivo) notFound();
-	if (!arquivo && !contrato.versoes.some((registro) => String(registro.versao) === versao))
+	if (documentoId && !documento) notFound();
+	if (!documento && !contrato.versoes.some((registro) => String(registro.versao) === versao))
 		notFound();
-	if (!arquivo && contrato.dados.externo) notFound();
+	if (!documento && contrato.dados.externo) notFound();
 	const endereco =
-		arquivo ?
-			`/api/contratos/${id}/documentos/${arquivo.id}?visualizar=1&formato=pdf`
+		documento ?
+			`/api/contratos/${id}/documentos/${documento.id}?visualizar=1&formato=pdf`
 		:	`/api/contratos/${id}/baixar/pdf?visualizar=1&versao=${versao}`;
 	return <ContratoPdfAbrir src={endereco} />;
 }

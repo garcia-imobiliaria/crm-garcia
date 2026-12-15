@@ -63,7 +63,7 @@ Opened on 2026-10-16 from the project review: the VM deploy had no CD and left t
 | ID   | Slice                              | Outcome                                                                                              |
 | ---- | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | F-01 | Converge `main`, green nightly     | Hermano's administration agreements on `dev` without generated files; xmldom patched; nightly green; Dependabot. |
-| F-02 | One storage for every file         | Photos and every `BYTEA` file behind one interface; disk locally, R2 in production (Bun `S3Client`).   |
+| F-02 | One storage for every file         | Photos and every `BYTEA` file behind one module; disk locally, S3-compatible in the cloud (R2 for staging); archive photos that last. |
 | F-03 | Stateless runtime                  | Limits in PostgreSQL, scheduled retention endpoint, readiness check, JSON logs with request IDs.       |
 | F-04 | PDF conversion as a service        | Gotenberg behind the existing `Conversor`; API image without LibreOffice.                             |
 | F-05 | Continuous deployment (parked)     | Production deploy, re-specified once production hosting is decided.                                   |
@@ -78,7 +78,7 @@ Opened on 2026-10-16 from the project review: the VM deploy had no CD and left t
 | F-14 | Domain package                     | `@crm/domain`: business rules and Drizzle repositories per module, free of HTTP and React. |
 | F-15 | API into Next.js route handlers    | Same `/api/*` URLs served by Next; server components call the domain; `apps/api` and the proxy removed. |
 | F-16 | Cloud deployments per branch       | Every pull request into `dev` and `dev` itself on Vercel and Neon, from GitHub Actions. |
-| F-17 | Anonymized Imobzi data in the cloud | Manual import into the Neon branch `dev`, people's data replaced with stable fakes. |
+| F-17 | Anonymized Imobzi data in the cloud | Hermano's local copy into the Neon branch `dev`, people's data replaced with stable fakes. |
 
 ### M1 — MVP in use
 
@@ -107,7 +107,7 @@ Scope cut: the **internal panel only**. Imobzi keeps feeding OLX and the current
 Driven by what the team reports. Known candidates, to be specced when picked:
 
 - Google Maps with the agency's key. Since 2026-10-16 the Imobzi import brings coordinates and features when Imobzi has them; geocode only the properties still without a point.
-- Copy imported photos from Imobzi's servers to our storage. Today they are links to Imobzi; cancelling Imobzi could break every imported photo. Due before M3.
+- Copy imported photos from Imobzi's servers to our storage. Today they are links to Imobzi; cancelling Imobzi could break every imported photo, and the subscription has not been paid since about September 2026: check the links first.
 - Upgrade-with-data tests for migrations (due at the first migration after go-live, see guardrail 7).
 
 ### M3 — Replace Imobzi publishing
@@ -138,6 +138,7 @@ Not scheduled. Each item comes back as a slice when its trigger fires.
 
 From the review of 2026-10-16. Not commitments; each becomes a slice only when the user picks it.
 
+- **Property videos:** upload and play videos, with ffmpeg to compress them; needs storage, processing time and large uploads (asked on 2026-11-24, left out of F-02).
 - **Agent QA on staging:** a scheduled cloud agent runs the visual pass of `docs/qa/README.md` against staging each night and files an issue with screenshots for what it finds.
 - **Audit log and LGPD:** triggers record who changed what in properties, contacts and agreements; a contact can be exported or erased on request.
 - **Search:** `unaccent` full-text plus trigram search over properties and contacts ("casa 3 quartos Cabo Branco").
@@ -158,7 +159,7 @@ Removed from the plan, with the reason, so they are not re-proposed by default:
 
 ## Decisions
 
-Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 2026-10-16, D6, D7 and D1 (revised again) on 2026-10-17, D1 (revised a third time) on 2026-11-23, D8 on 2026-11-24.
+Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 2026-10-16, D6, D7 and D1 (revised again) on 2026-10-17, D1 (revised a third time) on 2026-11-23, D8 and D9 on 2026-11-24.
 
 | ID  | Decision                                                                                                                                                                                                                                  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -170,6 +171,7 @@ Accepted by the user on 2026-10-13, D4 on 2026-10-14, D1 (revised) and D5 on 202
 | D6  | **One Next.js app:** the API's routes become Next.js route handlers and its rules move to `packages/domain`; one deployable, no proxy. Reverses the dropped "merge Express into Next.js". Details: [decisions/architecture.md](decisions/architecture.md). |
 | D7  | **Drizzle** for database access, with migrations generated from the TypeScript schema (one baseline replaces the 19 SQL files before go-live). Replaces the parked Kysely choice. Details: [decisions/database-access.md](decisions/database-access.md). |
 | D8  | **Releases:** one version for the project, below 1.0.0 until the user decides otherwise; `CHANGELOG.md`, and a tag and GitHub Release when a release PR reaches `main`. Details: [decisions/releases.md](decisions/releases.md). |
+| D9  | **Storage:** one table of stored objects, deleted when nothing refers to them; S3-compatible (R2 for staging), environment prefixes, photos as JPEG once, documents untouched. Details: [decisions/storage.md](decisions/storage.md). |
 
 ## Environment
 
@@ -184,5 +186,7 @@ bun run db:seed                              # realistic local data
 Gate before any commit that touches code: `bun run format:check && bun run check && bun run lint && bun run test`, plus `test:integration`, `test:smoke` or `test:e2e` for the layer the change touches.
 
 ## Known external follow-ups
+
+- **Imobzi is no longer paid (user, 2026-11-24).** Its API answers 401. The plan above still says that Imobzi feeds OLX and the current site until M3 (M1 scope, D2, M3): whether the listings and the site are still up is unknown, and the user decides what changes once Hermano answers. M1-07 depends on Hermano's local copy, which may be the only source of the data.
 
 - Never run the Imobzi scripts unless the user asks (`AGENTS.md`).

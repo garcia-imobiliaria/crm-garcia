@@ -1,6 +1,15 @@
-# Decision: cloud deployments for every branch, production undecided (D1, revised)
+# Decision: cloud deployments for every branch, production on one VPS (D1, revised)
 
 Status: accepted by the user on 2026-11-23. Revises the D1 of 2026-10-16 and 2026-10-17 (Cloud Run as staging and production), which stays below as the parked production plan. Budget stays at zero.
+
+## Revision of 2026-12-15: production on one VPS
+
+Chosen by the user on 2026-12-15, with the site down since the Imobzi contract lapsed.
+
+- **Host:** one VPS (Hostinger KVM 1, Brazil: 1 vCPU, 4 GB, 50 GB NVMe) running the whole stack with Docker: PostgreSQL 16, the API with `ARMAZENAMENTO=disco`, the panel and the public site, and Caddy for HTTPS on `crm.garciaimoveis.com.br` and `garciaimoveis.com.br`. This brings back the M1-04 stack and the M1-05 backups that F-07 retired. Runbook: [`deploy/PRODUCAO.md`](../../../deploy/PRODUCAO.md).
+- **Deploys:** `.github/workflows/deploy.yml` builds the images on each push to `main`, pushes them to GHCR with the commit as tag, and updates the server over SSH. A rollback reruns it with an earlier commit and builds nothing.
+- **Why not the alternatives:** Vercel Pro was ruled out by the user; Hobby is non-commercial. Neon's free plan has no SLA and suspends compute at its limits, and the earlier choice of Neon was only for its free tier. Fly.io is closing its São Paulo region and Railway has none. Cloud Run's free tier fits but leaves PostgreSQL and files to other services; the Google Cloud credit is a 90-day trial.
+- **Trade-offs:** one machine is a single point of failure; the nightly backups to the agency's Drive and the tested restore are the recovery path. Server upkeep (security updates, disk) is ours. Previews and staging stay on Vercel and Neon.
 
 ## Revision of 2026-11-23: Vercel and Neon for previews and staging
 
@@ -10,11 +19,11 @@ The team wants to try every change in the cloud instead of on a laptop, before t
 
 ### Decision
 
-- **Platform for development:** Vercel Hobby (the user's personal account) for the app, Neon free for PostgreSQL. Functions run in `gru1` (São Paulo), next to Neon `sa-east-1`. Production hosting is decided before go-live; Hobby is non-commercial, so production does not stay there.
+- **Platform for development:** Vercel Hobby (the user's personal account) for the app, Neon free for PostgreSQL. Functions run in `gru1` (São Paulo), next to Neon `sa-east-1`. Production hosting is decided before go-live (see the revision of 2026-12-15); Hobby is non-commercial, so production does not stay there.
 - **Deployments:** every pull request into `dev` gets a preview with its own Neon branch `preview/<branch>`, created from the Neon branch `dev`; every push to `dev` updates staging. Closing the pull request deletes its Neon branch.
 - **Driver:** a GitHub Actions workflow (`.github/workflows/preview.yml`) with the Vercel CLI and Neon's actions, not Vercel's Git integration nor the Neon Vercel integration. The Neon integration connects one Neon project to one Vercel project and always branches from Neon's default branch; the API and the panel are still two Vercel projects (until F-15) and previews must start from the anonymized `dev` branch.
 - **Order per push:** Neon branch, migrations (direct connection), API deployment, panel deployment pointing at that exact API URL, panel aliased to a stable host `https://<prefix>-<branch>.vercel.app` (`https://<prefix>-staging.vercel.app` for `dev`).
-- **Data:** real Imobzi data, **anonymized** (F-17). The import runs from a manual workflow into the Neon branch `dev`; people's data (names, CPF/CNPJ, phones, emails) is replaced with stable fakes in memory, before anything is written, and the run rolls back if a real CPF, CNPJ, phone or email survives. Properties stay real, with their full address, texts and photos (links to Imobzi). No raw client data in any cloud environment until production.
+- **Data:** real Imobzi data, **anonymized** (F-17). The data comes from Hermano's local copy (Imobzi's API no longer answers since 2026-11-24). It is restored, upgraded and anonymized on the developer's machine; people's data (names, CPF/CNPJ, RG, phones, emails, bank data) becomes stable fakes, and only a dump in which no real CPF, CNPJ, phone, email or full name of the raw copy survives replaces the Neon branch `dev` (revised 2026-11-27: the copy is a CRM database, not Imobzi responses, so the anonymizer works on a local copy instead of in memory; the raw copy still never reaches Neon). Properties stay real, with their full address, texts and photos (links to Imobzi). No raw client data in any cloud environment until production.
 - **Access:** the panel is public behind the app's login, with `X-Robots-Tag: noindex` on every Vercel deployment; the API project stays behind Vercel's deployment protection and only the panel reaches it, with the protection bypass secret. Hermano gets his own app user (Hobby allows one shareable link per account, so protection on the panel would lock him out).
 - **Email:** a free SMTP sandbox catches the password-reset messages; nothing is delivered.
 

@@ -18,7 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { imoveis } from "./imoveis";
-import { bytea } from "./tipos";
+import { objetos } from "./objetos";
 import { usuarios } from "./usuarios";
 
 import type { ContactRecord } from "@crm/shared";
@@ -116,7 +116,7 @@ export const contato_documentos = pgTable(
 		nome: varchar({ length: 160 }).notNull(),
 		tipo: text().notNull(),
 		mime: text().notNull(),
-		conteudo: bytea("conteudo").notNull(),
+		objeto_id: uuid().notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 		sem_vinculo_desde: timestamp({ withTimezone: true, mode: "date" }),
@@ -132,6 +132,12 @@ export const contato_documentos = pgTable(
 			name: "contato_documentos_contato_id_fkey",
 		}).onDelete("cascade"),
 		foreignKey({
+			columns: [table.objeto_id],
+			foreignColumns: [objetos.id],
+			name: "contato_documentos_objeto_id_fkey",
+		}).onDelete("restrict"),
+		index("contato_documentos_objeto").using("btree", table.objeto_id),
+		foreignKey({
 			columns: [table.criado_por],
 			foreignColumns: [usuarios.id],
 			name: "contato_documentos_criado_por_fkey",
@@ -143,10 +149,6 @@ export const contato_documentos = pgTable(
 		check(
 			"contato_documentos_mime_check",
 			sql`mime = ANY (ARRAY['application/pdf'::text, 'image/jpeg'::text, 'image/png'::text, 'image/webp'::text])`,
-		),
-		check(
-			"contato_documentos_conteudo_check",
-			sql`(octet_length(conteudo) >= 1) AND (octet_length(conteudo) <= 10485760)`,
 		),
 	],
 );
@@ -185,7 +187,7 @@ export const contato_fotos = pgTable(
 	{
 		contato_id: uuid().primaryKey().notNull(),
 		mime: text().notNull(),
-		conteudo: bytea("conteudo").notNull(),
+		objeto_id: uuid().notNull(),
 		atualizado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 	},
 	(table) => [
@@ -194,13 +196,15 @@ export const contato_fotos = pgTable(
 			foreignColumns: [contatos.id],
 			name: "contato_fotos_contato_id_fkey",
 		}).onDelete("cascade"),
+		foreignKey({
+			columns: [table.objeto_id],
+			foreignColumns: [objetos.id],
+			name: "contato_fotos_objeto_id_fkey",
+		}).onDelete("restrict"),
+		index("contato_fotos_objeto").using("btree", table.objeto_id),
 		check(
 			"contato_fotos_mime_check",
 			sql`mime = ANY (ARRAY['image/jpeg'::text, 'image/png'::text, 'image/webp'::text])`,
-		),
-		check(
-			"contato_fotos_conteudo_check",
-			sql`(octet_length(conteudo) >= 1) AND (octet_length(conteudo) <= 2097152)`,
 		),
 	],
 );

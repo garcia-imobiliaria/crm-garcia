@@ -69,8 +69,8 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `versao` / `contrato_versoes` | version | Immutable full snapshot written on each save. | `contrato_versoes` |
 | `excluido_em` / `excluido_por` | deleted | Soft deletion of an agreement by management, freeing the property for a new one. | `contratos`, `DELETE /api/contratos/:id` |
 | `externo` | external agreement | Agreement made outside the CRM, with its file attached. | `externalData` |
-| `contrato_arquivos` | agreement file (`agreementFile`) | PDF or Word file attached to an agreement version. | `contrato_arquivos`, `domain/contratos/arquivosContrato.ts` |
-| `categoria` (agreement file) | document category | Independent document slot with its own attachment history: agreement, administration, check-in or check-out inspection. | `contrato_arquivos.categoria`, `AGREEMENT_DOCUMENT_CATEGORIES` |
+| `contrato_documentos` | agreement document (`agreementDocument`) | PDF or Word file attached to an agreement version, kept in storage. | `contrato_documentos`, `domain/contratos/documentosAnexados.ts` |
+| `categoria` (agreement document) | document category | Independent document slot with its own attachment history: agreement, administration, check-in or check-out inspection. | `contrato_documentos.categoria`, `AGREEMENT_DOCUMENT_CATEGORIES` |
 | `contrato_configuracao` / `padroes` | agreement settings / defaults | Defaults and guarantee clauses for new rental agreements, copied into each version. | `contrato_configuracao`, `/contratos/configuracao` |
 | `garantia` | lease guarantee | Guarantee of a rental agreement. | `LEASE_GUARANTEES` |
 | `locadores` / `locatarios` / `fiadores` / `testemunhas` | landlords / tenants / guarantors / witnesses | Parties (`agreementParty`) of an agreement. | `leaseData` |
@@ -140,10 +140,20 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `publicar_portais` | publish to portals | Property is included in the portal feed. | `imoveis.publicar_portais` |
 | `mapeamento` / `erros` / `avisos` | mapping / errors / warnings | Feature mapping and checks per property; `erros` block the export. | `contracts/olx.ts` |
 | `imobzi_id` | Imobzi id | Id of the record in Imobzi, the previous CRM it was imported from. | `imoveis`, `contatos`, `apps/api/scripts/imobzi/` |
+| `copia-local` (cópia local) | local copy | Hermano's database dump, restored on this machine, upgraded and anonymized there before the checked dump goes to staging. The raw copy never leaves the machine. | `apps/api/scripts/copia-local/`, `deploy/RUNBOOK.md` 2.1 |
+| `armazenamento` | storage | Where uploaded files are kept. | `domain/armazenamento/` |
+| `objeto` | stored object | A file kept in storage, named by its key. Not `arquivo`, which is the archive, nor `chave`, which is a contact's identity key. | `objetos`, `domain/armazenamento/` |
 | `geocodificacao` | geocoding | Address to coordinates through Google Geocoding. | `POST /api/geocodificacao` |
 | `enderecos/sugestoes` | address suggestions | Address autocomplete through Google. | `POST /api/enderecos/sugestoes`, `domain/enderecos/sugestoesEndereco.ts` |
 | `email` | e-mail (SMTP; Mailpit in tests) | Outgoing mail, used for password reset. | `domain/comum/email.ts` |
 | `conversaoPdf` | PDF conversion | Word and spreadsheet to PDF through local LibreOffice. | `domain/contratos/conversaoPdf.ts` |
+
+## Operations (Operação)
+
+| Term (code) | English name (tests/docs) | Meaning | Where |
+| --- | --- | --- | --- |
+| `implantacao` (implantação) / `implantar` | deploy | Putting a version of the system on a server. Not `publicar`, which is putting a property on the showcase or the portals. | `.github/workflows/deploy.yml`, `deploy/PRODUCAO.md` |
+| `reversao` (reversão) | rollback | An implantação of an earlier version; data and migrations stay as they are. | `deploy/PRODUCAO.md` 4 |
 
 ## Status values
 
@@ -177,8 +187,8 @@ Values are exact, as in the Drizzle schema (`check`) or the shared contracts. Se
 - **Agreement `repasse_metodo`** (`ADMINISTRATION_PAYMENTS`, not checked): `transferencia`, `pix`, `dinheiro`, `cheque`, `boleto`.
 - **Agreement `indice_reajuste`** (`LEASE_INDEXES`, not checked): `Todos`, `IGP-M`, `IPCA`, `INPC`, `IGP-DI`, `Sem reajuste`; `Todos` (the settings default) keeps the model's list of indexes.
 - **Agreement party `tratamento`** (`agreementTreatmentSchema`, not checked): `masculino`, `feminino`, `""`.
-- **`contrato_arquivos.categoria`** (`AGREEMENT_DOCUMENT_CATEGORIES`): `contrato`, `administracao`, `vistoria_entrada`, `vistoria_saida`.
-- **`contrato_arquivos.mime`** (`AGREEMENT_FILE_TYPES`): `application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`.
+- **`contrato_documentos.categoria`** (`AGREEMENT_DOCUMENT_CATEGORIES`): `contrato`, `administracao`, `vistoria_entrada`, `vistoria_saida`.
+- **`contrato_documentos.mime`** (`AGREEMENT_DOCUMENT_TYPES`): `application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`.
 - **OLX `transacao`** (contract only): `Sale/Rent`, `For Sale`, `For Rent`.
 
 ## Inconsistencies found
@@ -196,8 +206,8 @@ Places where one concept has two names (or one name has two concepts). Not fixed
 9. **Sale agreements reuse rental party names**: sellers are `locadores` and buyers `locatarios` (`packages/shared/src/contracts/agreements.ts:218,225-226`, `packages/domain/src/contratos/minutaVenda.ts:14`).
 10. **Feature table named `features` in comments**: `packages/shared/src/contracts/catalog.ts:5` and `properties.ts:87` say `features`; the tables are `caracteristicas` and `imovel_caracteristicas` (`packages/database/src/schema/caracteristicas.ts:5`, `imoveis.ts:258`).
 11. **Archive table named `archive_events` in a comment**: `packages/shared/src/contracts/archive.ts:31`; the table is `arquivo_eventos` (`packages/database/src/schema/arquivo.ts:18`).
-12. **`arquivo` means archive and file**: archive in `/arquivo`, `arquivo_eventos` and `packages/domain/src/arquivo/`; file in `GET /api/arquivos/:nome` (photo files, `apps/api/src/routes/imovelRoutes.ts:191`), `contrato_arquivos`, `packages/domain/src/armazenamento/arquivosLocais.ts` and `packages/domain/src/contratos/arquivosContrato.ts`.
-13. **Agreement files are `arquivos` and `documentos`, and `contrato` is three things**: table `contrato_arquivos` and field `arquivos` (`packages/shared/src/contracts/agreements.ts:317`), but routes `POST /contratos/:id/documentos` and `GET /contratos/:id/documentos/:arquivoId` (`apps/api/src/routes/imovelRoutes.ts:125-132`). `contrato` is also a property document kind (`packages/shared/src/contracts/enums.ts:118`) and an agreement file category (`packages/database/src/schema/contratos.ts:114`).
+12. **`arquivo` means archive and file**: archive in `/arquivo`, `arquivo_eventos` and `packages/domain/src/arquivo/`; uploaded files are `objeto`s (`objetos`, `GET /api/fotos/:id`).
+13. **`contrato` is three things**: an agreement, a property document kind (`packages/shared/src/contracts/enums.ts:118`) and an agreement document category (`contrato_documentos.categoria`).
 14. **`midia` means photos and videos**: the panel page `/imovel/[id]/midia` manages photos (`apps/web/app/(painel)/imovel/[id]/midia/page.tsx:10`) and `/site/midia/[nome]` serves photos from `GET /publico/fotos/:nome` (`apps/api/src/app.ts:34`), while the table `imovel_midias` holds videos (`packages/database/src/schema/imoveis.ts:162-168`).
 15. **Spouse kept in three places**: `contatos.conjuge_nome` (`packages/database/src/schema/contatos.ts:38`, `packages/shared/src/contracts/contacts.ts:91`), `contato_conjuges` fed by `contato_relacoes.tipo = 'conjuge'` (`packages/database/src/schema/contatos.ts:208`), and `dados_complementares.conjuge_nome` on the property (`packages/shared/src/contracts/property-details.ts:53`).
 16. **Exclusivity has three fields**: `imoveis.exclusividade` (`packages/database/src/schema/imoveis.ts:71`), `exclusividade_captacao`/`exclusividade_venda` (`imoveis.ts:96-97`), and `dados_complementares.contrato_exclusividade` (`packages/shared/src/contracts/property-details.ts:50`).

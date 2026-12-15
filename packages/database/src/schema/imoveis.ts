@@ -22,7 +22,7 @@ import {
 
 import { caracteristicas } from "./caracteristicas";
 import { contatos } from "./contatos";
-import { bytea } from "./tipos";
+import { objetos } from "./objetos";
 import { usuarios } from "./usuarios";
 
 import type { PropertyDetails } from "@crm/shared";
@@ -141,13 +141,22 @@ export const imovel_fotos = pgTable(
 	{
 		id: uuid().defaultRandom().primaryKey().notNull(),
 		imovel_id: uuid().notNull(),
-		url: text().notNull(),
+		link: text(),
+		objeto_id: uuid(),
+		url: text().generatedAlwaysAs(sql`COALESCE(link, '/api/fotos/' || objeto_id::text)`),
 		ordem: smallint().default(0).notNull(),
 		is_capa: boolean().default(false).notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 		titulo: varchar({ length: 160 }),
 	},
 	(table) => [
+		index("idx_imovel_fotos_objeto").using("btree", table.objeto_id),
+		foreignKey({
+			columns: [table.objeto_id],
+			foreignColumns: [objetos.id],
+			name: "imovel_fotos_objeto_id_fkey",
+		}).onDelete("restrict"),
+		check("imovel_fotos_origem_check", sql`(objeto_id IS NULL) <> (link IS NULL)`),
 		uniqueIndex("idx_imovel_uma_capa")
 			.using("btree", table.imovel_id)
 			.where(sql`(is_capa = true)`),
@@ -231,7 +240,7 @@ export const imovel_documentos = pgTable(
 		imovel_id: uuid().notNull(),
 		tipo: varchar({ length: 30 }).notNull(),
 		nome: varchar({ length: 160 }).notNull(),
-		conteudo: bytea("conteudo").notNull(),
+		objeto_id: uuid().notNull(),
 		criado_por: uuid().notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 	},
@@ -243,6 +252,12 @@ export const imovel_documentos = pgTable(
 			name: "imovel_documentos_imovel_id_fkey",
 		}).onDelete("cascade"),
 		foreignKey({
+			columns: [table.objeto_id],
+			foreignColumns: [objetos.id],
+			name: "imovel_documentos_objeto_id_fkey",
+		}).onDelete("restrict"),
+		index("imovel_documentos_objeto").using("btree", table.objeto_id),
+		foreignKey({
 			columns: [table.criado_por],
 			foreignColumns: [usuarios.id],
 			name: "imovel_documentos_criado_por_fkey",
@@ -251,7 +266,6 @@ export const imovel_documentos = pgTable(
 			"imovel_documentos_tipo_check",
 			sql`tipo IN ('termo_venda', 'termo_locacao', 'overlay', 'ficha_cadastral', 'contrato', 'inteiro_teor', 'outros')`,
 		),
-		check("imovel_documentos_conteudo_check", sql`octet_length(conteudo) <= 10485760`),
 	],
 );
 

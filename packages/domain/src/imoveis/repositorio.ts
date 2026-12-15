@@ -1,6 +1,17 @@
 // Consultas dos imóveis e do catálogo de características. Só este arquivo conhece as tabelas; o
 // serviço decide o resto.
-import { and, count, desc, eq, getTableColumns, gt, inArray, notInArray, sql } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	getTableColumns,
+	gt,
+	inArray,
+	isNotNull,
+	notInArray,
+	sql,
+} from "drizzle-orm";
 
 import { schema } from "@crm/database";
 
@@ -132,9 +143,24 @@ export async function possuiContrato(banco: Banco, id: string) {
  *
  * @param banco - Transação em curso, com o imóvel travado.
  * @param id - Id do imóvel.
+ *
+ * @returns Os objetos que as fotos e os documentos do imóvel usavam, para soltar depois da
+ *   transação.
  */
 export async function excluirImovel(banco: Banco, id: string) {
+	const fotos = await banco
+		.select({ objeto_id: imovel_fotos.objeto_id })
+		.from(imovel_fotos)
+		.where(and(eq(imovel_fotos.imovel_id, id), isNotNull(imovel_fotos.objeto_id)));
+	const documentos = await banco
+		.select({ objeto_id: imovel_documentos.objeto_id })
+		.from(imovel_documentos)
+		.where(eq(imovel_documentos.imovel_id, id));
 	await banco.delete(imoveis).where(eq(imoveis.id, id));
+	return [
+		...fotos.flatMap((foto) => (foto.objeto_id ? [foto.objeto_id] : [])),
+		...documentos.map((documento) => documento.objeto_id),
+	];
 }
 
 /**
@@ -143,34 +169,66 @@ export async function excluirImovel(banco: Banco, id: string) {
  * @param banco - Conexão.
  * @param imovelId - Id do imóvel.
  *
- * @returns Id, URL, ordem, capa e título de cada foto.
+ * @returns Id, URL, ordem, capa, título e objeto de cada foto, e se ela está no armazenamento.
  */
-export function fotosDoImovel(banco: Banco, imovelId: string) {
-	return banco
+export async function fotosDoImovel(banco: Banco, imovelId: string) {
+	const fotos = await banco
 		.select({
 			id: imovel_fotos.id,
-			url: imovel_fotos.url,
+			url: sql<string>`${imovel_fotos.url}`,
 			ordem: imovel_fotos.ordem,
 			is_capa: imovel_fotos.is_capa,
 			titulo: imovel_fotos.titulo,
+			objeto_id: imovel_fotos.objeto_id,
 		})
 		.from(imovel_fotos)
 		.where(eq(imovel_fotos.imovel_id, imovelId))
 		.orderBy(desc(imovel_fotos.is_capa), imovel_fotos.ordem, imovel_fotos.id);
+	return fotos.map(({ objeto_id: objetoId, ...foto }) => ({
+		...foto,
+		armazenada: objetoId !== null,
+	}));
 }
+
+/**
+ * Objetos usados pelas fotos dadas de um imóvel.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param imovelId - Id do imóvel.
+ * @param ids - Ids das fotos.
+ *
+ * @returns Os ids dos objetos.
+ */
+export async function objetosDasFotos(banco: Banco, imovelId: string, ids: string[]) {
+	const linhas = await banco
+		.select({ objeto_id: imovel_fotos.objeto_id })
+		.from(imovel_fotos)
+		.where(and(eq(imovel_fotos.imovel_id, imovelId), inArray(imovel_fotos.id, ids)));
+	return linhas.flatMap((linha) => (linha.objeto_id ? [linha.objeto_id] : []));
+}
+
+/** Foto de uma galeria nova: um objeto do armazenamento ou um link externo, e o título. */
+export type FotoNova =
+	| { objeto_id: string; link?: undefined; titulo?: string | null }
+	| { link: string; objeto_id?: undefined; titulo?: string | null };
 
 /**
  * Grava as fotos de um imóvel novo; a primeira é a capa.
  *
  * @param banco - Transação em curso.
  * @param imovelId - Id do imóvel.
- * @param urls - URLs na ordem da galeria.
+ * @param fotos - Links (`string`) ou fotos com objeto, na ordem da galeria.
  */
-export async function inserirFotos(banco: Banco, imovelId: string, urls: string[]) {
-	if (!urls.length) return;
-	await banco
-		.insert(imovel_fotos)
-		.values(urls.map((url, ordem) => ({ imovel_id: imovelId, url, ordem, is_capa: ordem === 0 })));
+export async function inserirFotos(banco: Banco, imovelId: string, fotos: (string | FotoNova)[]) {
+	if (!fotos.length) return;
+	await banco.insert(imovel_fotos).values(
+		fotos.map((foto, ordem) => ({
+			...(typeof foto === "string" ? { link: foto } : foto),
+			imovel_id: imovelId,
+			ordem,
+			is_capa: ordem === 0,
+		})),
+	);
 }
 
 /**
@@ -336,21 +394,19 @@ export async function renomearFoto(
 }
 
 /**
- * Autor e visibilidade do imóvel dono de uma foto, pela URL.
+ * Autor e visibilidade dos imóveis cujas galerias usam um objeto.
  *
  * @param banco - Conexão.
- * @param url - URL da foto.
+ * @param objetoId - Id do objeto.
  *
- * @returns O imóvel, ou `undefined` quando nenhuma foto usa a URL.
+ * @returns Os imóveis; vazio quando nenhuma galeria usa o objeto.
  */
-export async function imovelDaFoto(banco: Banco, url: string) {
-	const [imovel] = await banco
+export function imoveisDoObjeto(banco: Banco, objetoId: string) {
+	return banco
 		.select({ criado_por: imoveis.criado_por, visivel_corretores: imoveis.visivel_corretores })
 		.from(imovel_fotos)
 		.innerJoin(imoveis, eq(imoveis.id, imovel_fotos.imovel_id))
-		.where(eq(imovel_fotos.url, url))
-		.limit(1);
-	return imovel;
+		.where(eq(imovel_fotos.objeto_id, objetoId));
 }
 
 /**
@@ -449,7 +505,7 @@ export async function inserirDocumento(
 }
 
 /**
- * Documento com o conteúdo e o autor do imóvel dono dele.
+ * Documento com o objeto e o autor do imóvel dono dele.
  *
  * @param banco - Conexão.
  * @param id - Id do documento.
@@ -461,7 +517,7 @@ export async function buscarDocumento(banco: Banco, id: string) {
 		.select({
 			tipo: imovel_documentos.tipo,
 			nome: imovel_documentos.nome,
-			conteudo: imovel_documentos.conteudo,
+			objeto_id: imovel_documentos.objeto_id,
 			dono: imoveis.criado_por,
 		})
 		.from(imovel_documentos)
@@ -476,11 +532,11 @@ export async function buscarDocumento(banco: Banco, id: string) {
  * @param banco - Transação em curso.
  * @param id - Id do documento.
  *
- * @returns O autor do imóvel, ou `undefined` sem documento.
+ * @returns O autor do imóvel e o objeto do documento, ou `undefined` sem documento.
  */
 export async function travarDonoDoDocumento(banco: Banco, id: string) {
 	const [documento] = await banco
-		.select({ dono: imoveis.criado_por })
+		.select({ dono: imoveis.criado_por, objeto_id: imovel_documentos.objeto_id })
 		.from(imovel_documentos)
 		.innerJoin(imoveis, eq(imoveis.id, imovel_documentos.imovel_id))
 		.where(eq(imovel_documentos.id, id))

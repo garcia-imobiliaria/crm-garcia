@@ -2,7 +2,7 @@
 
 Internal real-estate CRM (listings, contacts, closings, public showcase) for a single agency. User-facing text and domain code are in Brazilian Portuguese (pt-BR); keep that language for identifiers, messages, and UI. Tooling, contributor docs, and commits are in English.
 
-**Not live yet.** There is no production deployment and no backwards-compatibility requirement. Schema, API contracts, routes, file layout, and dependencies may change freely when the work justifies it. Prefer the clean change over a shim, alias, or deprecation path. Exception: keep the mapping in the Imobzi import scripts working, since it migrates real agency data. Remove this paragraph when the system goes live.
+**Not live yet.** There is no production deployment and no backwards-compatibility requirement. Schema, API contracts, routes, file layout, and dependencies may change freely when the work justifies it. Prefer the clean change over a shim, alias, or deprecation path. Exception: keep the mapping in the Imobzi import scripts working, since it migrates real agency data. The system goes live when real agency data is first loaded into production (M1-07, `deploy/PRODUCAO.md` 1.2): remove this paragraph then.
 
 ## Layout
 
@@ -71,7 +71,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 ## Never
 
 - Commit `.env*` (except `.env.example`), uploads, database dumps, spreadsheets with client data, or generated output (code graphs such as `graphify-out/`, screenshots, build output).
-- Run the Imobzi scripts in `apps/api/scripts/imobzi/` unless asked. They change real data. Cloud environments get Imobzi data only through the anonymizing import workflow, never by running the scripts against a Neon branch.
+- Run the Imobzi scripts in `apps/api/scripts/imobzi/` or the local-copy scripts in `apps/api/scripts/copia-local/` on real data unless asked. They change real data. Cloud environments get real data only from a local copy anonymized and checked by `apps/api/scripts/copia-local` (no real CPF, CNPJ, phone, e-mail or full name left); raw data never goes to a cloud database.
 
 ## Agent skills
 

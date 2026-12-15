@@ -11,6 +11,7 @@ import express from "express";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
 import { criarBancoDescartavel, migrar, opcoesPool, PASTA_MIGRACOES } from "@crm/database";
+import * as armazenamento from "@crm/domain/src/armazenamento/servico";
 import email from "@crm/domain/src/comum/email";
 import pool from "@crm/domain/src/comum/pool";
 import { excluirVencidos } from "@crm/domain/src/contatos/retencaoDocumentosContatos";
@@ -23,9 +24,10 @@ import {
 	propertyCreatedResponse,
 	propertyDetailResponse,
 	propertyWriteResponse,
+	showcaseDetailResponse,
 	showcaseListResponse,
 } from "@crm/shared";
-import { checked, item, presente, rawItems, readResponse } from "@crm/testing";
+import { checked, item, png, presente, rawItems, readResponse } from "@crm/testing";
 
 import { gravarImovel } from "../../scripts/imobzi/importar-imoveis";
 import app from "../../src/app";
@@ -247,15 +249,36 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 		showcaseListResponse,
 	);
 	expect(acimaDoMaximo.total).toBe(0);
-	expect((await publico("/publico/fotos/00000000-0000-0000-0000-000000000000.jpg")).status).toBe(
-		404,
+	expect((await publico("/publico/fotos/00000000-0000-0000-0000-000000000000")).status).toBe(404);
+	const imagem = png();
+	const envio = await fetch(`${base}/api/imoveis/${imovel.id}/fotos`, {
+		method: "POST",
+		headers: {
+			"Content-Type": "image/png",
+			"Authorization": `Bearer ${presente(tokens.get("gerente"), "token do gerente")}`,
+		},
+		body: Buffer.from(imagem),
+	});
+	expect(envio.status).toBe(201);
+	const ficha = checked(
+		await publico(`/publico/imoveis/${imovel.id}`),
+		200,
+		showcaseDetailResponse,
 	);
+	const fotoPublica = item(ficha.dados.fotos).url;
+	expect(fotoPublica).toMatch(/^\/site\/fotos\/[0-9a-f-]{36}$/);
+	const caminhoFoto = fotoPublica.replace("/site/fotos/", "/publico/fotos/");
+	const servida = await fetch(`${base}${caminhoFoto}`);
+	expect(servida.status).toBe(200);
+	expect(servida.headers.get("cache-control")).toBe("no-store");
+	expect(new Uint8Array(await servida.arrayBuffer())).toEqual(imagem);
 	checked(
 		await request(`/imoveis/${imovel.id}`, "gerente", "PUT", { publicado_site: false }),
 		200,
 		propertyWriteResponse,
 	);
 	expect((await publico(`/publico/imoveis/${imovel.id}`)).status).toBe(404);
+	expect((await publico(caminhoFoto)).status).toBe(404);
 });
 
 test("vitrine pública: filtros inválidos respondem com o envelope de erro", async () => {
@@ -279,16 +302,26 @@ test("retenção: documento de contato sem vínculo por 45 dias é excluído, co
 		contactWriteResponse,
 	).dados;
 	const autor = presente(usuarios.get("gerente"), "gerente");
-	const anexar = async () =>
-		presente(
+	const objetos = new Map<string, string>();
+	const anexar = async () => {
+		const objetoId = await armazenamento.guardar(
+			new TextEncoder().encode("%PDF-1.4\n%%EOF"),
+			"application/pdf",
+		);
+		const id = presente(
 			(
 				await pool.query<{ id: string }>(
-					"INSERT INTO contato_documentos(contato_id,nome,tipo,mime,conteudo,criado_por) VALUES($1,'Renda.pdf','renda','application/pdf',$2,$3) RETURNING id",
-					[contato.id, Buffer.from("%PDF-1.4\n%%EOF"), autor],
+					"INSERT INTO contato_documentos(contato_id,nome,tipo,mime,objeto_id,criado_por) VALUES($1,'Renda.pdf','renda','application/pdf',$2,$3) RETURNING id",
+					[contato.id, objetoId, autor],
 				)
 			).rows[0],
 			"documento",
 		).id;
+		objetos.set(id, objetoId);
+		return id;
+	};
+	const arquivoDoDocumento = (id: string) =>
+		path.join(pastaFotosTeste, "local", presente(objetos.get(id), "objeto"));
 	const inicioDoPrazo = async (id: string) =>
 		(
 			await pool.query<{ sem_vinculo_desde: Date | null }>(
@@ -349,6 +382,14 @@ test("retenção: documento de contato sem vínculo por 45 dias é excluído, co
 	expect(excluidos.reduce((soma, parcela) => soma + parcela, 0)).toBe(1);
 	expect(await existe(vencido)).toBe(0);
 	expect(await existe(documento)).toBe(1);
+	// O arquivo do documento vencido sai do armazenamento; o do outro fica.
+	expect(
+		await contar("SELECT count(*)::int AS n FROM objetos WHERE id=$1", [
+			presente(objetos.get(vencido), "objeto"),
+		]),
+	).toBe(0);
+	expect(fs.existsSync(arquivoDoDocumento(vencido))).toBe(false);
+	expect(fs.existsSync(arquivoDoDocumento(documento))).toBe(true);
 	const historico = (
 		await pool.query<{ texto: string | null }>(
 			"SELECT texto FROM contato_historico WHERE contato_id=$1",
@@ -568,5 +609,27 @@ test("feed externo permanece desativado ou protegido e não libera XML parcial",
 	} finally {
 		if (anterior === undefined) delete process.env.OLX_FEED_TOKEN;
 		else process.env.OLX_FEED_TOKEN = anterior;
+	}
+});
+
+test("verificação do armazenamento: 200 quando grava, lê e apaga; 503 quando o driver falha", async () => {
+	const certa = await publico("/health/armazenamento");
+	expect(certa.status).toBe(200);
+	expect(JSON.parse(certa.text)).toMatchObject({
+		sucesso: true,
+		bytes: 1024 * 1024,
+	});
+	const ocupado = path.join(pastaFotosTeste, "ocupado");
+	fs.writeFileSync(ocupado, "");
+	process.env.UPLOAD_DIR = ocupado;
+	try {
+		const quebrada = await publico("/health/armazenamento");
+		expect(quebrada.status).toBe(503);
+		expect(Object.keys(JSON.parse(quebrada.text) as object).sort()).toEqual([
+			"mensagem",
+			"sucesso",
+		]);
+	} finally {
+		process.env.UPLOAD_DIR = pastaFotosTeste;
 	}
 });

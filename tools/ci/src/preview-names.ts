@@ -10,6 +10,9 @@ export interface PreviewNames {
 
 	/** Stable `*.vercel.app` host the panel deployment is aliased to. */
 	panelHost: string;
+
+	/** Start of every storage key this deployment writes (`ARMAZENAMENTO_PREFIXO`). */
+	storagePrefix: string;
 }
 
 const DNS_LABEL_MAX = 63;
@@ -50,7 +53,7 @@ function hostLabel(prefix: string, words: string, branch: string): string {
 }
 
 /**
- * Names of the Neon branch and the panel host for a Git branch. `dev` is staging and uses the
+ * Names of the Neon branch, the panel host and the storage prefix for a Git branch. `dev` is staging and uses the
  * Neon branch `dev` directly; every other branch gets `preview/<slug>`, created from `dev`.
  *
  * @param input - Branch and prefix.
@@ -71,6 +74,7 @@ export function previewNames({ branch, prefix }: { branch: string; prefix: strin
 			environment: "staging",
 			neonBranch: STAGING_BRANCH,
 			panelHost: `${prefix}-staging.vercel.app`,
+			storagePrefix: "staging",
 		};
 	const words = slug(branch);
 	if (words === "") throw new Error(`Invalid branch "${branch}": it has no letters or digits.`);
@@ -80,5 +84,6 @@ export function previewNames({ branch, prefix }: { branch: string; prefix: strin
 		environment: "preview",
 		neonBranch: `preview/${words}`,
 		panelHost: `${hostLabel(prefix, hostWords, branch)}.vercel.app`,
+		storagePrefix: `preview/${words}`,
 	};
 }

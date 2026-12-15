@@ -28,12 +28,13 @@ export function problemaDeHistorico(estado: { migracoesSql: boolean }): string |
  * Aplica as migrações pendentes. Num banco vazio, cria o esquema inteiro.
  *
  * @param pool - Conexão com o banco a migrar.
+ * @param pasta - Pasta das migrações; outra só em testes que param o banco numa migração antiga.
  */
-export async function migrar(pool: Pool): Promise<void> {
+export async function migrar(pool: Pool, pasta = PASTA_MIGRACOES): Promise<void> {
 	const { rows } = await pool.query<{ tabela: string | null }>(
 		"SELECT to_regclass('public.schema_migrations')::text AS tabela",
 	);
 	const problema = problemaDeHistorico({ migracoesSql: rows[0]?.tabela != null });
 	if (problema) throw new Error(problema);
-	await migrate(drizzle(pool), { migrationsFolder: PASTA_MIGRACOES });
+	await migrate(drizzle(pool), { migrationsFolder: pasta });
 }

@@ -1,5 +1,6 @@
 // Pedidos de edição e de exclusão de imóveis: o corretor propõe, a gestão aprova ou recusa.
 import { podeVer } from "../acesso/acessoImoveis";
+import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import { campoDe } from "../comum/registro";
@@ -296,7 +297,7 @@ export async function listarExclusoes(usuario: Usuario, consulta: Record<string,
  */
 export async function revisarExclusao(usuario: Usuario, id: string, decisao: unknown) {
 	const status = statusDaDecisao(decisao, "Decisão deve ser aprovar ou negar.");
-	return emTransacao(async ({ banco }) => {
+	const { resultado, objetos } = await emTransacao(async ({ banco }) => {
 		const inicial = await repositorio.imovelDaExclusao(banco, id);
 		if (!inicial) throw new ErroDominio("Solicitação não encontrada.", 404);
 		// Mesma ordem de travas da exclusão direta: imóvel, depois pedido.
@@ -306,7 +307,11 @@ export async function revisarExclusao(usuario: Usuario, id: string, decisao: unk
 			throw new ErroDominio("Esta solicitação já foi resolvida.", 409);
 		if (status === "aprovada") await garantirExcluivel(banco, pedido.imovel_id);
 		await repositorio.resolverExclusao(banco, id, status, usuario.id);
-		if (status === "aprovada") await repositorio.excluirImovel(banco, pedido.imovel_id);
-		return { status };
+		// Os pedidos guardam o histórico; as fotos e os vínculos do imóvel saem em cascata.
+		const soltos =
+			status === "aprovada" ? await imoveisRepositorio.excluirImovel(banco, pedido.imovel_id) : [];
+		return { resultado: { status }, objetos: soltos };
 	});
+	await armazenamento.soltarELimpar(objetos);
+	return resultado;
 }

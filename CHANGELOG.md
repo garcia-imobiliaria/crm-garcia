@@ -4,6 +4,32 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- Production runs on the agency's own server: the panel at crm.garciaimoveis.com.br and the public site at garciaimoveis.com.br, with automatic HTTPS. Each merge into `main` is deployed after a backup, and an earlier version can be rolled back to.
+- Nightly backups of the database, photos and documents, kept on the server and in the agency's Google Drive, with a tested restore.
+
+### Changed
+
+- On the cloud previews and staging, uploaded photos and documents are kept (Cloudflare R2) instead of being lost.
+- Staging can hold the agency's real catalog from Hermano's copy, with every person (contacts, agreement parties, owners in mapped areas, users) replaced by stable fakes on this machine before anything reaches the cloud.
+- Property and contact documents, contact photos and agreement documents are kept in storage instead of the database, byte for byte. Removing one, replacing a contact photo, deleting a property or the 45-day retention also removes the file.
+- Photos larger than 2560 px or 1.5 MB are saved as JPEG of at most 2560 px, without metadata.
+- Removing a photo from a gallery no longer removes it from the archive record of a closing: the archive keeps its own copy of the photos, which never changes.
+- Photos are served from `/api/fotos/:id` (panel) and `/site/fotos/:id` (public site), and the browser keeps panel photos for a day. Uploads stop with a clear message when storage is full.
+
+### Fixed
+
+- After saving a contact, sections opened on its page no longer close by themselves, and a contact opened for editing from the list no longer goes back to the editor.
+
+### Removed
+
+- The manual Imobzi import workflow of 0.1.0, which never ran successfully: Imobzi's API no longer answers. The anonymized importer it fed is replaced by the local-copy scripts.
+
+### Security
+
+- Next.js 16.4.6, which fixes the moderate advisories of 16.4.1.
+
 ## [0.1.0] - 2026-11-24
 
 First versioned release: everything built so far.

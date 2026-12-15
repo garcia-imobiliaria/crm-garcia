@@ -5,15 +5,15 @@ import { API_URL, CABECALHOS_API } from "@/lib/api-server";
  *
  * @param _request - Incoming request (unused).
  * @param context - Route context.
- * @param context.params - Route parameters; `nome` is the photo file name.
+ * @param context.params - Route parameters; `id` is the stored photo's object id.
  *
  * @returns The image, or 404.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ nome: string }> }) {
-	const { nome } = await params;
-	if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(nome)) return new Response(null, { status: 404 });
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+	const { id } = await params;
+	if (!/^[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 404 });
 	try {
-		const resposta = await fetch(`${API_URL}/publico/fotos/${nome}`, {
+		const resposta = await fetch(`${API_URL}/publico/fotos/${id}`, {
 			headers: CABECALHOS_API,
 			cache: "no-store",
 			signal: AbortSignal.timeout(15000),

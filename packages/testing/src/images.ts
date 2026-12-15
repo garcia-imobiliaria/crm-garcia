@@ -51,15 +51,19 @@ export interface PngOptions {
 
 	/** Fill color as `[red, green, blue]`, 0 to 255 (default a mid grey). */
 	rgb?: readonly [number, number, number];
+
+	/** Fill with deterministic noise instead of the color, so the file barely compresses. */
+	noise?: boolean;
 }
 
 /**
- * A valid solid-color PNG, small enough to upload in tests without fixtures on disk.
+ * A valid PNG, solid-color or noisy, built in memory so tests need no fixtures on disk.
  *
  * @param options - Size and color of the image.
  * @param options.width - Width in pixels.
  * @param options.height - Height in pixels.
  * @param options.rgb - Fill color as red, green and blue.
+ * @param options.noise - Whether to fill with noise instead of the color.
  *
  * @returns The encoded PNG file.
  */
@@ -67,6 +71,7 @@ export function png({
 	width = 64,
 	height = 48,
 	rgb = [128, 128, 128],
+	noise = false,
 }: PngOptions = {}): Uint8Array {
 	const header = new Uint8Array(13);
 	const view = new DataView(header.buffer);
@@ -77,6 +82,15 @@ export function png({
 	for (let column = 0; column < width; column++) row.set(rgb, 1 + column * 3);
 	const raw = new Uint8Array(row.length * height);
 	for (let rowNumber = 0; rowNumber < height; rowNumber++) raw.set(row, rowNumber * row.length);
+	if (noise) {
+		// Linear congruential generator: the same image on every run. Filter bytes (one per row) stay 0.
+		let seed = 1;
+		for (const [position] of raw.entries())
+			if (position % row.length !== 0) {
+				seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+				raw[position] = seed >>> 24;
+			}
+	}
 	const parts = [
 		PNG_SIGNATURE,
 		chunk("IHDR", header),

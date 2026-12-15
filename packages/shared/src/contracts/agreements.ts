@@ -39,17 +39,17 @@ export const ADMINISTRATION_PAYMENTS = [
 /** Rent adjustment indexes. */
 export const LEASE_INDEXES = ["Todos", "IGP-M", "IPCA", "INPC", "IGP-DI", "Sem reajuste"] as const;
 
-/** Formats accepted for an attached agreement file. */
-export const AGREEMENT_FILE_TYPES = [
+/** Formats accepted for an attached agreement document. */
+export const AGREEMENT_DOCUMENT_TYPES = [
 	"application/pdf",
 	"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ] as const;
 
-/** Largest attached agreement file, in bytes (10 MB). */
-export const AGREEMENT_FILE_MAX_BYTES = 10 * 1024 * 1024;
+/** Largest attached agreement document, in bytes (10 MB). */
+export const AGREEMENT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 
-/** Most files attached to one agreement. */
-export const AGREEMENT_FILES_MAX = 20;
+/** Most documents attached to one agreement. */
+export const AGREEMENT_DOCUMENTS_MAX = 20;
 
 /** Most people in one role of an agreement. */
 export const AGREEMENT_PARTIES_MAX = 10;
@@ -281,18 +281,18 @@ export const agreementDocumentCategory = z.enum(AGREEMENT_DOCUMENT_CATEGORIES);
 /** Category of an independent attached document. */
 export type AgreementDocumentCategory = z.infer<typeof agreementDocumentCategory>;
 
-/** Attached file (metadata); the content only comes from the download endpoint. */
-export const agreementFile = z.object({
+/** Attached document (metadata); the content only comes from the download endpoint. */
+export const agreementDocument = z.object({
 	categoria: agreementDocumentCategory,
 	id: z.uuid(),
 	nome: z.string(),
-	mime: z.enum(AGREEMENT_FILE_TYPES),
+	mime: z.enum(AGREEMENT_DOCUMENT_TYPES),
 	versao: z.number().int().positive(),
 	criado_em: z.string(),
 });
 
-/** Type of an attached agreement file. */
-export type AgreementFile = z.infer<typeof agreementFile>;
+/** Type of an attached agreement document. */
+export type AgreementDocument = z.infer<typeof agreementDocument>;
 
 /** Agreement row with the data of its current version. */
 export const agreementRecord = z.object({
@@ -312,10 +312,10 @@ const pendencias = z.array(z.string());
 /** `POST /api/contratos` (201) and `PUT /api/contratos/:id`: the saved version. */
 export const agreementWriteResponse = successEnvelope(agreementRecord.extend({ pendencias }));
 
-/** `GET /api/contratos/:id`: the agreement, its files and version history. */
+/** `GET /api/contratos/:id`: the agreement, its documents and version history. */
 export const agreementDetail = agreementRecord.extend({
 	pendencias,
-	arquivos: z.array(agreementFile),
+	documentos: z.array(agreementDocument),
 	versoes: z.array(
 		z.object({
 			versao: z.number().int().positive(),
@@ -332,7 +332,7 @@ export type AgreementDetail = z.infer<typeof agreementDetail>;
 /** `GET /api/contratos/:id`. */
 export const agreementDetailResponse = successEnvelope(agreementDetail);
 
-/** Row of the agreement list of one kind. `arquivo` is the current attached file, if any. */
+/** Row of the agreement list of one kind. `documento` is the current contract document, if any. */
 export const agreementListItem = z.object({
 	proprio: z.boolean().optional(),
 	gestao: agreementManagement.optional(),
@@ -357,7 +357,7 @@ export const agreementListItem = z.object({
 	inicio: z.string(),
 	fim: z.string(),
 	externo: z.boolean(),
-	arquivo: agreementFile.nullable(),
+	documento: agreementDocument.nullable(),
 });
 
 /** Type of a row of the agreement list. */
@@ -366,9 +366,9 @@ export type AgreementListItem = z.infer<typeof agreementListItem>;
 /** `GET /api/contratos?modalidade=`. */
 export const agreementListResponse = successEnvelope(z.array(agreementListItem));
 
-/** `POST /api/contratos/:id/documentos` (201): the attached file. */
-export const agreementFileResponse = successEnvelope(
-	agreementFile.pick({ id: true, nome: true, versao: true }),
+/** `POST /api/contratos/:id/documentos` (201): the attached document. */
+export const agreementDocumentResponse = successEnvelope(
+	agreementDocument.pick({ id: true, nome: true, versao: true }),
 );
 
 /** Default conditions and guarantee clauses for new rental agreements. */

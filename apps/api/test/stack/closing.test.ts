@@ -4,6 +4,7 @@ import {
 	archiveListResponse,
 	closingResponse,
 	failureEnvelope,
+	galleryResponse,
 	propertyWriteResponse,
 } from "@crm/shared";
 import { checked, faker, item, png, presente } from "@crm/testing";
@@ -130,9 +131,11 @@ test("comissão opcional e preço realizado têm prioridade na referência de m�
 test("o Arquivo lista o fechamento de um imóvel que tinha fotos", async () => {
 	const gerente = como("gerente");
 	const imovel = await novoImovel("gerente", { tipo_imovel: "casa", finalidade: "venda" });
-	expect((await gerente.upload(`/api/imoveis/${imovel.id}/fotos`, png(), "image/png")).status).toBe(
+	const [foto] = checked(
+		await gerente.upload(`/api/imoveis/${imovel.id}/fotos`, png(), "image/png"),
 		201,
-	);
+		galleryResponse,
+	).dados;
 	const { atualizado_em } = await ficha("gerente", imovel.id);
 	const fechamento = checked(
 		await gerente.post(`/api/imoveis/${imovel.id}/fechamento`, {
@@ -154,7 +157,7 @@ test("o Arquivo lista o fechamento de um imóvel que tinha fotos", async () => {
 		lista.find((evento) => evento.id === fechamento.evento_id),
 		"evento do fechamento",
 	);
-	expect(evento.fotos).toHaveLength(1);
+	expect(evento.foto_capa).toBe(foto?.url);
 });
 
 test("fechamento: imóvel inexistente e versão antiga respondem sem campos internos", async () => {

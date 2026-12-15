@@ -3,6 +3,7 @@ import * as vitrine from "@crm/domain/src/vitrine/servico";
 import { parametro } from "../validacoes/parametros";
 
 import { tratarErroDominio } from "./erros";
+import { enviarObjeto } from "./objetos";
 
 import type { NextFunction, Request, Response } from "express";
 
@@ -40,7 +41,7 @@ async function buscar(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
- * GET /publico/fotos/:nome: serve uma foto de imóvel publicado.
+ * GET /publico/fotos/:id: serve uma foto guardada de imóvel publicado.
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
@@ -48,15 +49,12 @@ async function buscar(req: Request, res: Response, next: NextFunction) {
  */
 async function foto(req: Request, res: Response, next: NextFunction) {
 	try {
-		const caminho = await vitrine.arquivoDaFoto(parametro(req, "nome"));
-		if (!caminho) {
+		const objeto = await vitrine.abrirFoto(parametro(req, "id"));
+		if (!objeto) {
 			res.status(404).end();
 			return;
 		}
-		res.set("Cache-Control", "no-store");
-		res.sendFile(caminho, (erro) => {
-			if (erro && !res.headersSent) res.status(404).end();
-		});
+		await enviarObjeto(res, objeto, "sem-cache");
 	} catch (erro) {
 		next(erro);
 	}

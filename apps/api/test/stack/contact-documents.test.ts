@@ -1,3 +1,5 @@
+import fs from "node:fs";
+
 import { expect, test } from "vitest";
 
 import {
@@ -9,9 +11,9 @@ import {
 	contactWriteResponse,
 	failureEnvelope,
 } from "@crm/shared";
-import { buildDocumentPdf, checked, parsed, png, rawItems } from "@crm/testing";
+import { buildDocumentPdf, checked, parsed, png, presente, rawItems } from "@crm/testing";
 
-import { como, db, idDe, stack } from "../support/stack";
+import { como, db, idDe, objetoDe, objetoExiste, stack } from "../support/stack";
 
 import type { Session } from "@crm/testing";
 
@@ -62,6 +64,11 @@ test("documentos de contatos: anexar, listar, baixar, visualizar e excluir com h
 	).dados;
 	expect(anexado).toMatchObject({ nome: "Comprovante de renda.pdf", tipo: "renda" });
 	expect(anexado.tamanho).toBe(pdf.length);
+	const guardado = presente(
+		await objetoDe("contato_documentos", "id", anexado.id),
+		"objeto do documento",
+	);
+	expect(fs.readFileSync(guardado.arquivo)).toEqual(Buffer.from(pdf));
 
 	const lista = await gerente.get(url);
 	expect(
@@ -93,6 +100,8 @@ test("documentos de contatos: anexar, listar, baixar, visualizar e excluir com h
 
 	checked(await gerente.delete(`${url}/${anexado.id}`), 200, acknowledgement);
 	expect((await gerente.get(`${url}/${anexado.id}`)).status).toBe(404);
+	expect(await objetoExiste(guardado.id)).toBe(false);
+	expect(fs.existsSync(guardado.arquivo)).toBe(false);
 	expect((await gerente.delete(`${url}/${anexado.id}`)).status).toBe(404);
 	const historico = checked(
 		await gerente.get(`/api/contatos/${contato.id}`),
@@ -199,10 +208,14 @@ test("limite de documentos por contato resiste a envios simultâneos", async () 
 	const gerente = como("gerente");
 	const contato = await novoContato("gerente", "Contato no limite documental QA");
 	const autor = await idDe("gerente");
+	// Documentos antigos que só ocupam vagas: todos apontam para um objeto sem arquivo.
+	const objeto = await db.query<{ id: string }>(
+		"INSERT INTO objetos(chave,tipo,tamanho,hash) VALUES('local/vagas-' || gen_random_uuid(),'application/pdf',1,repeat('0',64)) RETURNING id",
+	);
 	await db.query(
-		`INSERT INTO contato_documentos(contato_id,nome,tipo,mime,conteudo,criado_por)
+		`INSERT INTO contato_documentos(contato_id,nome,tipo,mime,objeto_id,criado_por)
 		 SELECT $1,'Antigo '||n||'.pdf','outros','application/pdf',$2,$3 FROM generate_series(1,$4::int) n`,
-		[contato.id, Buffer.from(buildDocumentPdf()), autor, CONTACT_DOCUMENTS_MAX - 1],
+		[contato.id, objeto.rows[0]?.id, autor, CONTACT_DOCUMENTS_MAX - 1],
 	);
 	const respostas = await Promise.all([anexar(gerente, contato.id), anexar(gerente, contato.id)]);
 	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([201, 409]);

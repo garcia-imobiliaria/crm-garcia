@@ -2,6 +2,8 @@
 
 Confirmado pelo proprietário: domínio **garciaimoveis.com.br**, registrado no **Registro.br**. O **Imobzi** envia os anúncios atuais ao Grupo OLX. O CRM está em desenvolvimento local; a vitrine pública para clientes ainda será construída.
 
+> **Atualização de 24/11/2026:** a assinatura do Imobzi não é paga há cerca de dois meses e a API dele não responde mais. Falta confirmar se os anúncios e o site atual continuam no ar. O passo 5 depende disso.
+
 ## Destinos propostos
 
 - `garciaimoveis.com.br` e `www`: vitrine pública após homologação.

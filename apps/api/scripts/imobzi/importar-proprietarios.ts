@@ -174,25 +174,6 @@ async function vincularImovel(
 	return true;
 }
 
-/**
- * Busca o detalhe de todos os proprietários, sem gravar nem mostrar nada deles.
- *
- * @returns Os contatos encontrados e quantas buscas falharam.
- */
-async function buscarProprietarios(): Promise<{ encontrados: ContatoImobzi[]; falhas: number }> {
-	const encontrados: ContatoImobzi[] = [];
-	let falhas = 0;
-	for (const resumo of await buscarContatosProprietarios()) {
-		try {
-			encontrados.push(await buscarDetalheContato(resumo));
-		} catch {
-			falhas++;
-		}
-		await pausa(150);
-	}
-	return { encontrados, falhas };
-}
-
 async function importar() {
 	if (!CHAVE) {
 		console.error("❌ IMOBZI_SECRET_KEY não encontrada no .env");
@@ -242,4 +223,4 @@ async function importar() {
 }
 
 if (import.meta.main) await executarScript(importar);
-export { buscarProprietarios, gravarContato, vincularImovel };
+export { gravarContato, vincularImovel };
