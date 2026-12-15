@@ -37,11 +37,22 @@ navegador ──HTTPS──> caddy (80/443) ──> web (painel e site, Next :30
 
 ### 1.1 Rodar o preparo
 
+Os comandos rodam no **seu computador**, na raiz do repositório. Primeiro, confira que o root aceita a sua chave (sem ela o script para no começo):
+
+```bash
+ssh -o PasswordAuthentication=no root@IP_DO_SERVIDOR true && echo chave ok
+```
+
+Se pedir senha ou recusar, rode `ssh-copy-id root@IP_DO_SERVIDOR` (pede a senha de root uma vez) e confira de novo. Depois:
+
 ```bash
 scp deploy/servidor.sh root@IP_DO_SERVIDOR:
-ssh root@IP_DO_SERVIDOR 'bash servidor.sh'
-ssh -t root@IP_DO_SERVIDOR 'passwd crm'      # senha usada só para sudo
+ssh -t root@IP_DO_SERVIDOR 'bash servidor.sh; passwd crm'   # a senha do crm serve só para o sudo
 ```
+
+O `passwd crm` vai no mesmo comando, e roda mesmo se o script falhar, porque o script desliga o login de root por SSH: uma conexão nova como root é recusada, e sem a senha o `crm` não usa `sudo`. Guarde a senha do `crm` no gerenciador de senhas da empresa.
+
+Se o script parar no meio (um espelho do Ubuntu com `404 Not Found`, por exemplo), espere alguns minutos e rode de novo. Se ele já tiver passado da etapa "SSH só por chave", o root não entra mais: rode como `crm`, com `scp deploy/servidor.sh crm@IP_DO_SERVIDOR:` e `ssh -t crm@IP_DO_SERVIDOR 'sudo bash servidor.sh'`.
 
 O script, que pode ser repetido sem estragar nada:
 
@@ -52,14 +63,18 @@ O script, que pode ser repetido sem estragar nada:
 - 2 GB de swap, Docker pelo repositório oficial, `rclone`, fuso `America/Sao_Paulo`.
 - Pastas `/etc/crm-garcia` e `/var/backups/crm-garcia` (só o `crm` lê) e `/opt/crm-garcia/deploy`, e o atalho `crm` (2.3).
 
-Abra **outro** terminal e confirme que `ssh crm@IP_DO_SERVIDOR` entra sem senha.
+Confirme que `ssh crm@IP_DO_SERVIDOR` entra sem senha e que, lá dentro, `sudo -v` aceita a senha do `crm` e `docker ps` mostra uma lista vazia. `ssh root@IP_DO_SERVIDOR` passa a ser recusado.
 
 ### 1.2 DNS
 
-O DNS de `garciaimoveis.com.br` é administrado onde os servidores DNS do Registro.br apontam. Em duas etapas:
+Os servidores DNS de `garciaimoveis.com.br` no Registro.br apontam para a **Cloudflare** (`*.ns.cloudflare.com`): os registros se criam no painel da Cloudflare, em **DNS → Records**. **Não** mexa em "Alterar servidores DNS" no Registro.br, que tiraria o site e o e-mail do ar.
 
-1. **Agora:** crie `A crm` com o IP do servidor (e `AAAA crm` com o IPv6, se houver), TTL 3600. Baixe para 300 o TTL dos registros `@` e `www` atuais, para a troca da etapa 2 valer rápido.
-2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup: troque `@` (A/AAAA) e `www` para o IP do servidor. Quando `dig +short garciaimoveis.com.br` mostrar o IP do servidor, defina `VERIFICAR_SITE=sim` no ambiente `producao` do GitHub (2.2) para o workflow passar a conferir o site.
+Todo registro que aponta para o servidor fica com **Proxy status: DNS only** (nuvem cinza), para o Caddy receber as conexões direto e obter os certificados sozinho. TTL `Auto` na Cloudflare vale 300 segundos.
+
+Em duas etapas:
+
+1. **Agora:** crie `A crm` com o IPv4 do servidor e `AAAA crm` com o IPv6 (no servidor, `ip -6 addr show scope global`: o endereço depois de `inet6`, sem o `/64`), os dois DNS only e TTL `Auto`. Nos registros `@` e `www` atuais, se estiverem DNS only com outro TTL, mude para `Auto`, para a troca da etapa 2 valer rápido; com nuvem laranja, não há o que mudar.
+2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup: troque `@` (A/AAAA) e `www` para o IP do servidor, DNS only. Quando `dig +short garciaimoveis.com.br` mostrar o IP do servidor, defina `VERIFICAR_SITE=sim` no ambiente `producao` do GitHub (2.2) para o workflow passar a conferir o site.
 
    A importação dos dados reais é a entrada no ar do sistema: na mesma hora, remova o parágrafo **Not live yet** do `AGENTS.md` (num PR para `dev`). A partir dela, esquema e contratos da API precisam continuar compatíveis com os dados de produção.
 

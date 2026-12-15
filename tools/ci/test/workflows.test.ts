@@ -695,4 +695,54 @@ describe("servidor.sh", () => {
 		expect(arquivo).toBeDefined();
 		expect([arquivo, "50-cloud-init.conf"].sort()[0]).toBe(arquivo);
 	});
+
+	/** Runs the script's sshd check against a fake `sshd -T` that prints the given lines. */
+	function conferirSshd(linhas: string[]) {
+		const roteiro = text("deploy/servidor.sh");
+		const bloco = roteiro.slice(
+			roteiro.indexOf("sshd -t\n"),
+			roteiro.indexOf("systemctl reload ssh"),
+		);
+		const pasta = mkdtempSync(join(tmpdir(), "servidor-sshd-"));
+		const saida = join(pasta, "sshd-T.txt");
+		writeFileSync(saida, `${linhas.join("\n")}\n`);
+		writeFileSync(
+			join(pasta, "sshd"),
+			`#!/usr/bin/env bash\n[[ $1 == -T ]] && exec cat "${saida}"\nexit 0\n`,
+		);
+		chmodSync(join(pasta, "sshd"), 0o755);
+		return spawnSync("bash", ["--noprofile", "--norc", "-euo", "pipefail", "-c", bloco], {
+			encoding: "utf8",
+			env: { PATH: `${pasta}:${process.env.PATH ?? ""}` },
+		});
+	}
+
+	// The real `sshd -T` prints a few hundred lines; a check that stops reading at the first match
+	// makes sshd die of SIGPIPE, and pipefail turns that into a false failure.
+	const preenchimento = Array.from(
+		{ length: 200_000 },
+		(_, posicao) => `opcao${String(posicao)} valor`,
+	);
+
+	test("accepts an sshd that took the settings, however long its output", () => {
+		const resultado = conferirSshd([
+			"permitrootlogin no",
+			"passwordauthentication no",
+			"kbdinteractiveauthentication no",
+			...preenchimento,
+		]);
+		expect(resultado.stderr).toBe("");
+		expect(resultado.status).toBe(0);
+	});
+
+	test("stops when sshd kept a setting on", () => {
+		const resultado = conferirSshd([
+			"permitrootlogin no",
+			"passwordauthentication no",
+			"kbdinteractiveauthentication yes",
+			...preenchimento,
+		]);
+		expect(resultado.status).toBe(1);
+		expect(resultado.stderr).toContain("kbdinteractiveauthentication no");
+	});
 });
