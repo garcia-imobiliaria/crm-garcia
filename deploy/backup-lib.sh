@@ -35,6 +35,23 @@ backup_escolher() {
 	echo "$escolhido"
 }
 
+# Uso: opcoes_compose PROJETO ARQUIVOS_COMPOSE ARQUIVOS_AMBIENTE
+# Imprime, uma por linha, as opções do docker compose: -p PROJETO (se não for vazio), -f para cada
+# arquivo de ARQUIVOS_COMPOSE e --env-file para cada um de ARQUIVOS_AMBIENTE (listas separadas
+# por ":").
+opcoes_compose() {
+	local projeto=$1 lista arquivo
+	[[ -z $projeto ]] || printf '%s\n' -p "$projeto"
+	IFS=: read -ra lista <<<"$2"
+	for arquivo in "${lista[@]}"; do
+		printf '%s\n' -f "$arquivo"
+	done
+	IFS=: read -ra lista <<<"$3"
+	for arquivo in "${lista[@]}"; do
+		printf '%s\n' --env-file "$arquivo"
+	done
+}
+
 # --- Ambiente (usado só pelos scripts; os testes não chamam) ---
 
 # Lê a configuração do servidor e define os padrões. Variáveis (ver PRODUCAO.md, seção 8):
@@ -64,16 +81,8 @@ carregar_configuracao() {
 
 # docker compose da produção (mesmo efeito do atalho `crm` de PRODUCAO.md).
 crm_compose() {
-	local opcoes=() lista arquivo
-	[[ -z $CRM_PROJETO ]] || opcoes=(-p "$CRM_PROJETO")
-	IFS=: read -ra lista <<<"$CRM_COMPOSE_FILE"
-	for arquivo in "${lista[@]}"; do
-		opcoes+=(-f "$arquivo")
-	done
-	IFS=: read -ra lista <<<"$CRM_ENV_FILE"
-	for arquivo in "${lista[@]}"; do
-		opcoes+=(--env-file "$arquivo")
-	done
+	local opcoes
+	mapfile -t opcoes < <(opcoes_compose "$CRM_PROJETO" "$CRM_COMPOSE_FILE" "$CRM_ENV_FILE")
 	docker compose "${opcoes[@]}" "$@"
 }
 

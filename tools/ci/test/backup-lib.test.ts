@@ -107,3 +107,41 @@ describe("backup_escolher", () => {
 		expect(rodar("backup_escolher 2026-10-13_16", nomes).status).toBe(1);
 	});
 });
+
+describe("opcoes_compose", () => {
+	test("turns the project and the ':'-separated file lists into docker compose options", () => {
+		expect(
+			rodar(
+				"opcoes_compose crm-local a/compose.yml:b/build.yml /etc/producao.env:/etc/versao.env",
+				[],
+			).linhas,
+		).toEqual([
+			"-p",
+			"crm-local",
+			"-f",
+			"a/compose.yml",
+			"-f",
+			"b/build.yml",
+			"--env-file",
+			"/etc/producao.env",
+			"--env-file",
+			"/etc/versao.env",
+		]);
+	});
+
+	test("leaves out the project when it is empty and keeps a single env file", () => {
+		expect(rodar("opcoes_compose '' compose.yml /etc/producao.env", []).linhas).toEqual([
+			"-f",
+			"compose.yml",
+			"--env-file",
+			"/etc/producao.env",
+		]);
+	});
+
+	test("keeps spaces inside a path", () => {
+		expect(rodar("opcoes_compose '' 'pasta com espaço/compose.yml' ''", []).linhas).toEqual([
+			"-f",
+			"pasta com espaço/compose.yml",
+		]);
+	});
+});
