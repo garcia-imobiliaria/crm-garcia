@@ -127,6 +127,10 @@ jobs:
           trap 'servidor "docker logout ghcr.io >/dev/null" || true' EXIT
           printf '%s\n' "$GHCR_TOKEN" | servidor "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin >/dev/null"
           servidor "VERSAO=$VERSAO IMAGEM=$IMAGEM bash -s" <<'EOF'
+          # O roteiro chega pela entrada padrão, e `docker compose exec` repassa essa entrada ao
+          # contêiner: sem as chaves, ele engoliria o resto do roteiro, que terminaria sem erro e
+          # sem implantar. Entre chaves, o bash lê o bloco inteiro antes de executar.
+          {
           set -euo pipefail
           crm() {
             docker compose --env-file /etc/crm-garcia/producao.env --env-file "$versao" \
@@ -159,6 +163,7 @@ jobs:
           # reversão baixa de novo do registro.
           docker image prune -af >/dev/null
           crm ps
+          }
           EOF
       - name: Check the panel and the site
         env:
