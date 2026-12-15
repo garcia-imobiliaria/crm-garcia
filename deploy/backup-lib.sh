@@ -1,5 +1,4 @@
-# Funções puras dos antigos backup.sh e restore.sh da VM, mantidas para os backups do F-06
-# (testes: tools/ci/test/backup-lib.test.ts).
+# Funções puras usadas por backup.sh e restore.sh (testes: tools/ci/test/backup-lib.test.ts).
 # shellcheck shell=bash
 #
 # Cada backup é uma pasta com o nome AAAA-MM-DD_HHMMSS (hora local do servidor). Uma pasta em
@@ -38,12 +37,13 @@ backup_escolher() {
 
 # --- Ambiente (usado só pelos scripts; os testes não chamam) ---
 
-# Lê a configuração do servidor e define os padrões. Variáveis (ver RUNBOOK, seção 8):
+# Lê a configuração do servidor e define os padrões. Variáveis (ver PRODUCAO.md, seção 8):
 #   BACKUP_REMOTO     destino do rclone, ex.: gdrive-crm:crm-garcia-backups (obrigatório no backup)
 #   BACKUP_DIR        pasta local dos backups (padrão /var/backups/crm-garcia)
 #   BACKUP_MANTER     quantos backups manter, aqui e no remoto (padrão 14)
 #   BACKUP_AVISO_URL  URL do monitor de execução (opcional): sucesso pinga a URL, falha pinga /fail
-#   CRM_ENV_FILE      arquivo de ambiente do compose (padrão /etc/crm-garcia/producao.env)
+#   CRM_ENV_FILE      arquivos de ambiente do compose, separados por ":" (padrão: producao.env e
+#                     versao.env em /etc/crm-garcia; o segundo guarda a versão publicada)
 #   CRM_COMPOSE_FILE  compose da produção (padrão: compose.yml ao lado deste arquivo); vários
 #                     arquivos separados por ":" (ensaios locais com override)
 #   CRM_PROJETO       nome do projeto compose (vazio: o do compose.yml); só para ensaios locais
@@ -57,12 +57,12 @@ carregar_configuracao() {
 	BACKUP_MANTER=${BACKUP_MANTER:-14}
 	BACKUP_REMOTO=${BACKUP_REMOTO:-}
 	BACKUP_AVISO_URL=${BACKUP_AVISO_URL:-}
-	CRM_ENV_FILE=${CRM_ENV_FILE:-/etc/crm-garcia/producao.env}
+	CRM_ENV_FILE=${CRM_ENV_FILE:-/etc/crm-garcia/producao.env:/etc/crm-garcia/versao.env}
 	CRM_COMPOSE_FILE=${CRM_COMPOSE_FILE:-$(dirname "${BASH_SOURCE[0]}")/compose.yml}
 	CRM_PROJETO=${CRM_PROJETO:-}
 }
 
-# docker compose da produção (mesmo efeito do atalho `crm` do RUNBOOK).
+# docker compose da produção (mesmo efeito do atalho `crm` de PRODUCAO.md).
 crm_compose() {
 	local opcoes=() lista arquivo
 	[[ -z $CRM_PROJETO ]] || opcoes=(-p "$CRM_PROJETO")
@@ -70,7 +70,11 @@ crm_compose() {
 	for arquivo in "${lista[@]}"; do
 		opcoes+=(-f "$arquivo")
 	done
-	docker compose "${opcoes[@]}" --env-file "$CRM_ENV_FILE" "$@"
+	IFS=: read -ra lista <<<"$CRM_ENV_FILE"
+	for arquivo in "${lista[@]}"; do
+		opcoes+=(--env-file "$arquivo")
+	done
+	docker compose "${opcoes[@]}" "$@"
 }
 
 # Roda um programa num contêiner descartável da imagem da API, com o volume de uploads em

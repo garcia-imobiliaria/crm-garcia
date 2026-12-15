@@ -1,6 +1,6 @@
 # Ambientes na nuvem do CRM Garcia
 
-Cada pull request para `dev` ganha uma **prévia** na nuvem, e cada push em `dev` atualiza a **homologação**. Tudo é publicado pelo GitHub Actions na Vercel (painel e API) e no Neon (PostgreSQL). Os dados são do Imobzi, **anonimizados**, e nenhum ambiente na nuvem guarda dados reais de clientes. A produção ainda não foi decidida. Decisão completa: [`docs/plan/decisions/hosting.md`](../docs/plan/decisions/hosting.md).
+Cada pull request para `dev` ganha uma **prévia** na nuvem, e cada push em `dev` atualiza a **homologação**. Tudo é publicado pelo GitHub Actions na Vercel (painel e API) e no Neon (PostgreSQL). Os dados são do Imobzi, **anonimizados**, e nenhum ambiente na nuvem guarda dados reais de clientes. A produção roda num servidor próprio: [`PRODUCAO.md`](PRODUCAO.md). Decisão completa: [`docs/plan/decisions/hosting.md`](../docs/plan/decisions/hosting.md).
 
 ## Como funciona
 

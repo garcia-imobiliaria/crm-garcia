@@ -1,0 +1,151 @@
+# Publica a produção no servidor (deploy/PRODUCAO.md). Cada push em main constrói as imagens da API
+# e do painel, envia ao GitHub Container Registry com a tag do commit e atualiza o servidor por SSH.
+# Para voltar a uma versão anterior, rode à mão com o commit de uma publicação que deu certo: as
+# imagens dele já estão no registro e não são reconstruídas.
+#
+# Ambiente `producao` no GitHub (Settings -> Environments):
+#   segredos  SERVIDOR_SSH_CHAVE        chave privada que entra como crm no servidor (só para este fim)
+#             SERVIDOR_SSH_KNOWN_HOSTS  saída de `ssh-keyscan -t ed25519 <IP>`, conferida no servidor
+#   variáveis SERVIDOR_IP, CRM_ORIGEM, SITE_ORIGEM e as NEXT_PUBLIC_* do painel (PRODUCAO.md, 2.2)
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Commit (SHA completo) de uma publicação anterior. Vazio publica o main atual."
+        required: false
+        default: ""
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  imagens:
+    name: Build images
+    if: inputs.versao == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: producao
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Image name
+        run: echo "IMAGEM=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/setup-buildx-action@v4
+      - name: API
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/api.Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGEM }}-api:${{ github.sha }}
+            ${{ env.IMAGEM }}-api:main
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - name: Panel
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/web.Dockerfile
+          push: true
+          build-args: |
+            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ vars.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+            NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=${{ vars.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID }}
+            NEXT_PUBLIC_SITE_URL=${{ vars.SITE_ORIGEM }}
+          tags: |
+            ${{ env.IMAGEM }}-web:${{ github.sha }}
+            ${{ env.IMAGEM }}-web:main
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+  servidor:
+    name: Update the server
+    needs: imagens
+    if: ${{ !cancelled() && (needs.imagens.result == 'success' || needs.imagens.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: producao
+    permissions:
+      contents: read
+      packages: read
+    env:
+      VERSAO: ${{ inputs.versao || github.sha }}
+      SERVIDOR: crm@${{ vars.SERVIDOR_IP }}
+    steps:
+      - name: Check the version
+        run: |
+          set -euo pipefail
+          [[ $SERVIDOR != "crm@" ]] || { echo "Configure o ambiente producao no GitHub (PRODUCAO.md, 2.2)." >&2; exit 1; }
+          [[ $VERSAO =~ ^[0-9a-f]{40}$ ]] || { echo "versao deve ser o SHA completo de um commit." >&2; exit 1; }
+          echo "IMAGEM=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      # Os arquivos de deploy/ da mesma versão das imagens.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.VERSAO }}
+      - name: SSH key
+        env:
+          CHAVE: ${{ secrets.SERVIDOR_SSH_CHAVE }}
+          KNOWN_HOSTS: ${{ secrets.SERVIDOR_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$CHAVE" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Copy the deploy files
+        run: |
+          set -euo pipefail
+          scp -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            deploy/compose.yml deploy/Caddyfile deploy/backup.sh deploy/restore.sh deploy/backup-lib.sh \
+            deploy/crm-backup.service deploy/crm-backup.timer \
+            "$SERVIDOR:/opt/crm-garcia/deploy/"
+      - name: Pull the images and restart
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # O token do workflow só vale durante esta execução; o servidor sai do registro no fim.
+          printf '%s\n' "$GHCR_TOKEN" | ssh -o StrictHostKeyChecking=yes -o BatchMode=yes "$SERVIDOR" \
+            "VERSAO=$VERSAO IMAGEM=$IMAGEM ATOR=$GITHUB_ACTOR bash -s" <<'EOF'
+          set -euo pipefail
+          read -r token
+          printf '%s\n' "$token" | docker login ghcr.io -u "$ATOR" --password-stdin >/dev/null
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          printf 'CRM_VERSAO=%s\nCRM_IMAGEM=%s\n' "$VERSAO" "$IMAGEM" > /etc/crm-garcia/versao.env.novo
+          crm() {
+            docker compose --env-file /etc/crm-garcia/producao.env --env-file /etc/crm-garcia/versao.env.novo \
+              -f /opt/crm-garcia/deploy/compose.yml "$@"
+          }
+          crm pull --quiet
+          crm up -d --wait --wait-timeout 300 --remove-orphans
+          mv /etc/crm-garcia/versao.env.novo /etc/crm-garcia/versao.env
+          echo "$(date -Is) $VERSAO" >> /opt/crm-garcia/publicacoes.log
+          docker image prune -f >/dev/null
+          crm ps
+          EOF
+      - name: Check the panel and the site
+        env:
+          CRM_ORIGEM: ${{ vars.CRM_ORIGEM }}
+          SITE_ORIGEM: ${{ vars.SITE_ORIGEM }}
+        run: |
+          set -euo pipefail
+          for url in "$CRM_ORIGEM/login" "$SITE_ORIGEM/"; do
+            curl -fsS -o /dev/null --retry 5 --retry-all-errors --retry-delay 5 "$url"
+            echo "OK $url"
+          done
