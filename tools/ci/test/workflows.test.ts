@@ -141,6 +141,7 @@ describe("runners and actions", () => {
 		".github/workflows/nightly.yml",
 		".github/workflows/preview.yml",
 		".github/workflows/release.yml",
+		".github/workflows/deploy.yml",
 	];
 	const jobs = () => arquivos.flatMap((arquivo) => Object.values(workflow(arquivo).jobs));
 	// First major of each action that runs on Node 24; Node 20 is deprecated on the runners.
@@ -379,5 +380,38 @@ describe("dependabot.yml", () => {
 			"dependency-name": "@xmldom/xmldom",
 			"update-types": ["version-update:semver-major", "version-update:semver-minor"],
 		});
+	});
+});
+
+describe("deploy.yml", () => {
+	const deploy = () => workflow(".github/workflows/deploy.yml");
+
+	test("runs on pushes to main and by hand, one at a time and never cancelled", () => {
+		expect(Object.keys(deploy().on).sort()).toEqual(["push", "workflow_dispatch"]);
+		expect(deploy().on.push).toEqual({ branches: ["main"] });
+		expect(deploy().concurrency?.["cancel-in-progress"]).toBe(false);
+	});
+
+	test("a rollback skips the build and deploys the images already published for that commit", () => {
+		expect(deploy().jobs.imagens?.if).toBe("inputs.versao == ''");
+		expect(needs(deploy().jobs.servidor)).toEqual(["imagens"]);
+		expect(deploy().jobs.servidor?.if).toContain("needs.imagens.result == 'skipped'");
+	});
+
+	test("pins the server's host key and copies the deploy files of the same version", () => {
+		const servidor = deploy().jobs.servidor;
+		const checkout = servidor?.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+		expect(checkout?.with?.ref).toBe("${{ env.VERSAO }}");
+		const run = commands(servidor);
+		expect(run).toContain("StrictHostKeyChecking=yes");
+		expect(run).not.toContain("StrictHostKeyChecking=no");
+	});
+
+	test("keeps the new version only when every service came up healthy", () => {
+		const run = commands(deploy().jobs.servidor);
+		expect(run.indexOf("mv /etc/crm-garcia/versao.env.novo")).toBeGreaterThan(
+			run.indexOf("up -d --wait"),
+		);
+		expect(run).toContain("docker logout ghcr.io");
 	});
 });
