@@ -552,6 +552,8 @@ describe("deploy.yml", () => {
 						'    echo "couldn\'t find env file: ${argumentos[posicao + 1]}" >&2; exit 1',
 						"  fi",
 						"done",
+						// Like `docker compose exec -T`, pass stdin on to the container: it reads it to the end.
+						'if [[ $* == *" exec "* ]]; then cat >/dev/null; fi',
 						'if [[ $* == *" ps -q db"* ]]; then [[ -z $BANCO_NO_AR ]] || echo abc123; fi',
 						'if [[ $* == *"pg_tables"* ]]; then echo "$TABELAS"; fi',
 						"exit 0",
@@ -567,27 +569,22 @@ describe("deploy.yml", () => {
 				);
 				chmodSync(join(bin, "docker"), 0o755);
 				chmodSync(join(raiz, "deploy", "backup.sh"), 0o755);
-				const resultado = spawnSync(
-					"bash",
-					[
-						"-c",
-						(roteiro ?? "")
-							.replaceAll("/etc/crm-garcia", config)
-							.replaceAll("/opt/crm-garcia", raiz),
-					],
-					{
-						encoding: "utf8",
-						env: {
-							PATH: `${bin}:${process.env.PATH ?? ""}`,
-							REGISTRO: registro,
-							BANCO_NO_AR: servidor.bancoNoAr ? "1" : "",
-							TABELAS: String(servidor.tabelas),
-							BACKUP_FALHA: servidor.backupFalha ? "1" : "",
-							VERSAO: "b".repeat(40),
-							IMAGEM: "ghcr.io/dono/repo",
-						},
+				// As on the server: `ssh ... bash -s` reads the script from stdin.
+				const resultado = spawnSync("bash", ["-s"], {
+					input: (roteiro ?? "")
+						.replaceAll("/etc/crm-garcia", config)
+						.replaceAll("/opt/crm-garcia", raiz),
+					encoding: "utf8",
+					env: {
+						PATH: `${bin}:${process.env.PATH ?? ""}`,
+						REGISTRO: registro,
+						BANCO_NO_AR: servidor.bancoNoAr ? "1" : "",
+						TABELAS: String(servidor.tabelas),
+						BACKUP_FALHA: servidor.backupFalha ? "1" : "",
+						VERSAO: "b".repeat(40),
+						IMAGEM: "ghcr.io/dono/repo",
 					},
-				);
+				});
 				const comandos = readFileSync(registro, "utf8").trim().split("\n");
 				return {
 					status: resultado.status,
@@ -625,6 +622,14 @@ describe("deploy.yml", () => {
 				expect(status).toBe(0);
 				const depoisDoUp = comandos.slice(posicao(comandos, " up -d") + 1);
 				expect(depoisDoUp.filter((comando) => comando.includes("versao.env.novo"))).toEqual([]);
+			});
+
+			test("runs to the end when the database is up, though docker exec reads stdin", () => {
+				const { status, comandos, versao } = rodarNoServidor({ bancoNoAr: true, tabelas: 30 });
+				expect(status).toBe(0);
+				expect(posicao(comandos, " up -d")).toBeGreaterThanOrEqual(0);
+				expect(posicao(comandos, "image prune")).toBeGreaterThanOrEqual(0);
+				expect(versao).toContain(`CRM_VERSAO=${"b".repeat(40)}`);
 			});
 
 			test("skips the backup and says so when there is no database to lose", () => {
