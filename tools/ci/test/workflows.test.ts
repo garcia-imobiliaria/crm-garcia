@@ -246,6 +246,15 @@ describe("browser jobs", () => {
 		}
 	});
 
+	test("keep their own Bun cache: a host cache unpacks outside the container's paths", () => {
+		const chaves = workflow(".github/workflows/ci.yml").jobs;
+		const chave = (job: Job | undefined) =>
+			String(job?.steps.find((step) => step.with?.path === "~/.bun/install/cache")?.with?.key);
+		expect(chave(jobs["ci.yml e2e"])).toMatch(/^bun-playwright-/);
+		for (const nome of ["verify", "integration"])
+			expect(chave(chaves[nome]), nome).not.toMatch(/^bun-playwright-/);
+	});
+
 	test("reach the database and Mailpit by service name, as a container job must", () => {
 		for (const [nome, job] of Object.entries(jobs)) {
 			const servicos = Object.keys(job?.services ?? {});
