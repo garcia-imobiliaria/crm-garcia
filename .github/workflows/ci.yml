@@ -77,7 +77,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -90,7 +90,7 @@ jobs:
           --health-timeout 3s
           --health-retries 30
       mail:
-        image: axllent/mailpit:v1.27
+        image: ghcr.io/axllent/mailpit:v1.27
         env:
           MP_SMTP_AUTH_ACCEPT_ANY: "1"
           MP_SMTP_AUTH_ALLOW_INSECURE: "1"
@@ -153,7 +153,7 @@ jobs:
       # SeaweedFS (the same server as `bun run db:up`).
       - name: SeaweedFS for the S3 driver
         run: |
-          docker run -d --name s3 -p 8333:8333 chrislusf/seaweedfs:3.97 server -s3 -dir=/data
+          docker run -d --name s3 -p 8333:8333 mirror.gcr.io/chrislusf/seaweedfs:3.97 server -s3 -dir=/data
           for _ in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:8333/healthz && break
             sleep 1
@@ -178,7 +178,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -191,7 +191,7 @@ jobs:
           --health-timeout 3s
           --health-retries 30
       mail:
-        image: axllent/mailpit:v1.27
+        image: ghcr.io/axllent/mailpit:v1.27
         env:
           MP_SMTP_AUTH_ACCEPT_ANY: "1"
           MP_SMTP_AUTH_ALLOW_INSECURE: "1"

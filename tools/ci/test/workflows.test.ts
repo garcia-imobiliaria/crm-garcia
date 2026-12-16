@@ -132,6 +132,23 @@ describe("ci.yml stages", () => {
 		expect(run).toContain("Acquire::Retries");
 	});
 
+	test("pulls every service and container image from outside Docker Hub", () => {
+		// Docker Hub refused the runners' pulls (unauthorized, then too many failed logins) on
+		// 2026-12-16, failing CI before any test ran. An image name with no registry host is Docker Hub.
+		for (const arquivo of [".github/workflows/ci.yml", ".github/workflows/nightly.yml"]) {
+			const raw = text(arquivo);
+			const imagens = [
+				...[...raw.matchAll(/^\s*image:\s*(\S+)/gm)].map(([, imagem]) => imagem),
+				...[...raw.matchAll(/docker run\b[^\n]*?\s([\w.-]+(?:\/[\w.-]+)+:[\w.-]+)/g)].map(
+					([, imagem]) => imagem,
+				),
+			];
+			expect(imagens.length, arquivo).toBeGreaterThan(0);
+			for (const imagem of imagens)
+				expect(imagem?.split("/")[0], `${arquivo}: ${String(imagem)}`).toMatch(/\./);
+		}
+	});
+
 	test("caches the Bun install cache and the Playwright browsers", () => {
 		const raw = text(".github/workflows/ci.yml");
 		expect(raw).toContain("~/.bun/install/cache");
