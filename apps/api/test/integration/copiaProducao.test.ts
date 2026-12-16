@@ -219,6 +219,9 @@ test("a carga troca o banco novo da produção e mantém as contas dele; depois,
 
 	destino = await criarBancoDescartavel(process.env);
 	const producao = new Pool({ ...opcoesPool(process.env, destino.nome), max: 1 });
+	producao.on("error", (erro) => {
+		console.error("Conexão ociosa de teste caiu:", erro.message);
+	});
 	try {
 		await producao.query(
 			`INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES
