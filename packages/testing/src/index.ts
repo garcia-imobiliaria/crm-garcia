@@ -12,4 +12,4 @@ export * from "./mailpit";
 export * from "./stack-client";
 export * from "./seed";
 export * from "./route-coverage";
-export * from "./sessions";
+export * from "./servidor-de-teste";
