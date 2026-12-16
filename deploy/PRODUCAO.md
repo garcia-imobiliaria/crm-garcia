@@ -166,18 +166,22 @@ O comando só funciona com o banco sem usuários (a senha fica no histórico do 
 
 ### 2.7 Dados reais do Hermano (uma vez)
 
-Os dados vêm da cópia do Hermano (o `.7z` de 26/11/2026), **sem anonimizar**: a produção é o único lugar fora desta máquina onde eles podem ficar. A carga é para o banco novo: ela recusa uma produção que já tem imóveis ou contatos.
+Os dados vêm da cópia do Hermano, **sem anonimizar**: a produção é o único lugar fora desta máquina onde eles podem ficar. A carga é para o banco novo: ela recusa uma produção que já tem imóveis ou contatos. Ela roda uma vez, depois da revisão com o Hermano (M1-10) e das correções (M1-11).
+
+**A virada é num dia só.** O Hermano para de usar a cópia dele e manda um pacote novo, igual ao `.7z` de 26/11/2026: o despejo, a pasta `fotos/` e o `manifesto-fotos.csv`, com o manifesto cobrindo também as fotos que ele enviou depois (as que não estão no Imobzi). Ele **não** pode migrar a cópia: o script recusa uma cópia que não esteja na migração 0010 (mais as do ramo `Cadastro`). No mesmo dia você roda esta seção, e a equipe passa a usar só a produção. O DNS do site muda depois de conferir as fotos (1.2). Só dá para voltar atrás até a conferência (passo 5): até lá, o backup do passo 3 restaura o banco vazio (8.5) e a carga pode rodar de novo; depois, qualquer correção é feita pelo painel.
 
 O que muda em relação à cópia:
 
 - As fotos dos imóveis passam a ficar no servidor (volume `uploads`, prefixo `producao/`), preparadas como um envio pelo painel. Uma foto sem arquivo baixado continua no link do Imobzi.
 - As 3 fotos de contatos, que estavam dentro do banco, também vão para o volume `uploads`.
 - As tabelas do cadastro público (ramo `Cadastro`, que nunca virou PR) ficam fora.
-- As contas do Hermano ficam inativas (os registros delas continuam apontando para elas). As contas da produção são mantidas; se uma tiver o mesmo e-mail de uma importada, fica com o nome, a senha e o perfil da produção.
+- As contas da cópia ficam inativas (os registros delas continuam apontando para elas). As contas da produção são mantidas; se uma tiver o mesmo e-mail de uma importada, fica com o nome, a senha e o perfil da produção, e com os registros da importada.
+
+**Antes, no painel:** crie, em **Administrador**, a conta de cada pessoa da cópia que continua na equipe, com o **mesmo e-mail** que ela tem na cópia (o Hermano: `hermanojneto@gmail.com`). Assim os registros dela ficam ligados à conta nova. A conta de exemplo `voce@garciaimoveis.com.br` fica inativa e não precisa ser criada. A conta `garcia@garciaimoveis.com.br` é a do administrador principal e não tem registros da cópia.
 
 **Nesta máquina** (Docker e `pg_dump` 18; pastas fora do repositório):
 
-1. Extraia o `.7z` para `~/copia-hermano` e restaure a cópia num PostgreSQL 18 só local:
+1. Extraia o pacote para `~/copia-hermano` e restaure a cópia num PostgreSQL 18 só local:
 
    ```bash
    docker run -d --name crm-copia-pg18 -e POSTGRES_PASSWORD=copia-local -p 127.0.0.1:5442:5432 \
@@ -216,8 +220,8 @@ O que muda em relação à cópia:
 
    O `psql` termina mostrando as contagens (imóveis, fotos, fotos no servidor, contatos e contas ativas). Se ele parar com erro, nada mudou no banco: suba de novo com `crm up -d --wait` e avise o agente com a mensagem.
 
-5. Confira: entre no painel com a sua conta, abra alguns imóveis e veja as fotos; abra um contato com foto. Rode um backup (`sudo systemctl start crm-backup.service`) e confira as contagens dele (8.4).
-6. Nesta máquina, limpe: `docker rm -f crm-copia-pg18` e apague `~/copia-hermano`. Guarde só o `.7z`.
+5. Confira: entre no painel com a sua conta, abra alguns imóveis e veja as fotos; abra um contato com foto. Rode um backup (`sudo systemctl start crm-backup.service`) e confira as contagens dele (8.4). Mande ao agente as contagens do `psql` e as do backup, e o resumo do passo 2: ele compara com a cópia e lista os imóveis com foto ainda no link do Imobzi.
+6. Depois da conferência do agente, nesta máquina, limpe: `docker rm -f crm-copia-pg18` e apague `~/copia-hermano`. Guarde só o pacote.
 
 ## 3. Atualização regular
 
