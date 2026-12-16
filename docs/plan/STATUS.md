@@ -67,7 +67,7 @@ The safety net, all on `dev` (detailed task files in [tasks/](tasks/), full note
 - **Zod 4 under Bun/Vitest:** `import * as z from "zod"`; `z.email()`, `.loose()`, `z.iso.date()`, `z.uuid()`. Numeric columns arrive as strings (`pg` has no type parser).
 - **Role-dependent fields** are optional in contracts on purpose (marketing never gets the exact address; non-owners never get owner data).
 - **Stack tests** run serially in one fork and narrow by their own unique values (titles, cities), never global totals. The contacts list is name-ordered and capped at 50.
-- **Login limiter budget per e2e run:** 3 (seed) + 5 (globalSetup) + about 10 UI logins, against 20 per 15 min.
+- **Login limiter budget per e2e worker:** each Playwright worker starts its own test server (own limiter, database and seed) since 2026-12-16: 3 (seed) + up to 5 API logins + the UI logins of the specs that worker runs, against 20 per 15 min.
 - **e2e:** wait for network idle after `page.goto` (forms reset before hydration otherwise); Mailpit must run for `password-reset.spec.ts`.
 - **Tests never depend on the faker seed.** Pin every builder field that drives an assertion (PR #5: the document score depends on the property's purpose and type; e2e specs that select a contact by name create unique names). Run a suite under another `TEST_SEED` to check.
 - **Known API inconsistencies** (fix only when a slice touches them): the showcase response has no `sucesso` and uses `paginas`; `/caracteristicas` returns `tipos`; list and detail use different pagination keys; non-UUID ids answer 404 through the panel.
