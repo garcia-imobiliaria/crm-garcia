@@ -221,8 +221,10 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
+          # Not the host jobs' cache: its paths are relative to the runner's home and unpack
+          # outside the container's.
+          key: bun-playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-playwright-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       # Next's build cache: this job is the slowest, so its build is worth keeping between runs.
       - uses: actions/cache@v6
