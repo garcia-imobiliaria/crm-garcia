@@ -175,6 +175,12 @@ jobs:
   e2e:
     name: Browser tests (Playwright)
     runs-on: ubuntu-24.04
+    # The browsers and their system libraries come in the image, of the same version as
+    # @playwright/test in bun.lock: no `playwright install --with-deps` and no apt mirror.
+    # User 1001 is the runner's, who owns the checkout. Services are reached by name.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --user 1001
     timeout-minutes: 25
     services:
       postgres:
@@ -183,8 +189,6 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: crm_imobiliario
-        ports:
-          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d crm_imobiliario"
           --health-interval 2s
@@ -195,37 +199,31 @@ jobs:
         env:
           MP_SMTP_AUTH_ACCEPT_ANY: "1"
           MP_SMTP_AUTH_ALLOW_INSECURE: "1"
-        ports:
-          - 1025:1025
-          - 8025:8025
         options: >-
           --health-cmd "/mailpit readyz"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
     env:
-      DB_HOST: localhost
+      DB_HOST: postgres
       DB_PORT: "5432"
       DB_USER: postgres
       DB_PASSWORD: postgres
       DB_NAME: crm_imobiliario
+      CRM_SMTP_HOST: mail
+      MAILPIT_URL: http://mail:8025
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
+      # setup-bun unzips Bun and the image has no unzip; npm brings the same version.
+      - run: |
+          npm install --prefix "$HOME/.bun-npm" --no-save --no-audit --no-fund "bun@$(cat .bun-version)"
+          echo "$HOME/.bun-npm/node_modules/.bin" >> "$GITHUB_PATH"
       - uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-      - run: bunx playwright install --with-deps chromium firefox
-        working-directory: e2e
       # Next's build cache: this job is the slowest, so its build is worth keeping between runs.
       - uses: actions/cache@v6
         with:

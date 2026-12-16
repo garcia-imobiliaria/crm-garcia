@@ -140,8 +140,9 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	// A porta do painel é escolhida antes: os links dos e-mails de recuperação apontam para ele.
 	const portaPainel = portaWeb ?? (await portaLivre());
 	process.env.WEB_APP_URL = `http://localhost:${String(portaPainel)}`;
-	// E-mails de recuperação vão para o Mailpit do docker compose (ver `bun run db:up`).
-	process.env.SMTP_HOST = "127.0.0.1";
+	// E-mails de recuperação vão para o Mailpit do docker compose (ver `bun run db:up`); na CI em
+	// contêiner, CRM_SMTP_HOST dá o nome do serviço.
+	process.env.SMTP_HOST = process.env.CRM_SMTP_HOST ?? "127.0.0.1";
 	process.env.SMTP_PORT = process.env.CRM_SMTP_PORT ?? "1025";
 	process.env.SMTP_USER = "test";
 	process.env.SMTP_PASS = "test";

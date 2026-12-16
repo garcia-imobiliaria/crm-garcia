@@ -238,7 +238,8 @@ describe("browser jobs", () => {
 		// 2026-12-16 and took 4.6 min. The image already has the browsers and their libraries.
 		expect(versao).toMatch(/^\d+\.\d+\.\d+$/);
 		for (const [nome, job] of Object.entries(jobs)) {
-			const container = typeof job?.container === "string" ? { image: job.container } : job?.container;
+			const container =
+				typeof job?.container === "string" ? { image: job.container } : job?.container;
 			expect(container?.image, nome).toBe(`mcr.microsoft.com/playwright:v${String(versao)}-noble`);
 			expect(commands(job), nome).not.toContain("playwright install");
 			expect(commands(job), nome).not.toContain("apt-get");
