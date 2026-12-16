@@ -60,12 +60,20 @@ const commands = (job: Job | undefined) =>
 describe("ci.yml stages", () => {
 	const ciWorkflow = workflow(".github/workflows/ci.yml");
 
-	test("has verify, integration and e2e stages chained with needs", () => {
+	test("has verify, integration and e2e stages that run side by side", () => {
 		expect(Object.keys(ciWorkflow.jobs)).toEqual(
 			expect.arrayContaining(["verify", "integration", "e2e"]),
 		);
-		expect(needs(ciWorkflow.jobs.integration)).toContain("verify");
-		expect(needs(ciWorkflow.jobs.e2e)).toContain("integration");
+		for (const job of Object.values(ciWorkflow.jobs)) expect(needs(job)).toEqual([]);
+	});
+
+	test("runs on pull requests to main and dev, and on pushes to main only", () => {
+		const gatilhos = ciWorkflow.on as {
+			push?: { branches?: string[] };
+			pull_request?: { branches?: string[] };
+		};
+		expect(gatilhos.pull_request?.branches).toEqual(["main", "dev"]);
+		expect(gatilhos.push?.branches).toEqual(["main"]);
 	});
 
 	test("verify runs format, lint, types, unit tests and build", () => {

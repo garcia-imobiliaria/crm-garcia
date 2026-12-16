@@ -1,8 +1,11 @@
 name: CI
 
+# The three test jobs run side by side: none uses another's output, and waiting on each other
+# made a PR wait about 14 minutes instead of the slowest job alone. A push to `dev` is a merged
+# PR that already ran here; `main` keeps its push run because it is what goes to production.
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
     branches: [main, dev]
 
@@ -70,7 +73,6 @@ jobs:
 
   integration:
     name: Stack, in-process and smoke tests
-    needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -172,7 +174,6 @@ jobs:
 
   e2e:
     name: Browser tests (Playwright)
-    needs: integration
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
@@ -225,6 +226,12 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install --with-deps chromium firefox
         working-directory: e2e
+      # Next's build cache: this job is the slowest, so its build is worth keeping between runs.
+      - uses: actions/cache@v6
+        with:
+          path: apps/web/.next/cache
+          key: next-e2e-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('apps/web/**/*.ts', 'apps/web/**/*.tsx', 'apps/web/**/*.css') }}
+          restore-keys: next-e2e-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
       # The specs replace Google Maps with a local fake (e2e/support/mapa-local.ts); the key only
       # turns the map code on in the build.
       - run: bun run build
