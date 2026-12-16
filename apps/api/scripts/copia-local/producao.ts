@@ -6,6 +6,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { PASTA_MIGRACOES } from "@crm/database";
 import { prepararFoto, tipoDaImagem } from "@crm/domain/src/armazenamento/conteudo";
 import { driverDisco } from "@crm/domain/src/armazenamento/drivers";
 
@@ -21,6 +22,12 @@ export const PREFIXO_PRODUCAO = "producao";
 
 /** `server_version_num` do banco da produção (`postgres:16` em `deploy/compose.yml`). */
 const VERSAO_PRODUCAO = 160_000;
+
+/** Índice, no journal do Drizzle, da última migração aplicada na cópia do Hermano (0010). */
+const ULTIMA_DA_COPIA = 10;
+
+/** `created_at` das duas migrações do ramo `Cadastro` do Hermano, fora do `dev`. */
+const MIGRACOES_DO_CADASTRO = new Set([1_795_573_469_153, 1_795_574_916_217]);
 
 const CABECALHO = "foto_id,imovel_id,ordem,capa,arquivo";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -141,6 +148,35 @@ async function guardarFoto(pool: Pool, driver: Driver, caminho: string): Promise
 }
 
 /**
+ * Confere em que migração a cópia está. O Drizzle só aplica migrações mais novas que a última
+ * registrada, então uma migração desconhecida faria as nossas serem puladas sem aviso.
+ *
+ * @param pool - Banco da cópia.
+ *
+ * @throws {Error} Quando a cópia já foi preparada (tem todas as nossas migrações) ou não tem
+ * exatamente as nossas até a 0010, mais as do ramo `Cadastro`.
+ */
+async function conferirEsquema(pool: Pool): Promise<void> {
+	const journal = JSON.parse(
+		await readFile(path.join(PASTA_MIGRACOES, "meta", "_journal.json"), "utf8"),
+	) as { entries: { idx: number; when: number }[] };
+	const { rows } = await pool.query<{ quando: string }>(
+		"SELECT created_at::text AS quando FROM drizzle.__drizzle_migrations",
+	);
+	const aplicadas = new Set(rows.map(({ quando }) => Number(quando)));
+	if (journal.entries.every(({ when }) => aplicadas.has(when)))
+		throw new Error("Esta cópia já foi preparada: restaure o despejo do Hermano de novo.");
+	const esperadas = journal.entries
+		.filter(({ idx }) => idx <= ULTIMA_DA_COPIA)
+		.map(({ when }) => when);
+	const nossas = [...aplicadas].filter((quando) => !MIGRACOES_DO_CADASTRO.has(quando));
+	if (nossas.length !== esperadas.length || !esperadas.every((quando) => aplicadas.has(quando)))
+		throw new Error(
+			`A cópia tem um esquema inesperado: esperava as migrações até a ${String(ULTIMA_DA_COPIA).padStart(4, "0")} (e as do ramo Cadastro). Nada mudou; avise o agente.`,
+		);
+}
+
+/**
  * Arquivos de uma pasta.
  *
  * @param pasta - Caminho.
@@ -168,17 +204,14 @@ async function existentes(pasta: string): Promise<string[]> {
  *
  * @returns As contagens.
  *
- * @throws {Error} Quando a cópia já foi preparada ou a pasta de saída não está vazia.
+ * @throws {Error} Quando a cópia já foi preparada, está num esquema inesperado ou a pasta de
+ * saída não está vazia.
  */
 export async function prepararParaProducao(
 	pool: Pool,
 	opcoes: { pasta: string; uploads: string },
 ): Promise<ResumoProducao> {
-	const { rows: estado } = await pool.query<{ preparada: boolean }>(
-		"SELECT to_regclass('public.objetos') IS NOT NULL AS preparada",
-	);
-	if (estado[0]?.preparada)
-		throw new Error("Esta cópia já foi preparada: restaure o despejo do Hermano de novo.");
+	await conferirEsquema(pool);
 	if ((await existentes(opcoes.uploads)).length)
 		throw new Error(`A pasta ${opcoes.uploads} não está vazia.`);
 	const manifesto = lerManifesto(

@@ -80,12 +80,29 @@ async function carregar(url: string) {
 	return { codigo, texto, erros };
 }
 
+/** `created_at` das duas migrações do ramo `Cadastro` do Hermano, como estão na cópia. */
+const MIGRACOES_DO_CADASTRO = [1_795_573_469_153, 1_795_574_916_217];
+
+/**
+ * Registra as migrações do ramo `Cadastro` na tabela do Drizzle, como na cópia do Hermano.
+ *
+ * @param pool - Banco da cópia.
+ */
+async function registrarMigracoesDoCadastro(pool: Pool): Promise<void> {
+	for (const quando of MIGRACOES_DO_CADASTRO)
+		await pool.query(
+			"INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('cadastro', $1)",
+			[quando],
+		);
+}
+
 beforeAll(async () => {
 	jpeg = await new Bun.Image(png({ width: 40, height: 30 })).jpeg().bytes();
 	antigos = await bancosAte(10);
 	copia = await antigos.criar();
 	// O ramo `Cadastro` do Hermano, que não está no `dev`.
 	await copia.query("CREATE TABLE cadastro_links (id serial PRIMARY KEY)");
+	await registrarMigracoesDoCadastro(copia);
 	await copia.query(
 		`INSERT INTO usuarios (id, nome, email, senha_hash, perfil) VALUES
 		 ($1, 'Hermano', 'hermano@agencia.com.br', 'hash-hermano', 'administrador'),
@@ -245,5 +262,37 @@ test("a carga troca o banco novo da produção e mantém as contas dele; depois,
 		expect(imoveis).toEqual([{ total: 2 }]);
 	} finally {
 		await producao.end();
+	}
+});
+
+test("recusa uma cópia com uma migração que não é nossa até a 0010 nem do ramo Cadastro", async () => {
+	const outra = await antigos?.criar();
+	if (!outra) throw new Error("Bancos antigos não criados.");
+	try {
+		await outra.query(
+			"INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('outra', 1795600000000)",
+		);
+		await expect(
+			prepararParaProducao(outra, { pasta, uploads: path.join(pasta, "vazia-1") }),
+		).rejects.toThrow("esquema inesperado");
+		const { rows } = await outra.query<{ objetos: string | null }>(
+			"SELECT to_regclass('public.objetos')::text AS objetos",
+		);
+		expect(rows).toEqual([{ objetos: null }]);
+	} finally {
+		await outra.end();
+	}
+});
+
+test("recusa uma cópia já migrada além da 0010", async () => {
+	const ate11 = await bancosAte(11);
+	const migrada = await ate11.criar();
+	try {
+		await expect(
+			prepararParaProducao(migrada, { pasta, uploads: path.join(pasta, "vazia-2") }),
+		).rejects.toThrow("esquema inesperado");
+	} finally {
+		await migrada.end();
+		await ate11.apagar();
 	}
 });
