@@ -29,6 +29,9 @@ interface Step {
 /** A GitHub Actions job, reduced to what the tests look at. */
 interface Job {
 	"runs-on"?: string;
+	"container"?: string | { image: string; options?: string };
+	"services"?: Record<string, unknown>;
+	"env"?: Record<string, string>;
 	"needs"?: string | string[];
 	"if"?: string;
 	"steps": Step[];
@@ -149,10 +152,8 @@ describe("ci.yml stages", () => {
 		}
 	});
 
-	test("caches the Bun install cache and the Playwright browsers", () => {
-		const raw = text(".github/workflows/ci.yml");
-		expect(raw).toContain("~/.bun/install/cache");
-		expect(raw).toContain("~/.cache/ms-playwright");
+	test("caches the Bun install cache", () => {
+		expect(text(".github/workflows/ci.yml")).toContain("~/.bun/install/cache");
 	});
 });
 
@@ -222,6 +223,45 @@ describe("nightly.yml", () => {
 			/for \w+ in 1 2 3; do bun run --filter @crm\/e2e test:e2e \|\| exit 1; done/,
 		);
 		expect(run).toContain("bun audit");
+	});
+});
+
+describe("browser jobs", () => {
+	const jobs = {
+		"ci.yml e2e": workflow(".github/workflows/ci.yml").jobs.e2e,
+		"nightly.yml flaky": workflow(".github/workflows/nightly.yml").jobs.flaky,
+	};
+	const [, versao] = /"playwright": \["playwright@([\d.]+)"/.exec(text("bun.lock")) ?? [];
+
+	test("run in the Playwright image of the locked version, so no browser or apt install", () => {
+		// `playwright install --with-deps` fetched 50 MB from Ubuntu's mirror at 183 kB/s on
+		// 2026-12-16 and took 4.6 min. The image already has the browsers and their libraries.
+		expect(versao).toMatch(/^\d+\.\d+\.\d+$/);
+		for (const [nome, job] of Object.entries(jobs)) {
+			const container =
+				typeof job?.container === "string" ? { image: job.container } : job?.container;
+			expect(container?.image, nome).toBe(`mcr.microsoft.com/playwright:v${String(versao)}-noble`);
+			expect(commands(job), nome).not.toContain("playwright install");
+			expect(commands(job), nome).not.toContain("apt-get");
+		}
+	});
+
+	test("keep their own Bun cache: a host cache unpacks outside the container's paths", () => {
+		const chaves = workflow(".github/workflows/ci.yml").jobs;
+		const chave = (job: Job | undefined) =>
+			String(job?.steps.find((step) => step.with?.path === "~/.bun/install/cache")?.with?.key);
+		expect(chave(jobs["ci.yml e2e"])).toMatch(/^bun-playwright-/);
+		for (const nome of ["verify", "integration"])
+			expect(chave(chaves[nome]), nome).not.toMatch(/^bun-playwright-/);
+	});
+
+	test("reach the database and Mailpit by service name, as a container job must", () => {
+		for (const [nome, job] of Object.entries(jobs)) {
+			const servicos = Object.keys(job?.services ?? {});
+			expect(servicos, nome).toContain(job?.env?.DB_HOST);
+			expect(servicos, nome).toContain(job?.env?.CRM_SMTP_HOST);
+			expect(servicos, nome).toContain(new URL(job?.env?.MAILPIT_URL ?? "http://x").hostname);
+		}
 	});
 });
 

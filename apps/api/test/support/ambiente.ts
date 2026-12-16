@@ -14,6 +14,8 @@ import { OPCOES_SENHA } from "@crm/domain/src/usuarios/senhas";
 import { PERFIS } from "@crm/shared";
 import { emailTeste, SENHA_TESTE } from "@crm/testing";
 
+import { encaminharTcp } from "./encaminhadorTcp";
+
 import type { Server } from "node:http";
 
 /** Ambiente em execução e como encerrá-lo. */
@@ -140,9 +142,15 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	// A porta do painel é escolhida antes: os links dos e-mails de recuperação apontam para ele.
 	const portaPainel = portaWeb ?? (await portaLivre());
 	process.env.WEB_APP_URL = `http://localhost:${String(portaPainel)}`;
-	// E-mails de recuperação vão para o Mailpit do docker compose (ver `bun run db:up`).
+	// E-mails de recuperação vão para o Mailpit do docker compose (ver `bun run db:up`). Na CI em
+	// contêiner o Mailpit é outro host (CRM_SMTP_HOST), e o envio sem TLS só vale para a própria
+	// máquina: uma porta local repassa a ele.
+	const portaSmtp = Number(process.env.CRM_SMTP_PORT ?? "1025");
+	const hostSmtp = process.env.CRM_SMTP_HOST;
+	const encaminhador =
+		hostSmtp ? await encaminharTcp({ host: hostSmtp, port: portaSmtp }) : undefined;
 	process.env.SMTP_HOST = "127.0.0.1";
-	process.env.SMTP_PORT = process.env.CRM_SMTP_PORT ?? "1025";
+	process.env.SMTP_PORT = String(encaminhador?.porta ?? portaSmtp);
 	process.env.SMTP_USER = "test";
 	process.env.SMTP_PASS = "test";
 	process.env.SMTP_FROM = "no-reply@teste.example";
@@ -170,6 +178,7 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 		const servidorApi = api;
 		if (servidorApi) await new Promise((resolve) => servidorApi.close(resolve));
 		await pool.end();
+		await encaminhador?.fechar();
 		try {
 			await banco.apagar();
 		} finally {
