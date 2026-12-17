@@ -1,6 +1,7 @@
 # HTTPS do painel (CRM_DOMINIO) e do site da imobiliária (SITE_DOMINIO e www). Certificados
 # automáticos (Let's Encrypt) para os domínios públicos; para nomes locais como crm.localhost o
 # Caddy usa a própria autoridade interna. Painel e site são o mesmo app Next (o site fica em /site).
+# Testado em tools/ci/test/caddyfile.test.ts, com a mesma imagem do compose.
 {
 	email {$ACME_EMAIL}
 }
@@ -20,6 +21,9 @@
 	# Sem trusted_proxies, o Caddy descarta X-Forwarded-For vindo do cliente e grava o endereço
 	# real da conexão; o painel repassa esse valor à API (limite de tentativas de login).
 	# Sem log de acesso (IPs de clientes são dados pessoais); erros do Caddy saem em `logs caddy`.
+	# O site tem domínio próprio: /site aqui redireciona para lá, sem cópia no domínio do CRM.
+	redir /site https://{$SITE_DOMINIO}/ permanent
+	redir /site/* https://{$SITE_DOMINIO}{uri} permanent
 	reverse_proxy web:3000
 }
 
@@ -29,14 +33,15 @@ www.{$SITE_DOMINIO} {
 
 {$SITE_DOMINIO} {
 	import seguranca
-	# A página inicial do domínio é a vitrine; os links internos do site já usam /site/...
-	rewrite / /site
-	@site path /site /site/* /_next/* /favicon.ico /*.png /*.svg
-	handle @site {
+	# O domínio do site só mostra a vitrine (/site no app); nada leva ao CRM, que é da equipe.
+	# A raiz é a vitrine; robots.txt e sitemap.xml são os da vitrine. Os estáticos do Next passam
+	# direto; qualquer outro caminho vira /site/..., e a vitrine mostra a própria página 404.
+	@foraDaVitrine not path /site /site/* /_next/* /favicon.ico /*.png /*.svg
+	route {
+		rewrite / /site
+		rewrite /robots.txt /site/robots.txt
+		rewrite /sitemap.xml /site/sitemap.xml
+		rewrite @foraDaVitrine /site{uri}
 		reverse_proxy web:3000
-	}
-	# Login, painel e API só no domínio do CRM.
-	handle {
-		redir https://{$CRM_DOMINIO}{uri}
 	}
 }

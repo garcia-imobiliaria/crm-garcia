@@ -8,6 +8,7 @@ import { ErroDominio } from "../../src/comum/erros";
 import * as imoveis from "../../src/imoveis/servico";
 import * as solicitacoes from "../../src/solicitacoes/servico";
 import { novoUsuario, usarBancoDescartavel } from "../apoio/banco";
+import { novoContrato } from "../apoio/contratoGravado";
 
 usarBancoDescartavel();
 
@@ -95,4 +96,17 @@ test("dois pedidos ao mesmo tempo para o mesmo imóvel: um é registrado, o outr
 	expect(resultados.filter((resultado) => resultado.status === "fulfilled")).toHaveLength(1);
 	const recusa = resultados.find((resultado) => resultado.status === "rejected");
 	expect(erroCom(409)(recusa?.reason)).toBe(true);
+});
+
+test("imóvel com contrato não é excluído direto nem por pedido aprovado, e o pedido segue pendente", async () => {
+	const { gerente, corretor, imovel, pedido } = await imovelComPedido();
+	await novoContrato(gerente, imovel.id);
+
+	await expect(imoveis.removerImovel(gerente, imovel.id)).rejects.toSatisfy(erroCom(409));
+	await expect(solicitacoes.revisarExclusao(gerente, pedido.id, "aprovar")).rejects.toSatisfy(
+		erroCom(409),
+	);
+
+	expect(await statusDoPedido(corretor, pedido.id)).toBe("pendente");
+	expect((await imoveis.fichaDoImovel(gerente, imovel.id)).id).toBe(imovel.id);
 });

@@ -472,6 +472,26 @@ describe("deploy.yml", () => {
 		expect(deploy().jobs.servidor?.if).toContain("needs.imagens.result == 'skipped'");
 	});
 
+	test("fails before building when a value baked into the panel image is empty", () => {
+		const passos = deploy().jobs.imagens?.steps ?? [];
+		const guarda = passos.findIndex((step) => (step.run ?? "").includes("check-build-values.ts"));
+		const painel = passos.findIndex((step) => step.name === "Panel");
+		const api = passos.findIndex((step) => step.name === "API");
+		expect(guarda).toBeGreaterThan(-1);
+		expect(guarda).toBeLessThan(Math.min(painel, api));
+		const run = passos[guarda]?.run ?? "";
+		for (const nome of [
+			"NEXT_PUBLIC_GOOGLE_MAPS_API_KEY",
+			"NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID",
+			"NEXT_PUBLIC_SITE_URL",
+		])
+			expect(run).toContain(nome);
+		// The guard checks the same expressions the panel build receives.
+		const argumentos = String(passos[painel]?.with?.["build-args"]).split("\n");
+		for (const [nome, valor] of Object.entries(passos[guarda]?.env ?? {}))
+			expect(argumentos, nome).toContain(`${nome}=${valor}`);
+	});
+
 	test("pins the server's host key and copies the deploy files of the same version", () => {
 		const servidor = deploy().jobs.servidor;
 		const checkout = servidor?.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
@@ -667,6 +687,18 @@ describe("deploy.yml", () => {
 				expect(status).toBe(0);
 				expect(posicao(comandos, "backup.sh TZ=America/Sao_Paulo")).toBeGreaterThanOrEqual(0);
 				expect(posicao(comandos, "backup.sh")).toBeLessThan(posicao(comandos, " pull"));
+			});
+
+			test("reloads Caddy after the services are up, so a new Caddyfile takes effect", () => {
+				// The Caddyfile is a bind mount: Compose does not recreate an unchanged Caddy container,
+				// and Caddy reads the file only at start or on reload.
+				const { status, comandos } = rodarNoServidor({ bancoNoAr: true, tabelas: 30 });
+				expect(status).toBe(0);
+				const recarga = posicao(
+					comandos,
+					"exec -T caddy caddy reload --config /etc/caddy/Caddyfile",
+				);
+				expect(recarga).toBeGreaterThan(posicao(comandos, " up -d"));
 			});
 
 			test("stops before pulling and keeps the current version when the backup fails", () => {

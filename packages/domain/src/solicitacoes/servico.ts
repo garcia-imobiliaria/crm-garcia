@@ -4,11 +4,9 @@ import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
-import { campoDe } from "../comum/registro";
 import * as alterar from "../imoveis/alterarImovel";
-import { buscarCaracteristicas } from "../imoveis/caracteristicas";
 import * as complementosImovel from "../imoveis/complementosImovel";
-import { garantirExcluivel } from "../imoveis/exclusao";
+import { excluirNaTransacao } from "../imoveis/exclusao";
 import * as imoveisRepositorio from "../imoveis/repositorio";
 import { validarDadosImovel } from "../imoveis/validacaoImovel";
 
@@ -131,20 +129,7 @@ export async function solicitarEdicao(
 	if (erros.length) return { status: 400, erros, mensagem: erros.join(" ") };
 	if (await repositorio.edicaoPendente(conexao.banco, atual.id, usuario.id))
 		return { status: 409, mensagem: "Você já tem uma alteração pendente para este imóvel." };
-	const base = Object.fromEntries(
-		Object.keys(dados).map((coluna) => [
-			coluna,
-			coluna === "caracteristicas" ? anteriores
-			: coluna === "dados_complementares" ?
-				Object.fromEntries(
-					Object.keys(dados_complementares ?? {}).map((campo) => [
-						campo,
-						campoDe(atual.dados_complementares, campo) ?? null,
-					]),
-				)
-			:	campoDe(atual, coluna),
-		]),
-	);
+	const base = alterar.retratoAntes(atual, dados, anteriores);
 	const id = await repositorio.inserirEdicao(conexao.banco, {
 		imovel_id: atual.id,
 		titulo_imovel: tituloDe(atual),
@@ -174,19 +159,6 @@ export async function listarEdicoes(usuario: Usuario, consulta: Record<string, u
 }
 
 /**
- * Compara um valor de base com o atual; listas valem como conjuntos.
- *
- * @param primeiro - Valor guardado no pedido.
- * @param segundo - Valor atual.
- *
- * @returns `true` quando são iguais.
- */
-function igual(primeiro: unknown, segundo: unknown) {
-	const normal = (valor: unknown): unknown => (Array.isArray(valor) ? valor.toSorted() : valor);
-	return JSON.stringify(normal(primeiro)) === JSON.stringify(normal(segundo));
-}
-
-/**
  * Aprova ou recusa um pedido de edição. A aprovação é recusada se o imóvel mudou desde o pedido,
  * para não sobrescrever o que outra pessoa gravou.
  *
@@ -212,24 +184,7 @@ export async function revisarEdicao(usuario: Usuario, id: string, decisao: unkno
 		if (pedido?.status !== "pendente") throw new ErroDominio("Este pedido já foi resolvido.", 409);
 		if (status === "aprovada") {
 			if (!atual) throw new ErroDominio("O imóvel foi excluído. Recuse este pedido.", 409);
-			const caracteristicas = (await buscarCaracteristicas(banco, atual.id)).map(
-				(caracteristica) => caracteristica.codigo,
-			);
-			const mudou = Object.entries(pedido.base).some(
-				([campo, valor]) =>
-					!igual(
-						valor,
-						campo === "caracteristicas" ? caracteristicas
-						: campo === "dados_complementares" ?
-							Object.fromEntries(
-								Object.keys(valor as object).map((chave) => [
-									chave,
-									campoDe(atual.dados_complementares, chave) ?? null,
-								]),
-							)
-						:	campoDe(atual, campo),
-					),
-			);
+			const mudou = await alterar.mudouDesde(conexao, atual, pedido.base);
 			if (mudou)
 				throw new ErroDominio(
 					"Os campos foram alterados após o pedido. Recuse e solicite uma nova proposta para evitar sobrescrever dados.",
@@ -237,8 +192,7 @@ export async function revisarEdicao(usuario: Usuario, id: string, decisao: unkno
 				);
 			const validado = validarDadosImovel(pedido.alteracoes, true);
 			if (validado.erros.length) throw new ErroDominio(validado.erros.join(" "));
-			const aplicado = await alterar.aplicar(conexao, atual, validado.dados, usuario);
-			if (aplicado.status) throw new ErroDominio(aplicado.mensagem, aplicado.status);
+			await alterar.editarNaTransacao(conexao, atual, validado.dados, usuario);
 		}
 		await repositorio.resolverEdicao(banco, id, status, usuario.id);
 		return { status };
@@ -311,12 +265,14 @@ export async function revisarExclusao(usuario: Usuario, id: string, decisao: unk
 		const pedido = await repositorio.travarExclusao(banco, id);
 		if (pedido?.status !== "pendente" || !pedido.imovel_id)
 			throw new ErroDominio("Esta solicitação já foi resolvida.", 409);
-		if (status === "aprovada") await garantirExcluivel(banco, pedido.imovel_id);
-		await repositorio.resolverExclusao(banco, id, status, usuario.id);
-		// Os pedidos guardam o histórico; as fotos e os vínculos do imóvel saem em cascata.
-		const soltos =
-			status === "aprovada" ? await imoveisRepositorio.excluirImovel(banco, pedido.imovel_id) : [];
-		return { resultado: { status }, objetos: soltos };
+		if (status === "negada") {
+			await repositorio.resolverExclusao(banco, id, status, usuario.id);
+			return { resultado: { status }, objetos: [] };
+		}
+		// Aprovar é excluir o imóvel, o que aprova este e qualquer outro pedido pendente dele. Os
+		// pedidos guardam o histórico.
+		const objetos = await excluirNaTransacao(banco, pedido.imovel_id, usuario.id);
+		return { resultado: { status }, objetos };
 	});
 	await armazenamento.soltarELimpar(objetos);
 	return resultado;
