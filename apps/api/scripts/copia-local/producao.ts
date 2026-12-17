@@ -10,7 +10,7 @@ import { PASTA_MIGRACOES } from "@crm/database";
 import { prepararFoto, tipoDaImagem } from "@crm/domain/src/armazenamento/conteudo";
 import { driverDisco } from "@crm/domain/src/armazenamento/drivers";
 
-import { prepararCopia, sqlParaOServidor } from "./banco";
+import { MIGRACOES_DO_CADASTRO, prepararCopia, sqlParaOServidor } from "./banco";
 
 import type { Pool } from "pg";
 
@@ -25,9 +25,6 @@ const VERSAO_PRODUCAO = 160_000;
 
 /** Índice, no journal do Drizzle, da última migração aplicada na cópia do Hermano (0010). */
 const ULTIMA_DA_COPIA = 10;
-
-/** `created_at` das duas migrações do ramo `Cadastro` do Hermano, fora do `dev`. */
-const MIGRACOES_DO_CADASTRO = new Set([1_795_573_469_153, 1_795_574_916_217]);
 
 const CABECALHO = "foto_id,imovel_id,ordem,capa,arquivo";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -169,7 +166,7 @@ async function conferirEsquema(pool: Pool): Promise<void> {
 	const esperadas = journal.entries
 		.filter(({ idx }) => idx <= ULTIMA_DA_COPIA)
 		.map(({ when }) => when);
-	const nossas = [...aplicadas].filter((quando) => !MIGRACOES_DO_CADASTRO.has(quando));
+	const nossas = [...aplicadas].filter((quando) => !MIGRACOES_DO_CADASTRO.includes(quando));
 	if (nossas.length !== esperadas.length || !esperadas.every((quando) => aplicadas.has(quando)))
 		throw new Error(
 			`A cópia tem um esquema inesperado: esperava as migrações até a ${String(ULTIMA_DA_COPIA).padStart(4, "0")} (e as do ramo Cadastro). Nada mudou; avise o agente.`,

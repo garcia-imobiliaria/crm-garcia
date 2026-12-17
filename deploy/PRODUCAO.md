@@ -203,8 +203,9 @@ Peça a ele um pacote **igual ao `.7z` de 26/11/2026**:
 E combine com ele:
 
 - **Parar de usar a cópia** a partir do momento em que gerar o pacote. O que for cadastrado nela depois se perde.
-- **Não atualizar o código nem rodar migrações** na cópia. O script recusa uma cópia que não esteja na migração 0010 (mais as do ramo `Cadastro`).
+- **Não atualizar o código nem rodar migrações** na cópia. O script aceita a cópia na migração 0010, com qualquer parte das migrações 0011 a 0015 do ramo `Cadastro`, e recusa qualquer outra.
 - **Avisar se enviou fotos pelo painel dele** depois de 26/11 (fotos que ficam na pasta de uploads, e não num link do Imobzi). O script não leva essas fotos e para sem gravar nada; nesse caso, avise o agente antes de continuar.
+- **Dizer se algum cliente preencheu o formulário de cadastro** (um envio) desde 26/11. O cadastro público não vai para a produção agora: se houver envios, ele guarda os documentos anexos fora do CRM antes de gerar o pacote. Os contatos criados por esses envios vão normalmente.
 - Enviar numa pasta privada, com a senha por outro canal, como da outra vez.
 
 #### B. Preparar a produção (painel)
