@@ -93,6 +93,12 @@
 	font-size: 16px;
 	margin: 25px 0;
 }
+.g-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px 24px;
+}
 .g-text-link {
 	display: inline-flex;
 	gap: 35px;
@@ -323,6 +329,13 @@
 	background: #edf2df;
 	color: var(--g-green);
 	border-color: #edf2df;
+}
+/* O hover geral escurece o fundo; no botão claro o texto é verde e sumiria nele. */
+.garcia-site .g-button-light:hover,
+.garcia-site .g-button-light:focus-visible {
+	background: #ffffff;
+	border-color: #ffffff;
+	color: var(--g-green);
 }
 .g-footer {
 	max-width: 1440px;

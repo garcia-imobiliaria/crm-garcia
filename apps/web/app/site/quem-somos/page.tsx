@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { contato } from "@/lib/vitrine";
 
-export const metadata = { title: "Quem somos" };
+export const metadata = { title: "Quem somos", alternates: { canonical: "/site/quem-somos" } };
 
 /**
  * About-us page of the showcase.
@@ -65,12 +65,14 @@ export default function QuemSomos() {
 				<h2>Venha conversar com a Garcia</h2>
 				<p>Avenida Senador Ruy Carneiro, Sala 101 — Manaíra — João Pessoa — PB.</p>
 				<p>Garcia Negócios Imobiliários LTDA · CRECI: 007-J</p>
-				<a className="g-button" href={contato()} target="_blank" rel="noopener noreferrer">
-					Falar com nossa equipe ↗
-				</a>{" "}
-				<Link className="g-text-link" href="/site#imoveis">
-					Conhecer os imóveis →
-				</Link>
+				<div className="g-actions">
+					<a className="g-button" href={contato()} target="_blank" rel="noopener noreferrer">
+						Falar com nossa equipe ↗
+					</a>
+					<Link className="g-text-link" href="/site#imoveis">
+						Conhecer os imóveis →
+					</Link>
+				</div>
 			</section>
 		</main>
 	);

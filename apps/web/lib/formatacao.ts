@@ -24,3 +24,20 @@ export function formatarValor(valor?: number | string | null) {
 export function obterStatusImovel(imovel: Pick<Imovel, "ativo" | "status">) {
 	return imovel.ativo === false && imovel.status === "disponivel" ? "inativo" : imovel.status;
 }
+
+/**
+ * Area of a property in pt-BR format: usable area, or total area when there is none.
+ *
+ * @param imovel - Areas as numbers or numeric text.
+ * @param imovel.area_util - Usable area in m².
+ * @param imovel.area_total - Total area in m².
+ *
+ * @returns The area without the unit, such as `14.714,97`, or null when there is none.
+ */
+export function formatarArea(imovel: {
+	area_util?: number | string | null;
+	area_total?: number | string | null;
+}) {
+	const area = Number(imovel.area_util || imovel.area_total);
+	return area ? area.toLocaleString("pt-BR") : null;
+}
