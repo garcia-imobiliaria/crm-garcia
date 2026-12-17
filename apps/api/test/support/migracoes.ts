@@ -42,6 +42,11 @@ export async function bancosAte(ultima: number): Promise<BancosAntigos> {
 			await servidor.query(`CREATE DATABASE ${nome}`);
 			nomes.push(nome);
 			const pool = new Pool({ ...opcoesPool(process.env, nome), max: 1 });
+			// O `DROP DATABASE ... WITH (FORCE)` da limpeza derruba a conexão ociosa: registrar, em
+			// vez de deixar um erro não tratado que reprova a execução.
+			pool.on("error", (erro) => {
+				console.error("Conexão ociosa de teste caiu:", erro.message);
+			});
 			await migrar(pool, pasta);
 			return pool;
 		},

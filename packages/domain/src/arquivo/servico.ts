@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 
 import { podeVerEvento } from "../acesso/acessoArquivo";
 import { gestao, podeVer } from "../acesso/acessoImoveis";
+import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import { campoDe } from "../comum/registro";
@@ -128,6 +129,7 @@ function validarFechamento(entrada: unknown): Fechamento {
  * @returns O id do evento e o novo status do imóvel.
  */
 export async function registrarFechamento(usuario: Usuario, imovelId: string, entrada: unknown) {
+	exigirPerfil(usuario, ...GESTAO);
 	return emTransacao(({ banco }) =>
 		registrarFechamentoNaTransacao(banco, usuario, imovelId, entrada),
 	);
@@ -198,6 +200,7 @@ export async function registrarFechamentoNaTransacao(
  * @returns O id do imóvel reaberto.
  */
 export async function reabrir(usuario: Usuario, eventoId: string, entrada: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const revisados = corpoDe(entrada).dados;
 	return emTransacao(async ({ banco, executor }) => {
 		const evento = await repositorio.travarEvento(banco, eventoId);
@@ -272,6 +275,7 @@ const PERIODOS = ["5anos", "todos", "personalizado"] as const;
  * @returns O evento registrado, com as fotos.
  */
 export async function registrarEvento(usuario: Usuario, entrada: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const corpo = corpoDe(entrada);
 	const validacao = validarDadosImovel(corpo.dados, false);
 	const { dados } = validacao;
@@ -323,6 +327,7 @@ export async function registrarEvento(usuario: Usuario, entrada: unknown) {
  * @param id - Id do evento.
  */
 export async function recusarEdicaoEvento(usuario: Usuario, id: string): Promise<never> {
+	exigirPerfil(usuario, ...EQUIPE);
 	const evento = await repositorio.buscarEvento(conexaoPadrao().banco, id);
 	if (!evento || !podeVerEvento(usuario, evento))
 		throw new ErroDominio("Registro não encontrado.", 404);
@@ -341,6 +346,7 @@ export async function recusarEdicaoEvento(usuario: Usuario, id: string): Promise
  * @returns O evento.
  */
 export async function detalharEvento(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const { banco } = conexaoPadrao();
 	const evento = await repositorio.buscarEvento(banco, id);
 	if (!evento || !podeVerEvento(usuario, evento))
@@ -358,6 +364,7 @@ export async function detalharEvento(usuario: Usuario, id: string) {
  * @returns Os eventos com a foto de capa, o total, a página e o total de páginas.
  */
 export async function listarEventos(usuario: Usuario, consulta: Record<string, unknown>) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const filtros = construirFiltros({ ...consulta, status: consulta.status || "todos" }, true, true);
 	const periodo = PERIODOS.find((opcao) => opcao === (consulta.periodo || "5anos"));
 	if (!periodo) filtros.erros.push("Período inválido.");

@@ -1,3 +1,6 @@
+import { ErroDominio } from "../comum/erros";
+import { campoDe } from "../comum/registro";
+
 import {
 	buscarCaracteristicas,
 	salvarCaracteristicas,
@@ -22,11 +25,12 @@ import type { DadosImovel, Imovel, Usuario } from "../comum/tipos";
  * @returns Os erros encontrados e os códigos de características atuais.
  */
 async function validar(
-	{ banco }: Conexao,
+	conexao: Conexao,
 	atual: Imovel,
 	dados: DadosImovel,
 	usuario: Usuario,
 ): Promise<{ erros: string[]; anteriores: string[] }> {
+	const { banco } = conexao;
 	const erros: string[] = [...(await contatosVinculados.validar(banco, dados, usuario))];
 	if (["vendido", "alugado"].includes(dados.status ?? "") && dados.status !== atual.status)
 		erros.push(
@@ -65,29 +69,27 @@ async function validar(
 	return { erros, anteriores };
 }
 
-/** Resultado de `aplicar`: o imóvel atualizado ou o erro de validação. */
-type ResultadoAlteracao =
-	| { status: 400; erros: string[]; mensagem: string; dados?: undefined }
-	| { dados: Imovel & { caracteristicas: string[] }; status?: undefined };
-
 /**
- * Valida e grava as alterações do imóvel (colunas, características e proprietários).
+ * Valida e grava as alterações do imóvel (colunas, características e proprietários) na transação
+ * em curso. A edição direta e a aprovação de um pedido de edição passam por aqui.
  *
  * @param conexao - Transação em curso, com o imóvel travado.
  * @param atual - Imóvel como está gravado.
  * @param dados - Alterações enviadas, já normalizadas.
  * @param usuario - Usuário que altera.
  *
- * @returns O imóvel atualizado ou o erro de validação.
+ * @returns O imóvel atualizado, com os códigos das características.
+ *
+ * @throws {ErroDominio} 400 com a lista de problemas quando a alteração não vale.
  */
-async function aplicar(
+async function editarNaTransacao(
 	conexao: Conexao,
 	atual: Imovel,
 	dados: DadosImovel,
 	usuario: Usuario,
-): Promise<ResultadoAlteracao> {
+): Promise<Imovel & { caracteristicas: string[] }> {
 	const { erros, anteriores } = await validar(conexao, atual, dados, usuario);
-	if (erros.length) return { status: 400, erros, mensagem: erros.join(" ") };
+	if (erros.length) throw new ErroDominio(erros.join(" "), 400, { erros });
 	const { caracteristicas, proprietarios, ...alteracoes }: DadosImovel = dados;
 	if (alteracoes.status !== undefined) alteracoes.ativo = alteracoes.status !== "inativo";
 	const novos = dados.dados_complementares;
@@ -106,6 +108,77 @@ async function aplicar(
 	if (caracteristicas !== undefined)
 		await salvarCaracteristicas(conexao.banco, atual.id, caracteristicas);
 	await contatosVinculados.salvarProprietarios(conexao.banco, atual.id, proprietarios);
-	return { dados: { ...atualizado, caracteristicas: caracteristicas ?? anteriores } };
+	return { ...atualizado, caracteristicas: caracteristicas ?? anteriores };
 }
-export { validar, aplicar };
+
+/**
+ * Valor atual de cada campo que a alteração toca, para comparar depois com `mudouDesde`. Dos dados
+ * complementares, só as chaves alteradas.
+ *
+ * @param atual - Imóvel como está gravado.
+ * @param dados - Alterações propostas.
+ * @param caracteristicas - Códigos das características atuais.
+ *
+ * @returns Os valores atuais, por campo.
+ */
+function retratoAntes(atual: Imovel, dados: DadosImovel, caracteristicas: string[]) {
+	return Object.fromEntries(
+		Object.keys(dados).map((coluna) => [
+			coluna,
+			coluna === "caracteristicas" ? caracteristicas
+			: coluna === "dados_complementares" ?
+				Object.fromEntries(
+					Object.keys(dados.dados_complementares ?? {}).map((campo) => [
+						campo,
+						campoDe(atual.dados_complementares, campo) ?? null,
+					]),
+				)
+			:	campoDe(atual, coluna),
+		]),
+	);
+}
+
+/**
+ * Compara um valor de base com o atual; listas valem como conjuntos.
+ *
+ * @param primeiro - Valor guardado no retrato.
+ * @param segundo - Valor atual.
+ *
+ * @returns `true` quando são iguais.
+ */
+function igual(primeiro: unknown, segundo: unknown) {
+	const normal = (valor: unknown): unknown => (Array.isArray(valor) ? valor.toSorted() : valor);
+	return JSON.stringify(normal(primeiro)) === JSON.stringify(normal(segundo));
+}
+
+/**
+ * Diz se algum campo do retrato tirado por `retratoAntes` mudou desde então.
+ *
+ * @param conexao - Transação em curso, com o imóvel travado.
+ * @param atual - Imóvel como está gravado agora.
+ * @param retrato - Valores por campo no momento do retrato.
+ *
+ * @returns `true` quando algum campo difere.
+ */
+async function mudouDesde(conexao: Conexao, atual: Imovel, retrato: Record<string, unknown>) {
+	const caracteristicas = (await buscarCaracteristicas(conexao.banco, atual.id)).map(
+		(caracteristica) => caracteristica.codigo,
+	);
+	return Object.entries(retrato).some(
+		([campo, valor]) =>
+			!igual(
+				valor,
+				campo === "caracteristicas" ? caracteristicas
+				: campo === "dados_complementares" ?
+					Object.fromEntries(
+						Object.keys(typeof valor === "object" && valor !== null ? valor : {}).map((chave) => [
+							chave,
+							campoDe(atual.dados_complementares, chave) ?? null,
+						]),
+					)
+				:	campoDe(atual, campo),
+			),
+	);
+}
+
+export { validar, editarNaTransacao, retratoAntes, mudouDesde };

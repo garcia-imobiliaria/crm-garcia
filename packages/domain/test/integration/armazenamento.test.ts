@@ -7,25 +7,23 @@ import path from "node:path";
 
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 
-import { criarBancoDescartavel, opcoesPool } from "@crm/database";
-import { driverDisco } from "@crm/domain/src/armazenamento/drivers";
-import { REFERENCIAS } from "@crm/domain/src/armazenamento/repositorio";
-import * as armazenamento from "@crm/domain/src/armazenamento/servico";
-import { ErroDominio } from "@crm/domain/src/comum/erros";
-import pool from "@crm/domain/src/comum/pool";
-import { gravarFotoImportada } from "@crm/domain/src/contatos/documentos";
 import { png } from "@crm/testing";
 
-import type { BancoDescartavel } from "@crm/database";
+import { driverDisco } from "../../src/armazenamento/drivers";
+import { REFERENCIAS } from "../../src/armazenamento/repositorio";
+import * as armazenamento from "../../src/armazenamento/servico";
+import { ErroDominio } from "../../src/comum/erros";
+import pool from "../../src/comum/pool";
+import { gravarFotoImportada } from "../../src/contatos/documentos";
+import { usarBancoDescartavel } from "../apoio/banco";
+
+usarBancoDescartavel();
 
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), "crm-armazenamento-"));
-let banco: BancoDescartavel | undefined;
 let imovelId = "";
 let usuarioId = "";
 
 beforeAll(async () => {
-	banco = await criarBancoDescartavel(process.env);
-	Object.assign(pool.options, opcoesPool(process.env, banco.nome));
 	const {
 		rows: [usuario],
 	} = await pool.query<{ id: string }>(
@@ -47,9 +45,7 @@ beforeEach(() => {
 	delete process.env.ARMAZENAMENTO_LIMITE;
 });
 
-afterAll(async () => {
-	await pool.end();
-	await banco?.apagar();
+afterAll(() => {
 	fs.rmSync(pasta, { recursive: true, force: true });
 });
 

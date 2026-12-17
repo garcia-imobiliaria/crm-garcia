@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Added
 
 - Production runs on the agency's own server: the panel at crm.garciaimoveis.com.br and the public site at garciaimoveis.com.br, with automatic HTTPS. Each merge into `main` is deployed after a backup, and an earlier version can be rolled back to.
@@ -65,4 +67,5 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.2.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.0
 [0.1.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.1.0

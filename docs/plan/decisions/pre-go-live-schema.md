@@ -1,6 +1,6 @@
 # Decision: the schema is free to change until go-live
 
-Status: accepted. Applies until the first real deployment (roadmap M1, on the managed stack of milestone F); M1-08 runs the checkpoint below.
+Status: superseded on 2026-12-17, when real data was loaded into production (M1-07). The rules that replace it are in the **Live since** paragraph of `AGENTS.md`. Checkpoint below: step 1 is that rule (append-only, never squashed); steps 2 and 3 are replaced by running each migration that touches real data on a restored production backup first; step 4 is done (`deploy/PRODUCAO.md` 8.6).
 
 ## Context
 

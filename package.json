@@ -1,6 +1,6 @@
 {
 	"name": "crm-garcia",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"homepage": "https://github.com/NivaldoFarias/crm-garcia",
 	"private": true,
 	"engines": {
@@ -22,7 +22,7 @@
 		"check": "bun run --filter '*' check",
 		"lint": "bun run --sequential --filter '*' lint",
 		"test": "bun run --filter '*' test",
-		"test:integration": "bun run build && bun run --filter @crm/api test:stack && bun run --filter @crm/api test:integration",
+		"test:integration": "bun run build && bun run --filter @crm/api test:stack && bun run --filter @crm/api test:integration && bun run --filter @crm/domain test:integration",
 		"test:smoke": "bun run build && bun run --filter @crm/api test:smoke",
 		"test:e2e": "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=e2e-mapa-local bun run build && bun run --filter @crm/e2e test:e2e",
 		"test:ambiente": "bun run --filter @crm/api test:ambiente",
@@ -49,5 +49,8 @@
 		"typescript": "^5.9",
 		"typescript-eslint": "^8.71.1",
 		"vitest": "^4.1.11"
+	},
+	"overrides": {
+		"tar": "^8.0.2"
 	}
 }

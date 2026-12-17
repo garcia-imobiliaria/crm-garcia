@@ -38,7 +38,7 @@ Cheap, continuous rules instead of big clean-up sweeps later.
 4. **Test-first** as `AGENTS.md` describes: red, green, refactor; a bug fix starts with a failing regression test.
 5. **Infrastructure is bounded.** Milestone F ([F.md](F.md)) is the one window for deploy, storage, CI and structure work. After F, no new test, CI or build tooling until M2 ends unless a real failure shows the need.
 6. **Debt is written down with a trigger.** A shortcut goes into [Parked](#parked-debt-register) with what it costs and what event makes it due. When the trigger fires, it becomes a slice.
-7. **Schema discipline starts at go-live.** Until the first deployment, schema changes are free ([decisions/pre-go-live-schema.md](decisions/pre-go-live-schema.md)). After it, migrations are append-only and convert data.
+7. **Schema discipline since go-live (2026-12-17).** Migrations are append-only, convert data and are never squashed. One that touches real data runs first on a production backup restored to a local stack (`AGENTS.md`, **Live since**).
 8. **Language stays as it is.** Identifiers, UI and domain docs in pt-BR; tooling, contributor docs and commits in English (`AGENTS.md`). No rename, no i18n.
 9. **Only source enters git.** Generated output (code graphs such as `graphify-out/`, screenshots, build output), uploads and local data stay out; `.gitignore` covers them. Changes reach `dev` and `main` through PRs ([branches](decisions/branches.md)).
 10. **Agent configuration earns its place.** `AGENTS.md` files and `docs/qa/README.md` are shared by every agent. A hook, skill, subagent or extra MCP server is added only when a repeated agent failure shows the need, like debt with a trigger.
@@ -107,8 +107,6 @@ Scope cut: the **internal panel only**. Imobzi keeps feeding OLX and the current
 Driven by what the team reports. Known candidates, to be specced when picked:
 
 - Google Maps with the agency's key. Since 2026-10-16 the Imobzi import brings coordinates and features when Imobzi has them; geocode only the properties still without a point.
-- Copy imported photos from Imobzi's servers to our storage. Today they are links to Imobzi; cancelling Imobzi could break every imported photo, and the subscription has not been paid since about September 2026: check the links first.
-- Upgrade-with-data tests for migrations (due at the first migration after go-live, see guardrail 7).
 
 ### M3 — Replace Imobzi publishing
 
@@ -188,5 +186,7 @@ Gate before any commit that touches code: `bun run format:check && bun run check
 ## Known external follow-ups
 
 - **Imobzi is no longer paid (user, 2026-11-24).** Its API answers 401. The plan above still says that Imobzi feeds OLX and the current site until M3 (M1 scope, D2, M3): whether the listings and the site are still up is unknown, and the user decides what changes once Hermano answers. M1-07 depends on Hermano's local copy, which may be the only source of the data.
+
+- **`garcia` organization on GitHub Team (user, 2026-12-17; later).** The branch rulesets of [decisions/branches.md](decisions/branches.md) cannot be enabled: on a private repository GitHub requires a paid plan (the API answers 403, "Upgrade to GitHub Pro"), and a free organization has the same limit. Decided: create an organization `garcia` (contact and billing e-mail `garcia@garciaimoveis.com.br`, Nivaldo and Hermano-Neto as owners) on the Team plan (about US$ 4 per member a month), transfer this repository into it, then create the rulesets. After the transfer: check that the Actions secrets, variables and the `producao` environment came along, update local remotes, and replace `NivaldoFarias/crm-garcia` in `AGENTS.md`, `docs/agents/issue-tracker.md`, `package.json` and `CHANGELOG.md` links. Deploys use a Vercel token from secrets, not the Vercel GitHub app, so they need no reinstall.
 
 - Never run the Imobzi scripts unless the user asks (`AGENTS.md`).
