@@ -12,7 +12,8 @@ import { descreverFalha } from "./banco";
  */
 export function variavel(nome: string): string {
 	const valor = process.env[nome]?.trim();
-	if (!valor) throw new Error(`Defina ${nome} (veja deploy/RUNBOOK.md, 2.1).`);
+	if (!valor)
+		throw new Error(`Defina ${nome} (veja deploy/RUNBOOK.md, 2.1, ou deploy/PRODUCAO.md, 2.7).`);
 	return valor;
 }
 
