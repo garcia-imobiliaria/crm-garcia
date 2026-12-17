@@ -112,6 +112,8 @@ Driven by what the team reports. Known candidates, to be specced when picked:
 
 Public site on `garciaimoveis.com.br` (publication policy, address precision, privacy pages), public photo storage, OLX feed homologation and switch of integrator (`docs/TRANSICAO_PUBLICACAO.md`), portal leads into contacts. Business value: one system to maintain and the Imobzi subscription can end.
 
+**2026-12-17:** the public site is live on `garciaimoveis.com.br` and open to search engines (sitemap, canonical URLs, Open Graph). Still open: the OLX feed and integrator switch, portal leads, and clean URLs without `/site` (to decide).
+
 ### M4 — Product modules
 
 From `docs/ESCOPO.md`, ordered by the user when M3 is in sight: leads and sales funnel, visit scheduling, rentals and finance (needs discovery first), WhatsApp, market history, installable app.

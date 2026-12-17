@@ -3,6 +3,8 @@ import { buildProperty, checked, faker, png, presente } from "@crm/testing";
 
 import { expect, test } from "../fixtures";
 
+import type { Locator } from "@playwright/test";
+
 test("vitrine pública abre sem login @smoke", async ({ page }) => {
 	await page.goto("/site");
 	await expect(page).toHaveURL(/\/site$/);
@@ -63,4 +65,83 @@ test("imóvel publicado aparece na vitrine com foto e sem dados internos", async
 	await expect(
 		page.getByRole("heading", { name: "Este imóvel não está disponível na vitrine." }),
 	).toBeVisible();
+});
+
+test("busca sem resultado: o contato abre o WhatsApp em outra aba", async ({ page }) => {
+	await page.goto("/site?busca=nenhum-imovel-com-este-texto");
+	await expect(page.getByText("Ainda não encontramos o seu próximo endereço.")).toBeVisible();
+	const contato = page.getByRole("link", { name: "Conversar com a Garcia" });
+	await expect(contato).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+	await expect(contato).toHaveAttribute("target", "_blank");
+	await expect(contato).toHaveAttribute("rel", /noopener/);
+});
+
+/**
+ * Contrast ratio (WCAG 2) between an element's text colour and its background, as rendered.
+ *
+ * @param elemento - Element whose own background is opaque.
+ *
+ * @returns The ratio, from 1 to 21.
+ */
+async function contraste(elemento: Locator) {
+	return elemento.evaluate((alvo) => {
+		const canais = (cor: string) => (cor.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+		const luminancia = (cor: string) => {
+			const [vermelho = 0, verde = 0, azul = 0] = canais(cor).map((canal) => {
+				const fracao = canal / 255;
+				return fracao <= 0.039_28 ? fracao / 12.92 : ((fracao + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * vermelho + 0.7152 * verde + 0.0722 * azul;
+		};
+		const estilo = getComputedStyle(alvo);
+		const [clara, escura] = [luminancia(estilo.color), luminancia(estilo.backgroundColor)].sort(
+			(primeira, segunda) => segunda - primeira,
+		);
+		return ((clara ?? 0) + 0.05) / ((escura ?? 0) + 0.05);
+	});
+}
+
+test("botões do site mantêm o texto legível com o mouse em cima e com foco", async ({ page }) => {
+	const botoes = [
+		["/site", "link", /Converse com nossa equipe/],
+		["/site", "link", /Fale com a Garcia/],
+		["/site", "button", /Buscar imóveis/],
+		["/site/quem-somos", "link", /Falar com nossa equipe/],
+	] as const;
+	for (const [caminho, papel, nome] of botoes) {
+		await page.goto(caminho);
+		const botao = page.getByRole(papel, { name: nome });
+		await botao.hover();
+		await page.waitForTimeout(300);
+		expect(await contraste(botao), `${nome.source} com o mouse em cima`).toBeGreaterThanOrEqual(
+			4.5,
+		);
+		await page.mouse.move(0, 0);
+		await botao.focus();
+		await page.waitForTimeout(300);
+		expect(await contraste(botao), `${nome.source} com foco`).toBeGreaterThanOrEqual(4.5);
+	}
+});
+
+test("quem somos: o botão de contato e o link dos imóveis ficam alinhados e separados", async ({
+	page,
+}) => {
+	await page.goto("/site/quem-somos");
+	const botao = await page.getByRole("link", { name: /Falar com nossa equipe/ }).boundingBox();
+	const link = await page.getByRole("link", { name: /Conhecer os imóveis/ }).boundingBox();
+	if (!botao || !link) throw new Error("botão ou link fora da tela");
+	expect(link.x - (botao.x + botao.width)).toBeGreaterThanOrEqual(12);
+	expect(Math.abs(link.y + link.height / 2 - (botao.y + botao.height / 2))).toBeLessThanOrEqual(2);
+});
+
+test("fora da produção, o site e o painel ficam fora dos buscadores", async ({ page, request }) => {
+	// Sem NEXT_PUBLIC_SITE_URL no build (só a produção tem), nada é indexado.
+	for (const caminho of ["/site/robots.txt", "/robots.txt"]) {
+		const robots = await request.get(caminho);
+		expect(robots.status(), caminho).toBe(200);
+		expect(await robots.text(), caminho).toMatch(/User-agent: \*\s+Disallow: \/\s*$/i);
+	}
+	expect((await request.get("/site/sitemap.xml")).status()).toBe(404);
+	await page.goto("/site/quem-somos");
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });

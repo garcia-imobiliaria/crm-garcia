@@ -12,7 +12,7 @@ navegador ──HTTPS──> caddy (80/443) ──> web (painel e site, Next :30
 | --- | --- |
 | `deploy/compose.yml` | Os quatro serviços, volumes, redes e verificações de saúde. As imagens da API e do painel vêm do GitHub Container Registry. |
 | `deploy/api.Dockerfile`, `deploy/web.Dockerfile` | Imagens da API (aplica as migrações pendentes ao iniciar) e do painel. |
-| `deploy/Caddyfile` | HTTPS automático (Let's Encrypt) para os dois domínios. O domínio do site mostra a vitrine (`/site`) e manda o resto para o domínio do CRM. |
+| `deploy/Caddyfile` | HTTPS automático (Let's Encrypt) para os dois domínios. O domínio do site mostra só a vitrine (`/site`), com o próprio `robots.txt`, `sitemap.xml` e página 404, e nunca leva ao CRM; `/site` no domínio do CRM redireciona para o domínio do site. Testado em `tools/ci/test/caddyfile.test.ts`. |
 | `deploy/servidor.sh` | Prepara o servidor novo: usuário, SSH, firewall, atualizações, swap, Docker e pastas (seção 1). |
 | `.github/workflows/deploy.yml` | A cada push em `main`: constrói as imagens, envia ao registro e atualiza o servidor por SSH (seções 3 e 4). |
 | `deploy/.env.example` | Modelo do arquivo de ambiente do servidor. |

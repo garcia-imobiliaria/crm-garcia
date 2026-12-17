@@ -472,6 +472,26 @@ describe("deploy.yml", () => {
 		expect(deploy().jobs.servidor?.if).toContain("needs.imagens.result == 'skipped'");
 	});
 
+	test("fails before building when a value baked into the panel image is empty", () => {
+		const passos = deploy().jobs.imagens?.steps ?? [];
+		const guarda = passos.findIndex((step) => (step.run ?? "").includes("check-build-values.ts"));
+		const painel = passos.findIndex((step) => step.name === "Panel");
+		const api = passos.findIndex((step) => step.name === "API");
+		expect(guarda).toBeGreaterThan(-1);
+		expect(guarda).toBeLessThan(Math.min(painel, api));
+		const run = passos[guarda]?.run ?? "";
+		for (const nome of [
+			"NEXT_PUBLIC_GOOGLE_MAPS_API_KEY",
+			"NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID",
+			"NEXT_PUBLIC_SITE_URL",
+		])
+			expect(run).toContain(nome);
+		// The guard checks the same expressions the panel build receives.
+		const argumentos = String(passos[painel]?.with?.["build-args"]).split("\n");
+		for (const [nome, valor] of Object.entries(passos[guarda]?.env ?? {}))
+			expect(argumentos, nome).toContain(`${nome}=${valor}`);
+	});
+
 	test("pins the server's host key and copies the deploy files of the same version", () => {
 		const servidor = deploy().jobs.servidor;
 		const checkout = servidor?.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
