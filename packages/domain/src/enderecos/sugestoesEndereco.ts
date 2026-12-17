@@ -1,4 +1,8 @@
+import { addressSuggestionInput } from "@crm/shared";
+
 import { EQUIPE, exigirPerfil } from "../acesso/perfis";
+
+import { limitePorMinuto } from "./limite";
 
 import type { AddressComponents } from "@crm/shared";
 
@@ -91,7 +95,6 @@ function previsoes(corpo: unknown): { id: string; texto: string }[] {
  * Asks Google Places (New) for address suggestions, or for the parts of a chosen suggestion.
  * The key goes only in a header, never in the URL; the session groups one search for billing.
  *
- * @param usuario - Who searches.
  * @param pedido - Typed text or chosen place, with the search session.
  * @param chave - Server key with the Places API (New) enabled.
  * @param buscar - Sends the request; `fetch` by default.
@@ -99,12 +102,10 @@ function previsoes(corpo: unknown): { id: string; texto: string }[] {
  * @returns The suggestions or address parts, or the status and message to answer with.
  */
 export async function consultarSugestoes(
-	usuario: Usuario,
 	pedido: PedidoSugestao,
 	chave: string,
 	buscar: BuscarGoogle = fetch,
 ): Promise<ResultadoSugestao> {
-	exigirPerfil(usuario, ...EQUIPE);
 	const detalhe = "placeId" in pedido;
 	const url =
 		detalhe ?
@@ -156,4 +157,37 @@ export async function consultarSugestoes(
 			mensagem: "Não foi possível consultar as sugestões. Preencha manualmente ou tente novamente.",
 		};
 	}
+}
+
+const limiteSugestoes = limitePorMinuto(60);
+
+/**
+ * Sugestões de endereço enquanto o usuário digita, ou as partes do endereço escolhido. A chave
+ * fica só no servidor (`GOOGLE_PLACES_API_KEY`, ou a de geocodificação); cada usuário tem um
+ * limite por minuto.
+ *
+ * @param usuario - Quem busca.
+ * @param entrada - Texto digitado ou lugar escolhido, com a sessão de busca.
+ * @param buscar - Envia a consulta; `fetch` por padrão.
+ *
+ * @returns As sugestões ou as partes do endereço, ou o status e a mensagem a responder.
+ */
+export async function sugerirEnderecos(
+	usuario: Usuario,
+	entrada: unknown,
+	buscar: BuscarGoogle = fetch,
+): Promise<ResultadoSugestao> {
+	exigirPerfil(usuario, ...EQUIPE);
+	const pedido = addressSuggestionInput.safeParse(entrada);
+	if (!pedido.success) return { ok: false, status: 400, mensagem: "Busca de endereço inválida." };
+	if (!limiteSugestoes(usuario.id))
+		return { ok: false, status: 429, mensagem: "Aguarde antes de buscar outro endereço." };
+	const chave = process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_GEOCODING_API_KEY;
+	if (!chave)
+		return {
+			ok: false,
+			status: 503,
+			mensagem: "Configure a Places API (New) para ativar as sugestões de endereço.",
+		};
+	return consultarSugestoes(pedido.data, chave, buscar);
 }

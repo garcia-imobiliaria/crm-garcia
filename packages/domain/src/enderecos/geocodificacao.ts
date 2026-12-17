@@ -1,6 +1,7 @@
 // Geocodificação: endereço em coordenadas pelo Google Geocoding (v4), com as partes do endereço.
 import { EQUIPE, exigirPerfil } from "../acesso/perfis";
 
+import { limitePorMinuto } from "./limite";
 import { componentesEndereco } from "./sugestoesEndereco";
 
 import type { AddressComponents } from "@crm/shared";
@@ -32,23 +33,43 @@ export type ResultadoGeocodificacao =
 	  }
 	| { ok: false; status: number; mensagem: string };
 
+const limiteGeocodificacao = limitePorMinuto(20);
+
 /**
- * Localiza um endereço completo. Só aceita um único resultado preciso (rua, prédio ou unidade).
+ * Localiza um endereço completo pelo Google Geocoding (`GOOGLE_GEOCODING_API_KEY`). Só aceita um
+ * único resultado preciso (rua, prédio ou unidade); cada usuário tem um limite por minuto.
  *
  * @param usuario - Quem consulta.
- * @param endereco - Endereço completo, com cidade e UF.
- * @param chave - Chave do servidor com a Geocoding API.
+ * @param entrada - Corpo com o `endereco` completo, com cidade e UF.
  * @param buscar - Envia a consulta; `fetch` por padrão.
  *
  * @returns O ponto e as partes do endereço, ou o status e a mensagem a responder.
  */
 export async function geocodificar(
 	usuario: Usuario,
-	endereco: string,
-	chave: string,
+	entrada: unknown,
 	buscar: BuscarGoogle = fetch,
 ): Promise<ResultadoGeocodificacao> {
 	exigirPerfil(usuario, ...EQUIPE);
+	const endereco =
+		typeof entrada === "object" && entrada !== null && "endereco" in entrada ?
+			entrada.endereco
+		:	undefined;
+	if (typeof endereco !== "string" || endereco.trim().length < 10 || endereco.length > 600)
+		return { ok: false, status: 400, mensagem: "Informe um endereço completo, com cidade e UF." };
+	const chave = process.env.GOOGLE_GEOCODING_API_KEY;
+	if (!chave)
+		return {
+			ok: false,
+			status: 503,
+			mensagem: "Geocodificação ainda não configurada na API local.",
+		};
+	if (!limiteGeocodificacao(usuario.id))
+		return {
+			ok: false,
+			status: 429,
+			mensagem: "Aguarde um minuto antes de buscar outro endereço.",
+		};
 	try {
 		const resposta = await buscar(
 			`https://geocode.googleapis.com/v4/geocode/address/${encodeURIComponent(endereco.trim())}?languageCode=pt-BR`,

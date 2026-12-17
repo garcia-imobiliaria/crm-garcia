@@ -1,12 +1,10 @@
 import { expect, test } from "vitest";
 
 import { componentesEndereco, consultarSugestoes } from "../../src/enderecos/sugestoesEndereco";
-import { usuarioCom } from "../apoio/permissoes";
 
 import type { RespostaGoogle } from "../../src/enderecos/sugestoesEndereco";
 
 const sessao = "sessao-teste-123";
-const corretor = usuarioCom("corretor");
 const detalhes = {
 	addressComponents: [
 		{ types: ["route"], longText: "Rua Teste" },
@@ -72,7 +70,6 @@ test("componentes do endereço vêm do Google, com UF curta e partes ausentes va
 test("sugestões enviam a chave só no cabeçalho e devolvem as previsões de lugar", async () => {
 	const { buscar, chamadas } = google();
 	const resultado = await consultarSugestoes(
-		corretor,
 		{ texto: " Rua Teste ", sessao },
 		"chave-secreta",
 		buscar,
@@ -94,12 +91,7 @@ test("sugestões enviam a chave só no cabeçalho e devolvem as previsões de lu
 
 test("detalhes de uma sugestão trazem os componentes do endereço", async () => {
 	const { buscar, chamadas } = google();
-	const resultado = await consultarSugestoes(
-		corretor,
-		{ placeId: "abc123", sessao },
-		"chave",
-		buscar,
-	);
+	const resultado = await consultarSugestoes({ placeId: "abc123", sessao }, "chave", buscar);
 	expect(
 		resultado.ok && "endereco" in resultado.dados ? resultado.dados.endereco.numero : null,
 	).toBe("130");
@@ -111,7 +103,6 @@ test("detalhes de uma sugestão trazem os componentes do endereço", async () =>
 
 test("falhas do Google viram 502 com mensagem para preencher manualmente", async () => {
 	const negado = await consultarSugestoes(
-		corretor,
 		{ texto: "Rua Teste", sessao },
 		"chave",
 		google(403).buscar,
@@ -119,13 +110,12 @@ test("falhas do Google viram 502 com mensagem para preencher manualmente", async
 	expect(negado).toMatchObject({ ok: false, status: 502 });
 	expect(!negado.ok && negado.mensagem).toMatch(/Places API/);
 	const fora = await consultarSugestoes(
-		corretor,
 		{ texto: "Rua Teste", sessao },
 		"chave",
 		google(500).buscar,
 	);
 	expect(!fora.ok && fora.mensagem).toMatch(/manualmente/);
-	const rede = await consultarSugestoes(corretor, { texto: "Rua Teste", sessao }, "chave", () =>
+	const rede = await consultarSugestoes({ texto: "Rua Teste", sessao }, "chave", () =>
 		Promise.reject(new Error("offline")),
 	);
 	expect(rede).toMatchObject({ ok: false, status: 502 });
