@@ -79,7 +79,7 @@ test("imóvel preenche proprietário e cônjuge sem abrir outro cadastro", async
 	).dados;
 	await entrar(page, "gerente");
 	await page.goto("/contratos/novo?modalidade=locacao");
-	await page.getByRole("button", { name: "Imóvel", exact: true }).click();
+	await page.getByRole("button", { name: /^Imóvel: / }).click();
 	await page
 		.getByRole("combobox", { name: "Pesquisar Imóvel" })
 		.fill(imovel.codigo_referencia ?? "");
@@ -186,7 +186,7 @@ test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ p
 	await page.goto("/contratos/novo?modalidade=venda");
 	await page.getByRole("button", { name: "+ Adicionar vendedor", exact: true }).click();
 	await page
-		.getByRole("button", { name: "Preencher a partir de um contato (Vendedor)", exact: true })
+		.getByRole("button", { name: /^Preencher a partir de um contato \(Vendedor\): / })
 		.last()
 		.click();
 	await page
@@ -196,7 +196,7 @@ test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ p
 	await expect(page.getByRole("heading", { name: `Cônjuge de ${dono.nome}` })).toBeVisible();
 	await page.getByRole("button", { name: "+ Adicionar vendedor", exact: true }).click();
 	await page
-		.getByRole("button", { name: "Preencher a partir de um contato (Vendedor)", exact: true })
+		.getByRole("button", { name: /^Preencher a partir de um contato \(Vendedor\): / })
 		.last()
 		.click();
 	await page
@@ -206,7 +206,7 @@ test("venda carrega cônjuge uma vez e mostra documentos do imóvel", async ({ p
 	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: "+ Adicionar comprador", exact: true }).click();
 	await expect(
-		page.getByRole("button", { name: "Preencher a partir de um contato (Comprador)", exact: true }),
+		page.getByRole("button", { name: /^Preencher a partir de um contato \(Comprador\): / }),
 	).toBeVisible();
 	for (const width of [1280, 390]) {
 		await page.setViewportSize({ width, height: 900 });
@@ -273,7 +273,7 @@ test("download de contrato mostra erro sem baixar JSON e permite tentar novament
 		}),
 	);
 	await page
-		.getByRole("button", { name: "Baixar Word da administração de Download ADM QA" })
+		.getByRole("button", { name: "Download Word da administração de Download ADM QA" })
 		.click();
 	await expect(page.getByRole("alert").filter({ hasText: "Dados necessários" })).toBeVisible();
 	expect(downloads).toBe(0);
@@ -297,7 +297,7 @@ test("download de contrato mostra erro sem baixar JSON e permite tentar novament
 	);
 	const download = page.waitForEvent("download");
 	await page
-		.getByRole("button", { name: "Baixar Word da administração de Download ADM QA" })
+		.getByRole("button", { name: "Download Word da administração de Download ADM QA" })
 		.click();
 	expect((await download).suggestedFilename()).toMatch(/\.docx$/);
 	await expect(page.getByRole("alert").filter({ hasText: "Dados necessários" })).toHaveCount(0);
@@ -370,7 +370,7 @@ test("imóveis próprios adiciona contato e seleciona imóveis na lateral", asyn
 	await page.goto("/administracao/imoveis-proprios");
 	await expect(page.getByText("Nenhum contato selecionado", { exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { name: new RegExp(owner.nome) })).toHaveCount(0);
-	await page.getByRole("button", { name: "Adicionar contato", exact: true }).click();
+	await page.getByRole("button", { name: /^Adicionar contato: / }).click();
 	await page.getByRole("combobox", { name: "Pesquisar Adicionar contato" }).fill(owner.nome);
 	await page.getByRole("option", { name: owner.nome, exact: true }).click();
 	await expect(page.getByRole("heading", { name: owner.nome, exact: true })).toBeVisible();

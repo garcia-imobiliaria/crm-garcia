@@ -8,6 +8,7 @@ import {
 	loginInput,
 	photoOrderInput,
 	propertyInput,
+	propertyOwnersInput,
 	resetPasswordInput,
 	reviewInput,
 } from "../src";
@@ -136,5 +137,42 @@ describe("workflow contracts", () => {
 		expect(photoOrderInput.safeParse({ ids: [] }).success).toBe(false);
 		expect(photoOrderInput.safeParse({ ids: [id] }).success).toBe(true);
 		expect(photoOrderInput.safeParse({ ids: Array(61).fill(id) }).success).toBe(false);
+	});
+});
+
+describe("property owners contract", () => {
+	const primeiro = "0f8fad5b-d9cb-469f-a165-70867728950e";
+	const segundo = "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed";
+
+	test("accepts no owners, or distinct owners whose shares add up to 100", () => {
+		expect(propertyOwnersInput.safeParse([]).success).toBe(true);
+		expect(
+			propertyOwnersInput.safeParse([
+				{ id: primeiro, percentual: 60.5 },
+				{ id: segundo, percentual: 39.5 },
+			]).success,
+		).toBe(true);
+	});
+
+	test("rejects the same owner twice with the repeated-owner message", () => {
+		const resultado = propertyOwnersInput.safeParse([
+			{ id: primeiro, percentual: 50 },
+			{ id: primeiro, percentual: 50 },
+		]);
+		expect(resultado.success).toBe(false);
+		expect(resultado.error?.issues.map((problema) => problema.message)).toEqual([
+			"Cada proprietário aparece uma só vez.",
+		]);
+	});
+
+	test("rejects shares that do not add up to 100 with the sum message", () => {
+		const resultado = propertyOwnersInput.safeParse([
+			{ id: primeiro, percentual: 50 },
+			{ id: segundo, percentual: 40 },
+		]);
+		expect(resultado.success).toBe(false);
+		expect(resultado.error?.issues.map((problema) => problema.message)).toEqual([
+			"As participações dos proprietários devem somar 100%.",
+		]);
 	});
 });

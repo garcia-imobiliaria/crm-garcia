@@ -103,14 +103,9 @@ export default function MenuPainel({
 	];
 	return (
 		<aside className="crm-sidebar">
-			<Link
-				href="/"
-				onClick={(evento) => navegar(evento, "/")}
-				className="crm-brand"
-				aria-label="Garcia — início"
-			>
+			<Link href="/" onClick={(evento) => navegar(evento, "/")} className="crm-brand">
 				<span className="crm-brand-logo">
-					<Image src="/garcia-logo-simples.png" width={96} height={54} alt="Garcia" />
+					<Image src="/garcia-logo-simples.png" width={96} height={54} alt="" />
 				</span>
 				<span>
 					Garcia<small>GESTÃO IMOBILIÁRIA</small>
