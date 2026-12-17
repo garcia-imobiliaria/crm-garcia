@@ -1,7 +1,10 @@
 import cors from "cors";
 import express from "express";
 
+import { ErroDominio } from "@crm/domain/src/comum/erros";
+
 import { confiancaProxy, origensCors } from "./configuracao";
+import { tratarErroDominio } from "./controllers/erros";
 import * as grupoOlxController from "./controllers/grupoOlxController";
 import * as saude from "./controllers/saudeController";
 import * as vitrine from "./controllers/vitrineController";
@@ -43,6 +46,10 @@ app.use((req, res) => res.status(404).json({ sucesso: false, mensagem: "Rota nã
 app.use((erro: ErroComCodigo, req: Request, res: Response, next: NextFunction) => {
 	if (res.headersSent) {
 		next(erro);
+		return;
+	}
+	if (erro instanceof ErroDominio) {
+		tratarErroDominio(erro, res, next);
 		return;
 	}
 	if (erro.type === "entity.parse.failed")
