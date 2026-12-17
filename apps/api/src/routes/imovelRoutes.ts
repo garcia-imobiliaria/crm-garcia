@@ -116,17 +116,8 @@ router.post(
 router.get("/documentos/:id", validarId, documentosImovel.ler);
 router.delete("/documentos/:id", validarId, documentosImovel.remover);
 
-router.get(
-	"/solicitacoes-edicao",
-	autorizar("administrador", "gerente", "corretor"),
-	solicitacoes.listarEdicoes,
-);
-router.post(
-	"/solicitacoes-edicao/:id/revisao",
-	autorizar("administrador", "gerente"),
-	validarId,
-	solicitacoes.revisarEdicao,
-);
+router.get("/solicitacoes-edicao", solicitacoes.listarEdicoes);
+router.post("/solicitacoes-edicao/:id/revisao", validarId, solicitacoes.revisarEdicao);
 
 router.post("/imoveis/:id/fotos/remover", validarId, fotos.removerLote);
 
@@ -146,22 +137,8 @@ router.get("/imoveis", listarImoveis);
 router.get("/imoveis/:id", validarId, buscarImovel);
 router.put("/imoveis/:id", validarId, atualizarImovel);
 router.delete("/imoveis/:id", validarId, removerImovel);
-router.post(
-	"/imoveis/:id/solicitacoes-exclusao",
-	autorizar("corretor"),
-	validarId,
-	solicitacoes.solicitarExclusao,
-);
-router.get(
-	"/solicitacoes-exclusao",
-	autorizar("administrador", "gerente", "corretor"),
-	solicitacoes.listarExclusoes,
-);
-router.post(
-	"/solicitacoes-exclusao/:id/revisao",
-	autorizar("administrador", "gerente"),
-	validarId,
-	solicitacoes.revisarExclusao,
-);
+router.post("/imoveis/:id/solicitacoes-exclusao", validarId, solicitacoes.solicitarExclusao);
+router.get("/solicitacoes-exclusao", solicitacoes.listarExclusoes);
+router.post("/solicitacoes-exclusao/:id/revisao", validarId, solicitacoes.revisarExclusao);
 
 export default router;
