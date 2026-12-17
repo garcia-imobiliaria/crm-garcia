@@ -7,7 +7,6 @@ import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import * as contatosRepositorio from "../contatos/repositorio";
-import * as solicitacoesRepositorio from "../solicitacoes/repositorio";
 import * as solicitacoes from "../solicitacoes/servico";
 
 import * as alterarImovel from "./alterarImovel";
@@ -20,7 +19,7 @@ import {
 } from "./caracteristicas";
 import * as complementosImovel from "./complementosImovel";
 import * as contatosVinculados from "./contatosVinculados";
-import { garantirExcluivel } from "./exclusao";
+import { excluirNaTransacao } from "./exclusao";
 import * as fichaCompleta from "./fichaCompleta";
 import { construirFiltros } from "./filtrosImoveis";
 import * as repositorio from "./repositorio";
@@ -237,12 +236,6 @@ export async function atualizarImovel(usuario: Usuario, id: string, entrada: unk
  */
 export async function removerImovel(usuario: Usuario, id: string) {
 	exigirPerfil(usuario, ...GESTAO);
-	const objetos = await emTransacao(async ({ banco }) => {
-		if (!(await repositorio.buscarImovel(banco, id, true)))
-			throw new ErroDominio("Imóvel não encontrado.", 404);
-		await garantirExcluivel(banco, id);
-		await solicitacoesRepositorio.aprovarExclusoesPendentes(banco, id, usuario.id);
-		return repositorio.excluirImovel(banco, id);
-	});
+	const objetos = await emTransacao(({ banco }) => excluirNaTransacao(banco, id, usuario.id));
 	await armazenamento.soltarELimpar(objetos);
 }
