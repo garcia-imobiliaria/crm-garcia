@@ -131,14 +131,27 @@ export async function lerTabelas(conexao: Pool | PoolClient): Promise<Tabela[]> 
 }
 
 /**
- * Prepara a cópia restaurada para o esquema atual: tira as tabelas do cadastro público (ramo
- * `Cadastro`, fora do `dev`) e as fotos de contatos guardadas no banco (pessoas reais, e a
- * migração 0014 recusa o banco com elas), e roda as migrações.
+ * `created_at` das migrações 0011 a 0015 do ramo `Cadastro` do Hermano, fora do `dev`. A cópia
+ * pode ter qualquer parte delas.
+ */
+export const MIGRACOES_DO_CADASTRO = [
+	1_795_573_469_153, 1_795_574_916_217, 1_796_068_430_720, 1_796_138_509_525, 1_796_223_148_264,
+];
+
+/**
+ * Prepara a cópia restaurada para o esquema atual: tira o cadastro público (ramo `Cadastro`, fora
+ * do `dev`), com as tabelas e o registro das migrações dele, e as fotos de contatos guardadas no
+ * banco (pessoas reais, e a migração 0014 recusa o banco com elas), e roda as migrações. Sem o
+ * registro do `Cadastro`, o Drizzle não pula as nossas migrações, mais antigas que as últimas dele.
  *
  * @param pool - Banco da cópia.
  */
 export async function prepararCopia(pool: Pool): Promise<void> {
 	await pool.query("DROP TABLE IF EXISTS cadastro_documentos, cadastro_envios, cadastro_links");
+	await pool.query(
+		"DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ANY($1::bigint[])",
+		[MIGRACOES_DO_CADASTRO],
+	);
 	await pool.query("DELETE FROM contato_fotos");
 	await migrar(pool);
 }

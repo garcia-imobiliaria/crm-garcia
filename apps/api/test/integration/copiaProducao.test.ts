@@ -287,6 +287,46 @@ test("recusa uma cópia com uma migração que não é nossa até a 0010 nem do 
 	}
 });
 
+test("prepara uma cópia com as migrações do ramo Cadastro até a 0015 e aplica as nossas", async () => {
+	// As 0013 a 0015 do `Cadastro` são mais novas que as nossas 0011 em diante: o Drizzle só aplica
+	// migrações mais novas que a última registrada e pularia as nossas sem avisar.
+	const cadastroAte15 = [
+		...MIGRACOES_DO_CADASTRO,
+		1_796_068_430_720,
+		1_796_138_509_525,
+		1_796_223_148_264,
+	];
+	const atual = await antigos?.criar();
+	if (!atual) throw new Error("Bancos antigos não criados.");
+	try {
+		await atual.query("CREATE TABLE cadastro_links (id serial PRIMARY KEY)");
+		await atual.query(
+			"CREATE TABLE cadastro_envios (id serial PRIMARY KEY, contato_criado_id uuid REFERENCES contatos (id) ON DELETE SET NULL)",
+		);
+		for (const quando of cadastroAte15)
+			await atual.query(
+				"INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('cadastro', $1)",
+				[quando],
+			);
+
+		await prepararParaProducao(atual, { pasta, uploads: path.join(pasta, "vazia-3") });
+
+		const { rows } = await atual.query<{
+			objetos: string | null;
+			envios: string | null;
+			doCadastro: number;
+		}>(
+			`SELECT to_regclass('public.objetos')::text AS objetos,
+			 to_regclass('public.cadastro_envios')::text AS envios,
+			 (SELECT count(*)::int FROM drizzle.__drizzle_migrations WHERE created_at = ANY($1::bigint[])) AS "doCadastro"`,
+			[cadastroAte15],
+		);
+		expect(rows).toEqual([{ objetos: "objetos", envios: null, doCadastro: 0 }]);
+	} finally {
+		await atual.end();
+	}
+});
+
 test("recusa uma cópia já migrada além da 0010", async () => {
 	const ate11 = await bancosAte(11);
 	const migrada = await ate11.criar();
