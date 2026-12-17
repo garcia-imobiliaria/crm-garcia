@@ -26,7 +26,6 @@ import {
 } from "../controllers/imovelController";
 import * as solicitacoes from "../controllers/solicitacaoController";
 import autenticar from "../middlewares/autenticar";
-import autorizar from "../middlewares/autorizar";
 import validarId from "../middlewares/validarId";
 
 import rotasMapeamento from "./mapeamento";
@@ -35,21 +34,9 @@ const router = express.Router();
 
 router.use(autenticar);
 router.use("/mapeamento", rotasMapeamento);
-router.post(
-	"/enderecos/sugestoes",
-	autorizar("administrador", "gerente", "corretor"),
-	enderecoSugestoesController.buscar,
-);
-router.post(
-	"/geocodificacao",
-	autorizar("administrador", "gerente", "corretor"),
-	geocodificacaoController.localizar,
-);
-router.get(
-	"/integracoes/grupo-olx",
-	autorizar("administrador", "gerente"),
-	grupoOlxController.conferir,
-);
+router.post("/enderecos/sugestoes", enderecoSugestoesController.buscar);
+router.post("/geocodificacao", geocodificacaoController.localizar);
+router.get("/integracoes/grupo-olx", grupoOlxController.conferir);
 router.post("/imoveis/:id/fechamento", validarId, arquivo.fechar);
 
 router.get("/contatos/:id/foto", validarId, documentosContato.lerFoto);

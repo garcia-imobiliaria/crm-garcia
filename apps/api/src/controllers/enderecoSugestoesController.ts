@@ -1,9 +1,9 @@
 import { consultarSugestoes } from "@crm/domain/src/enderecos/sugestoesEndereco";
 import { addressSuggestionInput } from "@crm/shared";
 
-import { usuarioDe } from "./erros";
+import { tratarErroDominio, usuarioDe } from "./erros";
 
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 
 /** Buscas feitas por um usuário na janela atual de um minuto. */
 interface Limite {
@@ -19,10 +19,11 @@ const LIMITE_POR_MINUTO = 60;
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
  *
- * @returns A resposta enviada.
+ * @returns A resposta enviada, ou nada quando o erro já foi tratado.
  */
-async function buscar(req: Request, res: Response) {
+async function buscar(req: Request, res: Response, next: NextFunction) {
 	const usuario = usuarioDe(req);
 	const pedido = addressSuggestionInput.safeParse(req.body);
 	if (!pedido.success)
@@ -41,9 +42,14 @@ async function buscar(req: Request, res: Response) {
 			sucesso: false,
 			mensagem: "Configure a Places API (New) para ativar as sugestões de endereço.",
 		});
-	const resultado = await consultarSugestoes(pedido.data, chave);
-	if (!resultado.ok)
-		return res.status(resultado.status).json({ sucesso: false, mensagem: resultado.mensagem });
-	return res.json({ sucesso: true, dados: resultado.dados });
+	try {
+		const resultado = await consultarSugestoes(usuario, pedido.data, chave);
+		if (!resultado.ok)
+			return res.status(resultado.status).json({ sucesso: false, mensagem: resultado.mensagem });
+		return res.json({ sucesso: true, dados: resultado.dados });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+		return;
+	}
 }
 export { buscar };

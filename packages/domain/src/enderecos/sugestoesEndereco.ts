@@ -1,4 +1,8 @@
+import { EQUIPE, exigirPerfil } from "../acesso/perfis";
+
 import type { AddressComponents } from "@crm/shared";
+
+import type { Usuario } from "../comum/tipos";
 
 /** Answer of a Google endpoint, as much of `Response` as this module reads. */
 export type RespostaGoogle = Pick<Response, "ok" | "status" | "json">;
@@ -87,6 +91,7 @@ function previsoes(corpo: unknown): { id: string; texto: string }[] {
  * Asks Google Places (New) for address suggestions, or for the parts of a chosen suggestion.
  * The key goes only in a header, never in the URL; the session groups one search for billing.
  *
+ * @param usuario - Who searches.
  * @param pedido - Typed text or chosen place, with the search session.
  * @param chave - Server key with the Places API (New) enabled.
  * @param buscar - Sends the request; `fetch` by default.
@@ -94,10 +99,12 @@ function previsoes(corpo: unknown): { id: string; texto: string }[] {
  * @returns The suggestions or address parts, or the status and message to answer with.
  */
 export async function consultarSugestoes(
+	usuario: Usuario,
 	pedido: PedidoSugestao,
 	chave: string,
 	buscar: BuscarGoogle = fetch,
 ): Promise<ResultadoSugestao> {
+	exigirPerfil(usuario, ...EQUIPE);
 	const detalhe = "placeId" in pedido;
 	const url =
 		detalhe ?
