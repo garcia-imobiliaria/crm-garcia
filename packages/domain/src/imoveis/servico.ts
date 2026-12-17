@@ -218,13 +218,12 @@ export async function atualizarImovel(usuario: Usuario, id: string, entrada: unk
 		const atual = await repositorio.buscarImovel(conexao.banco, id, true);
 		if (!atual || !acesso.podeVer(usuario, atual))
 			throw new ErroDominio("Imóvel não encontrado.", 404);
-		const resultado =
-			usuario.perfil === "corretor" && atual.criado_por !== usuario.id ?
-				await solicitacoes.solicitarEdicao(conexao, atual, dados, usuario)
-			:	await alterarImovel.aplicar(conexao, atual, dados, usuario);
-		if (resultado.status)
-			throw new ErroDominio(resultado.mensagem, resultado.status, { erros: resultado.erros });
-		return resultado;
+		if (usuario.perfil !== "corretor" || atual.criado_por === usuario.id)
+			return { dados: await alterarImovel.editarNaTransacao(conexao, atual, dados, usuario) };
+		const pedido = await solicitacoes.solicitarEdicao(conexao, atual, dados, usuario);
+		if (pedido.status)
+			throw new ErroDominio(pedido.mensagem, pedido.status, { erros: pedido.erros });
+		return pedido;
 	});
 }
 
