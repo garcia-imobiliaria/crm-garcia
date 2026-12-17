@@ -4,6 +4,7 @@ import { contactRelationInput } from "@crm/shared";
 
 import { gerenciaAcesso } from "../acesso/acessoContatos";
 import { gestao, podeVer } from "../acesso/acessoImoveis";
+import { EQUIPE, exigirPerfil } from "../acesso/perfis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio, restricaoUnicaViolada } from "../comum/erros";
 
@@ -82,6 +83,7 @@ export async function listarContatos(
 	usuario: Usuario,
 	consulta: { tipo?: unknown; busca?: unknown; page?: unknown },
 ) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const tipo = String(consulta.tipo || ""),
 		busca = String(consulta.busca || "").trim(),
 		pagina = Number(consulta.page || 1);
@@ -111,6 +113,7 @@ export async function listarContatos(
  * @returns A ficha.
  */
 export async function detalharContato(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const { banco } = conexaoPadrao();
 	const contato = await acessivelOu404(banco, usuario, id);
 	const imoveis = (await repositorio.imoveisDoContato(banco, contato.id))
@@ -183,6 +186,7 @@ function validarContato(entrada: unknown): CamposContato & { nome: string } {
  * @returns O contato gravado, com o que o usuário pode ver.
  */
 export async function salvarContato(usuario: Usuario, entrada: unknown, id?: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const campos = validarContato(entrada);
 	try {
 		const gravado = await emTransacao(async ({ banco }) => {
@@ -223,6 +227,7 @@ export async function salvarContato(usuario: Usuario, entrada: unknown, id?: str
  * @param texto - Texto recebido.
  */
 export async function anotarHistorico(usuario: Usuario, id: string, texto: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
 	if (typeof texto !== "string" || !texto.trim() || texto.length > 2000)
 		throw new ErroDominio("Escreva uma atividade com até 2.000 caracteres.");
 	const { banco } = conexaoPadrao();
@@ -240,6 +245,7 @@ export async function anotarHistorico(usuario: Usuario, id: string, texto: unkno
  * @returns Se o vínculo mudou; falso quando o contato ou o imóvel não são acessíveis.
  */
 export async function alterarVinculoImovel(usuario: Usuario, id: string, entrada: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const corpo: Record<string, unknown> =
 		typeof entrada === "object" && entrada !== null ? { ...entrada } : {};
 	const { imovel_id, papel } = corpo;
@@ -274,6 +280,7 @@ export async function alterarVinculoImovel(usuario: Usuario, id: string, entrada
  * @returns Os usuários, marcando o atual.
  */
 export async function usuariosParaAcesso(usuario: Usuario) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const usuarios = await repositorio.usuariosDeEquipe(conexaoPadrao().banco);
 	return usuarios.map((listado) => ({ ...listado, atual: listado.id === usuario.id }));
 }
@@ -289,6 +296,7 @@ export async function usuariosParaAcesso(usuario: Usuario) {
  * @returns Se o vínculo mudou; falso quando um dos contatos não é acessível.
  */
 export async function alterarRelacao(usuario: Usuario, id: string, entrada: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const corpo = contactRelationInput.safeParse(entrada);
 	if (!corpo.success || corpo.data.contato_id === id) throw new ErroDominio("Vínculo inválido.");
 	const { contato_id, tipo, remover } = corpo.data;
@@ -331,6 +339,7 @@ export async function alterarRelacao(usuario: Usuario, id: string, entrada: unkn
  * @returns O cônjuge visível e as opções.
  */
 export async function conjugeDoContato(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const { banco } = conexaoPadrao();
 	const contato = await acessivelOu404(banco, usuario, id);
 	const parceiro = await repositorio.conjugeDe(banco, contato.id);

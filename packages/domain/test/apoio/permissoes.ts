@@ -41,7 +41,9 @@ export function testarPerfis(operacoes: Record<string, OperacaoComPerfis>): void
 	for (const [nome, operacao] of Object.entries(operacoes)) {
 		const recusados = PERFIS.filter((perfil) => !operacao.permitidos.includes(perfil));
 		test.each(recusados)(`${nome} recusa o perfil %s`, async (perfil) => {
-			await expect(operacao.executar(usuarioCom(perfil))).rejects.toBeInstanceOf(ErroPermissao);
+			// Uma operação síncrona que devolve uma promessa recusa lançando; as duas formas contam.
+			const chamada = async () => operacao.executar(usuarioCom(perfil));
+			await expect(chamada()).rejects.toBeInstanceOf(ErroPermissao);
 		});
 	}
 }
