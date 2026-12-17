@@ -50,12 +50,7 @@ router.get(
 	autorizar("administrador", "gerente"),
 	grupoOlxController.conferir,
 );
-router.post(
-	"/imoveis/:id/fechamento",
-	autorizar("administrador", "gerente"),
-	validarId,
-	arquivo.fechar,
-);
+router.post("/imoveis/:id/fechamento", validarId, arquivo.fechar);
 
 router.get("/contatos/:id/foto", validarId, documentosContato.lerFoto);
 router.put(
@@ -107,26 +102,11 @@ router.get("/contratos/:id/documentos/:documentoId", validarId, contratos.docume
 router.get("/opcoes-cadastro", opcoesCadastro);
 router.post("/contatos", contatos.salvar);
 router.put("/contatos/:id", validarId, contatos.salvar);
-router.post(
-	"/arquivo/:id/reabrir",
-	autorizar("administrador", "gerente", "corretor"),
-	validarId,
-	arquivo.reabrir,
-);
-router.get("/arquivo", autorizar("administrador", "gerente", "corretor"), arquivo.listar);
-router.post("/arquivo", autorizar("administrador", "gerente", "corretor"), arquivo.registrar);
-router.get(
-	"/arquivo/:id",
-	autorizar("administrador", "gerente", "corretor"),
-	validarId,
-	arquivo.detalhar,
-);
-router.put(
-	"/arquivo/:id",
-	autorizar("administrador", "gerente", "corretor"),
-	validarId,
-	arquivo.editar,
-);
+router.post("/arquivo/:id/reabrir", validarId, arquivo.reabrir);
+router.get("/arquivo", arquivo.listar);
+router.post("/arquivo", arquivo.registrar);
+router.get("/arquivo/:id", validarId, arquivo.detalhar);
+router.put("/arquivo/:id", validarId, arquivo.editar);
 router.post(
 	"/imoveis/:id/documentos",
 	validarId,
