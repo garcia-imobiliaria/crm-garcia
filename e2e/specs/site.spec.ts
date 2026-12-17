@@ -133,3 +133,15 @@ test("quem somos: o botão de contato e o link dos imóveis ficam alinhados e se
 	expect(link.x - (botao.x + botao.width)).toBeGreaterThanOrEqual(12);
 	expect(Math.abs(link.y + link.height / 2 - (botao.y + botao.height / 2))).toBeLessThanOrEqual(2);
 });
+
+test("fora da produção, o site e o painel ficam fora dos buscadores", async ({ page, request }) => {
+	// Sem NEXT_PUBLIC_SITE_URL no build (só a produção tem), nada é indexado.
+	for (const caminho of ["/site/robots.txt", "/robots.txt"]) {
+		const robots = await request.get(caminho);
+		expect(robots.status(), caminho).toBe(200);
+		expect(await robots.text(), caminho).toMatch(/User-agent: \*\s+Disallow: \/\s*$/i);
+	}
+	expect((await request.get("/site/sitemap.xml")).status()).toBe(404);
+	await page.goto("/site/quem-somos");
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});

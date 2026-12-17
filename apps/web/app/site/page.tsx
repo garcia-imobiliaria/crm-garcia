@@ -10,6 +10,9 @@ import MapaRegioes from "./MapaRegioes";
 
 import type { ParametrosBusca, RespostaVitrine } from "@/lib/tipos";
 
+// The site domain serves this page at its root; filters in the query string are the same page.
+export const metadata = { alternates: { canonical: "/" } };
+
 /**
  * Showcase home: hero, filters, region map and the property list.
  *

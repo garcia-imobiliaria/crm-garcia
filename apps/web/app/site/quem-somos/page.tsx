@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { contato } from "@/lib/vitrine";
 
-export const metadata = { title: "Quem somos" };
+export const metadata = { title: "Quem somos", alternates: { canonical: "/site/quem-somos" } };
 
 /**
  * About-us page of the showcase.

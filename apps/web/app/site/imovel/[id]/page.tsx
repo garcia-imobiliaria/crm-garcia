@@ -18,13 +18,22 @@ import MapaRegioes from "../../MapaRegioes";
  * @returns The page metadata.
  */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-	const resposta = await buscarVitrine(showcaseDetailResponse, `/${(await params).id}`);
+	const { id } = await params;
+	const resposta = await buscarVitrine(showcaseDetailResponse, `/${id}`);
+	if (!resposta) return { title: "Imóvel", description: "Imóvel indisponível" };
+	const imovel = resposta.dados;
+	const titulo = imovel.titulo || "Imóvel";
+	const descricao = `${imovel.tipo_imovel} em ${imovel.bairro || ""}, ${imovel.cidade || "Paraíba"}. Conheça os detalhes e fale com a Garcia.`;
 	return {
-		title: resposta?.dados.titulo || "Imóvel",
-		description:
-			resposta ?
-				`${resposta.dados.tipo_imovel} em ${resposta.dados.bairro || ""}, ${resposta.dados.cidade || "Paraíba"}. Conheça os detalhes e fale com a Garcia.`
-			:	"Imóvel indisponível",
+		title: titulo,
+		description: descricao,
+		alternates: { canonical: `/site/imovel/${id}` },
+		openGraph: {
+			title: titulo,
+			description: descricao,
+			url: `/site/imovel/${id}`,
+			images: imovel.fotos.slice(0, 1).map((foto) => foto.url),
+		},
 	};
 }
 
