@@ -5,7 +5,8 @@
 	"scripts": {
 		"check": "bun check --no-script",
 		"lint": "eslint",
-		"test": "bun --bun vitest run"
+		"test": "bun --bun vitest run --project domain",
+		"test:integration": "bun --env-file=../../apps/api/.env --bun vitest run --project domain-integration"
 	},
 	"dependencies": {
 		"@crm/database": "workspace:*",

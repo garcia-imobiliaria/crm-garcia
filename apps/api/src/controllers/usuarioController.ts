@@ -5,7 +5,7 @@ import * as usuarios from "@crm/domain/src/usuarios/servico";
 
 import { segredoJwt } from "../configuracao";
 
-import { comoErro } from "./erros";
+import { comoErro, usuarioDe } from "./erros";
 
 import type { Request, Response } from "express";
 
@@ -37,7 +37,7 @@ function respondeuErroDeDominio(erro: unknown, res: Response): boolean {
  */
 async function criarUsuario(req: Request, res: Response) {
 	try {
-		const dados = await usuarios.criarUsuario(req.body);
+		const dados = await usuarios.criarUsuario(usuarioDe(req), req.body);
 		res.status(201).json({ sucesso: true, dados });
 	} catch (erro) {
 		if (respondeuErroDeDominio(erro, res)) return;

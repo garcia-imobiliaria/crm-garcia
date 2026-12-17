@@ -12,7 +12,7 @@ navegador ──HTTPS──> caddy (80/443) ──> web (painel e site, Next :30
 | --- | --- |
 | `deploy/compose.yml` | Os quatro serviços, volumes, redes e verificações de saúde. As imagens da API e do painel vêm do GitHub Container Registry. |
 | `deploy/api.Dockerfile`, `deploy/web.Dockerfile` | Imagens da API (aplica as migrações pendentes ao iniciar) e do painel. |
-| `deploy/Caddyfile` | HTTPS automático (Let's Encrypt) para os dois domínios. O domínio do site mostra a vitrine (`/site`) e manda o resto para o domínio do CRM. |
+| `deploy/Caddyfile` | HTTPS automático (Let's Encrypt) para os dois domínios. O domínio do site mostra só a vitrine (`/site`), com o próprio `robots.txt`, `sitemap.xml` e página 404, e nunca leva ao CRM; `/site` no domínio do CRM redireciona para o domínio do site. Testado em `tools/ci/test/caddyfile.test.ts`. |
 | `deploy/servidor.sh` | Prepara o servidor novo: usuário, SSH, firewall, atualizações, swap, Docker e pastas (seção 1). |
 | `.github/workflows/deploy.yml` | A cada push em `main`: constrói as imagens, envia ao registro e atualiza o servidor por SSH (seções 3 e 4). |
 | `deploy/.env.example` | Modelo do arquivo de ambiente do servidor. |
@@ -83,7 +83,7 @@ Em duas etapas:
 1. **Agora:** crie `A crm` com o IPv4 do servidor e `AAAA crm` com o IPv6 (no servidor, `ip -6 addr show scope global`: o endereço depois de `inet6`, sem o `/64`), os dois DNS only e TTL `Auto`. Nos registros `@` e `www` atuais, se estiverem DNS only com outro TTL, mude para `Auto`, para a troca da etapa 2 valer rápido; com nuvem laranja, não há o que mudar.
 2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup, ou antes, se a vitrine vazia for melhor que uma página de erro: troque `@` (A/AAAA) e `www` para o IP do servidor, DNS only, um registro de cada tipo (apague os outros). Quando `dig +short garciaimoveis.com.br` mostrar o IP do servidor, defina `VERIFICAR_SITE=sim` no ambiente `producao` do GitHub (2.2) para o workflow passar a conferir o site.
 
-   A importação dos dados reais é a entrada no ar do sistema: na mesma hora, remova o parágrafo **Not live yet** do `AGENTS.md` (num PR para `dev`). A partir dela, esquema e contratos da API precisam continuar compatíveis com os dados de produção.
+   A importação dos dados reais, em 17/12/2026, foi a entrada no ar do sistema. Desde então as migrações nunca perdem dados (regras no `AGENTS.md`, parágrafo **Live since**).
 
 **Não altere** os registros de e-mail (MX, SPF, DKIM, DMARC) nem os de verificação do Google. Conferir: `dig +short crm.garciaimoveis.com.br`; se continuar vazio logo depois da troca, consulte direto um dos servidores novos (`dig +short crm.garciaimoveis.com.br @SERVIDOR_NOVO`): o provedor de internet guarda a resposta "não existe" por até 30 minutos. O Caddy só obtém o certificado de cada nome depois que ele aponta para o servidor; até a etapa 2, o log do Caddy mostra falhas para `garciaimoveis.com.br`, e isso é esperado.
 
@@ -110,10 +110,10 @@ Em **Settings → Environments → New environment**, crie `producao`. Em **Depl
 | Variável | `SERVIDOR_IP` | IP do servidor. |
 | Variável | `CRM_ORIGEM` | `https://crm.garciaimoveis.com.br` |
 | Variável | `SITE_ORIGEM` | `https://garciaimoveis.com.br` (vira `NEXT_PUBLIC_SITE_URL`) |
-| Variável | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Chave de navegador restrita aos dois domínios, e o ID do mapa. |
+| Segredo | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Chave de navegador restrita aos dois domínios, e o ID do mapa. Ficam fora dos logs, mas a chave vai no JavaScript do navegador: a proteção é a restrição por domínio no Google Cloud. |
 | Variável | `VERIFICAR_SITE` | Deixe sem definir até o DNS do site apontar para o servidor (1.2, etapa 2); depois, `sim`. Sem ela, o workflow confere só o painel e deixa um aviso. |
 
-As variáveis `NEXT_PUBLIC_*` são embutidas na imagem do painel: mudar uma exige implantar de novo.
+Os valores `NEXT_PUBLIC_*` são embutidos na imagem do painel: mudar uma exige implantar de novo.
 
 ### 2.3 Arquivo de ambiente
 
@@ -162,7 +162,155 @@ O comando só funciona com o banco sem usuários (a senha fica no histórico do 
 2. Entre com o administrador; erre a senha uma vez e confira a mensagem; saia.
 3. Cadastre um imóvel de teste, envie uma foto, gere um contrato em PDF, confira a foto na ficha e exclua o imóvel.
 4. Configure o monitor (seção 7).
-5. Configure o backup e confira o primeiro (seção 8). Só depois carregue dados reais e mude o DNS do site.
+5. Configure o backup e confira o primeiro (seção 8). Só depois carregue dados reais (2.7) e mude o DNS do site.
+
+### 2.7 Carga da produção: dados reais do Hermano (uma vez)
+
+**Feita em 17/12/2026**, com o pacote de 26/11 (o de 17/12 só acrescentava um contato de teste): 87 imóveis, 1.254 fotos no servidor, 337 contatos.
+
+A carga leva para a produção os imóveis, contatos e fotos da cópia do Hermano, **sem anonimizar**: a produção é o único lugar fora do seu computador onde esses dados podem ficar. Ela roda uma vez, sobre a produção ainda sem imóveis nem contatos, e recusa rodar de novo.
+
+**A virada é num dia só.** A partir do momento em que o Hermano gera o pacote, ninguém mexe mais na cópia dele. No mesmo dia você roda as fases C a E, e a equipe passa a usar só a produção.
+
+| Fase | Onde | Quando |
+| --- | --- | --- |
+| A. Pedir o pacote | mensagem ao Hermano | no dia (ou na véspera) |
+| B. Preparar a produção | painel | antes da fase D |
+| C. Preparar a carga | seu computador | quando o pacote chegar |
+| D. Carregar | servidor (e o seu computador para enviar os arquivos) | logo depois da C |
+| E. Conferir | painel, servidor e agente | logo depois da D |
+| F. Limpar e mudar o DNS | seu computador e DNS | depois da conferência do agente |
+
+**Até a conferência (fase E) dá para voltar atrás:** o backup do passo D1 restaura a produção vazia, e a carga roda de novo. Depois dela, qualquer correção é feita pelo painel ou por uma migração.
+
+O que muda em relação à cópia:
+
+- As fotos dos imóveis passam a ficar no servidor (volume `uploads`, prefixo `producao/`). Uma foto sem arquivo baixado continua no link do Imobzi.
+- As fotos de contatos, que estavam dentro do banco, também vão para o volume `uploads`.
+- As tabelas do cadastro público (ramo `Cadastro`, que nunca virou PR) ficam de fora.
+- As contas da cópia entram inativas, e os registros continuam apontando para elas. As contas da produção são mantidas; uma conta da produção com o mesmo e-mail de uma conta da cópia fica com os registros dela (fase B).
+
+#### Ensaio (opcional, a qualquer momento)
+
+A fase C sozinha é um ensaio seguro: nada sai do seu computador. Rode-a com qualquer pacote, confira o resumo e depois apague o que ela gerou (`docker rm -f crm-copia-pg18` e `rm -rf ~/copia-hermano/producao`).
+
+#### A. Pedir o pacote ao Hermano
+
+Peça a ele um pacote **igual ao `.7z` de 26/11/2026**:
+
+- `crm-imobzi.dump`: o despejo do banco, em formato custom, com `pg_dump` 18 e as opções `--no-owner --no-privileges`;
+- `fotos/` e `manifesto-fotos.csv`, gerados do mesmo jeito que da outra vez;
+- o `LEIA-ME.txt` com as contagens.
+
+E combine com ele:
+
+- **Parar de usar a cópia** a partir do momento em que gerar o pacote. O que for cadastrado nela depois se perde.
+- **Não atualizar o código nem rodar migrações** na cópia. O script aceita a cópia na migração 0010, com qualquer parte das migrações 0011 a 0015 do ramo `Cadastro`, e recusa qualquer outra.
+- **Avisar se enviou fotos pelo painel dele** depois de 26/11 (fotos que ficam na pasta de uploads, e não num link do Imobzi). O script não leva essas fotos e para sem gravar nada; nesse caso, avise o agente antes de continuar.
+- **Dizer se algum cliente preencheu o formulário de cadastro** (um envio) desde 26/11. O cadastro público não vai para a produção agora: se houver envios, ele guarda os documentos anexos fora do CRM antes de gerar o pacote. Os contatos criados por esses envios vão normalmente.
+- Enviar numa pasta privada, com a senha por outro canal, como da outra vez.
+
+#### B. Preparar a produção (painel)
+
+1. Confira que a produção está pronta: a 2.6 foi feita, e o backup está configurado e conferido (seção 8).
+2. Confira que **não há imóveis nem contatos** na produção. Se sobrou um contato do teste da 2.6, exclua; senão a carga recusa e avisa.
+3. Em **Administrador**, crie a conta de cada pessoa da cópia que continua na equipe, com o **mesmo e-mail** que ela tem na cópia. O Hermano: `hermanojneto@gmail.com`. Assim os registros dela ficam ligados à conta nova.
+
+Contas que **não** precisam ser criadas: `voce@garciaimoveis.com.br` é uma conta de exemplo da cópia e fica inativa. A sua conta e a `garcia@garciaimoveis.com.br` não têm registros na cópia; podem ser criadas antes ou depois.
+
+#### C. Preparar a carga (seu computador)
+
+Precisa de Docker e do repositório em `dev`, com `bun install` feito. As pastas ficam fora do repositório.
+
+1. Apague o que sobrou de um ensaio ou da cópia antiga, e extraia o pacote novo para `~/copia-hermano`:
+
+   ```bash
+   docker rm -f crm-copia-pg18; rm -rf ~/copia-hermano
+   ```
+
+2. Restaure a cópia num PostgreSQL 18 só local (se o `createdb` falhar, espere alguns segundos: o banco ainda está subindo):
+
+   ```bash
+   docker run -d --name crm-copia-pg18 -e POSTGRES_PASSWORD=copia-local -p 127.0.0.1:5442:5432 \
+     -v ~/copia-hermano:/carga:ro postgres:18
+   docker exec crm-copia-pg18 createdb -U postgres copia
+   docker exec crm-copia-pg18 pg_restore --no-owner --no-privileges -U postgres -d copia /carga/crm-imobzi.dump
+   ```
+
+3. Gere a carga, a partir da raiz do repositório:
+
+   ```bash
+   cd apps/api
+   COPIA_URL=postgresql://postgres:copia-local@127.0.0.1:5442/copia PASTA=~/copia-hermano \
+   SAIDA=~/copia-hermano/producao bun scripts/copia-local/preparar-producao.ts
+   ```
+
+   Ele leva a cópia às migrações atuais, guarda as fotos e grava `carga.sql` e `fotos.tar` em `~/copia-hermano/producao`. **Guarde o resumo** que ele mostra:
+
+   | Campo | O que é | Esperado |
+   | --- | --- | --- |
+   | `fotos` | fotos de imóveis que vão ficar no servidor | o número de fotos do `LEIA-ME.txt` |
+   | `arquivos` | imagens distintas (uma imagem pode servir a mais de uma foto) | as imagens baixadas do `LEIA-ME.txt` |
+   | `semArquivo` | fotos que continuam no link do Imobzi | 0 |
+   | `fotosDeContatos` | fotos de contatos, que também vão para o servidor | 3 ou mais |
+   | `contas` | contas da cópia, que entram inativas | 2 ou mais |
+
+   Se o script parar com erro, nada foi gravado: mande a mensagem ao agente. Ele recusa uma cópia já preparada (volte ao passo 1), uma pasta de saída com arquivos ou um esquema inesperado.
+
+#### D. Carregar (servidor)
+
+1. **No servidor**, guarde o estado atual. É este backup que permite voltar atrás:
+
+   ```bash
+   sudo systemctl start crm-backup.service
+   ls /var/backups/crm-garcia | tail -n 1    # anote o nome desta pasta
+   ```
+
+2. **No seu computador**, envie os dois arquivos:
+
+   ```bash
+   scp ~/copia-hermano/producao/carga.sql ~/copia-hermano/producao/fotos.tar crm@IP_DO_SERVIDOR:/tmp/
+   ```
+
+3. **No servidor**, pare o painel e a API, carregue o banco numa transação só, depois as fotos, suba tudo de novo e apague os arquivos:
+
+   ```bash
+   chmod 600 /tmp/carga.sql /tmp/fotos.tar
+   crm stop web api
+   crm exec -T db psql -U crm -d crm_imobiliario --single-transaction -v ON_ERROR_STOP=1 </tmp/carga.sql
+   crm run --rm --no-deps -T --entrypoint tar api -C /dados/uploads -xf - </tmp/fotos.tar
+   crm up -d --wait
+   shred -u /tmp/carga.sql /tmp/fotos.tar
+   ```
+
+   O `psql` termina mostrando as contagens (imóveis, fotos, fotos no servidor, contatos e contas ativas): **copie essa saída.** Se ele parar com erro, nada mudou no banco: rode `crm up -d --wait`, não rode o resto e mande a mensagem ao agente.
+
+#### E. Conferir
+
+1. No painel, entre com a sua conta, abra alguns imóveis e veja as fotos; abra um contato com foto.
+2. **No servidor**, rode outro backup e veja as contagens dele:
+
+   ```bash
+   sudo systemctl start crm-backup.service
+   cat /var/backups/crm-garcia/$(ls /var/backups/crm-garcia | tail -n 1)/contagens.txt
+   ```
+
+3. Mande ao agente o resumo da fase C, a saída do `psql` (D3) e as contagens do backup (E2). Ele compara com a cópia.
+
+**Se algo estiver errado**, ainda antes da conferência, no servidor: `deploy/restore.sh --substituir PASTA_DO_PASSO_D1` (8.5) devolve a produção vazia; corrija com o agente e volte à fase C.
+
+#### F. Limpar e mudar o DNS
+
+Depois da conferência do agente:
+
+1. **No seu computador**, apague a cópia e o container. Guarde só o `.7z`.
+
+   ```bash
+   docker rm -f crm-copia-pg18; rm -rf ~/copia-hermano
+   ```
+
+2. Avise a equipe e o Hermano: a partir de agora, só a produção.
+3. Se o DNS do site ainda não aponta para o servidor, mude-o (1.2, etapa 2).
 
 ## 3. Atualização regular
 

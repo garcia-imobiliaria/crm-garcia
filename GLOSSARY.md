@@ -116,6 +116,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `financeiro` | finance | Finance staff role; no API route grants it access yet. | `PERFIS` |
 | `gestao` | management | `administrador` and `gerente` together. | `domain/acesso/acessoImoveis.ts`, `/administracao` |
 | `acesso` | visibility | Rules for which properties and contacts a user may see. | `domain/acesso/` |
+| `permissao` (`exigirPerfil`, `ErroPermissao`) | permission | The `perfil`s allowed to run a domain operation; any other `perfil` is refused with 403 before the input is read. | `domain/acesso/perfis.ts` |
 | `aceite` / `usuario_aceites` | acceptance | Record of accepted terms and privacy; login does not write one. | `usuario_aceites`, `domain/usuarios/configLogin.ts` |
 | `recuperacao` / `usuario_recuperacoes` | password reset (`password-reset.spec.ts`) | One-time e-mailed token to set a new password. | `usuario_recuperacoes`, `POST /api/esqueci-senha` |
 | `versao_sessao` | session version | Bumped to invalidate existing sessions (`crm_sessao` cookie). | `usuarios.versao_sessao` |
@@ -140,7 +141,8 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `publicar_portais` | publish to portals | Property is included in the portal feed. | `imoveis.publicar_portais` |
 | `mapeamento` / `erros` / `avisos` | mapping / errors / warnings | Feature mapping and checks per property; `erros` block the export. | `contracts/olx.ts` |
 | `imobzi_id` | Imobzi id | Id of the record in Imobzi, the previous CRM it was imported from. | `imoveis`, `contatos`, `apps/api/scripts/imobzi/` |
-| `copia-local` (cópia local) | local copy | Hermano's database dump, restored on this machine, upgraded and anonymized there before the checked dump goes to staging. The raw copy never leaves the machine. | `apps/api/scripts/copia-local/`, `deploy/RUNBOOK.md` 2.1 |
+| `copia-local` (cópia local) | local copy | Hermano's database dump, restored on this machine. Staging gets it only anonymized; production gets it only as the carga da produção. | `apps/api/scripts/copia-local/`, `deploy/RUNBOOK.md` 2.1 |
+| `carga da produção` | production load | The cópia local, prepared for production with its photos stored on the server, applied once over a new production database. Never applied over a database that already has properties or contacts. | `deploy/PRODUCAO.md` 2.7 |
 | `armazenamento` | storage | Where uploaded files are kept. | `domain/armazenamento/` |
 | `objeto` | stored object | A file kept in storage, named by its key. Not `arquivo`, which is the archive, nor `chave`, which is a contact's identity key. | `objetos`, `domain/armazenamento/` |
 | `geocodificacao` | geocoding | Address to coordinates through Google Geocoding. | `POST /api/geocodificacao` |

@@ -1,10 +1,15 @@
 import { timingSafeEqual } from "node:crypto";
 
-import { feedGrupoOlx } from "@crm/domain/src/portais/servico";
+import { conferirGrupoOlx, feedGrupoOlx } from "@crm/domain/src/portais/servico";
+
+import { tratarErroDominio, usuarioDe } from "./erros";
 
 import type { NextFunction, Request, Response } from "express";
 
 interface OpcoesFeed {
+	/** Monta o feed: o público, ou a conferência que exige a gestão. */
+	montar: () => ReturnType<typeof feedGrupoOlx>;
+
 	/** Baixa o XML em vez de apenas conferir pendências. */
 	exportar: boolean;
 
@@ -31,7 +36,7 @@ async function feed(req: Request, res: Response, next: NextFunction) {
 		res.status(404).end();
 		return;
 	}
-	await enviarFeed(res, next, { exportar: true, feedPublico: true });
+	await enviarFeed(res, next, { montar: feedGrupoOlx, exportar: true, feedPublico: true });
 }
 
 /**
@@ -42,7 +47,10 @@ async function feed(req: Request, res: Response, next: NextFunction) {
  * @param next - Encaminha erros inesperados ao tratador do Express.
  */
 async function conferir(req: Request, res: Response, next: NextFunction) {
-	await enviarFeed(res, next, { exportar: req.query.exportar === "1" });
+	await enviarFeed(res, next, {
+		montar: () => conferirGrupoOlx(usuarioDe(req)),
+		exportar: req.query.exportar === "1",
+	});
 }
 
 /**
@@ -51,6 +59,7 @@ async function conferir(req: Request, res: Response, next: NextFunction) {
  * @param res - Resposta HTTP.
  * @param next - Encaminha erros inesperados ao tratador do Express.
  * @param opcoes - Como responder.
+ * @param opcoes.montar - Monta o feed.
  * @param opcoes.exportar - Inclui o XML (ou o recusa com pendências).
  * @param opcoes.feedPublico - Entrega pública: só o XML, sem o relatório.
  *
@@ -59,10 +68,10 @@ async function conferir(req: Request, res: Response, next: NextFunction) {
 async function enviarFeed(
 	res: Response,
 	next: NextFunction,
-	{ exportar, feedPublico }: OpcoesFeed,
+	{ montar, exportar, feedPublico }: OpcoesFeed,
 ) {
 	try {
-		const dados = await feedGrupoOlx();
+		const dados = await montar();
 		if (feedPublico) {
 			res.set("Cache-Control", "no-store");
 			if (!dados.exportavel)
@@ -80,7 +89,7 @@ async function enviarFeed(
 			});
 		return res.json({ sucesso: true, dados: exportar ? dados : { ...dados, xml: undefined } });
 	} catch (erro) {
-		next(erro);
+		tratarErroDominio(erro, res, next);
 		return;
 	}
 }

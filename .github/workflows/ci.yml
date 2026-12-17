@@ -77,7 +77,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -90,7 +90,7 @@ jobs:
           --health-timeout 3s
           --health-retries 30
       mail:
-        image: axllent/mailpit:v1.27
+        image: ghcr.io/axllent/mailpit:v1.27
         env:
           MP_SMTP_AUTH_ACCEPT_ANY: "1"
           MP_SMTP_AUTH_ALLOW_INSECURE: "1"
@@ -153,7 +153,7 @@ jobs:
       # SeaweedFS (the same server as `bun run db:up`).
       - name: SeaweedFS for the S3 driver
         run: |
-          docker run -d --name s3 -p 8333:8333 chrislusf/seaweedfs:3.97 server -s3 -dir=/data
+          docker run -d --name s3 -p 8333:8333 mirror.gcr.io/chrislusf/seaweedfs:3.97 server -s3 -dir=/data
           for _ in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:8333/healthz && break
             sleep 1
@@ -170,62 +170,63 @@ jobs:
       - run: bun run build
       - run: bun run --filter @crm/api test:stack
       - run: bun run --filter @crm/api test:integration
+      - run: bun run --filter @crm/domain test:integration
       - run: bun run --filter @crm/api test:smoke
 
   e2e:
     name: Browser tests (Playwright)
     runs-on: ubuntu-24.04
+    # The browsers and their system libraries come in the image, of the same version as
+    # @playwright/test in bun.lock: no `playwright install --with-deps` and no apt mirror.
+    # User 1001 is the runner's, who owns the checkout. Services are reached by name.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --user 1001
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: crm_imobiliario
-        ports:
-          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d crm_imobiliario"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
       mail:
-        image: axllent/mailpit:v1.27
+        image: ghcr.io/axllent/mailpit:v1.27
         env:
           MP_SMTP_AUTH_ACCEPT_ANY: "1"
           MP_SMTP_AUTH_ALLOW_INSECURE: "1"
-        ports:
-          - 1025:1025
-          - 8025:8025
         options: >-
           --health-cmd "/mailpit readyz"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
     env:
-      DB_HOST: localhost
+      DB_HOST: postgres
       DB_PORT: "5432"
       DB_USER: postgres
       DB_PASSWORD: postgres
       DB_NAME: crm_imobiliario
+      CRM_SMTP_HOST: mail
+      MAILPIT_URL: http://mail:8025
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
+      # setup-bun unzips Bun and the image has no unzip; npm brings the same version.
+      - run: |
+          npm install --prefix "$HOME/.bun-npm" --no-save --no-audit --no-fund "bun@$(cat .bun-version)"
+          echo "$HOME/.bun-npm/node_modules/.bin" >> "$GITHUB_PATH"
       - uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
+          # Not the host jobs' cache: its paths are relative to the runner's home and unpack
+          # outside the container's.
+          key: bun-playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-playwright-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-      - run: bunx playwright install --with-deps chromium firefox
-        working-directory: e2e
       # Next's build cache: this job is the slowest, so its build is worth keeping between runs.
       - uses: actions/cache@v6
         with:

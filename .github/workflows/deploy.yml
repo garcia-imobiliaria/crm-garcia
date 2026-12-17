@@ -6,7 +6,8 @@
 # Ambiente `producao` no GitHub (Settings -> Environments):
 #   segredos  SERVIDOR_SSH_CHAVE        chave privada que entra como crm no servidor (só para este fim)
 #             SERVIDOR_SSH_KNOWN_HOSTS  saída de `ssh-keyscan -t ed25519 <IP>`, conferida no servidor
-#   variáveis SERVIDOR_IP, CRM_ORIGEM, SITE_ORIGEM e as NEXT_PUBLIC_* do painel (PRODUCAO.md, 2.2)
+#             NEXT_PUBLIC_GOOGLE_MAPS_API_KEY e NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID (embutidos no painel)
+#   variáveis SERVIDOR_IP, CRM_ORIGEM e SITE_ORIGEM (PRODUCAO.md, 2.2)
 name: Deploy
 
 on:
@@ -39,6 +40,18 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      # Valores embutidos na imagem do painel: vazios, o painel sairia sem mapa ou sem links do site.
+      - name: Check the panel's build values
+        env:
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+          NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_ORIGEM }}
+        run: >-
+          bun tools/ci/src/cli/check-build-values.ts
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID NEXT_PUBLIC_SITE_URL
       - name: Image name
         run: echo "IMAGEM=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: docker/login-action@v4
@@ -65,8 +78,8 @@ jobs:
           file: deploy/web.Dockerfile
           push: true
           build-args: |
-            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ vars.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
-            NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=${{ vars.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID }}
+            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+            NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID }}
             NEXT_PUBLIC_SITE_URL=${{ vars.SITE_ORIGEM }}
           tags: |
             ${{ env.IMAGEM }}-web:${{ github.sha }}
@@ -158,6 +171,11 @@ jobs:
           crm up -d --wait --wait-timeout 300 --remove-orphans
           mv /etc/crm-garcia/versao.env.novo /etc/crm-garcia/versao.env
           versao=/etc/crm-garcia/versao.env
+          # O Caddyfile vem montado do disco: o Compose não recria o Caddy quando só ele muda, e o
+          # Caddy só lê o arquivo ao iniciar. A recarga aplica a versão nova sem derrubar conexões;
+          # com um Caddyfile inválido ela falha, o Caddy segue com a configuração anterior e a
+          # implantação para aqui.
+          crm exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile </dev/null
           echo "$(date -Is) $VERSAO" >> /opt/crm-garcia/implantacoes.log
           # Imagens sem contêiner, inclusive as de implantações anteriores (têm tag, então -a). Uma
           # reversão baixa de novo do registro.

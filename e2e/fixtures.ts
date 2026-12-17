@@ -1,20 +1,23 @@
+import path from "node:path";
+
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
 
 import {
-	decodeSessions,
 	emailTeste,
 	NOME_COOKIE,
+	portaDoWorker,
 	presente,
 	reseedFor,
 	SENHA_TESTE,
 	StackClient,
+	subirServidorDeTeste,
 } from "@crm/testing";
 
 import type { Page } from "@playwright/test";
 
 import type { Perfil } from "@crm/shared";
-import type { Session } from "@crm/testing";
+import type { ServidorDeTeste, Session } from "@crm/testing";
 
 // Um worker novo (após uma falha) não pode repetir e-mails e títulos já criados na mesma execução.
 reseedFor(`${String(process.pid)}-${String(Date.now())}`);
@@ -34,9 +37,12 @@ export interface Api {
 	como: (perfil: Perfil) => Promise<Session>;
 }
 
-// Uma sessão por perfil e por worker. O limitador de login da API é por IP (20 por 15 minutos),
-// então os testes entram pela API e só os testes de login usam o formulário.
+// Uma sessão por perfil e por worker. O limitador de login da API é por IP (20 por 15 minutos) e
+// por servidor, então os testes entram pela API e só os testes de login usam o formulário.
 const sessoes = new Map<Perfil, Session>();
+
+/** URL do painel do servidor deste worker, definida pela fixture `servidor`. */
+let baseDoWorker: string | undefined;
 
 /**
  * Sessão da API da conta de teste de um perfil, criada uma vez por worker.
@@ -48,15 +54,8 @@ const sessoes = new Map<Perfil, Session>();
 async function sessaoDe(perfil: Perfil): Promise<Session> {
 	const existente = sessoes.get(perfil);
 	if (existente) return existente;
-	const baseURL = base.info().project.use.baseURL;
-	if (baseURL === undefined) throw new Error("baseURL não configurada.");
-	const cliente = new StackClient(baseURL);
-	// Normalmente a sessão vem do `globalSetup`; o login aqui é só a alternativa.
-	const compartilhada = decodeSessions(process.env.E2E_SESSIONS)[perfil];
-	const nova =
-		compartilhada === undefined ?
-			await cliente.login(emailTeste(perfil), SENHA_TESTE)
-		:	cliente.withToken(compartilhada);
+	const cliente = new StackClient(presente(baseDoWorker, "servidor do worker"));
+	const nova = await cliente.login(emailTeste(perfil), SENHA_TESTE);
 	sessoes.set(perfil, nova);
 	return nova;
 }
@@ -65,10 +64,32 @@ async function sessaoDe(perfil: Perfil): Promise<Session> {
  * `test` do Playwright com a rede externa bloqueada em todas as páginas: mapas, CEP e
  * fontes de terceiros não podem tornar o resultado dependente da internet.
  */
-export const test = base.extend<{ redeLocal: undefined }, { api: Api }>({
-	api: [
+export const test = base.extend<{ redeLocal: undefined }, { api: Api; servidor: ServidorDeTeste }>({
+	// Cada worker tem o próprio ambiente de teste (painel compilado + API + banco descartável com
+	// os dados de exemplo), então os workers não disputam dados, contagens nem o limitador de login.
+	servidor: [
 		// O Playwright exige desestruturar o primeiro argumento; `browserName` só cumpre essa exigência.
-		async ({ browserName: _navegador }, use) => {
+		async ({ browserName: _navegador }, use, info) => {
+			const servidor = await subirServidorDeTeste({
+				comando: ["bun", "test/support/servidor-e2e.ts"],
+				cwd: path.resolve(import.meta.dirname, "../apps/api"),
+				env: { E2E_PORTA: String(portaDoWorker(info.workerIndex)), E2E_SEED: "1" },
+				prazoMs: 180_000,
+				prefixo: `[servidor ${String(info.workerIndex)}]`,
+			});
+			baseDoWorker = servidor.base;
+			sessoes.clear();
+			await use(servidor);
+			baseDoWorker = undefined;
+			await servidor.encerrar();
+		},
+		{ scope: "worker", timeout: 240_000 },
+	],
+	baseURL: async ({ servidor }, use) => {
+		await use(servidor.base);
+	},
+	api: [
+		async ({ servidor: _servidor }, use) => {
 			await use({ como: sessaoDe });
 		},
 		{ scope: "worker" },

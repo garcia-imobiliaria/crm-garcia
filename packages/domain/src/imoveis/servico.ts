@@ -2,11 +2,11 @@
 import { randomBytes } from "node:crypto";
 
 import * as acesso from "../acesso/acessoImoveis";
+import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import * as contatosRepositorio from "../contatos/repositorio";
-import * as solicitacoesRepositorio from "../solicitacoes/repositorio";
 import * as solicitacoes from "../solicitacoes/servico";
 
 import * as alterarImovel from "./alterarImovel";
@@ -19,7 +19,7 @@ import {
 } from "./caracteristicas";
 import * as complementosImovel from "./complementosImovel";
 import * as contatosVinculados from "./contatosVinculados";
-import { garantirExcluivel } from "./exclusao";
+import { excluirNaTransacao } from "./exclusao";
 import * as fichaCompleta from "./fichaCompleta";
 import { construirFiltros } from "./filtrosImoveis";
 import * as repositorio from "./repositorio";
@@ -85,6 +85,7 @@ export async function catalogo() {
  * @returns Contatos, usuários, imóveis e a cota de destaque.
  */
 export async function opcoesCadastro(usuario: Usuario) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const { banco } = conexaoPadrao();
 	const [contatos, usuarios, imoveis] = await Promise.all([
 		contatosRepositorio.contatosParaFormulario(banco, usuario),
@@ -104,6 +105,7 @@ export async function opcoesCadastro(usuario: Usuario) {
  * @returns O imóvel gravado, com os códigos das características.
  */
 export async function criarImovel(usuario: Usuario, entrada: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const {
 		fotos = [],
 		caracteristicas = [],
@@ -210,18 +212,18 @@ export async function fichaDoImovel(usuario: Usuario, id: string) {
  * @returns O imóvel atualizado, ou o pedido registrado (`pendente`).
  */
 export async function atualizarImovel(usuario: Usuario, id: string, entrada: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const dados = validarEntrada(entrada, true);
 	return emTransacao(async (conexao) => {
 		const atual = await repositorio.buscarImovel(conexao.banco, id, true);
 		if (!atual || !acesso.podeVer(usuario, atual))
 			throw new ErroDominio("Imóvel não encontrado.", 404);
-		const resultado =
-			usuario.perfil === "corretor" && atual.criado_por !== usuario.id ?
-				await solicitacoes.solicitarEdicao(conexao, atual, dados, usuario)
-			:	await alterarImovel.aplicar(conexao, atual, dados, usuario);
-		if (resultado.status)
-			throw new ErroDominio(resultado.mensagem, resultado.status, { erros: resultado.erros });
-		return resultado;
+		if (usuario.perfil !== "corretor" || atual.criado_por === usuario.id)
+			return { dados: await alterarImovel.editarNaTransacao(conexao, atual, dados, usuario) };
+		const pedido = await solicitacoes.solicitarEdicao(conexao, atual, dados, usuario);
+		if (pedido.status)
+			throw new ErroDominio(pedido.mensagem, pedido.status, { erros: pedido.erros });
+		return pedido;
 	});
 }
 
@@ -232,12 +234,7 @@ export async function atualizarImovel(usuario: Usuario, id: string, entrada: unk
  * @param id - Id do imóvel.
  */
 export async function removerImovel(usuario: Usuario, id: string) {
-	const objetos = await emTransacao(async ({ banco }) => {
-		if (!(await repositorio.buscarImovel(banco, id, true)))
-			throw new ErroDominio("Imóvel não encontrado.", 404);
-		await garantirExcluivel(banco, id);
-		await solicitacoesRepositorio.aprovarExclusoesPendentes(banco, id, usuario.id);
-		return repositorio.excluirImovel(banco, id);
-	});
+	exigirPerfil(usuario, ...GESTAO);
+	const objetos = await emTransacao(({ banco }) => excluirNaTransacao(banco, id, usuario.id));
 	await armazenamento.soltarELimpar(objetos);
 }

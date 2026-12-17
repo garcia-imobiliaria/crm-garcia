@@ -12,48 +12,50 @@ jobs:
   flaky:
     name: Browser suite repeated (flaky tests)
     runs-on: ubuntu-24.04
+    # The browsers and their system libraries come in the image, of the same version as
+    # @playwright/test in bun.lock: no `playwright install --with-deps` and no apt mirror.
+    # User 1001 is the runner's, who owns the checkout. Services are reached by name.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --user 1001
     timeout-minutes: 60
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: crm_imobiliario
-        ports:
-          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d crm_imobiliario"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
       mail:
-        image: axllent/mailpit:v1.27
+        image: ghcr.io/axllent/mailpit:v1.27
         env:
           MP_SMTP_AUTH_ACCEPT_ANY: "1"
           MP_SMTP_AUTH_ALLOW_INSECURE: "1"
-        ports:
-          - 1025:1025
-          - 8025:8025
         options: >-
           --health-cmd "/mailpit readyz"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 30
     env:
-      DB_HOST: localhost
+      DB_HOST: postgres
       DB_PORT: "5432"
       DB_USER: postgres
       DB_PASSWORD: postgres
       DB_NAME: crm_imobiliario
+      CRM_SMTP_HOST: mail
+      MAILPIT_URL: http://mail:8025
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
+      # setup-bun unzips Bun and the image has no unzip; npm brings the same version.
+      - run: |
+          npm install --prefix "$HOME/.bun-npm" --no-save --no-audit --no-fund "bun@$(cat .bun-version)"
+          echo "$HOME/.bun-npm/node_modules/.bin" >> "$GITHUB_PATH"
       - run: bun install --frozen-lockfile
-      - run: bunx playwright install --with-deps chromium firefox
-        working-directory: e2e
       # The specs replace Google Maps with a local fake (e2e/support/mapa-local.ts); the key only
       # turns the map code on in the build.
       - run: bun run build

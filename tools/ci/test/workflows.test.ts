@@ -29,6 +29,9 @@ interface Step {
 /** A GitHub Actions job, reduced to what the tests look at. */
 interface Job {
 	"runs-on"?: string;
+	"container"?: string | { image: string; options?: string };
+	"services"?: Record<string, unknown>;
+	"env"?: Record<string, string>;
 	"needs"?: string | string[];
 	"if"?: string;
 	"steps": Step[];
@@ -132,10 +135,25 @@ describe("ci.yml stages", () => {
 		expect(run).toContain("Acquire::Retries");
 	});
 
-	test("caches the Bun install cache and the Playwright browsers", () => {
-		const raw = text(".github/workflows/ci.yml");
-		expect(raw).toContain("~/.bun/install/cache");
-		expect(raw).toContain("~/.cache/ms-playwright");
+	test("pulls every service and container image from outside Docker Hub", () => {
+		// Docker Hub refused the runners' pulls (unauthorized, then too many failed logins) on
+		// 2026-12-16, failing CI before any test ran. An image name with no registry host is Docker Hub.
+		for (const arquivo of [".github/workflows/ci.yml", ".github/workflows/nightly.yml"]) {
+			const raw = text(arquivo);
+			const imagens = [
+				...[...raw.matchAll(/^\s*image:\s*(\S+)/gm)].map(([, imagem]) => imagem),
+				...[...raw.matchAll(/docker run\b[^\n]*?\s([\w.-]+(?:\/[\w.-]+)+:[\w.-]+)/g)].map(
+					([, imagem]) => imagem,
+				),
+			];
+			expect(imagens.length, arquivo).toBeGreaterThan(0);
+			for (const imagem of imagens)
+				expect(imagem?.split("/")[0], `${arquivo}: ${String(imagem)}`).toMatch(/\./);
+		}
+	});
+
+	test("caches the Bun install cache", () => {
+		expect(text(".github/workflows/ci.yml")).toContain("~/.bun/install/cache");
 	});
 });
 
@@ -205,6 +223,45 @@ describe("nightly.yml", () => {
 			/for \w+ in 1 2 3; do bun run --filter @crm\/e2e test:e2e \|\| exit 1; done/,
 		);
 		expect(run).toContain("bun audit");
+	});
+});
+
+describe("browser jobs", () => {
+	const jobs = {
+		"ci.yml e2e": workflow(".github/workflows/ci.yml").jobs.e2e,
+		"nightly.yml flaky": workflow(".github/workflows/nightly.yml").jobs.flaky,
+	};
+	const [, versao] = /"playwright": \["playwright@([\d.]+)"/.exec(text("bun.lock")) ?? [];
+
+	test("run in the Playwright image of the locked version, so no browser or apt install", () => {
+		// `playwright install --with-deps` fetched 50 MB from Ubuntu's mirror at 183 kB/s on
+		// 2026-12-16 and took 4.6 min. The image already has the browsers and their libraries.
+		expect(versao).toMatch(/^\d+\.\d+\.\d+$/);
+		for (const [nome, job] of Object.entries(jobs)) {
+			const container =
+				typeof job?.container === "string" ? { image: job.container } : job?.container;
+			expect(container?.image, nome).toBe(`mcr.microsoft.com/playwright:v${String(versao)}-noble`);
+			expect(commands(job), nome).not.toContain("playwright install");
+			expect(commands(job), nome).not.toContain("apt-get");
+		}
+	});
+
+	test("keep their own Bun cache: a host cache unpacks outside the container's paths", () => {
+		const chaves = workflow(".github/workflows/ci.yml").jobs;
+		const chave = (job: Job | undefined) =>
+			String(job?.steps.find((step) => step.with?.path === "~/.bun/install/cache")?.with?.key);
+		expect(chave(jobs["ci.yml e2e"])).toMatch(/^bun-playwright-/);
+		for (const nome of ["verify", "integration"])
+			expect(chave(chaves[nome]), nome).not.toMatch(/^bun-playwright-/);
+	});
+
+	test("reach the database and Mailpit by service name, as a container job must", () => {
+		for (const [nome, job] of Object.entries(jobs)) {
+			const servicos = Object.keys(job?.services ?? {});
+			expect(servicos, nome).toContain(job?.env?.DB_HOST);
+			expect(servicos, nome).toContain(job?.env?.CRM_SMTP_HOST);
+			expect(servicos, nome).toContain(new URL(job?.env?.MAILPIT_URL ?? "http://x").hostname);
+		}
 	});
 });
 
@@ -415,6 +472,26 @@ describe("deploy.yml", () => {
 		expect(deploy().jobs.servidor?.if).toContain("needs.imagens.result == 'skipped'");
 	});
 
+	test("fails before building when a value baked into the panel image is empty", () => {
+		const passos = deploy().jobs.imagens?.steps ?? [];
+		const guarda = passos.findIndex((step) => (step.run ?? "").includes("check-build-values.ts"));
+		const painel = passos.findIndex((step) => step.name === "Panel");
+		const api = passos.findIndex((step) => step.name === "API");
+		expect(guarda).toBeGreaterThan(-1);
+		expect(guarda).toBeLessThan(Math.min(painel, api));
+		const run = passos[guarda]?.run ?? "";
+		for (const nome of [
+			"NEXT_PUBLIC_GOOGLE_MAPS_API_KEY",
+			"NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID",
+			"NEXT_PUBLIC_SITE_URL",
+		])
+			expect(run).toContain(nome);
+		// The guard checks the same expressions the panel build receives.
+		const argumentos = String(passos[painel]?.with?.["build-args"]).split("\n");
+		for (const [nome, valor] of Object.entries(passos[guarda]?.env ?? {}))
+			expect(argumentos, nome).toContain(`${nome}=${valor}`);
+	});
+
 	test("pins the server's host key and copies the deploy files of the same version", () => {
 		const servidor = deploy().jobs.servidor;
 		const checkout = servidor?.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
@@ -610,6 +687,18 @@ describe("deploy.yml", () => {
 				expect(status).toBe(0);
 				expect(posicao(comandos, "backup.sh TZ=America/Sao_Paulo")).toBeGreaterThanOrEqual(0);
 				expect(posicao(comandos, "backup.sh")).toBeLessThan(posicao(comandos, " pull"));
+			});
+
+			test("reloads Caddy after the services are up, so a new Caddyfile takes effect", () => {
+				// The Caddyfile is a bind mount: Compose does not recreate an unchanged Caddy container,
+				// and Caddy reads the file only at start or on reload.
+				const { status, comandos } = rodarNoServidor({ bancoNoAr: true, tabelas: 30 });
+				expect(status).toBe(0);
+				const recarga = posicao(
+					comandos,
+					"exec -T caddy caddy reload --config /etc/caddy/Caddyfile",
+				);
+				expect(recarga).toBeGreaterThan(posicao(comandos, " up -d"));
 			});
 
 			test("stops before pulling and keeps the current version when the backup fails", () => {

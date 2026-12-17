@@ -1,4 +1,7 @@
-export const metadata = { title: "Política de privacidade" };
+export const metadata = {
+	title: "Política de privacidade",
+	alternates: { canonical: "/site/privacidade" },
+};
 
 /**
  * Privacy policy of the showcase.
