@@ -2,7 +2,7 @@
 
 Internal real-estate CRM (listings, contacts, closings, public showcase) for a single agency. User-facing text and domain code are in Brazilian Portuguese (pt-BR); keep that language for identifiers, messages, and UI. Tooling, contributor docs, and commits are in English.
 
-**Not live yet.** There is no production deployment and no backwards-compatibility requirement. Schema, API contracts, routes, file layout, and dependencies may change freely when the work justifies it. Prefer the clean change over a shim, alias, or deprecation path. Exception: keep the mapping in the Imobzi import scripts working, since it migrates real agency data. The system goes live when real agency data is first loaded into production (M1-07, `deploy/PRODUCAO.md` 1.2): remove this paragraph then.
+**Live since 2026-12-17.** Production holds the agency's real data (M1-07, `deploy/PRODUCAO.md` 2.7). Migrations never lose data: they are append-only, convert existing rows when the schema changes, and are never squashed; never re-create a database to apply a change. Before merging a migration that touches real data (renames, type changes, back-fills, deletions), run it on a production backup restored to a local stack (`deploy/PRODUCAO.md` 8.5 and 9). The panel and the API deploy together, so API contracts, routes, file layout and dependencies may still change without shims or deprecation paths.
 
 ## Layout
 
@@ -59,7 +59,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 - Commits: English Conventional Commits (`feat(api): ...`), one logical change each. Do not commit unless asked.
 - Changelog: add what people notice under `## [Unreleased]` in `CHANGELOG.md`, in the same PR. Never write a version heading or bump `version` by hand, and never reach 1.0.0 (`docs/plan/decisions/releases.md`).
 - Branches: work on a branch from `dev` and merge through a PR into `dev`; `main` only takes PRs from `dev` (`docs/plan/decisions/branches.md`). Never push to `main`.
-- Migrations: change the Drizzle schema in `packages/database/src/schema`, run `bun run db:generate`, review and commit the generated SQL (CI fails without it). Never edit an applied migration. Functions, triggers and data go in a custom migration (`drizzle-kit generate --custom`). Before go-live migrations may be squashed into a new baseline, but say so first, since local databases then need re-creating.
+- Migrations: change the Drizzle schema in `packages/database/src/schema`, run `bun run db:generate`, review and commit the generated SQL (CI fails without it). Never edit an applied migration. Functions, triggers and data go in a custom migration (`drizzle-kit generate --custom`). Never squash migrations or rewrite the baseline (see **Live since** above).
 - API layering: routes wire HTTP, controllers parse requests and shape responses, services hold business rules, SQL stays parameterized.
 - API errors use `{ sucesso: false, mensagem }`. Handle errors at the boundary; do not catch just to log and rethrow.
 - Readable code, enforced in every workspace by the root `eslint.config.mjs`: names of at least three characters that say what the value is (`evento`, not `e`; `contato`, not `c`; `ctx`, `req`, `res`, `id`, `db` are fine), no index loops when an array method or `for...of` reads better, `async`/`await` with `try`/`catch` instead of `.then()`/`.catch()` chains, `catch (erro)` (or `falha` where `erro` is already a React state), named columns instead of `SELECT *`. `eslint-disable` comments are ignored and reported.

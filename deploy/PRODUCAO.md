@@ -83,7 +83,7 @@ Em duas etapas:
 1. **Agora:** crie `A crm` com o IPv4 do servidor e `AAAA crm` com o IPv6 (no servidor, `ip -6 addr show scope global`: o endereço depois de `inet6`, sem o `/64`), os dois DNS only e TTL `Auto`. Nos registros `@` e `www` atuais, se estiverem DNS only com outro TTL, mude para `Auto`, para a troca da etapa 2 valer rápido; com nuvem laranja, não há o que mudar.
 2. **Depois da importação dos dados reais** (M1-07) e do primeiro backup, ou antes, se a vitrine vazia for melhor que uma página de erro: troque `@` (A/AAAA) e `www` para o IP do servidor, DNS only, um registro de cada tipo (apague os outros). Quando `dig +short garciaimoveis.com.br` mostrar o IP do servidor, defina `VERIFICAR_SITE=sim` no ambiente `producao` do GitHub (2.2) para o workflow passar a conferir o site.
 
-   A importação dos dados reais é a entrada no ar do sistema: na mesma hora, remova o parágrafo **Not live yet** do `AGENTS.md` (num PR para `dev`). A partir dela, esquema e contratos da API precisam continuar compatíveis com os dados de produção.
+   A importação dos dados reais, em 17/12/2026, foi a entrada no ar do sistema. Desde então as migrações nunca perdem dados (regras no `AGENTS.md`, parágrafo **Live since**).
 
 **Não altere** os registros de e-mail (MX, SPF, DKIM, DMARC) nem os de verificação do Google. Conferir: `dig +short crm.garciaimoveis.com.br`; se continuar vazio logo depois da troca, consulte direto um dos servidores novos (`dig +short crm.garciaimoveis.com.br @SERVIDOR_NOVO`): o provedor de internet guarda a resposta "não existe" por até 30 minutos. O Caddy só obtém o certificado de cada nome depois que ele aponta para o servidor; até a etapa 2, o log do Caddy mostra falhas para `garciaimoveis.com.br`, e isso é esperado.
 
@@ -165,6 +165,8 @@ O comando só funciona com o banco sem usuários (a senha fica no histórico do 
 5. Configure o backup e confira o primeiro (seção 8). Só depois carregue dados reais (2.7) e mude o DNS do site.
 
 ### 2.7 Carga da produção: dados reais do Hermano (uma vez)
+
+**Feita em 17/12/2026**, com o pacote de 26/11 (o de 17/12 só acrescentava um contato de teste): 87 imóveis, 1.254 fotos no servidor, 337 contatos.
 
 A carga leva para a produção os imóveis, contatos e fotos da cópia do Hermano, **sem anonimizar**: a produção é o único lugar fora do seu computador onde esses dados podem ficar. Ela roda uma vez, sobre a produção ainda sem imóveis nem contatos, e recusa rodar de novo.
 
@@ -308,7 +310,7 @@ Depois da conferência do agente:
    ```
 
 2. Avise a equipe e o Hermano: a partir de agora, só a produção.
-3. Mude o DNS do site (1.2).
+3. Se o DNS do site ainda não aponta para o servidor, mude-o (1.2, etapa 2).
 
 ## 3. Atualização regular
 
