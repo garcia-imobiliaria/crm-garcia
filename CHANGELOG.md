@@ -4,6 +4,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- The public site can be found on Google: it has a sitemap, canonical addresses and link previews for WhatsApp and social media.
+
+### Fixed
+
+- The site's buttons stay readable when the mouse is over them, and the "Quem somos" contact buttons are aligned.
+- The "Conversar com a Garcia" button on an empty search opens WhatsApp in a new tab.
+- The property page shows the area as "474,94 m²", like the cards.
+- The site lives only on garciaimoveis.com.br: the copy under crm.garciaimoveis.com.br/site now redirects there, and unknown site addresses show the site's own "page not found" instead of the CRM login.
+
 ## [0.2.1] - 2026-12-17
 
 ### Fixed
