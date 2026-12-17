@@ -2,6 +2,7 @@
 // armazenamento. A primeira foto da galeria é a capa.
 import { podeVerEvento } from "../acesso/acessoArquivo";
 import { gestao, podeVer } from "../acesso/acessoImoveis";
+import { EQUIPE, exigirPerfil } from "../acesso/perfis";
 import { prepararFoto, tipoDaImagem } from "../armazenamento/conteudo";
 import * as armazenamento from "../armazenamento/servico";
 import * as arquivoRepositorio from "../arquivo/repositorio";
@@ -86,6 +87,7 @@ export async function enviarFoto(
 	imovelId: string,
 	foto: { conteudo: unknown; mime: string },
 ) {
+	exigirPerfil(usuario, ...EQUIPE, "marketing");
 	const tipo = tipoDaImagem(foto.conteudo, foto.mime);
 	if (!tipo || !(foto.conteudo instanceof Uint8Array))
 		throw new ErroDominio("Envie uma imagem JPEG, PNG ou WebP válida de até 10 MB.");
@@ -126,6 +128,7 @@ export async function enviarFoto(
  * @returns A galeria reordenada.
  */
 export async function ordenarFotos(usuario: Usuario, imovelId: string, ids: unknown) {
+	exigirPerfil(usuario, ...EQUIPE, "marketing");
 	if (!listaDeIds(ids, 0)) throw new ErroDominio("Informe a lista de fotos sem repetições.");
 	return emTransacao(async ({ banco }) => {
 		await autorizar(banco, usuario, imovelId);
@@ -153,6 +156,7 @@ export async function renomearFoto(
 	fotoId: string,
 	titulo: unknown,
 ) {
+	exigirPerfil(usuario, ...EQUIPE, "marketing");
 	if (!UUID.test(fotoId) || typeof titulo !== "string" || titulo.length > 160)
 		throw new ErroDominio("Informe um título de até 160 caracteres.");
 	return emTransacao(async ({ banco }) => {
@@ -203,6 +207,7 @@ async function removerDaGaleria(
  * @returns A galeria restante.
  */
 export async function removerFoto(usuario: Usuario, imovelId: string, fotoId: string) {
+	exigirPerfil(usuario, ...EQUIPE, "marketing");
 	if (!UUID.test(fotoId)) throw new ErroDominio("Foto inválida.");
 	return removerDaGaleria(
 		usuario,
@@ -222,6 +227,7 @@ export async function removerFoto(usuario: Usuario, imovelId: string, fotoId: st
  * @returns A galeria restante.
  */
 export async function removerFotos(usuario: Usuario, imovelId: string, ids: unknown) {
+	exigirPerfil(usuario, ...EQUIPE, "marketing");
 	if (!listaDeIds(ids, 1)) throw new ErroDominio("Selecione as fotos sem repetições.");
 	return removerDaGaleria(
 		usuario,

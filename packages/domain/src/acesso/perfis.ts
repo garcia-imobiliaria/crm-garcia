@@ -4,6 +4,12 @@ import type { Perfil } from "@crm/shared";
 
 import type { Usuario } from "../comum/tipos";
 
+/** Gestão: administrador e gerente. */
+export const GESTAO = ["administrador", "gerente"] as const satisfies readonly Perfil[];
+
+/** Equipe de vendas: a gestão e os corretores. */
+export const EQUIPE = [...GESTAO, "corretor"] as const satisfies readonly Perfil[];
+
 /** Operação recusada porque o perfil do usuário não está entre os permitidos. */
 export class ErroPermissao extends ErroDominio {
 	constructor() {

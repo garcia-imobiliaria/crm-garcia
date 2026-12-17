@@ -145,7 +145,7 @@ router.get(
 	contratos.documento,
 );
 
-router.get("/opcoes-cadastro", autorizar("administrador", "gerente", "corretor"), opcoesCadastro);
+router.get("/opcoes-cadastro", opcoesCadastro);
 router.post("/contatos", autorizar("administrador", "gerente", "corretor"), contatos.salvar);
 router.put(
 	"/contatos/:id",
@@ -175,7 +175,6 @@ router.put(
 );
 router.post(
 	"/imoveis/:id/documentos",
-	autorizar("administrador", "gerente", "corretor"),
 	validarId,
 	express.raw({ type: "application/pdf", limit: "10mb" }),
 	documentosImovel.anexar,
@@ -195,50 +194,24 @@ router.post(
 	solicitacoes.revisarEdicao,
 );
 
-router.post(
-	"/imoveis/:id/fotos/remover",
-	autorizar("administrador", "gerente", "corretor", "marketing"),
-	validarId,
-	fotos.removerLote,
-);
+router.post("/imoveis/:id/fotos/remover", validarId, fotos.removerLote);
 
 router.get("/fotos/:id", fotos.ler);
 router.post(
 	"/imoveis/:id/fotos",
-	autorizar("administrador", "gerente", "corretor", "marketing"),
 	validarId,
 	express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: LIMITE_FOTO }),
 	fotos.enviar,
 );
-router.put(
-	"/imoveis/:id/fotos/ordem",
-	autorizar("administrador", "gerente", "corretor", "marketing"),
-	validarId,
-	fotos.ordenar,
-);
-router.put(
-	"/imoveis/:id/fotos/:fotoId",
-	autorizar("administrador", "gerente", "corretor", "marketing"),
-	validarId,
-	fotos.renomear,
-);
-router.delete(
-	"/imoveis/:id/fotos/:fotoId",
-	autorizar("administrador", "gerente", "corretor", "marketing"),
-	validarId,
-	fotos.remover,
-);
+router.put("/imoveis/:id/fotos/ordem", validarId, fotos.ordenar);
+router.put("/imoveis/:id/fotos/:fotoId", validarId, fotos.renomear);
+router.delete("/imoveis/:id/fotos/:fotoId", validarId, fotos.remover);
 router.get("/caracteristicas", listarCaracteristicas);
-router.post("/imoveis", autorizar("administrador", "gerente", "corretor"), criarImovel);
+router.post("/imoveis", criarImovel);
 router.get("/imoveis", listarImoveis);
 router.get("/imoveis/:id", validarId, buscarImovel);
-router.put(
-	"/imoveis/:id",
-	autorizar("administrador", "gerente", "corretor"),
-	validarId,
-	atualizarImovel,
-);
-router.delete("/imoveis/:id", autorizar("administrador", "gerente"), validarId, removerImovel);
+router.put("/imoveis/:id", validarId, atualizarImovel);
+router.delete("/imoveis/:id", validarId, removerImovel);
 router.post(
 	"/imoveis/:id/solicitacoes-exclusao",
 	autorizar("corretor"),

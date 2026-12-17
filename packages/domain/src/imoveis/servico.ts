@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 
 import * as acesso from "../acesso/acessoImoveis";
+import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
@@ -85,6 +86,7 @@ export async function catalogo() {
  * @returns Contatos, usuários, imóveis e a cota de destaque.
  */
 export async function opcoesCadastro(usuario: Usuario) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const { banco } = conexaoPadrao();
 	const [contatos, usuarios, imoveis] = await Promise.all([
 		contatosRepositorio.contatosParaFormulario(banco, usuario),
@@ -104,6 +106,7 @@ export async function opcoesCadastro(usuario: Usuario) {
  * @returns O imóvel gravado, com os códigos das características.
  */
 export async function criarImovel(usuario: Usuario, entrada: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const {
 		fotos = [],
 		caracteristicas = [],
@@ -210,6 +213,7 @@ export async function fichaDoImovel(usuario: Usuario, id: string) {
  * @returns O imóvel atualizado, ou o pedido registrado (`pendente`).
  */
 export async function atualizarImovel(usuario: Usuario, id: string, entrada: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const dados = validarEntrada(entrada, true);
 	return emTransacao(async (conexao) => {
 		const atual = await repositorio.buscarImovel(conexao.banco, id, true);
@@ -232,6 +236,7 @@ export async function atualizarImovel(usuario: Usuario, id: string, entrada: unk
  * @param id - Id do imóvel.
  */
 export async function removerImovel(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, ...GESTAO);
 	const objetos = await emTransacao(async ({ banco }) => {
 		if (!(await repositorio.buscarImovel(banco, id, true)))
 			throw new ErroDominio("Imóvel não encontrado.", 404);
