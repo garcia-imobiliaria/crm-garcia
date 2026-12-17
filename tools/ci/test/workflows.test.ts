@@ -689,6 +689,18 @@ describe("deploy.yml", () => {
 				expect(posicao(comandos, "backup.sh")).toBeLessThan(posicao(comandos, " pull"));
 			});
 
+			test("reloads Caddy after the services are up, so a new Caddyfile takes effect", () => {
+				// The Caddyfile is a bind mount: Compose does not recreate an unchanged Caddy container,
+				// and Caddy reads the file only at start or on reload.
+				const { status, comandos } = rodarNoServidor({ bancoNoAr: true, tabelas: 30 });
+				expect(status).toBe(0);
+				const recarga = posicao(
+					comandos,
+					"exec -T caddy caddy reload --config /etc/caddy/Caddyfile",
+				);
+				expect(recarga).toBeGreaterThan(posicao(comandos, " up -d"));
+			});
+
 			test("stops before pulling and keeps the current version when the backup fails", () => {
 				const { status, saida, comandos, versao } = rodarNoServidor({
 					bancoNoAr: true,

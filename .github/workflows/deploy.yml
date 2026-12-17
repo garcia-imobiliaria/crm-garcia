@@ -171,6 +171,11 @@ jobs:
           crm up -d --wait --wait-timeout 300 --remove-orphans
           mv /etc/crm-garcia/versao.env.novo /etc/crm-garcia/versao.env
           versao=/etc/crm-garcia/versao.env
+          # O Caddyfile vem montado do disco: o Compose não recria o Caddy quando só ele muda, e o
+          # Caddy só lê o arquivo ao iniciar. A recarga aplica a versão nova sem derrubar conexões;
+          # com um Caddyfile inválido ela falha, o Caddy segue com a configuração anterior e a
+          # implantação para aqui.
+          crm exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile </dev/null
           echo "$(date -Is) $VERSAO" >> /opt/crm-garcia/implantacoes.log
           # Imagens sem contêiner, inclusive as de implantações anteriores (têm tag, então -a). Uma
           # reversão baixa de novo do registro.
