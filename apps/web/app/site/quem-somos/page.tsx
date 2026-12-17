@@ -65,12 +65,14 @@ export default function QuemSomos() {
 				<h2>Venha conversar com a Garcia</h2>
 				<p>Avenida Senador Ruy Carneiro, Sala 101 — Manaíra — João Pessoa — PB.</p>
 				<p>Garcia Negócios Imobiliários LTDA · CRECI: 007-J</p>
-				<a className="g-button" href={contato()} target="_blank" rel="noopener noreferrer">
-					Falar com nossa equipe ↗
-				</a>{" "}
-				<Link className="g-text-link" href="/site#imoveis">
-					Conhecer os imóveis →
-				</Link>
+				<div className="g-actions">
+					<a className="g-button" href={contato()} target="_blank" rel="noopener noreferrer">
+						Falar com nossa equipe ↗
+					</a>
+					<Link className="g-text-link" href="/site#imoveis">
+						Conhecer os imóveis →
+					</Link>
+				</div>
 			</section>
 		</main>
 	);

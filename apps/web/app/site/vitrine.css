@@ -93,6 +93,12 @@
 	font-size: 16px;
 	margin: 25px 0;
 }
+.g-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px 24px;
+}
 .g-text-link {
 	display: inline-flex;
 	gap: 35px;

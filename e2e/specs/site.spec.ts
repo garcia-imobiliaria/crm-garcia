@@ -122,3 +122,14 @@ test("botões do site mantêm o texto legível com o mouse em cima e com foco", 
 		expect(await contraste(botao), `${nome.source} com foco`).toBeGreaterThanOrEqual(4.5);
 	}
 });
+
+test("quem somos: o botão de contato e o link dos imóveis ficam alinhados e separados", async ({
+	page,
+}) => {
+	await page.goto("/site/quem-somos");
+	const botao = await page.getByRole("link", { name: /Falar com nossa equipe/ }).boundingBox();
+	const link = await page.getByRole("link", { name: /Conhecer os imóveis/ }).boundingBox();
+	if (!botao || !link) throw new Error("botão ou link fora da tela");
+	expect(link.x - (botao.x + botao.width)).toBeGreaterThanOrEqual(12);
+	expect(Math.abs(link.y + link.height / 2 - (botao.y + botao.height / 2))).toBeLessThanOrEqual(2);
+});
