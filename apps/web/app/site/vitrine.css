@@ -324,6 +324,13 @@
 	color: var(--g-green);
 	border-color: #edf2df;
 }
+/* O hover geral escurece o fundo; no botão claro o texto é verde e sumiria nele. */
+.garcia-site .g-button-light:hover,
+.garcia-site .g-button-light:focus-visible {
+	background: #ffffff;
+	border-color: #ffffff;
+	color: var(--g-green);
+}
 .g-footer {
 	max-width: 1440px;
 	margin: auto;
