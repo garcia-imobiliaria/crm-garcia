@@ -3,6 +3,7 @@
 import { AGREEMENT_DOCUMENTS_MAX, AGREEMENT_KINDS, agreementDocumentCategory } from "@crm/shared";
 
 import { gestao } from "../acesso/acessoImoveis";
+import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { restricaoUnicaViolada } from "../comum/erros";
@@ -121,6 +122,7 @@ export async function salvarContrato(
 	id?: string,
 	versao?: unknown,
 ) {
+	exigirPerfil(usuario, ...EQUIPE);
 	if (id && !Number.isInteger(versao)) throw new ErroContrato("Informe a versão do contrato.");
 	const validado = validarContrato(entrada);
 	try {
@@ -169,6 +171,7 @@ export async function salvarContrato(
  * @returns As linhas da lista.
  */
 export async function listarContratos(usuario: Usuario, modalidade?: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	if (modalidade && !AGREEMENT_KINDS.some((tipo) => tipo === modalidade))
 		throw new ErroContrato("Modalidade inválida.");
 	const conexao = conexaoPadrao();
@@ -240,6 +243,7 @@ export async function listarContratos(usuario: Usuario, modalidade?: string) {
  * @returns O detalhe.
  */
 export async function detalharContrato(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const conexao = conexaoPadrao();
 	const contrato = await obter(conexao, usuario, id);
 	return {
@@ -255,9 +259,12 @@ export async function detalharContrato(usuario: Usuario, id: string) {
 /**
  * Configuração padrão dos novos contratos de locação.
  *
+ * @param usuario - Usuário autenticado.
+ *
  * @returns A configuração.
  */
-export function lerConfiguracao() {
+export function lerConfiguracao(usuario: Usuario) {
+	exigirPerfil(usuario, ...EQUIPE);
 	return repositorio.lerConfiguracao(conexaoPadrao().banco);
 }
 
@@ -270,6 +277,7 @@ export function lerConfiguracao() {
  * @returns A configuração gravada.
  */
 export async function gravarConfiguracao(usuario: Usuario, entrada: unknown) {
+	exigirPerfil(usuario, ...GESTAO);
 	const corpo: Record<string, unknown> =
 		typeof entrada === "object" && entrada !== null ? { ...entrada } : {};
 	const versao = corpo.versao;
@@ -304,6 +312,7 @@ export async function documentoDaVersao(
 	id: string,
 	pedido: { formato: string; versao?: string; tipo?: unknown },
 ): Promise<Documento> {
+	exigirPerfil(usuario, ...GESTAO);
 	const conexao = conexaoPadrao();
 	const contrato = await obter(conexao, usuario, id);
 	const versao = pedido.versao === undefined ? contrato.versao : Number(pedido.versao);
@@ -354,6 +363,7 @@ export async function anexarDocumento(
 	id: string,
 	arquivo: { mime: string; conteudo: unknown; nome: string | undefined; categoria?: unknown },
 ) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const categoria = agreementDocumentCategory.safeParse(arquivo.categoria ?? "contrato");
 	if (!categoria.success) throw new ErroContrato("Selecione um tipo de documento válido.");
 	const { mime, conteudo } = arquivo;
@@ -416,6 +426,7 @@ export async function documentoDoContrato(
 	documentoId: string,
 	formato?: unknown,
 ): Promise<Documento> {
+	exigirPerfil(usuario, ...GESTAO);
 	const conexao = conexaoPadrao();
 	const contrato = await obter(conexao, usuario, id);
 	if (!UUID.test(documentoId)) throw new ErroContrato("Arquivo não encontrado.", 404);
@@ -443,6 +454,7 @@ export async function documentoDoContrato(
  * @param versao - Versão que a pessoa viu, para confirmar a exclusão.
  */
 export async function excluirContrato(usuario: Usuario, id: string, versao: unknown) {
+	exigirPerfil(usuario, ...GESTAO);
 	const numero = Number(versao);
 	if (!Number.isInteger(numero))
 		throw new ErroContrato("Informe a versão do contrato para confirmar a exclusão.");
@@ -457,6 +469,7 @@ export async function excluirContrato(usuario: Usuario, id: string, versao: unkn
 /**
  * Modelo Word editável, sem dados de cadastros.
  *
+ * @param usuario - Usuário autenticado.
  * @param modalidade - Modalidade pedida.
  * @param garantia - Garantia pedida (locação).
  * @param tipo - `administracao` para o contrato de administração da locação.
@@ -464,10 +477,12 @@ export async function excluirContrato(usuario: Usuario, id: string, versao: unkn
  * @returns O documento.
  */
 export async function documentoModeloBase(
+	usuario: Usuario,
 	modalidade: unknown,
 	garantia: unknown,
 	tipo?: unknown,
 ): Promise<Documento> {
+	exigirPerfil(usuario, ...GESTAO);
 	if (tipo === "administracao") {
 		if (modalidade !== "locacao")
 			throw new ErroContrato("Administração disponível apenas para locação.");
@@ -501,6 +516,7 @@ export async function documentoVistoria(
 	id: string,
 	formato: string,
 ): Promise<Documento> {
+	exigirPerfil(usuario, ...GESTAO);
 	if (formato !== "xlsx" && formato !== "pdf") throw new ErroContrato("Formato inválido.");
 	const conexao = conexaoPadrao();
 	const contrato = await obter(conexao, usuario, id);
@@ -547,7 +563,7 @@ export async function excluirDocumento(
 	documentoId: string,
 	confirmado: boolean,
 ): Promise<void> {
-	if (!gestao(usuario)) throw new ErroContrato("Acesso negado.", 403);
+	exigirPerfil(usuario, ...GESTAO);
 	if (!confirmado) throw new ErroContrato("Confirme a exclusão do documento.");
 	if (!UUID.test(documentoId)) throw new ErroContrato("Arquivo não encontrado.", 404);
 	const objetoId = await emTransacao(async (conexao) => {

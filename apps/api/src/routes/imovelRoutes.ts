@@ -82,40 +82,27 @@ router.get("/contatos/:id", validarId, contatos.detalhe);
 router.post("/contatos/:id/historico", validarId, contatos.historico);
 router.post("/contatos/:id/vinculos", validarId, contatos.vincular);
 
-const gestaoContratos = autorizar("administrador", "gerente");
-const equipeContratos = autorizar("administrador", "gerente", "corretor");
 // As rotas fixas vêm antes das de `:id`.
-router.get("/contratos/proprios", gestaoContratos, contratos.proprios);
-router.put("/contratos/proprios", gestaoContratos, contratos.proprios);
-router.get("/contratos/modelo-base", gestaoContratos, contratos.modeloBase);
-router.get("/contratos/configuracao", equipeContratos, contratos.configuracao);
-router.put("/contratos/configuracao", gestaoContratos, contratos.configuracao);
-router.get("/contratos", equipeContratos, contratos.listar);
-router.post("/contratos", equipeContratos, contratos.salvar);
-router.get("/contratos/:id", equipeContratos, validarId, contratos.detalhe);
-router.put("/contratos/:id", equipeContratos, validarId, contratos.salvar);
-router.delete("/contratos/:id", gestaoContratos, validarId, contratos.excluir);
-router.get("/contratos/:id/vistoria/:formato", gestaoContratos, validarId, contratos.vistoria);
-router.get("/contratos/:id/baixar/:formato", gestaoContratos, validarId, contratos.baixar);
+router.get("/contratos/proprios", contratos.proprios);
+router.put("/contratos/proprios", contratos.proprios);
+router.get("/contratos/modelo-base", contratos.modeloBase);
+router.get("/contratos/configuracao", contratos.configuracao);
+router.put("/contratos/configuracao", contratos.configuracao);
+router.get("/contratos", contratos.listar);
+router.post("/contratos", contratos.salvar);
+router.get("/contratos/:id", validarId, contratos.detalhe);
+router.put("/contratos/:id", validarId, contratos.salvar);
+router.delete("/contratos/:id", validarId, contratos.excluir);
+router.get("/contratos/:id/vistoria/:formato", validarId, contratos.vistoria);
+router.get("/contratos/:id/baixar/:formato", validarId, contratos.baixar);
 router.post(
 	"/contratos/:id/documentos",
-	equipeContratos,
 	validarId,
 	express.raw({ type: [...AGREEMENT_DOCUMENT_TYPES], limit: "10mb" }),
 	contratos.anexar,
 );
-router.delete(
-	"/contratos/:id/documentos/:documentoId",
-	gestaoContratos,
-	validarId,
-	contratos.excluirDocumento,
-);
-router.get(
-	"/contratos/:id/documentos/:documentoId",
-	gestaoContratos,
-	validarId,
-	contratos.documento,
-);
+router.delete("/contratos/:id/documentos/:documentoId", validarId, contratos.excluirDocumento);
+router.get("/contratos/:id/documentos/:documentoId", validarId, contratos.documento);
 
 router.get("/opcoes-cadastro", opcoesCadastro);
 router.post("/contatos", contatos.salvar);

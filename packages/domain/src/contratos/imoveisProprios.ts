@@ -3,6 +3,7 @@
 // esses imóveis; contratos e versões gravadas não mudam.
 import { ownedPropertySettings } from "@crm/shared";
 
+import { exigirPerfil, GESTAO } from "../acesso/perfis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 
 import * as repositorio from "./repositorio";
@@ -62,9 +63,12 @@ export async function carregarProprios(banco: Banco, travar = false): Promise<Ow
 /**
  * Configuração de imóveis próprios, para a gestão.
  *
+ * @param usuario - Usuário autenticado.
+ *
  * @returns A configuração completa.
  */
-export function lerImoveisProprios(): Promise<OwnedPropertyData> {
+export function lerImoveisProprios(usuario: Usuario): Promise<OwnedPropertyData> {
+	exigirPerfil(usuario, ...GESTAO);
 	return carregarProprios(conexaoPadrao().banco);
 }
 
@@ -100,6 +104,7 @@ export async function gravarImoveisProprios(
 	usuario: Usuario,
 	entrada: unknown,
 ): Promise<OwnedPropertyData> {
+	exigirPerfil(usuario, ...GESTAO);
 	const recebido = ownedPropertySettings.safeParse(entrada);
 	if (!recebido.success) throw new ErroContrato("Revise a seleção dos imóveis próprios.");
 	const { versao, regras } = recebido.data;
