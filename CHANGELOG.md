@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- The 0.2.2 address changes take effect: the site only on garciaimoveis.com.br, its robots.txt and sitemap, and its own "page not found". Deploys now reload the web server's routing, which they kept from the first start.
+
 ## [0.2.2] - 2026-12-17
 
 ### Added
