@@ -33,7 +33,7 @@ test("ficha abre edição em página própria e oferece seleção por cartões",
 	await entrar(page, "gerente");
 	await page.goto(`/mapeamento?area=${id}`);
 	await expect(page.getByRole("heading", { name: "Preços e medidas" })).toBeVisible();
-	await page.getByRole("link", { name: "Editar ficha da área" }).click();
+	await page.getByRole("link", { name: "Adicionar dados da área" }).click();
 	await expect(page).toHaveURL(new RegExp(`/mapeamento/${id}/editar`));
 	await expect(page.getByLabel("Título", { exact: true })).toHaveValue("Terreno da interface");
 	await expect(page.getByText("Permissão de visualizar", { exact: true })).toBeVisible();
