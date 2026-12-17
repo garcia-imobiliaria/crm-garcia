@@ -31,7 +31,7 @@ Bun (version in `.bun-version`) is the runtime and package manager, with workspa
 | `bun run lint` | ESLint (all workspaces) |
 | `bun run check` | Type-check (`bun check`, all workspaces) |
 | `bun run test` | Unit tests |
-| `bun run test:integration` | Panel + API over `/api/*` (`test/stack`) and in-process cases (builds first, needs `db:up`) |
+| `bun run test:integration` | Panel + API over `/api/*` (`test/stack`), in-process cases, and domain operations on a throwaway database (builds first, needs `db:up`) |
 | `bun run test:smoke` | Built panel + API over HTTP (builds first, needs `db:up`) |
 | `bun run test:e2e` | Playwright browser flows (builds first, needs `db:up`) |
 | `bun run test:ambiente` | Built panel with seeded data on http://localhost:3201 for looking at the app ([docs/qa/README.md](docs/qa/README.md)) |

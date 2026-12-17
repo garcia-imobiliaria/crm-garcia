@@ -170,6 +170,7 @@ jobs:
       - run: bun run build
       - run: bun run --filter @crm/api test:stack
       - run: bun run --filter @crm/api test:integration
+      - run: bun run --filter @crm/domain test:integration
       - run: bun run --filter @crm/api test:smoke
 
   e2e:
