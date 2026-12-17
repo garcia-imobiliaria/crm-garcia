@@ -151,7 +151,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 							<div className="g-empty">
 								<h3>Ainda não encontramos o seu próximo endereço.</h3>
 								<p>Experimente outros filtros ou conte à nossa equipe o que você procura.</p>
-								<a href={contato()} className="g-button">
+								<a href={contato()} className="g-button" target="_blank" rel="noopener noreferrer">
 									Conversar com a Garcia
 								</a>
 							</div>

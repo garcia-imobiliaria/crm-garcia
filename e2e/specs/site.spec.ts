@@ -64,3 +64,12 @@ test("imóvel publicado aparece na vitrine com foto e sem dados internos", async
 		page.getByRole("heading", { name: "Este imóvel não está disponível na vitrine." }),
 	).toBeVisible();
 });
+
+test("busca sem resultado: o contato abre o WhatsApp em outra aba", async ({ page }) => {
+	await page.goto("/site?busca=nenhum-imovel-com-este-texto");
+	await expect(page.getByText("Ainda não encontramos o seu próximo endereço.")).toBeVisible();
+	const contato = page.getByRole("link", { name: "Conversar com a Garcia" });
+	await expect(contato).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+	await expect(contato).toHaveAttribute("target", "_blank");
+	await expect(contato).toHaveAttribute("rel", /noopener/);
+});
