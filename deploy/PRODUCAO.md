@@ -164,24 +164,68 @@ O comando só funciona com o banco sem usuários (a senha fica no histórico do 
 4. Configure o monitor (seção 7).
 5. Configure o backup e confira o primeiro (seção 8). Só depois carregue dados reais (2.7) e mude o DNS do site.
 
-### 2.7 Dados reais do Hermano (uma vez)
+### 2.7 Carga da produção: dados reais do Hermano (uma vez)
 
-Os dados vêm da cópia do Hermano, **sem anonimizar**: a produção é o único lugar fora desta máquina onde eles podem ficar. A carga é para o banco novo: ela recusa uma produção que já tem imóveis ou contatos. Ela roda uma vez, depois da revisão com o Hermano (M1-10) e das correções (M1-11).
+A carga leva para a produção os imóveis, contatos e fotos da cópia do Hermano, **sem anonimizar**: a produção é o único lugar fora do seu computador onde esses dados podem ficar. Ela roda uma vez, sobre a produção ainda sem imóveis nem contatos, e recusa rodar de novo.
 
-**A virada é num dia só.** O Hermano para de usar a cópia dele e manda um pacote novo, igual ao `.7z` de 26/11/2026: o despejo, a pasta `fotos/` e o `manifesto-fotos.csv`, com o manifesto cobrindo também as fotos que ele enviou depois (as que não estão no Imobzi). Ele **não** pode migrar a cópia: o script recusa uma cópia que não esteja na migração 0010 (mais as do ramo `Cadastro`). No mesmo dia você roda esta seção, e a equipe passa a usar só a produção. O DNS do site muda depois de conferir as fotos (1.2). Só dá para voltar atrás até a conferência (passo 5): até lá, o backup do passo 3 restaura o banco vazio (8.5) e a carga pode rodar de novo; depois, qualquer correção é feita pelo painel.
+**A virada é num dia só.** A partir do momento em que o Hermano gera o pacote, ninguém mexe mais na cópia dele. No mesmo dia você roda as fases C a E, e a equipe passa a usar só a produção.
+
+| Fase | Onde | Quando |
+| --- | --- | --- |
+| A. Pedir o pacote | mensagem ao Hermano | no dia (ou na véspera) |
+| B. Preparar a produção | painel | antes da fase D |
+| C. Preparar a carga | seu computador | quando o pacote chegar |
+| D. Carregar | servidor (e o seu computador para enviar os arquivos) | logo depois da C |
+| E. Conferir | painel, servidor e agente | logo depois da D |
+| F. Limpar e mudar o DNS | seu computador e DNS | depois da conferência do agente |
+
+**Até a conferência (fase E) dá para voltar atrás:** o backup do passo D1 restaura a produção vazia, e a carga roda de novo. Depois dela, qualquer correção é feita pelo painel ou por uma migração.
 
 O que muda em relação à cópia:
 
-- As fotos dos imóveis passam a ficar no servidor (volume `uploads`, prefixo `producao/`), preparadas como um envio pelo painel. Uma foto sem arquivo baixado continua no link do Imobzi.
-- As 3 fotos de contatos, que estavam dentro do banco, também vão para o volume `uploads`.
-- As tabelas do cadastro público (ramo `Cadastro`, que nunca virou PR) ficam fora.
-- As contas da cópia ficam inativas (os registros delas continuam apontando para elas). As contas da produção são mantidas; se uma tiver o mesmo e-mail de uma importada, fica com o nome, a senha e o perfil da produção, e com os registros da importada.
+- As fotos dos imóveis passam a ficar no servidor (volume `uploads`, prefixo `producao/`). Uma foto sem arquivo baixado continua no link do Imobzi.
+- As fotos de contatos, que estavam dentro do banco, também vão para o volume `uploads`.
+- As tabelas do cadastro público (ramo `Cadastro`, que nunca virou PR) ficam de fora.
+- As contas da cópia entram inativas, e os registros continuam apontando para elas. As contas da produção são mantidas; uma conta da produção com o mesmo e-mail de uma conta da cópia fica com os registros dela (fase B).
 
-**Antes, no painel:** crie, em **Administrador**, a conta de cada pessoa da cópia que continua na equipe, com o **mesmo e-mail** que ela tem na cópia (o Hermano: `hermanojneto@gmail.com`). Assim os registros dela ficam ligados à conta nova. A conta de exemplo `voce@garciaimoveis.com.br` fica inativa e não precisa ser criada. A conta `garcia@garciaimoveis.com.br` é a do administrador principal e não tem registros da cópia.
+#### Ensaio (opcional, a qualquer momento)
 
-**Nesta máquina** (Docker e `pg_dump` 18; pastas fora do repositório):
+A fase C sozinha é um ensaio seguro: nada sai do seu computador. Rode-a com qualquer pacote, confira o resumo e depois apague o que ela gerou (`docker rm -f crm-copia-pg18` e `rm -rf ~/copia-hermano/producao`).
 
-1. Extraia o pacote para `~/copia-hermano` e restaure a cópia num PostgreSQL 18 só local:
+#### A. Pedir o pacote ao Hermano
+
+Peça a ele um pacote **igual ao `.7z` de 26/11/2026**:
+
+- `crm-imobzi.dump`: o despejo do banco, em formato custom, com `pg_dump` 18 e as opções `--no-owner --no-privileges`;
+- `fotos/` e `manifesto-fotos.csv`, gerados do mesmo jeito que da outra vez;
+- o `LEIA-ME.txt` com as contagens.
+
+E combine com ele:
+
+- **Parar de usar a cópia** a partir do momento em que gerar o pacote. O que for cadastrado nela depois se perde.
+- **Não atualizar o código nem rodar migrações** na cópia. O script recusa uma cópia que não esteja na migração 0010 (mais as do ramo `Cadastro`).
+- **Avisar se enviou fotos pelo painel dele** depois de 26/11 (fotos que ficam na pasta de uploads, e não num link do Imobzi). O script não leva essas fotos e para sem gravar nada; nesse caso, avise o agente antes de continuar.
+- Enviar numa pasta privada, com a senha por outro canal, como da outra vez.
+
+#### B. Preparar a produção (painel)
+
+1. Confira que a produção está pronta: a 2.6 foi feita, e o backup está configurado e conferido (seção 8).
+2. Confira que **não há imóveis nem contatos** na produção. Se sobrou um contato do teste da 2.6, exclua; senão a carga recusa e avisa.
+3. Em **Administrador**, crie a conta de cada pessoa da cópia que continua na equipe, com o **mesmo e-mail** que ela tem na cópia. O Hermano: `hermanojneto@gmail.com`. Assim os registros dela ficam ligados à conta nova.
+
+Contas que **não** precisam ser criadas: `voce@garciaimoveis.com.br` é uma conta de exemplo da cópia e fica inativa. A sua conta e a `garcia@garciaimoveis.com.br` não têm registros na cópia; podem ser criadas antes ou depois.
+
+#### C. Preparar a carga (seu computador)
+
+Precisa de Docker e do repositório em `dev`, com `bun install` feito. As pastas ficam fora do repositório.
+
+1. Apague o que sobrou de um ensaio ou da cópia antiga, e extraia o pacote novo para `~/copia-hermano`:
+
+   ```bash
+   docker rm -f crm-copia-pg18; rm -rf ~/copia-hermano
+   ```
+
+2. Restaure a cópia num PostgreSQL 18 só local (se o `createdb` falhar, espere alguns segundos: o banco ainda está subindo):
 
    ```bash
    docker run -d --name crm-copia-pg18 -e POSTGRES_PASSWORD=copia-local -p 127.0.0.1:5442:5432 \
@@ -190,7 +234,7 @@ O que muda em relação à cópia:
    docker exec crm-copia-pg18 pg_restore --no-owner --no-privileges -U postgres -d copia /carga/crm-imobzi.dump
    ```
 
-2. Prepare a carga. O script leva a cópia às migrações atuais, guarda as fotos e grava `carga.sql` e `fotos.tar` em `~/copia-hermano/producao`. Ele mostra só contagens e recusa uma cópia já preparada (restaure de novo) ou uma pasta de saída com arquivos.
+3. Gere a carga, a partir da raiz do repositório:
 
    ```bash
    cd apps/api
@@ -198,16 +242,34 @@ O que muda em relação à cópia:
    SAIDA=~/copia-hermano/producao bun scripts/copia-local/preparar-producao.ts
    ```
 
-**No servidor**, como `crm`:
+   Ele leva a cópia às migrações atuais, guarda as fotos e grava `carga.sql` e `fotos.tar` em `~/copia-hermano/producao`. **Guarde o resumo** que ele mostra:
 
-3. Guarde o estado atual e envie os arquivos (do seu computador):
+   | Campo | O que é | Esperado |
+   | --- | --- | --- |
+   | `fotos` | fotos de imóveis que vão ficar no servidor | o número de fotos do `LEIA-ME.txt` |
+   | `arquivos` | imagens distintas (uma imagem pode servir a mais de uma foto) | as imagens baixadas do `LEIA-ME.txt` |
+   | `semArquivo` | fotos que continuam no link do Imobzi | 0 |
+   | `fotosDeContatos` | fotos de contatos, que também vão para o servidor | 3 ou mais |
+   | `contas` | contas da cópia, que entram inativas | 2 ou mais |
+
+   Se o script parar com erro, nada foi gravado: mande a mensagem ao agente. Ele recusa uma cópia já preparada (volte ao passo 1), uma pasta de saída com arquivos ou um esquema inesperado.
+
+#### D. Carregar (servidor)
+
+1. **No servidor**, guarde o estado atual. É este backup que permite voltar atrás:
 
    ```bash
-   sudo systemctl start crm-backup.service    # no servidor
+   sudo systemctl start crm-backup.service
+   ls /var/backups/crm-garcia | tail -n 1    # anote o nome desta pasta
+   ```
+
+2. **No seu computador**, envie os dois arquivos:
+
+   ```bash
    scp ~/copia-hermano/producao/carga.sql ~/copia-hermano/producao/fotos.tar crm@IP_DO_SERVIDOR:/tmp/
    ```
 
-4. Pare o painel e a API, carregue o banco numa transação só e depois as fotos:
+3. **No servidor**, pare o painel e a API, carregue o banco numa transação só, depois as fotos, suba tudo de novo e apague os arquivos:
 
    ```bash
    chmod 600 /tmp/carga.sql /tmp/fotos.tar
@@ -218,10 +280,34 @@ O que muda em relação à cópia:
    shred -u /tmp/carga.sql /tmp/fotos.tar
    ```
 
-   O `psql` termina mostrando as contagens (imóveis, fotos, fotos no servidor, contatos e contas ativas). Se ele parar com erro, nada mudou no banco: suba de novo com `crm up -d --wait` e avise o agente com a mensagem.
+   O `psql` termina mostrando as contagens (imóveis, fotos, fotos no servidor, contatos e contas ativas): **copie essa saída.** Se ele parar com erro, nada mudou no banco: rode `crm up -d --wait`, não rode o resto e mande a mensagem ao agente.
 
-5. Confira: entre no painel com a sua conta, abra alguns imóveis e veja as fotos; abra um contato com foto. Rode um backup (`sudo systemctl start crm-backup.service`) e confira as contagens dele (8.4). Mande ao agente as contagens do `psql` e as do backup, e o resumo do passo 2: ele compara com a cópia e lista os imóveis com foto ainda no link do Imobzi.
-6. Depois da conferência do agente, nesta máquina, limpe: `docker rm -f crm-copia-pg18` e apague `~/copia-hermano`. Guarde só o pacote.
+#### E. Conferir
+
+1. No painel, entre com a sua conta, abra alguns imóveis e veja as fotos; abra um contato com foto.
+2. **No servidor**, rode outro backup e veja as contagens dele:
+
+   ```bash
+   sudo systemctl start crm-backup.service
+   cat /var/backups/crm-garcia/$(ls /var/backups/crm-garcia | tail -n 1)/contagens.txt
+   ```
+
+3. Mande ao agente o resumo da fase C, a saída do `psql` (D3) e as contagens do backup (E2). Ele compara com a cópia.
+
+**Se algo estiver errado**, ainda antes da conferência, no servidor: `deploy/restore.sh --substituir PASTA_DO_PASSO_D1` (8.5) devolve a produção vazia; corrija com o agente e volte à fase C.
+
+#### F. Limpar e mudar o DNS
+
+Depois da conferência do agente:
+
+1. **No seu computador**, apague a cópia e o container. Guarde só o `.7z`.
+
+   ```bash
+   docker rm -f crm-copia-pg18; rm -rf ~/copia-hermano
+   ```
+
+2. Avise a equipe e o Hermano: a partir de agora, só a produção.
+3. Mude o DNS do site (1.2).
 
 ## 3. Atualização regular
 
