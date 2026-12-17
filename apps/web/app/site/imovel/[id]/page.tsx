@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { showcaseDetailResponse } from "@crm/shared";
 
+import { formatarArea } from "@/lib/formatacao";
 import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
 
 import Galeria from "../../Galeria";
@@ -69,7 +70,7 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 				<article>
 					<div className="g-detail-facts">
 						{[
-							[Number(imovel.area_util || imovel.area_total) || "—", "m²"],
+							[formatarArea(imovel) ?? "—", "m²"],
 							[imovel.quartos ?? "—", "quartos"],
 							[imovel.suites ?? "—", "suítes"],
 							[imovel.banheiros ?? "—", "banheiros"],

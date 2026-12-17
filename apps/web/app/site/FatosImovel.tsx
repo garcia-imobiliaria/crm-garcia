@@ -1,3 +1,5 @@
+import { formatarArea } from "@/lib/formatacao";
+
 import type { ImovelVitrine } from "@/lib/tipos";
 
 const paths: Record<string, string> = {
@@ -18,11 +20,11 @@ const paths: Record<string, string> = {
  * @returns The rendered element.
  */
 export default function FatosImovel({ imovel: imovel }: { imovel: ImovelVitrine }) {
-	const area = Number(imovel.area_util || imovel.area_total);
+	const area = formatarArea(imovel);
 	return (
 		<div className="g-facts">
 			{[
-				["area", area ? `${area.toLocaleString("pt-BR")} m²` : "— m²", "Área"],
+				["area", `${area ?? "—"} m²`, "Área"],
 				["quartos", imovel.quartos ?? "—", "Quartos"],
 				["suites", imovel.suites ?? "—", "Suítes"],
 				["banheiros", imovel.banheiros ?? "—", "Banheiros"],
