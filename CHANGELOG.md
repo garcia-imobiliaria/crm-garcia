@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-17
+
 ### Fixed
 
 - The 0.2.2 address changes take effect: the site only on garciaimoveis.com.br, its robots.txt and sitemap, and its own "page not found". Deploys now reload the web server's routing, which they kept from the first start.
@@ -90,6 +92,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.2.3]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.3
 [0.2.2]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.2
 [0.2.1]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.1
 [0.2.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.0
