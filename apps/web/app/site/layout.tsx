@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { metadadosSite, origemSite } from "@/lib/indexacao";
 import { contato } from "@/lib/vitrine";
 
 import "./vitrine.css";
@@ -14,7 +15,9 @@ export const metadata = {
 	},
 	description:
 		"Desde 1977, conectando pessoas e imóveis na Paraíba. Conheça as opções da Garcia para comprar e alugar.",
-	robots: { index: false, follow: false },
+	// Indexável e com URLs absolutas (canonical, Open Graph) só no build de produção.
+	...metadadosSite(origemSite(process.env.NEXT_PUBLIC_SITE_URL)),
+	openGraph: { siteName: "Garcia Imóveis", locale: "pt_BR", type: "website" },
 };
 
 /**

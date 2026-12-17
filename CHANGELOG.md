@@ -4,6 +4,33 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-17
+
+### Fixed
+
+- The 0.2.2 address changes take effect: the site only on garciaimoveis.com.br, its robots.txt and sitemap, and its own "page not found". Deploys now reload the web server's routing, which they kept from the first start.
+
+## [0.2.2] - 2026-12-17
+
+### Added
+
+- The public site can be found on Google: it has a sitemap, canonical addresses and link previews for WhatsApp and social media.
+
+### Fixed
+
+- The site's buttons stay readable when the mouse is over them, and the "Quem somos" contact buttons are aligned.
+- The "Conversar com a Garcia" button on an empty search opens WhatsApp in a new tab.
+- The property page shows the area as "474,94 m²", like the cards.
+- The site lives only on garciaimoveis.com.br: the copy under crm.garciaimoveis.com.br/site now redirects there, and unknown site addresses show the site's own "page not found" instead of the CRM login.
+
+## [0.2.1] - 2026-12-17
+
+### Fixed
+
+- The map shows again on the public site and in the panel: production was built without the Google Maps key.
+
+## [0.2.0] - 2026-12-17
+
 ### Added
 
 - Production runs on the agency's own server: the panel at crm.garciaimoveis.com.br and the public site at garciaimoveis.com.br, with automatic HTTPS. Each merge into `main` is deployed after a backup, and an earlier version can be rolled back to.
@@ -65,4 +92,8 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.2.3]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.3
+[0.2.2]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.2
+[0.2.1]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.1
+[0.2.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.0
 [0.1.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.1.0
