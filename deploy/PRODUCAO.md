@@ -110,10 +110,10 @@ Em **Settings → Environments → New environment**, crie `producao`. Em **Depl
 | Variável | `SERVIDOR_IP` | IP do servidor. |
 | Variável | `CRM_ORIGEM` | `https://crm.garciaimoveis.com.br` |
 | Variável | `SITE_ORIGEM` | `https://garciaimoveis.com.br` (vira `NEXT_PUBLIC_SITE_URL`) |
-| Variável | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Chave de navegador restrita aos dois domínios, e o ID do mapa. |
+| Segredo | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Chave de navegador restrita aos dois domínios, e o ID do mapa. Ficam fora dos logs, mas a chave vai no JavaScript do navegador: a proteção é a restrição por domínio no Google Cloud. |
 | Variável | `VERIFICAR_SITE` | Deixe sem definir até o DNS do site apontar para o servidor (1.2, etapa 2); depois, `sim`. Sem ela, o workflow confere só o painel e deixa um aviso. |
 
-As variáveis `NEXT_PUBLIC_*` são embutidas na imagem do painel: mudar uma exige implantar de novo.
+Os valores `NEXT_PUBLIC_*` são embutidos na imagem do painel: mudar uma exige implantar de novo.
 
 ### 2.3 Arquivo de ambiente
 

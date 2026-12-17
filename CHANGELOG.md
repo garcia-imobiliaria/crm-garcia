@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-17
+
+### Fixed
+
+- The map shows again on the public site and in the panel: production was built without the Google Maps key.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
@@ -67,5 +73,6 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.2.1]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.1
 [0.2.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.0
 [0.1.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.1.0
