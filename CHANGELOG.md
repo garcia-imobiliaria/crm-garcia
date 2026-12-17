@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- Screen readers announce the visible text of the logo link, the pickers (now "Imóvel: nome escolhido"), the area sheet button and the Word download buttons.
+
 ## [0.2.3] - 2026-12-17
 
 ### Fixed

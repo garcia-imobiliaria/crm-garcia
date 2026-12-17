@@ -60,7 +60,7 @@ test("ficha abre edição em página própria e oferece seleção por cartões",
 	};
 	const imovel = opcoes.dados.find((item) => item.id === casa.id);
 	if (!imovel) throw new Error("Imóvel de teste ausente");
-	await page.getByRole("button", { name: "Adicionar · Imóveis vinculados", exact: true }).click();
+	await page.getByRole("button", { name: /^Adicionar · Imóveis vinculados: / }).click();
 	await page
 		.getByRole("combobox", { name: "Pesquisar Adicionar · Imóveis vinculados" })
 		.fill(imovel.nome);
@@ -161,7 +161,7 @@ test("pins exigem autorização, confirmação e preservam os outros registros",
 	expect((await dono.put(endereco, { nome: "Ponto de encontro" })).status).toBe(200);
 	await entrar(page, "corretor");
 	await page.goto("/mapeamento");
-	await page.getByRole("button", { name: "Selecione a área", exact: true }).click();
+	await page.getByRole("button", { name: /^Selecione a área: / }).click();
 	await page.getByRole("option", { name: "Ponto de encontro", exact: true }).click();
 	await expect(page.getByLabel("Nome do pin", { exact: true })).toHaveValue("Ponto de encontro");
 	await page.getByLabel("Nome do pin", { exact: true }).fill("Referência revisada");

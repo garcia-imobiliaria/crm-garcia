@@ -74,7 +74,7 @@ export default function FichaAreaMapa({
 				{area.editavel && area.versao > 0 && (
 					<a
 						className="crm-primary crm-area-editar"
-						aria-label="Editar ficha da área"
+						aria-label={`${completo ? "Editar ficha" : "Adicionar dados"} da área`}
 						href={`/mapeamento/${area.id}/editar`}
 					>
 						<span aria-hidden="true">
