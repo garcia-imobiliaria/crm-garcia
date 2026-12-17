@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- The map shows again on the public site and in the panel: production was built without the Google Maps key.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

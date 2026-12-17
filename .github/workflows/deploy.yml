@@ -65,8 +65,8 @@ jobs:
           file: deploy/web.Dockerfile
           push: true
           build-args: |
-            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ vars.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
-            NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=${{ vars.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID }}
+            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+            NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID }}
             NEXT_PUBLIC_SITE_URL=${{ vars.SITE_ORIGEM }}
           tags: |
             ${{ env.IMAGEM }}-web:${{ github.sha }}
