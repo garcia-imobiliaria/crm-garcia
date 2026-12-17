@@ -30,3 +30,5 @@ Read this before adding or changing an endpoint.
 ## Test projects
 
 `bun run test` (unit, `test/*.test.ts`), `test:stack` (`test/stack/`, real panel + API on a throwaway schema, serial), `test:integration` (`test/integration/`, in-process and the real LibreOffice conversion), `test:smoke`. The support code in `test/support/` boots the stack (`ambiente.ts`) and serves it for Playwright and manual QA (`servidor-e2e.ts`).
+
+A domain operation's orchestration (locks, ordering, several modules in one transaction) is tested without HTTP in `packages/domain/test/integration/`: `usarBancoDescartavel()` (`test/apoio/banco.ts`) gives each file a throwaway database, and `bun run --filter @crm/domain test:integration` runs them. The stack tests keep pinning the HTTP contract.
