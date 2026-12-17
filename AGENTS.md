@@ -71,7 +71,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 ## Never
 
 - Commit `.env*` (except `.env.example`), uploads, database dumps, spreadsheets with client data, or generated output (code graphs such as `graphify-out/`, screenshots, build output).
-- Run the Imobzi scripts in `apps/api/scripts/imobzi/` or the local-copy scripts in `apps/api/scripts/copia-local/` on real data unless asked. They change real data. Cloud environments get real data only from a local copy anonymized and checked by `apps/api/scripts/copia-local` (no real CPF, CNPJ, phone, e-mail or full name left); raw data never goes to a cloud database.
+- Run the Imobzi scripts in `apps/api/scripts/imobzi/` or the local-copy scripts in `apps/api/scripts/copia-local/` on real data unless asked. They change real data. Cloud environments get real data only from a local copy anonymized and checked by `apps/api/scripts/copia-local` (no real CPF, CNPJ, phone, e-mail or full name left); raw data never goes to a cloud database. The one exception is the production server, loaded once with `preparar-producao.ts` (`deploy/PRODUCAO.md` 2.7).
 
 ## Agent skills
 
