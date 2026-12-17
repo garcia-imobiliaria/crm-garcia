@@ -1,5 +1,6 @@
 // Pedidos de edição e de exclusão de imóveis: o corretor propõe, a gestão aprova ou recusa.
 import { podeVer } from "../acesso/acessoImoveis";
+import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
@@ -167,6 +168,7 @@ export async function solicitarEdicao(
  * @returns Os pedidos, o total, a página e o total de páginas.
  */
 export async function listarEdicoes(usuario: Usuario, consulta: Record<string, unknown>) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const filtro = filtroDaLista(usuario, consulta);
 	return paginado(filtro.pagina, await repositorio.listarEdicoes(conexaoPadrao().banco, filtro));
 }
@@ -195,6 +197,7 @@ function igual(primeiro: unknown, segundo: unknown) {
  * @returns A situação final do pedido.
  */
 export async function revisarEdicao(usuario: Usuario, id: string, decisao: unknown) {
+	exigirPerfil(usuario, ...GESTAO);
 	const status = statusDaDecisao(decisao, "Decisão inválida.");
 	return emTransacao(async (conexao) => {
 		const { banco } = conexao;
@@ -252,6 +255,7 @@ export async function revisarEdicao(usuario: Usuario, id: string, decisao: unkno
  * @returns O pedido registrado.
  */
 export async function solicitarExclusao(usuario: Usuario, imovelId: string, entrada: unknown) {
+	exigirPerfil(usuario, "corretor");
 	const motivo =
 		typeof entrada === "object" && entrada !== null && "motivo" in entrada ?
 			entrada.motivo
@@ -282,6 +286,7 @@ export async function solicitarExclusao(usuario: Usuario, imovelId: string, entr
  * @returns Os pedidos, o total, a página e o total de páginas.
  */
 export async function listarExclusoes(usuario: Usuario, consulta: Record<string, unknown>) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const filtro = filtroDaLista(usuario, consulta);
 	return paginado(filtro.pagina, await repositorio.listarExclusoes(conexaoPadrao().banco, filtro));
 }
@@ -296,6 +301,7 @@ export async function listarExclusoes(usuario: Usuario, consulta: Record<string,
  * @returns A situação final do pedido.
  */
 export async function revisarExclusao(usuario: Usuario, id: string, decisao: unknown) {
+	exigirPerfil(usuario, ...GESTAO);
 	const status = statusDaDecisao(decisao, "Decisão deve ser aprovar ou negar.");
 	const { resultado, objetos } = await emTransacao(async ({ banco }) => {
 		const inicial = await repositorio.imovelDaExclusao(banco, id);

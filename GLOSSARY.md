@@ -116,6 +116,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `financeiro` | finance | Finance staff role; no API route grants it access yet. | `PERFIS` |
 | `gestao` | management | `administrador` and `gerente` together. | `domain/acesso/acessoImoveis.ts`, `/administracao` |
 | `acesso` | visibility | Rules for which properties and contacts a user may see. | `domain/acesso/` |
+| `permissao` (`exigirPerfil`, `ErroPermissao`) | permission | The `perfil`s allowed to run a domain operation; any other `perfil` is refused with 403 before the input is read. | `domain/acesso/perfis.ts` |
 | `aceite` / `usuario_aceites` | acceptance | Record of accepted terms and privacy; login does not write one. | `usuario_aceites`, `domain/usuarios/configLogin.ts` |
 | `recuperacao` / `usuario_recuperacoes` | password reset (`password-reset.spec.ts`) | One-time e-mailed token to set a new password. | `usuario_recuperacoes`, `POST /api/esqueci-senha` |
 | `versao_sessao` | session version | Bumped to invalidate existing sessions (`crm_sessao` cookie). | `usuarios.versao_sessao` |

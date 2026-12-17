@@ -1,5 +1,4 @@
-import * as repositorio from "@crm/domain/src/mapeamento/repositorio";
-import { negociar } from "@crm/domain/src/mapeamento/servico";
+import * as mapeamento from "@crm/domain/src/mapeamento/servico";
 import {
 	exclusaoArea,
 	exclusaoPin,
@@ -28,11 +27,11 @@ function invalido(res: Response, mensagem: string) {
 /**
  * POST /mapeamento/street-view: conta uma abertura do Street View; 429 quando o limite do mês acabou.
  *
- * @param _req - Requisição HTTP.
+ * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
  */
-export async function reservarVistaRua(_req: Request, res: Response) {
-	const reserva = await repositorio.reservarVistaRua();
+export async function reservarVistaRua(req: Request, res: Response) {
+	const reserva = await mapeamento.reservarVistaRua(usuarioDe(req));
 	if (!reserva) {
 		res
 			.status(429)
@@ -45,11 +44,11 @@ export async function reservarVistaRua(_req: Request, res: Response) {
 /**
  * GET /mapeamento/street-view: uso do Street View no mês e os avisos emitidos.
  *
- * @param _req - Requisição HTTP.
+ * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
  */
-export async function avisosVistaRua(_req: Request, res: Response) {
-	res.json(await repositorio.avisosVistaRua());
+export async function avisosVistaRua(req: Request, res: Response) {
+	res.json(await mapeamento.avisosVistaRua(usuarioDe(req)));
 }
 
 /**
@@ -59,7 +58,7 @@ export async function avisosVistaRua(_req: Request, res: Response) {
  * @param res - Resposta HTTP.
  */
 export async function listarPins(req: Request, res: Response) {
-	res.json({ dados: await repositorio.listarPins(usuarioDe(req)) });
+	res.json({ dados: await mapeamento.listarPins(usuarioDe(req)) });
 }
 
 /**
@@ -74,7 +73,7 @@ export async function criarPin(req: Request, res: Response) {
 		invalido(res, "Dados inválidos.");
 		return;
 	}
-	await repositorio.criarPin(usuarioDe(req), entrada.data.nome, entrada.data.ponto);
+	await mapeamento.criarPin(usuarioDe(req), entrada.data.nome, entrada.data.ponto);
 	res.status(201).json({ sucesso: true });
 }
 
@@ -90,7 +89,7 @@ export async function alterarPin(req: Request, res: Response) {
 		invalido(res, "Informe um nome de até 200 caracteres.");
 		return;
 	}
-	if (!(await repositorio.alterarPin(usuarioDe(req), parametro(req, "id"), entrada.data.nome))) {
+	if (!(await mapeamento.alterarPin(usuarioDe(req), parametro(req, "id"), entrada.data.nome))) {
 		res.status(404).json({ sucesso: false, mensagem: "Pin indisponível para edição." });
 		return;
 	}
@@ -108,7 +107,7 @@ export async function excluirPin(req: Request, res: Response) {
 		invalido(res, "Confirme a exclusão.");
 		return;
 	}
-	if (!(await repositorio.excluirPin(usuarioDe(req), parametro(req, "id")))) {
+	if (!(await mapeamento.excluirPin(usuarioDe(req), parametro(req, "id")))) {
 		res.status(404).json({ sucesso: false, mensagem: "Pin indisponível para exclusão." });
 		return;
 	}
@@ -122,7 +121,7 @@ export async function excluirPin(req: Request, res: Response) {
  * @param res - Resposta HTTP.
  */
 export async function equipe(req: Request, res: Response) {
-	res.json(await repositorio.equipe(usuarioDe(req)));
+	res.json(await mapeamento.equipe(usuarioDe(req)));
 }
 
 /**
@@ -132,7 +131,7 @@ export async function equipe(req: Request, res: Response) {
  * @param res - Resposta HTTP.
  */
 export async function listarAreas(req: Request, res: Response) {
-	res.json({ dados: await repositorio.areas(usuarioDe(req)) });
+	res.json({ dados: await mapeamento.listarAreas(usuarioDe(req)) });
 }
 
 /**
@@ -149,7 +148,7 @@ export async function salvarArea(req: Request, res: Response, next: NextFunction
 		return;
 	}
 	try {
-		const versao = await repositorio.salvar(usuarioDe(req), entrada.data);
+		const versao = await mapeamento.salvarArea(usuarioDe(req), entrada.data);
 		if (!versao) {
 			res.status(409).json({
 				sucesso: false,
@@ -175,7 +174,7 @@ export async function excluirArea(req: Request, res: Response) {
 		invalido(res, "Dados inválidos.");
 		return;
 	}
-	const excluida = await repositorio.excluirArea(
+	const excluida = await mapeamento.excluirArea(
 		usuarioDe(req),
 		parametro(req, "id"),
 		entrada.data.versao,
@@ -192,7 +191,7 @@ export async function excluirArea(req: Request, res: Response) {
  */
 export async function venderArea(req: Request, res: Response, next: NextFunction) {
 	try {
-		res.json(await negociar(usuarioDe(req), parametro(req, "id"), req.body));
+		res.json(await mapeamento.negociar(usuarioDe(req), parametro(req, "id"), req.body));
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
 	}
@@ -205,7 +204,7 @@ export async function venderArea(req: Request, res: Response, next: NextFunction
  * @param res - Resposta HTTP.
  */
 export async function historico(req: Request, res: Response) {
-	res.json({ dados: await repositorio.historico(usuarioDe(req), parametro(req, "id")) });
+	res.json({ dados: await mapeamento.historico(usuarioDe(req), parametro(req, "id")) });
 }
 
 /**
@@ -215,7 +214,7 @@ export async function historico(req: Request, res: Response) {
  * @param res - Resposta HTTP.
  */
 export async function opcoesImoveis(req: Request, res: Response) {
-	res.json({ dados: await repositorio.opcoes(usuarioDe(req), parametro(req, "id")) });
+	res.json({ dados: await mapeamento.opcoesImoveis(usuarioDe(req), parametro(req, "id")) });
 }
 
 /**
@@ -232,7 +231,7 @@ export async function vincularImovel(req: Request, res: Response, next: NextFunc
 		return;
 	}
 	try {
-		const vinculado = await repositorio.vincular(
+		const vinculado = await mapeamento.vincularImovel(
 			usuarioDe(req),
 			parametro(req, "id"),
 			entrada.data.imovel,

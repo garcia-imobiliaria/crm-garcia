@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { ehPerfil } from "@crm/shared";
 
+import { exigirPerfil } from "../acesso/perfis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import email from "../comum/email";
 import { ErroDominio, restricaoUnicaViolada } from "../comum/erros";
@@ -11,6 +12,8 @@ import { ErroDominio, restricaoUnicaViolada } from "../comum/erros";
 import * as repositorio from "./repositorio";
 import { OPCOES_SENHA } from "./senhas";
 import { validarCredenciais } from "./validacaoUsuario";
+
+import type { Usuario } from "../comum/tipos";
 
 /** Credenciais ou cadastro inválidos: a lista de mensagens que o formulário mostra. */
 export class ErroCredenciais extends ErroDominio {
@@ -52,11 +55,13 @@ function corpoDe(entrada: unknown): Record<string, unknown> {
 /**
  * Cadastra uma conta (a senha nunca é guardada em texto). Recusa e-mail já usado.
  *
+ * @param usuario - Administrador que cadastra.
  * @param entrada - Corpo com nome, e-mail, senha e perfil.
  *
  * @returns A conta criada, sem a senha.
  */
-export async function criarUsuario(entrada: unknown) {
+export async function criarUsuario(usuario: Usuario, entrada: unknown) {
+	exigirPerfil(usuario, "administrador");
 	const erros = validarCredenciais(entrada, true);
 	if (erros.length) throw new ErroCredenciais(erros);
 	const corpo = corpoDe(entrada);

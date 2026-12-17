@@ -1,6 +1,7 @@
 // Documentos do imóvel (PDF): ficha cadastral, termos, certidões e contratos. Quem altera é a
 // gestão ou o corretor responsável; o download de contratos é só da gestão.
 import { gestao } from "../acesso/acessoImoveis";
+import { EQUIPE, exigirPerfil } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
@@ -46,6 +47,7 @@ export async function anexarDocumento(
 	imovelId: string,
 	documento: { conteudo: unknown; tipo: unknown; nome: string | undefined },
 ) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const { conteudo, tipo } = documento;
 	if (
 		typeof tipo !== "string" ||

@@ -7,6 +7,7 @@ import {
 	CONTACT_PHOTO_MAX_BYTES,
 } from "@crm/shared";
 
+import { EQUIPE, exigirPerfil } from "../acesso/perfis";
 import { extensaoImagem } from "../armazenamento/conteudo";
 import * as armazenamento from "../armazenamento/servico";
 import { emTransacao } from "../comum/conexao";
@@ -73,6 +74,7 @@ function comContatoTravado<T>(
  * @returns Os metadados.
  */
 export function listarDocumentos(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	return comContatoTravado(usuario, id, (banco) => repositorio.listarDocumentos(banco, id));
 }
 
@@ -94,6 +96,7 @@ export async function anexarDocumento(
 	id: string,
 	arquivo: { mime: string; conteudo: unknown; nome: string | undefined; tipo: unknown },
 ) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const { mime, conteudo, tipo } = arquivo;
 	const valido =
 		mime === "application/pdf" ? pdfValido(conteudo) : extensaoImagem(conteudo, mime) !== null;
@@ -153,6 +156,7 @@ export async function anexarDocumento(
  * @returns Nome, tipo e bytes.
  */
 export async function lerDocumento(usuario: Usuario, id: string, documentoId: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	if (!UUID.test(documentoId)) throw naoEncontrado();
 	const documento = await comContatoTravado(usuario, id, async (banco) => {
 		const encontrado = await repositorio.lerDocumento(banco, id, documentoId);
@@ -178,6 +182,7 @@ export async function lerDocumento(usuario: Usuario, id: string, documentoId: st
  * @param documentoId - Id do documento.
  */
 export async function removerDocumento(usuario: Usuario, id: string, documentoId: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	if (!UUID.test(documentoId)) throw naoEncontrado();
 	const objetoId = await comContatoTravado(usuario, id, async (banco) => {
 		const removido = await repositorio.removerDocumento(banco, id, documentoId);
@@ -202,6 +207,7 @@ export async function removerDocumento(usuario: Usuario, id: string, documentoId
  * @returns Tipo e bytes.
  */
 export async function lerFoto(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const foto = await comContatoTravado(usuario, id, (banco) => repositorio.lerFoto(banco, id));
 	const conteudo = foto && (await armazenamento.lerBytes(foto.objeto_id));
 	if (!foto || !conteudo) throw naoEncontrado();
@@ -222,6 +228,7 @@ export async function gravarFoto(
 	id: string,
 	foto: { mime: string; conteudo: unknown },
 ) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const { mime, conteudo } = foto;
 	if (
 		!Buffer.isBuffer(conteudo) ||
@@ -258,6 +265,7 @@ export async function gravarFoto(
  * @param id - Id do contato.
  */
 export async function removerFoto(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, ...EQUIPE);
 	const objetoId = await comContatoTravado(usuario, id, async (banco) => {
 		const removida = await repositorio.removerFoto(banco, id);
 		await repositorio.anotarHistorico(banco, [id], "Foto do contato removida", usuario.id);

@@ -103,7 +103,7 @@ async function configuracao(req: Request, res: Response, next: NextFunction) {
 	try {
 		const dados =
 			req.method === "GET" ?
-				await contratos.lerConfiguracao()
+				await contratos.lerConfiguracao(usuarioDe(req))
 			:	await contratos.gravarConfiguracao(usuarioDe(req), req.body);
 		res.json({ sucesso: true, dados });
 	} catch (erro) {
@@ -206,7 +206,12 @@ async function modeloBase(req: Request, res: Response, next: NextFunction) {
 	try {
 		enviar(
 			res,
-			await contratos.documentoModeloBase(req.query.modalidade, req.query.garantia, req.query.tipo),
+			await contratos.documentoModeloBase(
+				usuarioDe(req),
+				req.query.modalidade,
+				req.query.garantia,
+				req.query.tipo,
+			),
 		);
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
@@ -244,7 +249,7 @@ async function proprios(req: Request, res: Response, next: NextFunction) {
 	try {
 		const dados =
 			req.method === "GET" ?
-				await imoveisProprios.lerImoveisProprios()
+				await imoveisProprios.lerImoveisProprios(usuarioDe(req))
 			:	await imoveisProprios.gravarImoveisProprios(usuarioDe(req), req.body);
 		res.json({ sucesso: true, dados });
 	} catch (erro) {
