@@ -80,10 +80,29 @@ async function carregar(url: string) {
 	return { codigo, texto, erros };
 }
 
+/** `created_at` das duas migrações do ramo `Cadastro` do Hermano, como estão na cópia. */
+const MIGRACOES_DO_CADASTRO = [1_795_573_469_153, 1_795_574_916_217];
+
+/**
+ * Registra as migrações do ramo `Cadastro` na tabela do Drizzle, como na cópia do Hermano.
+ *
+ * @param pool - Banco da cópia.
+ */
+async function registrarMigracoesDoCadastro(pool: Pool): Promise<void> {
+	for (const quando of MIGRACOES_DO_CADASTRO)
+		await pool.query(
+			"INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('cadastro', $1)",
+			[quando],
+		);
+}
+
 beforeAll(async () => {
 	jpeg = await new Bun.Image(png({ width: 40, height: 30 })).jpeg().bytes();
 	antigos = await bancosAte(10);
 	copia = await antigos.criar();
+	// O ramo `Cadastro` do Hermano, que não está no `dev`.
+	await copia.query("CREATE TABLE cadastro_links (id serial PRIMARY KEY)");
+	await registrarMigracoesDoCadastro(copia);
 	await copia.query(
 		`INSERT INTO usuarios (id, nome, email, senha_hash, perfil) VALUES
 		 ($1, 'Hermano', 'hermano@agencia.com.br', 'hash-hermano', 'administrador'),
@@ -172,10 +191,18 @@ test("prepara a cópia: migrações, fotos em objetos no disco, contas importada
 		{ email: "Dono@Agencia.com.br", ativo: false },
 		{ email: "hermano@agencia.com.br", ativo: false },
 	]);
-	const { rows: restos } = await copia.query<{ recuperacoes: number }>(
-		"SELECT count(*)::int AS recuperacoes FROM usuario_recuperacoes",
+	// A tabela do ramo `Cadastro` sai; a nossa, criada pelas migrações, chega vazia.
+	const { rows: restos } = await copia.query<{
+		links: number;
+		colunaNossa: number;
+		recuperacoes: number;
+	}>(
+		`SELECT (SELECT count(*)::int FROM cadastro_links) AS links,
+		 (SELECT count(*)::int FROM information_schema.columns
+		  WHERE table_name = 'cadastro_links' AND column_name = 'token_hash') AS "colunaNossa",
+		 (SELECT count(*)::int FROM usuario_recuperacoes) AS recuperacoes`,
 	);
-	expect(restos).toEqual([{ recuperacoes: 0 }]);
+	expect(restos).toEqual([{ links: 0, colunaNossa: 1, recuperacoes: 0 }]);
 });
 
 test("recusa preparar de novo a mesma cópia", async () => {
@@ -249,7 +276,7 @@ test("a carga troca o banco novo da produção e mantém as contas dele; depois,
 	}
 });
 
-test("recusa uma cópia com uma migração que não é nossa até a 0010", async () => {
+test("recusa uma cópia com uma migração que não é nossa até a 0010 nem do ramo Cadastro", async () => {
 	const outra = await antigos?.criar();
 	if (!outra) throw new Error("Bancos antigos não criados.");
 	try {
@@ -265,6 +292,49 @@ test("recusa uma cópia com uma migração que não é nossa até a 0010", async
 		expect(rows).toEqual([{ objetos: null }]);
 	} finally {
 		await outra.end();
+	}
+});
+
+test("prepara uma cópia com as migrações do ramo Cadastro até a 0015 e aplica as nossas", async () => {
+	// As 0013 a 0015 do `Cadastro` são mais novas que as nossas 0011 em diante: o Drizzle só aplica
+	// migrações mais novas que a última registrada e pularia as nossas sem avisar.
+	const cadastroAte15 = [
+		...MIGRACOES_DO_CADASTRO,
+		1_796_068_430_720,
+		1_796_138_509_525,
+		1_796_223_148_264,
+	];
+	const atual = await antigos?.criar();
+	if (!atual) throw new Error("Bancos antigos não criados.");
+	try {
+		await atual.query("CREATE TABLE cadastro_links (id serial PRIMARY KEY)");
+		await atual.query(
+			"CREATE TABLE cadastro_envios (id serial PRIMARY KEY, contato_criado_id uuid REFERENCES contatos (id) ON DELETE SET NULL)",
+		);
+		for (const quando of cadastroAte15)
+			await atual.query(
+				"INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('cadastro', $1)",
+				[quando],
+			);
+
+		await prepararParaProducao(atual, { pasta, uploads: path.join(pasta, "vazia-3") });
+
+		const { rows } = await atual.query<{
+			objetos: string | null;
+			envios: number;
+			colunaDoRamo: number;
+			doCadastro: number;
+		}>(
+			`SELECT to_regclass('public.objetos')::text AS objetos,
+			 (SELECT count(*)::int FROM cadastro_envios) AS envios,
+			 (SELECT count(*)::int FROM information_schema.columns
+			  WHERE table_name = 'cadastro_envios' AND column_name = 'contato_criado_id') AS "colunaDoRamo",
+			 (SELECT count(*)::int FROM drizzle.__drizzle_migrations WHERE created_at = ANY($1::bigint[])) AS "doCadastro"`,
+			[cadastroAte15],
+		);
+		expect(rows).toEqual([{ objetos: "objetos", envios: 0, colunaDoRamo: 0, doCadastro: 0 }]);
+	} finally {
+		await atual.end();
 	}
 });
 

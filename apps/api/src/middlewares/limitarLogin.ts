@@ -16,6 +16,15 @@ interface OpcoesLimitador {
 /**
  * Cria um middleware que limita as requisições por chave (o IP, por padrão) numa janela de tempo,
  * respondendo 429. Serve ao login e às rotas públicas da ficha cadastral.
+ *
+ * @param opcoes - Opções do limitador; todas têm padrão.
+ * @param opcoes.max - Requisições aceitas por chave na janela.
+ * @param opcoes.janela - Duração da janela, em milissegundos.
+ * @param opcoes.agora - Relógio (os testes trocam).
+ * @param opcoes.chave - O que se conta: o IP, por padrão.
+ * @param opcoes.mensagem - Mensagem da resposta 429.
+ *
+ * @returns O middleware.
  */
 function criarLimitador({
 	max = 20,

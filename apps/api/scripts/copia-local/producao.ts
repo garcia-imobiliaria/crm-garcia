@@ -10,7 +10,7 @@ import { PASTA_MIGRACOES } from "@crm/database";
 import { prepararFoto, tipoDaImagem } from "@crm/domain/src/armazenamento/conteudo";
 import { driverDisco } from "@crm/domain/src/armazenamento/drivers";
 
-import { prepararCopia, sqlParaOServidor } from "./banco";
+import { MIGRACOES_DO_CADASTRO, prepararCopia, sqlParaOServidor } from "./banco";
 
 import type { Pool } from "pg";
 
@@ -151,7 +151,7 @@ async function guardarFoto(pool: Pool, driver: Driver, caminho: string): Promise
  * @param pool - Banco da cópia.
  *
  * @throws {Error} Quando a cópia já foi preparada (tem todas as nossas migrações) ou não tem
- * exatamente as nossas até a 0010.
+ * exatamente as nossas até a 0010, mais as do ramo `Cadastro`.
  */
 async function conferirEsquema(pool: Pool): Promise<void> {
 	const journal = JSON.parse(
@@ -166,9 +166,10 @@ async function conferirEsquema(pool: Pool): Promise<void> {
 	const esperadas = journal.entries
 		.filter(({ idx }) => idx <= ULTIMA_DA_COPIA)
 		.map(({ when }) => when);
-	if (aplicadas.size !== esperadas.length || !esperadas.every((quando) => aplicadas.has(quando)))
+	const nossas = [...aplicadas].filter((quando) => !MIGRACOES_DO_CADASTRO.includes(quando));
+	if (nossas.length !== esperadas.length || !esperadas.every((quando) => aplicadas.has(quando)))
 		throw new Error(
-			`A cópia tem um esquema inesperado: esperava as migrações até a ${String(ULTIMA_DA_COPIA).padStart(4, "0")}. Nada mudou; avise o agente.`,
+			`A cópia tem um esquema inesperado: esperava as migrações até a ${String(ULTIMA_DA_COPIA).padStart(4, "0")} (e as do ramo Cadastro). Nada mudou; avise o agente.`,
 		);
 }
 

@@ -7,7 +7,7 @@ await rodar(async () => {
 	const pool = abrirPool(exigirLocal(variavel("COPIA_URL")));
 	try {
 		await prepararCopia(pool);
-		console.log("Cópia preparada: fotos de contatos fora, migrações aplicadas.");
+		console.log("Cópia preparada: cadastro público e fotos de contatos fora, migrações aplicadas.");
 	} finally {
 		await pool.end();
 	}
