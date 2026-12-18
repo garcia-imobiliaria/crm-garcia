@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { VERSAO } from "@/lib/versao";
+
 import Sair from "./Sair";
 import { retornoCatalogo } from "./VoltarImoveis";
 
@@ -165,6 +167,13 @@ export default function MenuPainel({
 				</Link>
 				<span className="crm-dot" /> Ambiente local
 				<Sair />
+				<Link
+					href="/novidades"
+					className="crm-versao"
+					aria-current={pathname === "/novidades" ? "page" : undefined}
+				>
+					v{VERSAO}
+				</Link>
 			</div>
 		</aside>
 	);
