@@ -1,7 +1,9 @@
 import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
 
 import { buscarApi, obterUsuario } from "@/lib/api-server";
+import { NOVIDADES, VERSAO } from "@/lib/versao";
 
+import AvisoNovidades from "./AvisoNovidades";
 import AvisosVistaRua from "./AvisosVistaRua";
 import MenuPainel from "./MenuPainel";
 
@@ -21,6 +23,7 @@ export default async function CabecalhoPainel() {
 		:	[];
 	return (
 		<>
+			<AvisoNovidades versao={VERSAO} novidades={NOVIDADES} />
 			<MenuPainel
 				usuario={usuario}
 				perfil={usuario.perfil}
