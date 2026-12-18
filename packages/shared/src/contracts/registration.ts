@@ -80,18 +80,26 @@ export const registrationDraftInput = z.object({ dados: registrationDraftData })
 
 const requiredText = z.string().trim().min(1, "Preenchimento obrigatório.").max(200);
 
+/** Same rules the contact applies to the document and phone it will be saved with. */
+const PHONE = /^[+()\d\s.-]{8,30}$/;
+const RG = /^[A-Z0-9]{2,20}$/i;
+const CNPJ = /^[A-Z0-9]{14}$/i;
+
 /** What a person must have filled when the ficha is submitted (documents are checked apart). */
 export const registrationPersonRequired = z
 	.object({
 		nome: requiredText,
 		cpf: z.string().trim().max(200).optional(),
 		cnpj: z.string().trim().max(200).optional(),
-		rg: requiredText,
+		rg: requiredText.refine(
+			(value) => RG.test(value.replaceAll(/[.\s-]/g, "")),
+			"Informe um RG ou CNH válido.",
+		),
 		sexo: z.enum(CONTACT_SEXES, "Preenchimento obrigatório."),
 		nacionalidade: requiredText,
 		estado_civil: requiredText,
 		profissao: requiredText,
-		telefone: requiredText,
+		telefone: requiredText.regex(PHONE, "Informe um telefone válido."),
 		email: z.email("Informe um e-mail válido.").max(150),
 		endereco: z.object({
 			cep: requiredText,
@@ -109,6 +117,10 @@ export const registrationPersonRequired = z
 	.refine((person) => !person.cpf?.trim() || /^\d{11}$/.test(person.cpf.replaceAll(/\D/g, "")), {
 		message: "Informe um CPF com 11 dígitos.",
 		path: ["cpf"],
+	})
+	.refine((person) => !person.cnpj?.trim() || CNPJ.test(person.cnpj.replaceAll(/[./\s-]/g, "")), {
+		message: "Informe um CNPJ válido.",
+		path: ["cnpj"],
 	});
 
 /** Link de ficha as staff sees it in the list; the address is never listed, only shown when created. */
