@@ -631,8 +631,40 @@ export async function travarRetencao(banco: Banco, trava: number) {
 }
 
 /**
- * Exclui os documentos de envios rejeitados e de rascunhos nunca enviados, depois do prazo: a
- * revisão que rejeitou, ou o fim do link (a data em que expirou ou foi revogada).
+ * Ids dos envios cujo prazo de retenção acabou: rejeitados e aprovados, a contar da revisão, e
+ * rascunhos nunca enviados, a contar do fim do link (a data em que expirou ou foi revogado).
+ * Envios pendentes nunca vencem.
+ *
+ * @param banco - Conexão.
+ * @param dias - Prazo, em dias.
+ *
+ * @returns A consulta dos ids, para usar em `inArray`.
+ */
+function enviosVencidos(banco: Banco, dias: number) {
+	const limite = sql`now() - make_interval(days => ${dias})`;
+	return banco
+		.select({ id: cadastro_envios.id })
+		.from(cadastro_envios)
+		.innerJoin(cadastro_links, eq(cadastro_links.id, cadastro_envios.link_id))
+		.where(
+			or(
+				and(
+					inArray(cadastro_envios.status, ["rejeitado", "aprovado"]),
+					lte(cadastro_envios.revisado_em, limite),
+				),
+				and(
+					eq(cadastro_envios.status, "rascunho"),
+					lte(
+						sql`LEAST(${cadastro_links.expira_em}, COALESCE(${cadastro_links.revogado_em}, ${cadastro_links.expira_em}))`,
+						limite,
+					),
+				),
+			),
+		);
+}
+
+/**
+ * Exclui os documentos dos envios vencidos.
  *
  * @param banco - Transação em curso, com a trava de retenção.
  * @param dias - Prazo, em dias.
@@ -642,30 +674,27 @@ export async function travarRetencao(banco: Banco, trava: number) {
 export async function excluirDocumentosVencidos(banco: Banco, dias: number) {
 	const excluidos = await banco
 		.delete(cadastro_documentos)
-		.where(
-			inArray(
-				cadastro_documentos.envio_id,
-				banco
-					.select({ id: cadastro_envios.id })
-					.from(cadastro_envios)
-					.innerJoin(cadastro_links, eq(cadastro_links.id, cadastro_envios.link_id))
-					.where(
-						or(
-							and(
-								eq(cadastro_envios.status, "rejeitado"),
-								lte(cadastro_envios.revisado_em, sql`now() - make_interval(days => ${dias})`),
-							),
-							and(
-								eq(cadastro_envios.status, "rascunho"),
-								lte(
-									sql`LEAST(${cadastro_links.expira_em}, COALESCE(${cadastro_links.revogado_em}, ${cadastro_links.expira_em}))`,
-									sql`now() - make_interval(days => ${dias})`,
-								),
-							),
-						),
-					),
-			),
-		)
+		.where(inArray(cadastro_documentos.envio_id, enviosVencidos(banco, dias)))
 		.returning({ objeto_id: cadastro_documentos.objeto_id });
 	return excluidos.map((documento) => documento.objeto_id);
+}
+
+/**
+ * Apaga os dados pessoais digitados dos envios vencidos: `dados` volta a `{}` e a linha mantém o
+ * estado, as datas e quem revisou.
+ *
+ * @param banco - Transação em curso, com a trava de retenção.
+ * @param dias - Prazo, em dias.
+ *
+ * @returns Quantos envios tiveram os dados apagados.
+ */
+export async function apagarDadosVencidos(banco: Banco, dias: number) {
+	const apagados = await banco
+		.update(cadastro_envios)
+		.set({ dados: {} })
+		.where(
+			and(inArray(cadastro_envios.id, enviosVencidos(banco, dias)), ne(cadastro_envios.dados, {})),
+		)
+		.returning({ id: cadastro_envios.id });
+	return apagados.length;
 }

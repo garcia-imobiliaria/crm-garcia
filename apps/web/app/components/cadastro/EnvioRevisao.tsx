@@ -47,6 +47,8 @@ export default function EnvioRevisao({
 	const [ocupado, setOcupado] = useState(false);
 	const [urlFiador, setUrlFiador] = useState("");
 	const pendente = envio.status === "pendente";
+	// A retenção apaga os dados digitados 30 dias depois da revisão; o envio fica só como registro.
+	const apagado = !pendente && !envio.dados.nome;
 	const contatos = [...(envio.duplicados ?? []), ...(envio.semelhantes ?? [])];
 	const contatosConjuge = [
 		...(envio.duplicados_conjuge ?? []),
@@ -107,7 +109,8 @@ export default function EnvioRevisao({
 	return (
 		<article className="crm-ficha-grupo">
 			<h3 className="text-lg font-semibold">
-				{envio.dados.nome ?? "Sem nome"} ({envio.papel === "fiador" ? "fiador" : "locatário"})
+				{envio.dados.nome ?? "Envio sem dados"} ({envio.papel === "fiador" ? "fiador" : "locatário"}
+				)
 			</h3>
 			<p>
 				{envio.status === "pendente" ?
@@ -119,26 +122,31 @@ export default function EnvioRevisao({
 				{new Date(envio.enviado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
 				{envio.locatario_nome && ` · locatário: ${envio.locatario_nome}`}
 			</p>
-			<dl>
-				{(
-					[
-						["CPF", envio.dados.cpf],
-						["CNPJ", envio.dados.cnpj],
-						["Telefone", envio.dados.telefone],
-						["E-mail", envio.dados.email],
-						["Estado civil", envio.dados.estado_civil],
-						["Profissão", envio.dados.profissao],
-					] as const
-				).map(([rotulo, valor]) =>
-					valor ?
-						<div key={rotulo}>
-							<dt>{rotulo}</dt>
-							<dd>{valor}</dd>
-						</div>
-					:	null,
-				)}
-			</dl>
-			{envio.dados.conjuge?.nome && <p>Cônjuge: {envio.dados.conjuge.nome}</p>}
+			{apagado ?
+				<p>Dados apagados após 30 dias.</p>
+			:	<>
+					<dl>
+						{(
+							[
+								["CPF", envio.dados.cpf],
+								["CNPJ", envio.dados.cnpj],
+								["Telefone", envio.dados.telefone],
+								["E-mail", envio.dados.email],
+								["Estado civil", envio.dados.estado_civil],
+								["Profissão", envio.dados.profissao],
+							] as const
+						).map(([rotulo, valor]) =>
+							valor ?
+								<div key={rotulo}>
+									<dt>{rotulo}</dt>
+									<dd>{valor}</dd>
+								</div>
+							:	null,
+						)}
+					</dl>
+					{envio.dados.conjuge?.nome && <p>Cônjuge: {envio.dados.conjuge.nome}</p>}
+				</>
+			}
 			<ul>
 				{envio.documentos.map((documento) => (
 					<li key={documento.id}>
@@ -196,7 +204,7 @@ export default function EnvioRevisao({
 					</button>
 				</div>
 			)}
-			{envio.papel === "locatario" && envio.modalidade === "fiador" && (
+			{!apagado && envio.papel === "locatario" && envio.modalidade === "fiador" && (
 				<button type="button" className="crm-secondary" onClick={criarLinkFiador}>
 					Criar link do fiador
 				</button>
