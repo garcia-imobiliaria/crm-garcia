@@ -289,7 +289,7 @@ test("documentos base filtram pela modalidade e baixam a autorização e a ficha
 	await formato().selectOption("pdf");
 	expect(await baixar()).toBe("Ficha de cadastro de locação.pdf");
 	await page.goto("/contratos?modalidade=venda");
-	await expect(documentoBase().getByRole("option", { name: "Ficha de cadastro" })).toHaveCount(0);
+	await expect(documentoBase().getByRole("option", { name: "Ficha cadastral" })).toHaveCount(0);
 	await documentoBase().selectOption("autorizacao_venda");
 	expect(await baixar()).toBe("Autorização de venda.docx");
 	await formato().selectOption("pdf");

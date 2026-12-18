@@ -32,7 +32,7 @@ const MODELOS = [
 	},
 	{
 		id: "ficha_locacao",
-		rotulo: "Ficha de cadastro · Locatário ou fiador",
+		rotulo: "Ficha cadastral",
 		modalidade: "locacao",
 		arquivo: "Ficha de cadastro de locação",
 		cadastro: true,

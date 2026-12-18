@@ -10,6 +10,7 @@ import {
 } from "@crm/shared";
 
 import ContratosPainel from "@/app/components/ContratosPainel";
+import DownloadContratoBase from "@/app/components/DownloadContratoBase";
 import VistoriaEditor from "@/app/components/VistoriaEditor";
 import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 
@@ -135,6 +136,9 @@ export default async function Contratos({
 						>
 							Configuração padrão
 						</Link>
+					)}
+					{gestor && modalidade !== "temporada" && (
+						<DownloadContratoBase key={modalidade ?? "todos"} modalidade={modalidade} />
 					)}
 					{modalidade && (
 						<>

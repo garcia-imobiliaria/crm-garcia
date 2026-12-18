@@ -735,7 +735,7 @@ test("edição mantém seleção, negocia administração e anexa/exclui com con
 	);
 	const ficha = page.locator(".crm-agreement-detail");
 	await expect(
-		ficha.getByRole("combobox", { name: "Download de documentos base", exact: true }),
+		page.getByRole("combobox", { name: "Download de documentos base", exact: true }),
 	).toBeVisible();
 	await ficha.getByRole("link", { name: "Editar Fluxo documentos QA" }).click();
 	await page.getByRole("textbox", { name: "Administração (R$)", exact: true }).fill("17550");
