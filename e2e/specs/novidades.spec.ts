@@ -42,7 +42,6 @@ test("o menu mostra a versão e leva às Novidades, para qualquer perfil", async
 });
 
 test("a página lista a versão atual com data e novidades", async ({ page }) => {
-	test.skip(itens.length === 0, "A versão atual não tem novidades em NOVIDADES.md.");
 	await entrar(page, "marketing");
 	await page.goto("/novidades");
 	await expect(page.getByRole("heading", { level: 1, name: "Novidades" })).toBeVisible();
@@ -55,8 +54,13 @@ test.describe("aviso de atualização", () => {
 	test.use({ novidadesVistas: false });
 
 	test("aparece na primeira visita, fecha e não volta depois de recarregar", async ({ page }) => {
-		test.skip(itens.length === 0, "A versão atual não tem novidades: o aviso não aparece.");
 		await entrar(page, "corretor");
+		await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
+		if (itens.length === 0) {
+			// Uma versão sem novidades não avisa ninguém.
+			await expect(page.getByText("O CRM foi atualizado")).toBeHidden();
+			return;
+		}
 		const aviso = page.getByRole("status").filter({ hasText: `versão ${version}` });
 		await expect(aviso).toContainText(`O CRM foi atualizado para a versão ${version}.`);
 		await expect(aviso.getByRole("link", { name: "Ver novidades" })).toHaveAttribute(
@@ -71,8 +75,13 @@ test.describe("aviso de atualização", () => {
 	});
 
 	test("abrir as Novidades conta como ter visto o aviso", async ({ page }) => {
-		test.skip(itens.length === 0, "A versão atual não tem novidades: o aviso não aparece.");
 		await entrar(page, "gerente");
+		if (itens.length === 0) {
+			// Sem novidades não há aviso; a página continua no menu.
+			await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
+			await expect(page.getByRole("link", { name: "Ver novidades" })).toBeHidden();
+			return;
+		}
 		await page.getByRole("link", { name: "Ver novidades" }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Novidades" })).toBeVisible();
 		await expect(page.getByText("O CRM foi atualizado")).toBeHidden();

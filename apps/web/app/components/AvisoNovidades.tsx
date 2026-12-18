@@ -69,7 +69,7 @@ function gravarVersaoVista(versao: string): void {
  * @param props.versao - Version the panel is running.
  * @param props.novidades - Released versions and their notes.
  *
- * @returns The live region, with the notice inside when it is due.
+ * @returns The notice, as a status message, when it is due; nothing otherwise.
  */
 export default function AvisoNovidades({
 	versao,
@@ -86,25 +86,21 @@ export default function AvisoNovidades({
 	}, [naPaginaNovidades, versao]);
 	const visivel =
 		vista !== null && !naPaginaNovidades && avisoPendente(novidades, versao, vista || null);
+	if (!visivel) return null;
 	return (
-		<div role="status">
-			{visivel && (
-				<div className="crm-notice crm-aviso-novidades">
-					<p>
-						O CRM foi atualizado para a versão {versao}.{" "}
-						<Link href="/novidades">Ver novidades</Link>
-					</p>
-					<button
-						type="button"
-						className="crm-text-button"
-						onClick={() => {
-							gravarVersaoVista(versao);
-						}}
-					>
-						Fechar aviso
-					</button>
-				</div>
-			)}
+		<div role="status" className="crm-notice crm-aviso-novidades">
+			<p>
+				O CRM foi atualizado para a versão {versao}. <Link href="/novidades">Ver novidades</Link>
+			</p>
+			<button
+				type="button"
+				className="crm-text-button"
+				onClick={() => {
+					gravarVersaoVista(versao);
+				}}
+			>
+				Fechar aviso
+			</button>
 		</div>
 	);
 }
