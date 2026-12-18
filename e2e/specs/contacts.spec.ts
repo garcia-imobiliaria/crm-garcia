@@ -13,6 +13,60 @@ import {
 
 import { entrar, expect, test } from "../fixtures";
 
+test("nacionalidade permite escolher uma sugestão ou escrever outra e acompanha o sexo", async ({
+	page,
+	api,
+}) => {
+	await entrar(page, "gerente");
+	await page.goto("/contatos/novo");
+	const nacionalidade = page.getByRole("button", { name: /^Nacionalidade:/ });
+	await expect(nacionalidade).toContainText("Selecione");
+	await page.getByLabel("Sexo").selectOption("feminino");
+	await expect(nacionalidade).toContainText("Brasileira");
+	await nacionalidade.click();
+	await page.getByRole("combobox", { name: "Pesquisar Nacionalidade" }).fill("portug");
+	await page.getByRole("option", { name: "Portuguesa", exact: true }).click();
+	await expect(nacionalidade).toContainText("Portuguesa");
+	await nacionalidade.click();
+	await page.getByRole("combobox", { name: "Pesquisar Nacionalidade" }).fill("islandesa");
+	await page.getByRole("option", { name: 'Usar "islandesa"' }).click();
+	await expect(nacionalidade).toContainText("Islandesa");
+	await page.getByLabel("Nome completo").fill(buildContact().nome);
+	await page.getByLabel("DDD e número").fill(phone());
+	await page.getByRole("button", { name: "Salvar contato" }).click();
+	await expect(page).toHaveURL(/\/contatos\/[0-9a-f-]{36}$/);
+	const contatoId = page.url().split("/").at(-1);
+	const gerente = await api.como("gerente");
+	const contato = checked(
+		await gerente.get(`/api/contatos/${contatoId}`),
+		200,
+		contactDetailResponse,
+	).dados;
+	expect(contato.nacionalidade).toBe("Islandesa");
+	await page.getByRole("button", { name: "Editar contato" }).click();
+	await expect(page.getByRole("button", { name: /^Nacionalidade:/ })).toContainText("Islandesa");
+});
+
+test("a lista de contatos encontra pelo CPF, com ou sem pontuação", async ({ page, api }) => {
+	const digitos = cpf();
+	const gerente = await api.como("gerente");
+	const contato = checked(
+		await gerente.post("/api/contatos", {
+			nome: buildContact({ tipo_pessoa: "fisica" }).nome,
+			cpf: `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`,
+		}),
+		201,
+		contactWriteResponse,
+	).dados;
+	await entrar(page, "gerente");
+	await page.goto("/contatos");
+	const busca = page.getByRole("searchbox", { name: "Buscar contato" });
+	await expect(busca).toHaveAttribute("placeholder", /CPF/);
+	await busca.fill(digitos);
+	await page.getByRole("button", { name: "Filtrar" }).click();
+	await expect(page.getByRole("heading", { level: 2, name: contato.nome })).toBeVisible();
+});
+
 test("gerente cadastra, edita, registra atividade, vincula a um imóvel e encontra o contato @smoke", async ({
 	page,
 	api,

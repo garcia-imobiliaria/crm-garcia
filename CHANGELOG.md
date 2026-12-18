@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Added
 
 - The contacts search also matches CPF and CNPJ, with or without punctuation.
+- The nationality of a contact and of a contract party is a searchable list of suggestions that also accepts any other text.
 
 ## [0.2.5] - 2026-12-18
 

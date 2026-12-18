@@ -25,6 +25,7 @@ const normalizar = (texto: string) => texto.normalize("NFD").replaceAll(/[̀-ͯ]
  * @param props.compacto - Compact button (only the icon), without the visible label.
  * @param props.icone - Content of the compact button.
  * @param props.placeholder - Placeholder of the search box.
+ * @param props.aceitarNovo - Offers the typed text as an option when no option matches it.
  *
  * @returns The rendered element.
  */
@@ -36,6 +37,7 @@ export default function SeletorBusca({
 	compacto = false,
 	icone,
 	placeholder = "Pesquisar…",
+	aceitarNovo = false,
 }: {
 	label: string;
 	valor: string;
@@ -44,6 +46,7 @@ export default function SeletorBusca({
 	compacto?: boolean;
 	icone?: ReactNode;
 	placeholder?: string;
+	aceitarNovo?: boolean;
 }) {
 	const [aberto, setAberto] = useState(false),
 		[busca, setBusca] = useState(""),
@@ -62,6 +65,13 @@ export default function SeletorBusca({
 	}, [aberto]);
 	const textoVisivel = opcoes.find((opcao) => opcao.value === valor)?.label || valor || "Selecione";
 	const lista = opcoes.filter((opcao) => normalizar(opcao.label).includes(normalizar(busca)));
+	const textoNovo = busca.trim();
+	if (
+		aceitarNovo &&
+		textoNovo &&
+		!opcoes.some((opcao) => normalizar(opcao.value) === normalizar(textoNovo))
+	)
+		lista.push({ value: textoNovo, label: `Usar "${textoNovo}"` });
 	const escolher = (opcao: OpcaoBusca) => {
 		onChange(opcao.value);
 		setAberto(false);
@@ -121,6 +131,7 @@ export default function SeletorBusca({
 						aria-activedescendant={lista[ativo] ? `${id}-${String(ativo)}` : undefined}
 						value={busca}
 						placeholder={placeholder}
+						maxLength={aceitarNovo ? 200 : undefined}
 						onChange={(evento) => {
 							setBusca(evento.target.value);
 							setAtivo(0);

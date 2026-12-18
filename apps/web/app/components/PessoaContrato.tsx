@@ -6,14 +6,10 @@ import { contactDetailResponse, contactSpouseResponse } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
 import { mascaraTelefone } from "@/lib/contato";
-import {
-	ajustarNacionalidade,
-	ESTADOS_CIVIS,
-	mascaraCPF,
-	pessoaDoContato,
-	pessoaVazia,
-} from "@/lib/contrato";
+import { ESTADOS_CIVIS, mascaraCPF, pessoaDoContato, pessoaVazia } from "@/lib/contrato";
+import { ajustarNacionalidade } from "@/lib/nacionalidade";
 
+import NacionalidadeCampo from "./NacionalidadeCampo";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
 
@@ -225,49 +221,56 @@ export default function PessoaContrato({
 						<option value="feminino">Feminino</option>
 					</select>
 				</label>
-				{campos.map(([campo, rotulo]) => (
-					<label className="crm-field" key={campo}>
-						<span>
-							{rotulo} {aviso(campo)}
-						</span>
-						{campo === "estado_civil" ?
-							<select
-								aria-invalid={!!erroDe(campo)}
-								value={pessoa[campo]}
-								onChange={(evento) => mudar(campo, evento.target.value)}
-							>
-								<option value="">Selecione</option>
-								{ESTADOS_CIVIS.map(([valor, nome]) => (
-									<option key={valor} value={valor}>
-										{nome}
-									</option>
-								))}
-							</select>
-						:	<input
-								aria-invalid={!!erroDe(campo)}
-								type={
-									campo === "telefone" ? "tel"
-									: campo === "email" ?
-										"email"
-									:	"text"
-								}
-								maxLength={200}
-								value={pessoa[campo]}
-								onChange={(evento) =>
-									mudar(
-										campo,
-										campo === "cpf" ? mascaraCPF(evento.target.value)
-										: campo === "telefone" ?
-											evento.target.value.startsWith("+") ?
-												evento.target.value
-											:	mascaraTelefone(evento.target.value, "55")
-										:	evento.target.value,
-									)
-								}
-							/>
-						}
-					</label>
-				))}
+				{campos.map(([campo, rotulo]) =>
+					campo === "nacionalidade" ?
+						<NacionalidadeCampo
+							key={campo}
+							valor={pessoa.nacionalidade}
+							tratamento={pessoa.tratamento}
+							onChange={(valor) => mudar("nacionalidade", valor)}
+						/>
+					:	<label className="crm-field" key={campo}>
+							<span>
+								{rotulo} {aviso(campo)}
+							</span>
+							{campo === "estado_civil" ?
+								<select
+									aria-invalid={!!erroDe(campo)}
+									value={pessoa[campo]}
+									onChange={(evento) => mudar(campo, evento.target.value)}
+								>
+									<option value="">Selecione</option>
+									{ESTADOS_CIVIS.map(([valor, nome]) => (
+										<option key={valor} value={valor}>
+											{nome}
+										</option>
+									))}
+								</select>
+							:	<input
+									aria-invalid={!!erroDe(campo)}
+									type={
+										campo === "telefone" ? "tel"
+										: campo === "email" ?
+											"email"
+										:	"text"
+									}
+									maxLength={200}
+									value={pessoa[campo]}
+									onChange={(evento) =>
+										mudar(
+											campo,
+											campo === "cpf" ? mascaraCPF(evento.target.value)
+											: campo === "telefone" ?
+												evento.target.value.startsWith("+") ?
+													evento.target.value
+												:	mascaraTelefone(evento.target.value, "55")
+											:	evento.target.value,
+										)
+									}
+								/>
+							}
+						</label>,
+				)}
 			</div>
 			{!semEndereco && (
 				<label className="crm-field">
