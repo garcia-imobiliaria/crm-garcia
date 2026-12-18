@@ -239,7 +239,7 @@ test("venda da área inteira não exige imóvel e valida data e valor", async ({
 		.parse((await gerente.get("/api/opcoes-cadastro")).json)
 		.contatos.find((item) => item.id === comprador);
 	if (!contato) throw new Error("Comprador de teste ausente");
-	await page.getByRole("button", { name: "Comprador", exact: true }).click();
+	await page.getByRole("button", { name: /^Comprador: / }).click();
 	await page.getByRole("combobox", { name: "Pesquisar Comprador" }).fill(contato.nome);
 	await page.getByRole("option", { name: contato.nome, exact: true }).click();
 	await page.getByLabel(/Valor total da área/).fill("12000000");
@@ -252,9 +252,7 @@ test("venda da área inteira não exige imóvel e valida data e valor", async ({
 	await dialogo.getByLabel("Nome completo", { exact: true }).fill(nomeNovo);
 	await dialogo.getByRole("button", { name: "Salvar contato", exact: true }).click();
 	await expect(dialogo).toHaveCount(0);
-	await expect(page.getByRole("button", { name: "Comprador", exact: true })).toContainText(
-		nomeNovo,
-	);
+	await expect(page.getByRole("button", { name: /^Comprador: / })).toContainText(nomeNovo);
 	await expect(page.getByLabel(/Valor total da área/)).toHaveValue("120.000,00");
 
 	await expectAccessible(page);

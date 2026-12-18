@@ -6,6 +6,10 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 - A versão do CRM aparece no menu lateral, com a página Novidades.
 
+## [0.2.4] - 2026-12-18
+
+- Quem usa leitor de tela ouve o mesmo texto que aparece nos botões e seletores do painel.
+
 ## [0.2.3] - 2026-12-17
 
 - O site público passa a responder só em garciaimoveis.com.br, com o mapa do site e a própria página "não encontrada".
