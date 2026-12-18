@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -21,6 +22,16 @@ import type { ServidorDeTeste, Session } from "@crm/testing";
 
 // Um worker novo (após uma falha) não pode repetir e-mails e títulos já criados na mesma execução.
 reseedFor(`${String(process.pid)}-${String(Date.now())}`);
+
+/** Versão do painel em teste (a do `package.json` da raiz), a que o aviso de novidades anuncia. */
+const VERSAO_ATUAL = (
+	JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../package.json"), "utf8")) as {
+		version: string;
+	}
+).version;
+
+/** Onde o painel guarda a última versão cujo aviso o navegador já viu. */
+const CHAVE_NOVIDADES_VISTAS = "crm:novidades-vistas";
 
 /** Hosts servidos pelo ambiente de teste; o resto da rede é bloqueado. */
 const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1"]);
@@ -64,7 +75,10 @@ async function sessaoDe(perfil: Perfil): Promise<Session> {
  * `test` do Playwright com a rede externa bloqueada em todas as páginas: mapas, CEP e
  * fontes de terceiros não podem tornar o resultado dependente da internet.
  */
-export const test = base.extend<{ redeLocal: undefined }, { api: Api; servidor: ServidorDeTeste }>({
+export const test = base.extend<
+	{ redeLocal: undefined; novidadesVistas: boolean; marcarNovidadesVistas: undefined },
+	{ api: Api; servidor: ServidorDeTeste }
+>({
 	// Cada worker tem o próprio ambiente de teste (painel compilado + API + banco descartável com
 	// os dados de exemplo), então os workers não disputam dados, contagens nem o limitador de login.
 	servidor: [
@@ -106,6 +120,26 @@ export const test = base.extend<{ redeLocal: undefined }, { api: Api; servidor: 
 		};
 		await use(page);
 	},
+	// O aviso de atualização flutua sobre o painel na primeira visita; para não cobrir os outros
+	// testes, o navegador já começa tendo visto a versão. Só o teste do aviso desliga isto.
+	novidadesVistas: [true, { option: true }],
+	marcarNovidadesVistas: [
+		async ({ context, novidadesVistas }, use) => {
+			if (novidadesVistas)
+				await context.addInitScript(
+					({ chave, versao }) => {
+						try {
+							localStorage.setItem(chave, versao);
+						} catch {
+							// Página sem armazenamento (about:blank): nada a marcar.
+						}
+					},
+					{ chave: CHAVE_NOVIDADES_VISTAS, versao: VERSAO_ATUAL },
+				);
+			await use(undefined);
+		},
+		{ auto: true },
+	],
 	redeLocal: [
 		async ({ page }, use) => {
 			await page.route("**/*", (rota) =>
