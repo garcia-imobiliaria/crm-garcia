@@ -12,6 +12,7 @@ export const REFERENCIAS = [
 	"contato_documentos",
 	"contato_fotos",
 	"contrato_documentos",
+	"cadastro_documentos",
 ] as const;
 
 /** Condição sobre `o` (o objeto) verdadeira quando nada o referencia. */

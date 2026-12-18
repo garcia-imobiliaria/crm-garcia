@@ -9,3 +9,4 @@ export * from "./solicitacoes";
 export * from "./usuarios";
 export * from "./mapeamento";
 export * from "./objetos";
+export * from "./cadastro";

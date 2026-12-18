@@ -1,0 +1,270 @@
+import * as z from "zod";
+
+import { CONTACT_ADDRESS_FIELDS, CONTACT_SEXES } from "./contacts";
+import { successEnvelope } from "./envelope";
+
+/** Who a ficha cadastral is about: the tenant or the guarantor of a rental. */
+export const REGISTRATION_ROLES = ["locatario", "fiador"] as const;
+
+/** Guarantee modalities of a rental; the modality of the link decides which guarantee ficha is asked. */
+export const REGISTRATION_GUARANTEES = ["fiador", "fianca_aluguel", "caucao"] as const;
+
+/** Kinds of document the person attaches to a ficha. */
+export const REGISTRATION_DOCUMENT_TYPES = [
+	"identidade",
+	"residencia",
+	"renda_ir",
+	"certidao_casamento",
+] as const;
+
+/** Whose document it is: the person who fills the ficha or the spouse. */
+export const REGISTRATION_DOCUMENT_PERSONS = ["principal", "conjuge"] as const;
+
+/** Formats accepted for the documents of a ficha. */
+export const REGISTRATION_DOCUMENT_FORMATS = [
+	"application/pdf",
+	"image/jpeg",
+	"image/png",
+	"image/webp",
+] as const;
+
+/** Largest document of a ficha, in bytes (10 MB). */
+export const REGISTRATION_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Days a link de ficha stays valid. */
+export const REGISTRATION_LINK_DAYS = 7;
+
+/** Required address fields of a person in a ficha. */
+export const REGISTRATION_REQUIRED_ADDRESS_FIELDS = [
+	"cep",
+	"logradouro",
+	"numero",
+	"bairro",
+	"cidade",
+	"estado",
+] as const;
+
+const text = z.string().trim().max(200);
+const address = z.partialRecord(z.enum(CONTACT_ADDRESS_FIELDS), z.string().trim().max(180));
+
+/** Data of one person (the tenant, the guarantor or a spouse) as saved in a draft: every field is optional. */
+const registrationPersonDraft = z
+	.object({
+		nome: text,
+		cpf: text,
+		cnpj: text,
+		rg: text,
+		sexo: z.enum(CONTACT_SEXES),
+		nacionalidade: text,
+		estado_civil: text,
+		profissao: text,
+		telefone: text,
+		email: text,
+		data_nascimento: text,
+		filiacao: text,
+		endereco: address,
+	})
+	.partial()
+	.strict();
+
+/** Draft of a ficha: the person and, when married or in a união estável, the spouse. */
+export const registrationDraftData = registrationPersonDraft.extend({
+	conjuge: registrationPersonDraft.optional(),
+});
+
+/** Validated draft data of a ficha. */
+export type RegistrationDraftData = z.infer<typeof registrationDraftData>;
+
+/** Body of `PUT /publico/cadastros/:token`: the draft the person saved. */
+export const registrationDraftInput = z.object({ dados: registrationDraftData }).strict();
+
+const requiredText = z.string().trim().min(1, "Preenchimento obrigatório.").max(200);
+
+/** What a person must have filled when the ficha is submitted (documents are checked apart). */
+export const registrationPersonRequired = z
+	.object({
+		nome: requiredText,
+		cpf: z.string().trim().max(200).optional(),
+		cnpj: z.string().trim().max(200).optional(),
+		rg: requiredText,
+		sexo: z.enum(CONTACT_SEXES, "Preenchimento obrigatório."),
+		nacionalidade: requiredText,
+		estado_civil: requiredText,
+		profissao: requiredText,
+		telefone: requiredText,
+		email: z.email("Informe um e-mail válido.").max(150),
+		endereco: z.object({
+			cep: requiredText,
+			logradouro: requiredText,
+			numero: requiredText,
+			bairro: requiredText,
+			cidade: requiredText,
+			estado: requiredText,
+		}),
+	})
+	.refine((person) => Boolean(person.cpf?.replaceAll(/\D/g, "") || person.cnpj?.trim()), {
+		message: "Informe o CPF ou o CNPJ.",
+		path: ["cpf"],
+	})
+	.refine((person) => !person.cpf?.trim() || /^\d{11}$/.test(person.cpf.replaceAll(/\D/g, "")), {
+		message: "Informe um CPF com 11 dígitos.",
+		path: ["cpf"],
+	});
+
+/** Link de ficha as staff sees it in the list; the address is never listed, only shown when created. */
+export const registrationLinkRecord = z.object({
+	id: z.uuid(),
+	papel: z.enum(REGISTRATION_ROLES),
+	modalidade: z.enum(REGISTRATION_GUARANTEES).nullable(),
+	locatario_nome: z.string().nullable(),
+	locatario_contato_id: z.uuid().nullable(),
+	locatario_envio_id: z.uuid().nullable(),
+	expira_em: z.iso.datetime(),
+	revogado_em: z.iso.datetime().nullable(),
+	criado_em: z.iso.datetime(),
+	criado_por: z.uuid(),
+	envio_id: z.uuid().nullable(),
+	envio_status: z.enum(["rascunho", "pendente", "aprovado", "rejeitado"]).nullable(),
+});
+
+/** Body of `POST /api/cadastro/links`: a tenant link with its guarantee, or a guarantor link tied to its tenant. */
+export const registrationLinkInput = z.discriminatedUnion("papel", [
+	z
+		.object({
+			papel: z.literal("locatario"),
+			modalidade: z.enum(REGISTRATION_GUARANTEES),
+		})
+		.strict(),
+	z
+		.object({
+			papel: z.literal("fiador"),
+			locatario_contato_id: z.uuid().optional(),
+			locatario_envio_id: z.uuid().optional(),
+		})
+		.strict()
+		.refine(
+			(input) =>
+				(input.locatario_contato_id === undefined) !== (input.locatario_envio_id === undefined),
+			{
+				message: "Informe o contato ou o envio do locatário.",
+				path: ["locatario_contato_id"],
+			},
+		),
+]);
+
+/** Validated body of a link de ficha. */
+export type RegistrationLinkInput = z.infer<typeof registrationLinkInput>;
+
+/** `POST /api/cadastro/links`: the link and its address, which is shown only this once. */
+export const registrationLinkCreatedResponse = successEnvelope(
+	registrationLinkRecord.extend({ url: z.string() }),
+);
+
+/** `GET /api/cadastro/links`. */
+export const registrationLinkListResponse = successEnvelope(z.array(registrationLinkRecord));
+
+/** What the public form shows and restores: the role, the guarantee, the tenant's name and the saved draft. */
+export const registrationPublicResponse = successEnvelope(
+	z.object({
+		papel: z.enum(REGISTRATION_ROLES),
+		modalidade: z.enum(REGISTRATION_GUARANTEES).nullable(),
+		locatario_nome: z.string().nullable(),
+		enviado: z.boolean(),
+		dados: registrationDraftData,
+		documentos: z.array(
+			z.object({
+				pessoa: z.enum(REGISTRATION_DOCUMENT_PERSONS),
+				tipo: z.enum(REGISTRATION_DOCUMENT_TYPES),
+				nome: z.string(),
+			}),
+		),
+	}),
+);
+
+/** Validated data of the public form. */
+export type RegistrationPublicData = z.infer<typeof registrationPublicResponse>["dados"];
+
+/** `PUT /publico/cadastros/:token` and `POST .../enviar`: where the envio stands. */
+export const registrationSubmissionResponse = successEnvelope(
+	z.object({ id: z.uuid(), status: z.enum(["rascunho", "pendente"]) }),
+);
+
+/** `POST /publico/cadastros/:token/documentos/:pessoa/:tipo`. */
+export const registrationDocumentResponse = successEnvelope(
+	z.object({
+		id: z.uuid(),
+		pessoa: z.enum(REGISTRATION_DOCUMENT_PERSONS),
+		tipo: z.enum(REGISTRATION_DOCUMENT_TYPES),
+		nome: z.string(),
+	}),
+);
+
+/** Body of `POST /api/cadastro/envios/:id/revisao`: approve (with the choices of the merge) or reject. */
+export const registrationReviewInput = z
+	.object({
+		acao: z.enum(["aprovar", "rejeitar"]),
+		contato_id: z.uuid().optional(),
+		conjuge_contato_id: z.uuid().optional(),
+		dados_principal: registrationDraftData.optional(),
+		dados_conjuge: registrationDraftData.optional(),
+	})
+	.strict();
+
+/** `POST /api/cadastro/envios/:id/revisao`. */
+export const registrationReviewResponse = successEnvelope(
+	z.object({
+		id: z.uuid(),
+		status: z.enum(["aprovado", "rejeitado"]),
+		contato_id: z.uuid().optional(),
+	}),
+);
+
+/** An existing contact that shares the CPF or CNPJ (a duplicate) or the phone or e-mail (similar) with an envio. */
+export const registrationMatchedContact = z.object({
+	id: z.uuid(),
+	nome: z.string(),
+	cpf: z.string().nullable(),
+	cnpj: z.string().nullable(),
+	rg: z.string().nullable(),
+	sexo: z.string().nullable(),
+	nacionalidade: z.string().nullable(),
+	estado_civil: z.string().nullable(),
+	profissao: z.string().nullable(),
+	telefone: z.string().nullable(),
+	email: z.string().nullable(),
+	endereco: z.record(z.string(), z.unknown()),
+});
+
+/** One envio in the review queue. Matches are sent to management only. */
+export const registrationSubmissionRecord = z.object({
+	id: z.uuid(),
+	papel: z.enum(REGISTRATION_ROLES),
+	modalidade: z.enum(REGISTRATION_GUARANTEES).nullable(),
+	locatario_nome: z.string().nullable(),
+	dados: registrationDraftData,
+	status: z.enum(["pendente", "aprovado", "rejeitado"]),
+	enviado_em: z.iso.datetime(),
+	criado_por: z.uuid(),
+	contato_id: z.uuid().nullable(),
+	documentos: z.array(
+		z.object({
+			id: z.uuid(),
+			pessoa: z.enum(REGISTRATION_DOCUMENT_PERSONS),
+			tipo: z.enum(REGISTRATION_DOCUMENT_TYPES),
+			nome: z.string(),
+			mime: z.string(),
+		}),
+	),
+	duplicados: z.array(registrationMatchedContact).optional(),
+	duplicados_conjuge: z.array(registrationMatchedContact).optional(),
+	semelhantes: z.array(registrationMatchedContact).optional(),
+	semelhantes_conjuge: z.array(registrationMatchedContact).optional(),
+});
+
+/** One envio of the review queue. */
+export type RegistrationSubmissionRecord = z.infer<typeof registrationSubmissionRecord>;
+
+/** `GET /api/cadastro/envios`. */
+export const registrationSubmissionListResponse = successEnvelope(
+	z.array(registrationSubmissionRecord),
+);

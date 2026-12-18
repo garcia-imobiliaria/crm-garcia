@@ -18,3 +18,4 @@ export * from "./common";
 export * from "./responses";
 
 export * from "./owned-properties";
+export * from "./registration";
