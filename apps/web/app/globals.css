@@ -6717,7 +6717,8 @@ button:disabled {
 	background: #102c2366;
 }
 
-/* Ficha cadastral: página pública por link e telas da equipe. */
+/* Ficha cadastral: página pública por link e telas da equipe. A página pública fica fora do painel,
+   então os campos recebem aqui o mesmo visual do painel (`.crm-topbar + main`). */
 .crm-public-shell {
 	min-height: 100vh;
 	padding: 1.5rem 1rem;
@@ -6730,9 +6731,75 @@ button:disabled {
 	max-width: 56rem;
 	margin: 0 auto;
 	padding: 1.5rem;
-	border: 1px solid #e5e7eb;
-	border-radius: 0.5rem;
+	border: 1px solid #e2e7dc;
+	border-radius: 16px;
 	background: #fff;
+	box-shadow: 0 3px 16px #273a2510;
+}
+
+.crm-public-shell input:not([type="checkbox"]):not([type="file"]):not([type="radio"]),
+.crm-public-shell select,
+.crm-public-shell textarea,
+.crm-ficha-grupo input:not([type="checkbox"]):not([type="file"]):not([type="radio"]) {
+	border: 1px solid #b9c2b2;
+	border-radius: 8px;
+	background: #fcfdf9;
+	font-size: 14px;
+	min-height: 40px;
+	padding: 8px 12px;
+}
+
+.crm-public-card h1 {
+	font-size: 1.75rem;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.crm-public-card h2 {
+	font-size: 1.25rem;
+	font-weight: 600;
+}
+
+.crm-public-shell [aria-invalid="true"] {
+	border-color: #b91c1c;
+}
+
+.crm-public-shell small[role="alert"] {
+	color: #b91c1c;
+}
+
+.crm-public-shell button,
+.crm-ficha-grupo button,
+.crm-arquivo {
+	position: relative;
+	cursor: pointer;
+}
+
+.crm-arquivo {
+	position: relative;
+	align-self: flex-start;
+	display: inline-flex;
+}
+
+.crm-arquivo:focus-within {
+	outline: 2px solid #1d4ed8;
+	outline-offset: 3px;
+}
+
+.crm-public-shell .crm-form-grid {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+	.crm-public-shell .crm-form-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.crm-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
 }
 
 .crm-ficha-grupo {
@@ -6758,4 +6825,33 @@ button:disabled {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
+}
+
+.crm-ficha-grupo dl {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 4px 12px;
+}
+
+.crm-ficha-grupo dl > div {
+	display: contents;
+}
+
+.crm-ficha-grupo dt {
+	font-weight: 600;
+}
+
+.crm-ficha-grupo dd {
+	margin: 0;
+}
+
+.crm-ficha-grupo label:has(> input[type="radio"]) {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.crm-ficha-grupo > button,
+.crm-ficha-grupo > .crm-secondary {
+	justify-self: start;
 }

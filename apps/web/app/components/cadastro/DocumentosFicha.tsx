@@ -84,27 +84,34 @@ export default function DocumentosFicha({
 					(documento) => documento.pessoa === pessoa && documento.tipo === tipo,
 				);
 				const erro = erros[`${prefixo}${tipo}`];
+				const idRotulo = `${pessoa}-${tipo}-rotulo`;
 				return (
-					<label key={tipo} className="crm-field">
-						{rotulo}
-						<input
-							type="file"
-							accept="application/pdf,image/jpeg,image/png,image/webp"
-							disabled={enviando === tipo}
-							onChange={(evento) => {
-								void enviar(tipo, evento.target.files?.[0]);
-								evento.target.value = "";
-							}}
-						/>
+					<div key={tipo} className="crm-field">
+						<span id={idRotulo}>{rotulo}</span>
+						<label className="crm-secondary crm-arquivo">
+							<input
+								type="file"
+								className="sr-only"
+								aria-labelledby={idRotulo}
+								aria-invalid={Boolean(erro)}
+								accept="application/pdf,image/jpeg,image/png,image/webp"
+								disabled={enviando === tipo}
+								onChange={(evento) => {
+									void enviar(tipo, evento.target.files?.[0]);
+									evento.target.value = "";
+								}}
+							/>
+							{enviado ? "Trocar arquivo" : "Escolher arquivo"}
+						</label>
 						<small>
 							{enviando === tipo ?
 								"Enviando..."
 							: enviado ?
-								`Enviado: ${enviado.nome}. Escolha outro arquivo para trocar.`
+								`Enviado: ${enviado.nome}`
 							:	"Nenhum arquivo enviado."}
 						</small>
 						{erro && <small role="alert">{erro}</small>}
-					</label>
+					</div>
 				);
 			})}
 			{falha && <p role="alert">{falha}</p>}

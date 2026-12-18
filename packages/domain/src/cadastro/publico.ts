@@ -55,6 +55,7 @@ export async function abrirFormulario(token: string) {
 		papel: link.papel,
 		modalidade: link.modalidade,
 		locatario_nome: link.locatario_nome,
+		expira_em: link.expira_em.toISOString(),
 		enviado: envio !== undefined && envio.status !== "rascunho",
 		dados: envio?.dados ?? {},
 		documentos: documentos.map(({ pessoa, tipo, nome }) => ({ pessoa, tipo, nome })),

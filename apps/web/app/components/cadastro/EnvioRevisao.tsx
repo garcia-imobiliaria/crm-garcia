@@ -106,7 +106,7 @@ export default function EnvioRevisao({
 	}
 	return (
 		<article className="crm-ficha-grupo">
-			<h3>
+			<h3 className="text-lg font-semibold">
 				{envio.dados.nome ?? "Sem nome"} ({envio.papel === "fiador" ? "fiador" : "locatário"})
 			</h3>
 			<p>
@@ -198,7 +198,7 @@ export default function EnvioRevisao({
 			)}
 			{envio.papel === "locatario" && envio.modalidade === "fiador" && (
 				<button type="button" className="crm-secondary" onClick={criarLinkFiador}>
-					Criar link para o fiador
+					Criar link do fiador
 				</button>
 			)}
 			{urlFiador && <LinkCriado url={urlFiador} />}

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { registrationPublicResponse, registrationSubmissionResponse } from "@crm/shared";
 
@@ -19,6 +19,7 @@ import type { DocumentoEnviado } from "./DocumentosFicha";
 interface Formulario {
 	papel: "locatario" | "fiador";
 	locatarioNome: string | null;
+	expiraEm: string;
 	enviado: boolean;
 	documentos: DocumentoEnviado[];
 }
@@ -40,6 +41,12 @@ export default function FichaPublica({ token }: { token: string }) {
 	const [mensagem, setMensagem] = useState("");
 	const [ocupado, setOcupado] = useState(false);
 	const [concluido, setConcluido] = useState(false);
+	const formRef = useRef<HTMLFormElement>(null);
+	// Depois de um envio recusado, o foco vai ao primeiro campo com problema.
+	useEffect(() => {
+		if (Object.keys(erros).length)
+			formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+	}, [erros]);
 	useEffect(() => {
 		let ativo = true;
 		const abrir = async () => {
@@ -61,6 +68,7 @@ export default function FichaPublica({ token }: { token: string }) {
 			setFormulario({
 				papel: aberto.papel,
 				locatarioNome: aberto.locatario_nome,
+				expiraEm: aberto.expira_em,
 				enviado: aberto.enviado,
 				documentos: aberto.documentos,
 			});
@@ -138,6 +146,7 @@ export default function FichaPublica({ token }: { token: string }) {
 		});
 	return (
 		<form
+			ref={formRef}
 			className="crm-public-card"
 			onSubmit={(evento) => {
 				evento.preventDefault();
@@ -145,10 +154,28 @@ export default function FichaPublica({ token }: { token: string }) {
 			}}
 		>
 			<Image src="/garcia-logo.png" alt="Garcia Negócios Imobiliários" width={160} height={48} />
-			<h1>{formulario.papel === "fiador" ? "Ficha cadastral do fiador" : "Ficha cadastral"}</h1>
-			{formulario.papel === "fiador" && formulario.locatarioNome && (
-				<p>Locatário: {formulario.locatarioNome}</p>
+			<h1>Ficha cadastral</h1>
+			{formulario.papel === "fiador" && (
+				<p>
+					Ficha do <strong>fiador</strong>
+					{formulario.locatarioNome && (
+						<>
+							{" "}
+							de <strong>{formulario.locatarioNome}</strong>
+						</>
+					)}
+					.
+				</p>
 			)}
+			<p>
+				Preencha seus dados e anexe os documentos pedidos. Os arquivos podem ser PDF, JPEG, PNG ou
+				WebP, de até 10 MB cada. Você pode salvar um rascunho e voltar depois por este mesmo link,
+				até{" "}
+				{new Date(formulario.expiraEm).toLocaleDateString("pt-BR", {
+					timeZone: "America/Sao_Paulo",
+				})}
+				.
+			</p>
 			<CamposPessoaFicha
 				titulo="Seus dados"
 				pessoa={dados}

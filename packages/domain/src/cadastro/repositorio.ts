@@ -190,6 +190,7 @@ export async function buscarLinkPublico(banco: Banco, tokenHash: string) {
 			papel: cadastro_links.papel,
 			modalidade: cadastro_links.modalidade,
 			locatario_nome: nomeDoLocatario,
+			expira_em: cadastro_links.expira_em,
 		})
 		.from(cadastro_links)
 		.leftJoin(contatos, eq(contatos.id, cadastro_links.locatario_contato_id))

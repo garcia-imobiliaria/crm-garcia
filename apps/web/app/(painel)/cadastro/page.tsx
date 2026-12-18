@@ -28,6 +28,10 @@ export default async function Cadastro() {
 					"Revise os envios e resolva duplicidades de contatos."
 				:	"Você vê só os links que criou e os envios deles."}
 			</p>
+			<p className="text-gray-600 mb-5">
+				Link do fiador: depois que o locatário enviar a ficha, abra o envio dele em Envios (mais
+				abaixo) e use &quot;Criar link do fiador&quot;. O link já nasce ligado a esse locatário.
+			</p>
 			<NovoLinkFicha />
 			<h2 className="text-xl font-semibold mt-8 mb-2">Links</h2>
 			<ListaLinksFicha links={links.dados} />

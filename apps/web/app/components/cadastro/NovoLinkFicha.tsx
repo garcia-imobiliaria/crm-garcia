@@ -36,7 +36,9 @@ export default function NovoLinkFicha() {
 	}
 	return (
 		<section aria-labelledby="novo-link-ficha">
-			<h2 id="novo-link-ficha">Novo link de ficha</h2>
+			<h2 id="novo-link-ficha" className="text-xl font-semibold mt-6 mb-2">
+				Novo link de ficha
+			</h2>
 			<label className="crm-field">
 				Garantia do locatário
 				<select value={modalidade} onChange={(evento) => setModalidade(evento.target.value)}>

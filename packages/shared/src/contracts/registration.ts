@@ -188,6 +188,7 @@ export const registrationPublicResponse = successEnvelope(
 		papel: z.enum(REGISTRATION_ROLES),
 		modalidade: z.enum(REGISTRATION_GUARANTEES).nullable(),
 		locatario_nome: z.string().nullable(),
+		expira_em: z.iso.datetime(),
 		enviado: z.boolean(),
 		dados: registrationDraftData,
 		documentos: z.array(

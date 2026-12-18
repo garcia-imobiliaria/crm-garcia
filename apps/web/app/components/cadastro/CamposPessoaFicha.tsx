@@ -108,6 +108,11 @@ export default function CamposPessoaFicha({
 					)}
 				</label>
 			</div>
+			{erros[`${prefixo}endereco`] && (
+				<small role="alert">
+					Endereço: {erros[`${prefixo}endereco`]}
+				</small>
+			)}
 			<div className="crm-form-grid">
 				{CAMPOS_ENDERECO.map(([campo, rotulo]) => (
 					<label key={campo} className="crm-field">

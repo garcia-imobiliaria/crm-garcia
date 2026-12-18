@@ -11,6 +11,12 @@ import { mensagemDeErro } from "../tipos";
 
 import type { RegistrationLinkRecord } from "@crm/shared";
 
+const GARANTIA: Record<string, string> = {
+	fiador: "fiador",
+	fianca_aluguel: "fiança de aluguel",
+	caucao: "caução",
+};
+
 const SITUACAO: Record<string, string> = {
 	rascunho: "Em preenchimento",
 	pendente: "Enviada, aguardando revisão",
@@ -51,19 +57,21 @@ export default function ListaLinksFicha({ links }: { links: RegistrationLinkReco
 						(link.envio_status === null || link.envio_status === "rascunho");
 					return (
 						<li key={link.id}>
-							<strong>{link.papel === "fiador" ? "Fiador" : "Locatário"}</strong>
-							{link.modalidade && ` (${link.modalidade.replace("_", " ")})`}
-							{link.locatario_nome && ` de ${link.locatario_nome}`}
-							{" · "}
-							{link.revogado_em ?
-								"Revogado"
-							: Date.parse(link.expira_em) <= agora && link.envio_status !== "pendente" ?
-								"Expirado"
-							:	SITUACAO[link.envio_status ?? "rascunho"]}
-							{" · expira em "}
-							{new Date(link.expira_em).toLocaleDateString("pt-BR", {
-								timeZone: "America/Sao_Paulo",
-							})}
+							<span>
+								<strong>{link.papel === "fiador" ? "Fiador" : "Locatário"}</strong>
+								{link.modalidade && ` (${GARANTIA[link.modalidade]})`}
+								{link.locatario_nome && ` de ${link.locatario_nome}`}
+								{" · "}
+								{link.revogado_em ?
+									"Revogado"
+								: Date.parse(link.expira_em) <= agora && link.envio_status !== "pendente" ?
+									"Expirado"
+								:	SITUACAO[link.envio_status ?? "rascunho"]}
+								{" · expira em "}
+								{new Date(link.expira_em).toLocaleDateString("pt-BR", {
+									timeZone: "America/Sao_Paulo",
+								})}
+							</span>
 							{aberto && (
 								<button type="button" className="crm-secondary" onClick={() => revogar(link.id)}>
 									Revogar

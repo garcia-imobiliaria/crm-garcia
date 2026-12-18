@@ -211,6 +211,8 @@ describe("links de ficha: equipe", () => {
 		const link = { id: criado.id, token, ip: novoIp(), publico: `/api/publico/cadastros/${token}` };
 		const aberto = checked(await pedir(link, "GET"), 200, registrationPublicResponse).dados;
 		expect(aberto).toMatchObject({ papel: "locatario", modalidade: "caucao", enviado: false });
+		// O cliente vê até quando o link vale.
+		expect(aberto.expira_em).toBe(criado.expira_em);
 
 		expect((await sessao.delete(`/api/cadastro/links/${criado.id}`)).status).toBe(200);
 		checked(await pedir(link, "GET"), 404, failureEnvelope);
