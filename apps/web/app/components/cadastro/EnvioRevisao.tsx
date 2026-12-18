@@ -68,8 +68,8 @@ export default function EnvioRevisao({
 	const escolhasDe = (conflitos: { campo: string }[], prefixo: string) =>
 		Object.fromEntries(
 			conflitos.flatMap(({ campo }) => {
-				const valor = escolhas[`${prefixo}${campo}`];
-				return valor === undefined ? [] : [[campo, valor]];
+				const chave = `${prefixo}${campo}`;
+				return Object.hasOwn(escolhas, chave) ? [[campo, escolhas[chave]]] : [];
 			}),
 		);
 	async function revisar(acao: "aprovar" | "rejeitar") {

@@ -82,7 +82,7 @@ const requiredText = z.string().trim().min(1, "Preenchimento obrigatório.").max
 
 /** Same rules the contact applies to the document and phone it will be saved with. */
 const PHONE = /^[+()\d\s.-]{8,30}$/;
-const RG = /^[A-Z0-9]{2,20}$/i;
+const RG_FORMAT = /^[A-Z0-9]{2,20}$/i;
 const CNPJ = /^[A-Z0-9]{14}$/i;
 
 /** What a person must have filled when the ficha is submitted (documents are checked apart). */
@@ -92,7 +92,7 @@ export const registrationPersonRequired = z
 		cpf: z.string().trim().max(200).optional(),
 		cnpj: z.string().trim().max(200).optional(),
 		rg: requiredText.refine(
-			(value) => RG.test(value.replaceAll(/[.\s-]/g, "")),
+			(value) => RG_FORMAT.test(value.replaceAll(/[.\s-]/g, "")),
 			"Informe um RG ou CNH válido.",
 		),
 		sexo: z.enum(CONTACT_SEXES, "Preenchimento obrigatório."),
@@ -110,16 +110,20 @@ export const registrationPersonRequired = z
 			estado: requiredText,
 		}),
 	})
-	.refine((person) => Boolean(person.cpf?.replaceAll(/\D/g, "") || person.cnpj?.trim()), {
-		message: "Informe o CPF ou o CNPJ.",
-		path: ["cpf"],
-	})
+	.refine(
+		(person) =>
+			(person.cpf ?? "").replaceAll(/\D/g, "") !== "" || (person.cnpj ?? "").trim() !== "",
+		{
+			error: "Informe o CPF ou o CNPJ.",
+			path: ["cpf"],
+		},
+	)
 	.refine((person) => !person.cpf?.trim() || /^\d{11}$/.test(person.cpf.replaceAll(/\D/g, "")), {
-		message: "Informe um CPF com 11 dígitos.",
+		error: "Informe um CPF com 11 dígitos.",
 		path: ["cpf"],
 	})
 	.refine((person) => !person.cnpj?.trim() || CNPJ.test(person.cnpj.replaceAll(/[./\s-]/g, "")), {
-		message: "Informe um CNPJ válido.",
+		error: "Informe um CNPJ válido.",
 		path: ["cnpj"],
 	});
 
@@ -161,7 +165,7 @@ export const registrationLinkInput = z.discriminatedUnion("papel", [
 			(input) =>
 				(input.locatario_contato_id === undefined) !== (input.locatario_envio_id === undefined),
 			{
-				message: "Informe o contato ou o envio do locatário.",
+				error: "Informe o contato ou o envio do locatário.",
 				path: ["locatario_contato_id"],
 			},
 		),

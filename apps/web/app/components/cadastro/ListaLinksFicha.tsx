@@ -27,6 +27,7 @@ const SITUACAO: Record<string, string> = {
  * @returns The rendered list.
  */
 export default function ListaLinksFicha({ links }: { links: RegistrationLinkRecord[] }) {
+	const [agora] = useState(() => Date.now());
 	const router = useRouter();
 	const [erro, setErro] = useState("");
 	async function revogar(id: string) {
@@ -40,7 +41,6 @@ export default function ListaLinksFicha({ links }: { links: RegistrationLinkReco
 		}
 	}
 	if (!links.length) return <p>Nenhum link criado ainda.</p>;
-	const agora = Date.now();
 	return (
 		<>
 			<ul className="crm-ficha-lista">

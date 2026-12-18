@@ -41,7 +41,7 @@ export default function ConflitosRevisao({
 								type="radio"
 								name={`${titulo}-${campo}`}
 								checked={escolhas[campo] === valor}
-								onChange={() => escolher(campo, valor ?? "")}
+								onChange={() => escolher(campo, valor)}
 							/>{" "}
 							{origem}: {valor}
 						</label>

@@ -20,12 +20,17 @@ export interface Conflito {
  * @returns The text, empty when absent.
  */
 export function valorDoCampo(origem: Record<string, unknown>, caminho: string): string {
-	const [campo = "", subcampo] = caminho.split(".");
-	const valor = origem[campo];
-	if (subcampo === undefined) return typeof valor === "string" ? valor : "";
-	if (typeof valor !== "object" || valor === null) return "";
-	const interno = Object.entries(valor).find(([chave]) => chave === subcampo)?.[1];
-	return typeof interno === "string" ? interno : "";
+	const ponto = caminho.indexOf(".");
+	if (ponto === -1) {
+		const valor = origem[caminho];
+		return typeof valor === "string" ? valor : "";
+	}
+	const interno = origem[caminho.slice(0, ponto)];
+	if (typeof interno !== "object" || interno === null) return "";
+	const subcampo = Object.entries({ ...interno }).find(
+		([chave]) => chave === caminho.slice(ponto + 1),
+	);
+	return typeof subcampo?.[1] === "string" ? subcampo[1] : "";
 }
 
 /**
