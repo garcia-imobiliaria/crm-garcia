@@ -648,6 +648,39 @@ body {
 	margin-top: 0;
 	flex: none;
 }
+.crm-aviso-novidades {
+	position: fixed;
+	z-index: 60;
+	right: 24px;
+	bottom: 24px;
+	width: min(360px, calc(100vw - 32px));
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin: 0;
+	box-shadow: 0 10px 30px rgba(26, 58, 46, 0.18);
+}
+.crm-aviso-novidades p {
+	margin: 0;
+}
+.crm-aviso-novidades a {
+	color: inherit;
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.crm-aviso-novidades .crm-text-button {
+	margin-top: 0;
+	flex: none;
+}
+@media (max-width: 760px) {
+	.crm-aviso-novidades {
+		right: 16px;
+		bottom: 16px;
+		left: 16px;
+		width: auto;
+	}
+}
 .crm-visibility {
 	border: 1px solid #e1e9d9;
 	padding: 18px;

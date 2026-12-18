@@ -89,7 +89,7 @@ export default function AvisoNovidades({
 	return (
 		<div role="status">
 			{visivel && (
-				<div className="crm-notice crm-panel-notice">
+				<div className="crm-notice crm-aviso-novidades">
 					<p>
 						O CRM foi atualizado para a versão {versao}.{" "}
 						<Link href="/novidades">Ver novidades</Link>
