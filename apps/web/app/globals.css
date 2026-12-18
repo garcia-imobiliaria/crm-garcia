@@ -6716,3 +6716,46 @@ button:disabled {
 .crm-comprador-dialogo::backdrop {
 	background: #102c2366;
 }
+
+/* Ficha cadastral: página pública por link e telas da equipe. */
+.crm-public-shell {
+	min-height: 100vh;
+	padding: 1.5rem 1rem;
+	background: #f3f4f6;
+}
+
+.crm-public-card {
+	display: grid;
+	gap: 1rem;
+	max-width: 56rem;
+	margin: 0 auto;
+	padding: 1.5rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 0.5rem;
+	background: #fff;
+}
+
+.crm-ficha-grupo {
+	display: grid;
+	gap: 0.75rem;
+	padding: 1rem;
+	border: 1px solid #e5e7eb;
+	border-radius: 0.5rem;
+}
+
+.crm-ficha-grupo legend {
+	padding: 0 0.5rem;
+	font-weight: 600;
+}
+
+.crm-ficha-lista {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.crm-ficha-lista li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}

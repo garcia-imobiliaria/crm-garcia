@@ -1,0 +1,202 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useState } from "react";
+
+import { registrationPublicResponse, registrationSubmissionResponse } from "@crm/shared";
+
+import { chamarApi } from "@/lib/api-client";
+
+import { ehCasado, pedeConjuge } from "./campos";
+import CamposPessoaFicha from "./CamposPessoaFicha";
+import DocumentosFicha from "./DocumentosFicha";
+
+import type { RegistrationDraftData } from "@crm/shared";
+
+import type { DocumentoEnviado } from "./DocumentosFicha";
+
+/** What the link shows: its role, the saved draft and the documents already sent. */
+interface Formulario {
+	papel: "locatario" | "fiador";
+	locatarioNome: string | null;
+	enviado: boolean;
+	documentos: DocumentoEnviado[];
+}
+
+/**
+ * Public ficha cadastral, opened by a link without an account: loads the saved draft, saves it,
+ * takes the documents and sends everything for review.
+ *
+ * @param props - Component props.
+ * @param props.token - Token from the address.
+ *
+ * @returns The page content.
+ */
+export default function FichaPublica({ token }: { token: string }) {
+	const [formulario, setFormulario] = useState<Formulario | null>(null);
+	const [indisponivel, setIndisponivel] = useState("");
+	const [dados, setDados] = useState<RegistrationDraftData>({});
+	const [erros, setErros] = useState<Record<string, string>>({});
+	const [mensagem, setMensagem] = useState("");
+	const [ocupado, setOcupado] = useState(false);
+	const [concluido, setConcluido] = useState(false);
+	useEffect(() => {
+		let ativo = true;
+		const abrir = async () => {
+			const resposta = await chamarApi(`/publico/cadastros/${token}`, registrationPublicResponse, {
+				method: "GET",
+			});
+			if (!ativo) return;
+			if (!resposta.ok) {
+				setIndisponivel(
+					resposta.status === 404 ?
+						"Este link expirou, foi revogado ou não é válido. Solicite um novo à imobiliária."
+					:	resposta.mensagem,
+				);
+				return;
+			}
+			const { dados: aberto } = resposta.dados;
+			setDados(aberto.dados);
+			setConcluido(aberto.enviado);
+			setFormulario({
+				papel: aberto.papel,
+				locatarioNome: aberto.locatario_nome,
+				enviado: aberto.enviado,
+				documentos: aberto.documentos,
+			});
+		};
+		void abrir();
+		return () => {
+			ativo = false;
+		};
+	}, [token]);
+	if (indisponivel)
+		return (
+			<section className="crm-public-card">
+				<h1>Link indisponível</h1>
+				<p role="alert">{indisponivel}</p>
+			</section>
+		);
+	if (!formulario) return <p className="crm-public-card">Carregando...</p>;
+	if (concluido)
+		return (
+			<section className="crm-public-card">
+				<h1>Cadastro enviado</h1>
+				<p>Recebemos seus dados. A imobiliária vai analisá-los e entrar em contato se precisar.</p>
+			</section>
+		);
+	const casado = ehCasado(dados.estado_civil);
+	const comConjuge = pedeConjuge(dados.estado_civil);
+	async function salvar() {
+		return chamarApi(`/publico/cadastros/${token}`, registrationSubmissionResponse, {
+			method: "PUT",
+			body: { dados },
+		});
+	}
+	async function enviar() {
+		setOcupado(true);
+		setErros({});
+		setMensagem("");
+		const salvo = await salvar();
+		if (!salvo.ok) {
+			setMensagem(salvo.mensagem);
+			setErros(salvo.campos ?? {});
+			setOcupado(false);
+			return;
+		}
+		const resposta = await chamarApi(
+			`/publico/cadastros/${token}/enviar`,
+			registrationSubmissionResponse,
+			{ body: {} },
+		);
+		setOcupado(false);
+		if (resposta.ok) {
+			setConcluido(true);
+			return;
+		}
+		setMensagem(resposta.mensagem);
+		setErros(resposta.campos ?? {});
+	}
+	async function guardarRascunho() {
+		setOcupado(true);
+		setMensagem("");
+		const resposta = await salvar();
+		setOcupado(false);
+		setMensagem(
+			resposta.ok ? "Rascunho salvo. Você pode voltar a este link depois." : resposta.mensagem,
+		);
+	}
+	const aoEnviarDocumento = (documento: DocumentoEnviado) =>
+		setFormulario({
+			...formulario,
+			documentos: [
+				...formulario.documentos.filter(
+					(atual) => atual.pessoa !== documento.pessoa || atual.tipo !== documento.tipo,
+				),
+				documento,
+			],
+		});
+	return (
+		<form
+			className="crm-public-card"
+			onSubmit={(evento) => {
+				evento.preventDefault();
+				void enviar();
+			}}
+		>
+			<Image src="/garcia-logo.png" alt="Garcia Negócios Imobiliários" width={160} height={48} />
+			<h1>{formulario.papel === "fiador" ? "Ficha cadastral do fiador" : "Ficha cadastral"}</h1>
+			{formulario.papel === "fiador" && formulario.locatarioNome && (
+				<p>Locatário: {formulario.locatarioNome}</p>
+			)}
+			<CamposPessoaFicha
+				titulo="Seus dados"
+				pessoa={dados}
+				setPessoa={setDados}
+				erros={erros}
+				prefixo=""
+			/>
+			<DocumentosFicha
+				token={token}
+				pessoa="principal"
+				casado={casado}
+				enviados={formulario.documentos}
+				aoEnviar={aoEnviarDocumento}
+				erros={erros}
+			/>
+			{comConjuge && (
+				<>
+					<CamposPessoaFicha
+						titulo="Dados do cônjuge ou companheiro(a)"
+						pessoa={dados.conjuge ?? {}}
+						setPessoa={(conjuge) => setDados({ ...dados, conjuge })}
+						erros={erros}
+						prefixo="conjuge."
+					/>
+					<DocumentosFicha
+						token={token}
+						pessoa="conjuge"
+						casado={false}
+						enviados={formulario.documentos}
+						aoEnviar={aoEnviarDocumento}
+						erros={erros}
+					/>
+				</>
+			)}
+			{mensagem && <p role="alert">{mensagem}</p>}
+			<div className="crm-actions">
+				<button
+					type="button"
+					className="crm-secondary"
+					disabled={ocupado}
+					onClick={guardarRascunho}
+				>
+					Salvar rascunho
+				</button>
+				<button className="crm-primary" disabled={ocupado}>
+					Enviar cadastro
+				</button>
+			</div>
+		</form>
+	);
+}
