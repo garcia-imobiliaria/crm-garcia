@@ -79,6 +79,48 @@ export function promoteUnreleased(changelog: string, options: PromoteOptions): s
 }
 
 /**
+ * Dates the `## [Unreleased]` section of `NOVIDADES.md`, leaving an empty one above it. Unlike the
+ * changelog, entries are optional (a release may have nothing users notice) and there are no links.
+ *
+ * @param novidades - Content of `NOVIDADES.md`.
+ * @param options - Version and date.
+ *
+ * @returns The new content.
+ *
+ * @throws {Error} When there is no Unreleased section.
+ */
+export function promoteNovidades(
+	novidades: string,
+	options: Pick<PromoteOptions, "version" | "date">,
+): string {
+	if (section(novidades, "Unreleased") === null)
+		throw new Error("NOVIDADES.md has no ## [Unreleased] section.");
+	return novidades
+		.replace(
+			/^## \[Unreleased\].*$/m,
+			`## [Unreleased]\n\n## [${options.version}] - ${options.date}`,
+		)
+		.replaceAll(/\n{3,}/g, "\n\n");
+}
+
+/**
+ * What keeps `NOVIDADES.md` from being ready for a version: only a dated section is required.
+ *
+ * @param novidades - Content of `NOVIDADES.md`.
+ * @param version - Version in `package.json`.
+ *
+ * @returns One message per problem; empty when the file is ready.
+ */
+export function novidadesProblems(novidades: string, version: string): string[] {
+	if (section(novidades, version) === null) return [`NOVIDADES.md has no section for ${version}.`];
+	const dated = novidades.split("\n").some((line) => {
+		const [, name] = /^## \[([^\]]+)\] - \d{4}-\d{2}-\d{2}$/.exec(line) ?? [];
+		return name === version;
+	});
+	return dated ? [] : [`The heading of ${version} in NOVIDADES.md has no date.`];
+}
+
+/**
  * Notes of a release: its changelog section.
  *
  * @param changelog - Content of `CHANGELOG.md`.
