@@ -24,6 +24,24 @@ import { como, db, novaConta, objetoDe, objetoExiste, stack } from "../support/s
 import type { RegistrationDraftData } from "@crm/shared";
 import type { Session, StackResponse } from "@crm/testing";
 
+type Conta = Awaited<ReturnType<typeof novaConta>>;
+
+let corretores: Promise<{ corretor: Conta; outro: Conta }> | undefined;
+
+/**
+ * Dois corretores novos, criados uma vez para o arquivo: cada `novaConta` faz login, e o limite de
+ * login da pilha (por endereço) vale para todos os arquivos de teste juntos.
+ *
+ * @returns Os dois corretores, com sessão.
+ */
+async function doisCorretores() {
+	corretores ??= (async () => ({
+		corretor: await novaConta("corretor"),
+		outro: await novaConta("corretor"),
+	}))();
+	return corretores;
+}
+
 const ENDERECO = {
 	cep: "58000-000",
 	logradouro: "Rua de Teste",
@@ -291,8 +309,7 @@ describe("links de ficha: equipe", () => {
 	});
 
 	test("o corretor vê só os próprios links; a gestão vê todos", async () => {
-		const corretor = await novaConta("corretor");
-		const outro = await novaConta("corretor");
+		const { corretor, outro } = await doisCorretores();
 		const meu = await criarLink(corretor.sessao);
 		const alheio = await criarLink(outro.sessao);
 		const ids = (lista: StackResponse) =>
@@ -342,8 +359,7 @@ describe("links de fiador: ligados ao locatário, sem busca pública", () => {
 	});
 
 	test("o link de fiador pode ligar-se a um envio de locatário enviado, do mesmo corretor", async () => {
-		const corretor = await novaConta("corretor");
-		const outro = await novaConta("corretor");
+		const { corretor, outro } = await doisCorretores();
 		const dadosLocatario = pessoa();
 		const linkLocatario = await criarLink(corretor.sessao);
 		const envioId = await enviarFicha(linkLocatario, dadosLocatario);
@@ -618,8 +634,7 @@ describe("limites das rotas públicas", () => {
 
 describe("revisão dos envios", () => {
 	test("o corretor vê e revisa só os envios dos próprios links; os documentos baixam só para quem pode", async () => {
-		const corretor = await novaConta("corretor");
-		const outro = await novaConta("corretor");
+		const { corretor, outro } = await doisCorretores();
 		const link = await criarLink(corretor.sessao);
 		const dados = pessoa();
 		const envioId = await enviarFicha(link, dados);
@@ -825,7 +840,7 @@ describe("duplicidade na revisão", () => {
 	test("o mesmo CPF é sinalizado só à gestão, que escolhe o contato e o valor de cada conflito", async () => {
 		const cpf = faker.string.numeric(11);
 		const existente = await contatoExistente(cpf, { profissao: "Médica" });
-		const corretor = await novaConta("corretor");
+		const { corretor } = await doisCorretores();
 		const link = await criarLink(corretor.sessao);
 		const dados = pessoa({
 			cpf: cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4"),
