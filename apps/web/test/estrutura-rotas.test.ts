@@ -21,6 +21,7 @@ test("páginas do painel dentro de (painel) e rotas públicas fora não têm pro
 			"login/page.tsx",
 			"site/layout.tsx",
 			"site/imovel/[id]/page.tsx",
+			"cadastro/publico/[token]/page.tsx",
 			"api/[...path]/route.ts",
 			"contratos/[id]/visualizar/page.tsx",
 		]),

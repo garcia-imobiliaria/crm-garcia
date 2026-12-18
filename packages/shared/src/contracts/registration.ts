@@ -139,6 +139,9 @@ export const registrationLinkRecord = z.object({
 	envio_status: z.enum(["rascunho", "pendente", "aprovado", "rejeitado"]).nullable(),
 });
 
+/** A link de ficha as the list shows it. */
+export type RegistrationLinkRecord = z.infer<typeof registrationLinkRecord>;
+
 /** Body of `POST /api/cadastro/links`: a tenant link with its guarantee, or a guarantor link tied to its tenant. */
 export const registrationLinkInput = z.discriminatedUnion("papel", [
 	z
