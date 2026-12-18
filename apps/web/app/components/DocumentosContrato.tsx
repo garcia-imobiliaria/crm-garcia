@@ -84,7 +84,7 @@ function Arquivos({
 					formato={vistoria && !arquivo ? "xlsx" : "docx"}
 					rotulo={
 						!vistoria ?
-							`Baixar Word ${categoria === "administracao" ? "da administração de" : "de"} ${c.titulo}`
+							`Download Word ${categoria === "administracao" ? "da administração de" : "de"} ${c.titulo}`
 						:	undefined
 					}
 				>

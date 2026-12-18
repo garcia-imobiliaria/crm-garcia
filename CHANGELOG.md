@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-18
+
+### Fixed
+
+- Screen readers announce the visible text of the logo link, the pickers (now "Imóvel: nome escolhido"), the area sheet button and the Word download buttons.
+
 ## [0.2.3] - 2026-12-17
 
 ### Fixed
@@ -92,6 +98,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.2.4]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.4
 [0.2.3]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.3
 [0.2.2]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.2
 [0.2.1]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.1

@@ -60,6 +60,7 @@ export default function SeletorBusca({
 			document.removeEventListener("pointerdown", fechar);
 		};
 	}, [aberto]);
+	const textoVisivel = opcoes.find((opcao) => opcao.value === valor)?.label || valor || "Selecione";
 	const lista = opcoes.filter((opcao) => normalizar(opcao.label).includes(normalizar(busca)));
 	const escolher = (opcao: OpcaoBusca) => {
 		onChange(opcao.value);
@@ -95,7 +96,7 @@ export default function SeletorBusca({
 			)}
 			<button
 				type="button"
-				aria-label={label}
+				aria-label={icone ? label : `${label}: ${textoVisivel}`}
 				aria-expanded={aberto}
 				aria-controls={id}
 				aria-haspopup="listbox"
@@ -105,7 +106,7 @@ export default function SeletorBusca({
 					setAtivo(0);
 				}}
 			>
-				{icone ?? (opcoes.find((opcao) => opcao.value === valor)?.label || valor || "Selecione")}
+				{icone ?? textoVisivel}
 				<span aria-hidden="true">⌄</span>
 			</button>
 			{aberto && (

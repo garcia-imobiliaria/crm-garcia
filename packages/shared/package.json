@@ -9,7 +9,7 @@
 		"zod": "^4"
 	},
 	"devDependencies": {
-		"vitest": "^4.1.11"
+		"vitest": "^5.1.2"
 	},
 	"scripts": {
 		"check": "bun check --no-script",

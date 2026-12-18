@@ -78,7 +78,7 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 	).toBeVisible();
 
 	await page.getByRole("combobox", { name: /^Garantia/ }).selectOption("caucao");
-	await page.getByRole("button", { name: "Imóvel", exact: true }).click();
+	await page.getByRole("button", { name: /^Imóvel: / }).click();
 	await page
 		.getByRole("combobox", { name: "Pesquisar Imóvel" })
 		.fill(imovel.codigo_referencia ?? "");
@@ -238,7 +238,7 @@ test("gestão altera a configuração padrão e baixa um modelo base", async ({ 
 	const modelo = page.getByRole("combobox", { name: "Contrato base", exact: true });
 	await expect(modelo).toBeVisible();
 	await expect(
-		page.getByRole("button", { name: /Download contrato base|Baixar Word/ }),
+		page.getByRole("button", { name: /Download contrato base|Download Word/ }),
 	).toHaveCount(0);
 	await expect(page.locator(".crm-base-download").getByRole("button")).toHaveCount(1);
 	await modelo.selectOption("seguro");
@@ -285,7 +285,7 @@ test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF pa
 	await expectAccessible(page);
 
 	await page.getByRole("textbox", { name: "Título" }).fill(titulo);
-	await page.getByRole("button", { name: "Imóvel", exact: true }).click();
+	await page.getByRole("button", { name: /^Imóvel: / }).click();
 	await page
 		.getByRole("combobox", { name: "Pesquisar Imóvel" })
 		.fill(imovel.codigo_referencia ?? "");
@@ -371,7 +371,7 @@ test("administração de locação aparece no painel em desktop e celular", asyn
 		linha.getByRole("link", { name: `Visualizar administração de ${titulo}` }),
 	).toHaveAttribute("href", `/contratos/${contrato.id}/visualizar?tipo=administracao`);
 	await expect(
-		linha.getByRole("button", { name: `Baixar Word da administração de ${titulo}` }),
+		linha.getByRole("button", { name: `Download Word da administração de ${titulo}` }),
 	).toBeVisible();
 	const cabecalho = linha.locator(".crm-agreement-hero");
 	await expect(cabecalho.getByRole("link", { name: "Editar Administração visual QA" })).toHaveText(
