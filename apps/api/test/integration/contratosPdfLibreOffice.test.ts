@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 
 import { expect, test } from "vitest";
 
+import { documentoBaseCadastro } from "@crm/domain/src/cadastro/documentos";
 import * as documento from "@crm/domain/src/contratos/documentoContrato";
 
 import { locacao, venda } from "../../../../packages/domain/test/apoio/contratos";
@@ -33,6 +34,21 @@ async function textoDo(pdf: Buffer): Promise<string> {
 	} finally {
 		await rm(pasta, { recursive: true, force: true });
 	}
+}
+
+for (const [tipo, modalidade, titulo, nome] of [
+	["autorizacao_venda", "venda", "AUTORIZAÇÃO DE VENDA", "Autorização de venda.pdf"],
+	["ficha_locacao", "locacao", "FIADOR", "Ficha de cadastro de locação.pdf"],
+] as const) {
+	test(`documento base ${tipo}: PDF real tem várias linhas de texto do modelo aprovado`, async () => {
+		const pdf = await documentoBaseCadastro(tipo, modalidade, "pdf");
+		expect(pdf.nome).toBe(nome);
+		expect(pdf.mime).toBe("application/pdf");
+		expect(pdf.conteudo.subarray(0, 5).toString()).toBe("%PDF-");
+		const texto = await textoDo(pdf.conteudo);
+		expect(texto).toContain(titulo);
+		expect(texto).toContain("CPF");
+	});
 }
 
 for (const garantia of ["fiador", "seguro", "caucao"] as const) {

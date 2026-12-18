@@ -19,6 +19,11 @@ testarPerfis({
 		permitidos: gestao,
 		executar: (usuario) => contratos.documentoModeloBase(usuario, "locacao", "fiador"),
 	},
+	documentoModeloBaseCadastro: {
+		permitidos: gestao,
+		executar: (usuario) =>
+			contratos.documentoModeloBase(usuario, "locacao", undefined, "ficha_locacao", "docx"),
+	},
 	lerConfiguracao: {
 		permitidos: equipe,
 		executar: (usuario) => contratos.lerConfiguracao(usuario),
