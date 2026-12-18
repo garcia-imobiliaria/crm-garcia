@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Nova página Cadastro: envie um link ao cliente para ele preencher a ficha cadastral e anexar os documentos, e revise o que ele enviou.
+
 ## [0.2.5] - 2026-12-18
 
 - A versão do CRM aparece no menu lateral, com a página Novidades.

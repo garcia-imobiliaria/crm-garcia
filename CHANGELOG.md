@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- Cadastro page: administrators, managers and brokers create revocable 7-day links (tenant, or guarantor tied to a tenant) that clients open without an account to fill in the ficha cadastral, attach documents and send it. The team reviews each envio: approving creates the contact (and spouse) with its documents; management resolves duplicate CPF or CNPJ contacts and conflicting values; brokers see only their own links and envios. Public routes are rate limited per IP and per link, check files by their content (10 MB) and a job deletes files of rejected envios and of abandoned drafts after 30 days.
+
+### Changed
+
+- The local-copy scripts no longer treat the Cadastro branch tables as a special case; the new cadastro tables are anonymized like contacts.
+
 ## [0.2.5] - 2026-12-18
 
 ### Added
