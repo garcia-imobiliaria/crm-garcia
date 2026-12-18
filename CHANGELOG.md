@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-18
+
 ### Added
 
 - The CRM version shows at the bottom of the side menu and opens the new Novidades page, with pt-BR release notes from `NOVIDADES.md`. After an update, each browser sees a one-time notice when the version has notes. `release:prepare` dates `NOVIDADES.md` and CI requires its section.
@@ -102,6 +104,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.2.5]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.5
 [0.2.4]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.4
 [0.2.3]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.3
 [0.2.2]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.2

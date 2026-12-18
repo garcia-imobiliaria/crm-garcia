@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-18
+
 - A versão do CRM aparece no menu lateral, com a página Novidades.
 
 ## [0.2.4] - 2026-12-18
