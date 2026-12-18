@@ -5,6 +5,7 @@ import { AGREEMENT_DOCUMENTS_MAX, AGREEMENT_KINDS, agreementDocumentCategory } f
 import { gestao } from "../acesso/acessoImoveis";
 import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
+import { documentoBaseCadastro, ehDocumentoBaseCadastro } from "../cadastro/documentos";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { restricaoUnicaViolada } from "../comum/erros";
 import { buscarCaracteristicas } from "../imoveis/caracteristicas";
@@ -472,7 +473,9 @@ export async function excluirContrato(usuario: Usuario, id: string, versao: unkn
  * @param usuario - Usuário autenticado.
  * @param modalidade - Modalidade pedida.
  * @param garantia - Garantia pedida (locação).
- * @param tipo - `administracao` para o contrato de administração da locação.
+ * @param tipo - `administracao` para o contrato de administração da locação, ou `autorizacao_venda`
+ *   e `ficha_locacao` para os documentos base de cadastro.
+ * @param formato - `docx` ou `pdf`, só para os documentos de cadastro; os contratos são Word.
  *
  * @returns O documento.
  */
@@ -481,8 +484,10 @@ export async function documentoModeloBase(
 	modalidade: unknown,
 	garantia: unknown,
 	tipo?: unknown,
+	formato?: unknown,
 ): Promise<Documento> {
 	exigirPerfil(usuario, ...GESTAO);
+	if (ehDocumentoBaseCadastro(tipo)) return documentoBaseCadastro(tipo, modalidade, formato);
 	if (tipo === "administracao") {
 		if (modalidade !== "locacao")
 			throw new ErroContrato("Administração disponível apenas para locação.");

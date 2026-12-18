@@ -4890,6 +4890,10 @@ button:disabled {
 	min-width: 0;
 	height: 42px;
 }
+.crm-base-download-controls select[aria-label="Formato do documento base"] {
+	flex: 0 0 auto;
+	width: auto;
+}
 .crm-base-download-controls > button {
 	flex: 0 0 auto;
 	height: 42px;
