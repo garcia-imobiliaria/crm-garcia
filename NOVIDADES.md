@@ -1,0 +1,33 @@
+# Novidades
+
+O que mudou no CRM, em linguagem simples. A versão atual aparece no menu lateral.
+
+## [Unreleased]
+
+- A versão do CRM aparece no menu lateral, com a página Novidades.
+
+## [0.2.4] - 2026-12-18
+
+- Quem usa leitor de tela ouve o mesmo texto que aparece nos botões e seletores do painel.
+
+## [0.2.3] - 2026-12-17
+
+- O site público passa a responder só em garciaimoveis.com.br, com o mapa do site e a própria página "não encontrada".
+
+## [0.2.2] - 2026-12-17
+
+- O site público pode ser encontrado no Google e mostra uma prévia ao ser compartilhado no WhatsApp e nas redes sociais.
+- Os botões do site continuam legíveis ao passar o mouse, e os botões de contato de "Quem somos" ficam alinhados.
+- O botão "Conversar com a Garcia", em uma busca sem resultados, abre o WhatsApp em outra aba.
+- A página do imóvel mostra a área como "474,94 m²", igual aos cartões.
+
+## [0.2.1] - 2026-12-17
+
+- O mapa volta a aparecer no site e no painel.
+
+## [0.2.0] - 2026-12-17
+
+- O CRM passa a funcionar no servidor da própria agência, em crm.garciaimoveis.com.br, e o site em garciaimoveis.com.br.
+- Cópias de segurança diárias dos dados, das fotos e dos documentos.
+- Ao salvar um contato, as seções abertas na página dele não se fecham mais sozinhas.
+- A aba do navegador mostra o logotipo da Garcia.

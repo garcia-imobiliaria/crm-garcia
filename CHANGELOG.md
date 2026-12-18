@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- The CRM version shows at the bottom of the side menu and opens the new Novidades page, with pt-BR release notes from `NOVIDADES.md`. After an update, each browser sees a one-time notice when the version has notes. `release:prepare` dates `NOVIDADES.md` and CI requires its section.
+
 ## [0.2.4] - 2026-12-18
 
 ### Fixed

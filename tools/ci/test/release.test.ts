@@ -3,7 +3,14 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { nextVersion, promoteUnreleased, releaseNotes, releaseProblems } from "../src/release";
+import {
+	nextVersion,
+	novidadesProblems,
+	promoteNovidades,
+	promoteUnreleased,
+	releaseNotes,
+	releaseProblems,
+} from "../src/release";
 
 const REPOSITORY = "https://github.com/dono/repo";
 const changelog = [
@@ -87,6 +94,59 @@ describe("promoteUnreleased", () => {
 	});
 });
 
+const novidades = [
+	"# Novidades",
+	"",
+	"## [Unreleased]",
+	"",
+	"- Algo novo.",
+	"",
+	"## [0.1.0] - 2026-01-02",
+	"",
+	"- Algo antigo.",
+	"",
+].join("\n");
+
+describe("promoteNovidades", () => {
+	test("dates the Unreleased section like the changelog, leaving an empty one above it", () => {
+		expect(promoteNovidades(novidades, { version: "0.2.0", date: "2026-03-04" })).toContain(
+			"## [Unreleased]\n\n## [0.2.0] - 2026-03-04\n\n- Algo novo.\n\n## [0.1.0] - 2026-01-02",
+		);
+	});
+
+	test("an empty Unreleased still gets a dated section, with no entries", () => {
+		const vazio = novidades.replace("- Algo novo.\n", "");
+		const promovido = promoteNovidades(vazio, { version: "0.2.0", date: "2026-03-04" });
+		expect(promovido).toContain("## [Unreleased]\n\n## [0.2.0] - 2026-03-04\n\n## [0.1.0]");
+	});
+
+	test("adds no links: the file has no footer", () => {
+		expect(promoteNovidades(novidades, { version: "0.2.0", date: "2026-03-04" })).not.toContain(
+			"releases/tag",
+		);
+	});
+
+	test("refuses a file without Unreleased", () => {
+		expect(() =>
+			promoteNovidades("# Novidades\n", { version: "0.2.0", date: "2026-03-04" }),
+		).toThrow("Unreleased");
+	});
+});
+
+describe("novidadesProblems", () => {
+	test("accepts a dated section, with or without entries", () => {
+		expect(novidadesProblems(novidades, "0.1.0")).toEqual([]);
+		expect(novidadesProblems(novidades.replace("- Algo antigo.", ""), "0.1.0")).toEqual([]);
+	});
+
+	test.each([
+		["no section", novidades, "0.2.0", "no section"],
+		["no date", novidades.replace("## [0.1.0] - 2026-01-02", "## [0.1.0]"), "0.1.0", "date"],
+	])("reports %s", (_case, content, version, message) => {
+		expect(novidadesProblems(content, version).join("\n")).toContain(message);
+	});
+});
+
 describe("releaseNotes", () => {
 	test("is the section of the version, without the heading or the links", () => {
 		expect(releaseNotes(changelog, "0.1.0")).toBe("### Fixed\n\n- Antigo.");
@@ -124,6 +184,12 @@ describe("this repository", () => {
 	test("the changelog is ready for the version in package.json", () => {
 		expect(
 			releaseProblems(readFileSync(join(root, "CHANGELOG.md"), "utf8"), manifest.version),
+		).toEqual([]);
+	});
+
+	test("NOVIDADES.md has a dated section for the version in package.json", () => {
+		expect(
+			novidadesProblems(readFileSync(join(root, "NOVIDADES.md"), "utf8"), manifest.version),
 		).toEqual([]);
 	});
 

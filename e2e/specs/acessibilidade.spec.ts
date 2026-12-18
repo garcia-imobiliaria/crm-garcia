@@ -141,6 +141,7 @@ test("painel: arquivo, Grupo OLX e solicitações", async ({ page, api }) => {
 		["/arquivo", "Arquivo"],
 		[`/arquivo/${registro.id}`, registro.dados.titulo ?? ""],
 		["/integracoes/grupo-olx", "Grupo OLX"],
+		["/novidades", "Novidades"],
 		["/solicitacoes-edicao", "Pedidos de alteração"],
 		["/solicitacoes-exclusao", "Solicitações de exclusão"],
 		["/administracao", "Gerente"],
