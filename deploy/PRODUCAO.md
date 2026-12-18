@@ -187,7 +187,6 @@ O que muda em relação à cópia:
 
 - As fotos dos imóveis passam a ficar no servidor (volume `uploads`, prefixo `producao/`). Uma foto sem arquivo baixado continua no link do Imobzi.
 - As fotos de contatos, que estavam dentro do banco, também vão para o volume `uploads`.
-- As tabelas do cadastro público (ramo `Cadastro`, que nunca virou PR) ficam de fora.
 - As contas da cópia entram inativas, e os registros continuam apontando para elas. As contas da produção são mantidas; uma conta da produção com o mesmo e-mail de uma conta da cópia fica com os registros dela (fase B).
 
 #### Ensaio (opcional, a qualquer momento)
@@ -205,9 +204,8 @@ Peça a ele um pacote **igual ao `.7z` de 26/11/2026**:
 E combine com ele:
 
 - **Parar de usar a cópia** a partir do momento em que gerar o pacote. O que for cadastrado nela depois se perde.
-- **Não atualizar o código nem rodar migrações** na cópia. O script aceita a cópia na migração 0010, com qualquer parte das migrações 0011 a 0015 do ramo `Cadastro`, e recusa qualquer outra.
+- **Não atualizar o código nem rodar migrações** na cópia. O script aceita a cópia na migração 0010 e recusa qualquer outra.
 - **Avisar se enviou fotos pelo painel dele** depois de 26/11 (fotos que ficam na pasta de uploads, e não num link do Imobzi). O script não leva essas fotos e para sem gravar nada; nesse caso, avise o agente antes de continuar.
-- **Dizer se algum cliente preencheu o formulário de cadastro** (um envio) desde 26/11. O cadastro público não vai para a produção agora: se houver envios, ele guarda os documentos anexos fora do CRM antes de gerar o pacote. Os contatos criados por esses envios vão normalmente.
 - Enviar numa pasta privada, com a senha por outro canal, como da outra vez.
 
 #### B. Preparar a produção (painel)

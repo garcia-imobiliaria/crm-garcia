@@ -336,6 +336,62 @@ export function anonimizarDadosContrato(
 }
 
 /**
+ * Anonimiza uma pessoa da ficha cadastral. Quem já é um contato (pelo CPF ou CNPJ, ou pelo nome)
+ * recebe os mesmos dados fictícios do contato; os outros, um fictício do rótulo. A filiação
+ * (nomes de outras pessoas) é trocada por um texto fixo e os outros textos são cobertos.
+ *
+ * @param pessoa - Objeto da pessoa, ou o cônjuge dentro dela.
+ * @param rotulo - Rótulo estável do envio e do lugar.
+ * @param contexto - Contexto da cópia.
+ *
+ * @returns A pessoa anonimizada.
+ */
+function anonimizarPessoaDaFicha(
+	pessoa: Record<string, unknown>,
+	rotulo: string,
+	contexto: Contexto,
+): Record<string, unknown> {
+	const documento = [pessoa.cpf, pessoa.cnpj].find(preenchido);
+	const ficticia =
+		(documento === undefined ? undefined : contexto.porDocumento.get(digitos(documento))) ??
+		(preenchido(pessoa.nome) ? contexto.porNome.get(normalizarNome(pessoa.nome)) : undefined) ??
+		pessoaFicticia(rotulo, preenchido(pessoa.cnpj));
+	const trocas: Record<string, (real: string) => string> = {
+		nome: () => ficticia.nome,
+		cpf: (real) => documentoFicticio(ficticia.rotulo, real),
+		cnpj: (real) => documentoFicticio(ficticia.rotulo, real),
+		rg: (real) => rgFicticio(ficticia.rotulo, real),
+		telefone: (real) => telefoneFicticio(ficticia.rotulo, real),
+		email: () => emailFicticio(ficticia.rotulo),
+		filiacao: () => "Filiação omitida",
+	};
+	return Object.fromEntries(
+		Object.entries(pessoa).map(([campo, valor]) => {
+			const trocar = trocas[campo];
+			if (trocar) return [campo, preenchido(valor) ? trocar(valor) : valor];
+			if (campo === "conjuge" && typeof valor === "object" && valor !== null)
+				return [campo, anonimizarPessoaDaFicha({ ...valor }, `${rotulo}:conjuge`, contexto)];
+			return [campo, cobrirJson(valor, contexto.nomes, campo)];
+		}),
+	);
+}
+
+/**
+ * Anonimiza os dados de um envio da ficha cadastral (`cadastro_envios.dados`): a pessoa e o
+ * cônjuge viram fictícios, no mesmo formato.
+ *
+ * @param dados - `cadastro_envios.dados`.
+ * @param envioId - Id do envio.
+ * @param contexto - Contexto da cópia.
+ *
+ * @returns Os dados anonimizados.
+ */
+export function anonimizarEnvio(dados: unknown, envioId: string, contexto: Contexto): unknown {
+	if (typeof dados !== "object" || dados === null || Array.isArray(dados)) return dados;
+	return anonimizarPessoaDaFicha({ ...dados }, `envio:${envioId}`, contexto);
+}
+
+/**
  * Anonimiza a ficha de uma área mapeada: proprietários viram fictícios e os textos são cobertos.
  *
  * @param ficha - `areas_mapeadas.ficha`.

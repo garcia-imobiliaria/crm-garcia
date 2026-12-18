@@ -7,6 +7,7 @@ import { migrar } from "@crm/database";
 import {
 	anonimizarContato,
 	anonimizarDadosContrato,
+	anonimizarEnvio,
 	anonimizarFicha,
 	anonimizarUsuario,
 	contextoDosContatos,
@@ -48,6 +49,7 @@ const TRATADAS: Readonly<Record<string, ReadonlySet<string>>> = {
 	usuarios: new Set(["nome", "email", "senha_hash"]),
 	contratos: new Set(["dados"]),
 	contrato_versoes: new Set(["dados"]),
+	cadastro_envios: new Set(["dados"]),
 	// Refeita no fim, a partir dos contatos fictícios.
 	contato_chaves: new Set(["tipo", "valor"]),
 };
@@ -131,27 +133,12 @@ export async function lerTabelas(conexao: Pool | PoolClient): Promise<Tabela[]> 
 }
 
 /**
- * `created_at` das migrações 0011 a 0015 do ramo `Cadastro` do Hermano, fora do `dev`. A cópia
- * pode ter qualquer parte delas.
- */
-export const MIGRACOES_DO_CADASTRO = [
-	1_795_573_469_153, 1_795_574_916_217, 1_796_068_430_720, 1_796_138_509_525, 1_796_223_148_264,
-];
-
-/**
- * Prepara a cópia restaurada para o esquema atual: tira o cadastro público (ramo `Cadastro`, fora
- * do `dev`), com as tabelas e o registro das migrações dele, e as fotos de contatos guardadas no
- * banco (pessoas reais, e a migração 0014 recusa o banco com elas), e roda as migrações. Sem o
- * registro do `Cadastro`, o Drizzle não pula as nossas migrações, mais antigas que as últimas dele.
+ * Prepara a cópia restaurada para o esquema atual: tira as fotos de contatos guardadas no banco
+ * (pessoas reais, e a migração 0014 recusa o banco com elas) e roda as migrações.
  *
  * @param pool - Banco da cópia.
  */
 export async function prepararCopia(pool: Pool): Promise<void> {
-	await pool.query("DROP TABLE IF EXISTS cadastro_documentos, cadastro_envios, cadastro_links");
-	await pool.query(
-		"DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ANY($1::bigint[])",
-		[MIGRACOES_DO_CADASTRO],
-	);
 	await pool.query("DELETE FROM contato_fotos");
 	await migrar(pool);
 }
@@ -334,6 +321,13 @@ export async function anonimizarCopia(pool: Pool, senhaHash: string): Promise<Re
 					dados: new Json(anonimizarDadosContrato(versao.dados, versao.contrato_id, contexto)),
 				},
 			);
+		const { rows: envios } = await conexao.query<{ id: string; dados: unknown }>(
+			"SELECT id, dados FROM cadastro_envios",
+		);
+		for (const envio of envios)
+			await atualizar(conexao, "cadastro_envios", "id = $1", [envio.id], {
+				dados: new Json(anonimizarEnvio(envio.dados, envio.id, contexto)),
+			});
 		const { rows: areas } = await conexao.query<{ id: string; ficha: unknown }>(
 			"SELECT id, ficha FROM areas_mapeadas",
 		);
