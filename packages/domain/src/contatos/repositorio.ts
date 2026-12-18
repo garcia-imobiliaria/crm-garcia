@@ -90,7 +90,8 @@ export interface FiltroContatos {
 }
 
 /**
- * Condição da lista: acesso, busca por nome, e-mail ou telefone, e o recorte escolhido.
+ * Condição da lista: acesso, busca por nome, e-mail, telefone ou CPF/CNPJ (com ou sem pontuação),
+ * e o recorte escolhido.
  *
  * @param usuario - Usuário autenticado.
  * @param filtro - Filtros da lista.
@@ -99,10 +100,21 @@ export interface FiltroContatos {
  */
 function condicaoLista(usuario: Usuario, filtro: FiltroContatos): SQL | undefined {
 	const termo = `%${filtro.busca}%`;
+	// CPF e CNPJ são guardados como digitados: compara sem pontuação, dos dois lados.
+	const documento = filtro.busca.replaceAll(/[.\-/\s]/g, "");
+	const buscaDocumento = documento.length >= 3 && /^[A-Z0-9]+$/i.test(documento);
+	const semPontuacao = (coluna: typeof contatos.cpf | typeof contatos.cnpj) =>
+		sql`regexp_replace(coalesce(${coluna}, ''), '[^0-9A-Za-z]', '', 'g')`;
 	return and(
 		contatoVisivel(usuario),
 		filtro.busca ?
-			or(ilike(contatos.nome, termo), ilike(contatos.email, termo), ilike(contatos.telefone, termo))
+			or(
+				ilike(contatos.nome, termo),
+				ilike(contatos.email, termo),
+				ilike(contatos.telefone, termo),
+				buscaDocumento ? ilike(semPontuacao(contatos.cpf), `%${documento}%`) : undefined,
+				buscaDocumento ? ilike(semPontuacao(contatos.cnpj), `%${documento}%`) : undefined,
+			)
 		:	undefined,
 		filtro.tipo === "recentes" ? gte(contatos.criado_em, sql`now() - interval '30 days'`)
 		: filtro.tipo === "duplicados" ? sql`cardinality(${conflitos}) > 0`

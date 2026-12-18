@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- A busca de contatos também encontra pelo CPF ou CNPJ, com ou sem pontos e traço.
+
 ## [0.2.5] - 2026-12-18
 
 - A versão do CRM aparece no menu lateral, com a página Novidades.

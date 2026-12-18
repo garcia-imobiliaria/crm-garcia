@@ -74,7 +74,7 @@ async function acessivelOu404(
  * @param usuario - Usuário autenticado.
  * @param consulta - Parâmetros recebidos (`tipo`, `busca`, `page`).
  * @param consulta.tipo - Recorte: `recentes`, `duplicados` ou um papel.
- * @param consulta.busca - Texto procurado em nome, e-mail ou telefone.
+ * @param consulta.busca - Texto procurado em nome, e-mail, telefone ou CPF/CNPJ.
  * @param consulta.page - Página, a partir de 1.
  *
  * @returns As linhas, o total e a paginação.

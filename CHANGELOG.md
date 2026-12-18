@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- The contacts search also matches CPF and CNPJ, with or without punctuation.
+
 ## [0.2.5] - 2026-12-18
 
 ### Added
