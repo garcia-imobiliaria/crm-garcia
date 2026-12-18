@@ -82,6 +82,9 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `minuta` | draft | Word document generated from a model and a version. | `domain/contratos/minutaLocacao.ts`, `domain/contratos/minutaVenda.ts` |
 | `modelo` | model | Original Word template (`fiador`, `seguro`, `venda`, `administracao`). | `packages/domain/modelos/contratos/`, `domain/contratos/modelosContrato.ts` |
 | `modelo-base` | base model | Blank editable model of a kind, without contact or property data. | `GET /api/contratos/modelo-base`, `domain/contratos/modeloBaseContrato.ts` |
+| `documento_base` | base document | A blank approved document staff download to hand out: a base model of a contract, an autorização de venda or a ficha cadastral de locação, in Word or PDF. | `GET /api/contratos/modelo-base`, `domain/cadastro/documentos.ts` |
+| `autorizacao_venda` | sale authorization | Document in which the owner authorizes the agency to sell a property. | `packages/domain/modelos/cadastro/autorizacao-venda.docx` |
+| `ficha_cadastral` (`ficha_locacao`) | registration form | Form with the personal data and documents of a person who rents a property; the same form serves tenant and guarantor, who mark their role. | `packages/domain/modelos/cadastro/ficha-locacao.docx` |
 | `herdeiros` | heirs' sale | Sale model for a property sold by heirs (`SALE_FIELDS`). | `saleData` |
 | `pendencias` | pending items | What still blocks generating the Word and PDF of a version. | `agreementDetail` |
 | `vistoria` | inspection (`inspection.ts`) | Room-by-room checklist of a property, generated blank and attached signed. | `GET /api/contratos/:id/vistoria/:formato`, `domain/contratos/vistoria.ts`, `packages/shared/src/inspection.ts` |

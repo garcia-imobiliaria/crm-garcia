@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Na tela Contratos, a autorização de venda e a ficha de cadastro de locação (locatário ou fiador) podem ser baixadas em Word ou PDF, no seletor "Download de documentos base".
+
 ## [0.2.5] - 2026-12-18
 
 - A versão do CRM aparece no menu lateral, com a página Novidades.
