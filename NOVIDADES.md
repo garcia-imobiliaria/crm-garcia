@@ -5,6 +5,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 ## [Unreleased]
 
 - Nova página Cadastro: envie um link ao cliente para ele preencher a ficha cadastral e anexar os documentos, e revise o que ele enviou.
+- Na tela Contratos, a autorização de venda e a ficha de cadastro de locação (locatário ou fiador) podem ser baixadas em Word ou PDF, no seletor "Download de documentos base".
 
 ## [0.2.5] - 2026-12-18
 

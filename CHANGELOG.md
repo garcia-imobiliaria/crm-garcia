@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Added
 
 - Cadastro page: administrators, managers and brokers create revocable 7-day links (tenant, or guarantor tied to a tenant) that clients open without an account to fill in the ficha cadastral, attach documents and send it. The team reviews each envio: approving creates the contact (and spouse) with its documents; management resolves duplicate CPF or CNPJ contacts and conflicting values; brokers see only their own links and envios. Public routes are rate limited per IP and per link, check files by their content (10 MB) and a job deletes the files and clears the typed personal data of rejected and approved envios and of abandoned drafts (link expired or revoked) 30 days later, keeping status, dates and reviewer.
+- The base-document download on the Contratos screen ("Download de documentos base") also serves the autorização de venda and the ficha de locação (tenant or guarantor), in Word or PDF, filtered by modality. `GET /contratos/modelo-base` takes `tipo=autorizacao_venda|ficha_locacao` and `formato=docx|pdf`.
 
 ### Changed
 
