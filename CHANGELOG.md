@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- The base-document download on the Contratos screen ("Download de documentos base") also serves the autorização de venda and the ficha de locação (tenant or guarantor), in Word or PDF, filtered by modality. `GET /contratos/modelo-base` takes `tipo=autorizacao_venda|ficha_locacao` and `formato=docx|pdf`.
+
 ## [0.2.5] - 2026-12-18
 
 ### Added

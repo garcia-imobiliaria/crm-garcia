@@ -196,7 +196,8 @@ async function excluir(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
- * GET /contratos/modelo-base: modelo Word editável, sem dados de cadastros.
+ * GET /contratos/modelo-base: documento base em branco (Word, ou PDF nos de cadastro), sem dados
+ * de cadastros.
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
@@ -211,6 +212,7 @@ async function modeloBase(req: Request, res: Response, next: NextFunction) {
 				req.query.modalidade,
 				req.query.garantia,
 				req.query.tipo,
+				req.query.formato,
 			),
 		);
 	} catch (erro) {
