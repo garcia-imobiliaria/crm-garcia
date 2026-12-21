@@ -6722,3 +6722,17 @@ button:disabled {
 .crm-comprador-dialogo::backdrop {
 	background: #102c2366;
 }
+/* Seta de abrir e fechar (Filtros avançados): desenho, não texto; vira para cima quando aberto. */
+.crm-chevron {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin: 0 2px 0 8px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-2px) rotate(45deg);
+	transition: transform 0.15s;
+}
+[aria-expanded="true"] > .crm-chevron {
+	transform: translateY(1px) rotate(225deg);
+}

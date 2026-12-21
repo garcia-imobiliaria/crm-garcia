@@ -796,6 +796,23 @@
 	cursor: pointer;
 	list-style: none;
 }
+.g-company-menu summary::-webkit-details-marker {
+	display: none;
+}
+/* Seta do menu "A empresa": desenho, não texto; vira para cima com o menu aberto. */
+.g-chevron {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-left: 7px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-3px) rotate(45deg);
+	transition: transform 0.15s;
+}
+.g-company-menu[open] .g-chevron {
+	transform: translateY(0) rotate(225deg);
+}
 .g-company-menu > div {
 	position: absolute;
 	top: 35px;
