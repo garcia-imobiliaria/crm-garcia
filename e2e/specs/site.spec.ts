@@ -18,7 +18,7 @@ test("vitrine pública abre sem login @smoke", async ({ page }) => {
 	// "A empresa" abre um menu; a seta é desenho e não entra no texto.
 	const empresa = page.getByRole("banner").getByText("A empresa", { exact: true });
 	await empresa.click();
-	await expect(page.getByRole("link", { name: "Quem somos" })).toBeVisible();
+	await expect(page.getByRole("banner").getByRole("link", { name: "Quem somos" })).toBeVisible();
 });
 
 test("imóvel publicado aparece na vitrine com foto e sem dados internos", async ({ page, api }) => {
