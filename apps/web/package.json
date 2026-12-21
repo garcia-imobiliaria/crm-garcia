@@ -13,8 +13,8 @@
 	"dependencies": {
 		"@crm/shared": "workspace:*",
 		"country-flag-icons": "1.6.20",
-		"libphonenumber-js": "1.13.18",
-		"next": "16.5.1",
+		"libphonenumber-js": "1.13.19",
+		"next": "16.5.3",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"zod": "^4"
