@@ -1,6 +1,6 @@
 # Decision: `dev` integrates, `main` is protected (D5)
 
-Status: accepted by the user on 2026-10-16. Not enforced yet: rulesets on a private repository need a paid GitHub plan; the repository moves to a `garcia` organization on GitHub Team first (roadmap, Known external follow-ups).
+Status: accepted by the user on 2026-10-16. Enforced since 2026-12-21, when the repository moved to the `garcia-imobiliaria` organization and became public: the ruleset `main protection` covers `main` and `dev`.
 
 ## Context
 
