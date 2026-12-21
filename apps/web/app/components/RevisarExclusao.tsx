@@ -48,7 +48,7 @@ export default function RevisarExclusao({ id }: { id: string }) {
 				<button
 					disabled={enviando}
 					onClick={() => revisar("aprovar")}
-					className="bg-red-700 text-white rounded px-3 py-2 text-sm disabled:opacity-50"
+					className="bg-(--fundo-bd0913) text-(--texto-ffffff) rounded px-3 py-2 text-sm disabled:opacity-50"
 				>
 					Aprovar e excluir
 				</button>
@@ -61,7 +61,7 @@ export default function RevisarExclusao({ id }: { id: string }) {
 				</button>
 			</div>
 			{erro && (
-				<p role="alert" className="text-red-700 mt-2">
+				<p role="alert" className="text-(--texto-bd0913) mt-2">
 					{erro}
 				</p>
 			)}

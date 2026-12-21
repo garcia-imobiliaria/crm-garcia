@@ -6,7 +6,7 @@
 export default function Carregando() {
 	return (
 		<main aria-busy="true">
-			<p role="status" className="text-gray-600">
+			<p role="status" className="text-(--texto-4a5565)">
 				Carregando…
 			</p>
 		</main>

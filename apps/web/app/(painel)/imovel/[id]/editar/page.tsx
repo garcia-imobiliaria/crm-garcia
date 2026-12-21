@@ -57,8 +57,8 @@ export default async function PaginaEditarImovel({
 
 	if (!imovel) {
 		return (
-			<main className="min-h-screen bg-gray-50 p-8">
-				<p className="text-gray-600">Imóvel não encontrado.</p>
+			<main className="min-h-screen bg-(--fundo-f9fafb) p-8">
+				<p className="text-(--texto-4a5565)">Imóvel não encontrado.</p>
 			</main>
 		);
 	}
@@ -69,11 +69,11 @@ export default async function PaginaEditarImovel({
 				`/contratos?modalidade=${consulta.modalidade === "temporada" ? "temporada" : "locacao"}&contrato=${consulta.contrato}`
 			:	`/imovel/${id}`;
 		return (
-			<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
+			<main className="min-h-screen bg-(--fundo-f9fafb) p-4 sm:p-8">
 				<Link href={retorno} className="crm-back-link">
 					← Voltar
 				</Link>
-				<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">
+				<h1 className="text-2xl font-bold text-(--texto-1e2939) mt-2 mb-6">
 					Características para vistoria
 				</h1>
 				<VistoriaEditor imovel={imovel} catalogo={catalogo} retorno={retorno} />
@@ -82,11 +82,11 @@ export default async function PaginaEditarImovel({
 	}
 
 	return (
-		<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
-			<Link href={`/imovel/${id}`} className="text-blue-600 underline text-sm">
+		<main className="min-h-screen bg-(--fundo-f9fafb) p-4 sm:p-8">
+			<Link href={`/imovel/${id}`} className="text-(--texto-155dfc) underline text-sm">
 				← Voltar para o imóvel
 			</Link>
-			<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">Editar imóvel</h1>
+			<h1 className="text-2xl font-bold text-(--texto-1e2939) mt-2 mb-6">Editar imóvel</h1>
 			<ImovelForm
 				opcoes={opcoes ?? {}}
 				imovelId={id}

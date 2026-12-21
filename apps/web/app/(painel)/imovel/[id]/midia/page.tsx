@@ -25,7 +25,7 @@ export default async function Midia({ params }: { params: Promise<{ id: string }
 		["administrador", "gerente", "marketing"].includes(usuario.perfil) ||
 		(usuario.perfil === "corretor" && imovel.criado_por === usuario.id);
 	return (
-		<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
+		<main className="min-h-screen bg-(--fundo-f9fafb) p-4 sm:p-8">
 			<Link href={`/imovel/${id}`}>← Voltar ao imóvel</Link>
 			<div className="crm-page-heading">
 				<div>
