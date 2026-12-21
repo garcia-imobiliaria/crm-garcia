@@ -1,6 +1,7 @@
 import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
 
 import { buscarApi, obterUsuario } from "@/lib/api-server";
+import { temaAtual } from "@/lib/tema-servidor";
 import { NOVIDADES, VERSAO } from "@/lib/versao";
 
 import AvisoNovidades from "./AvisoNovidades";
@@ -14,13 +15,15 @@ import MenuPainel from "./MenuPainel";
  */
 export default async function CabecalhoPainel() {
 	const usuario = await obterUsuario();
-	const [pedidos, exclusoes] =
+	const [[pedidos, exclusoes], tema] = await Promise.all([
 		["administrador", "gerente", "corretor"].includes(usuario.perfil) ?
-			await Promise.all([
+			Promise.all([
 				buscarApi("/solicitacoes-edicao", editRequestListResponse),
 				buscarApi("/solicitacoes-exclusao", deletionRequestListResponse),
 			])
-		:	[];
+		:	Promise.resolve([]),
+		temaAtual(),
+	]);
 	return (
 		<>
 			<AvisoNovidades versao={VERSAO} novidades={NOVIDADES} />
@@ -29,6 +32,7 @@ export default async function CabecalhoPainel() {
 				perfil={usuario.perfil}
 				pendentes={pedidos?.total || 0}
 				exclusoes={exclusoes?.total || 0}
+				tema={tema}
 			/>
 			<header className="crm-topbar">
 				{usuario.perfil === "administrador" && <AvisosVistaRua />}

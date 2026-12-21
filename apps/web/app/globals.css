@@ -1842,6 +1842,31 @@ body {
 .crm-sidebar-footer button:hover {
 	background: var(--fundo-2b5141);
 }
+/* Tema do painel (SeletorTema): três opções lado a lado, a escolhida com o fundo do item ativo. */
+.crm-sidebar-footer .crm-tema {
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--borda-36564a);
+	border-radius: 9px;
+}
+.crm-sidebar-footer .crm-tema button {
+	flex: 1;
+	width: auto;
+	padding: 6px 4px;
+	border: 0;
+	border-radius: 6px;
+	font-size: 12px;
+	color: var(--texto-93ae9f);
+}
+.crm-sidebar-footer .crm-tema button:hover {
+	background: var(--fundo-2b5141);
+	color: var(--texto-e4eddf);
+}
+.crm-sidebar-footer .crm-tema button[aria-pressed="true"] {
+	background: var(--fundo-244c3e);
+	color: var(--texto-e4eddf);
+}
 .crm-compact-grid .crm-property-info {
 	padding: 9px 11px;
 	gap: 2px;
