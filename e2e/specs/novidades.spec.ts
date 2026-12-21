@@ -39,6 +39,13 @@ test("o menu mostra a versão e leva às Novidades, para qualquer perfil", async
 	await link.click();
 	await expect(page.getByRole("heading", { level: 1, name: "Novidades" })).toBeVisible();
 	await expect(link).toHaveAttribute("aria-current", "page");
+	await expect(page.getByText("Ambiente local")).toHaveCount(0);
+});
+
+test("a versão aparece junto à marca também no celular", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await entrar(page, "corretor");
+	await expect(page.getByRole("link", { name: `v${version}` })).toBeVisible();
 });
 
 test("a página lista a versão atual com data e novidades", async ({ page }) => {

@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Changed
 
 - New simplified Garcia logo in the panel (side menu, login, password recovery, channel icon) and in the header of the public site.
+- The side menu shows the CRM version right below the brand, on phones too, without a background until hovered or focused, and no longer shows the "Ambiente local" label.
 - The repository moved to `garcia-imobiliaria/crm-garcia` and is public; production images are published under `ghcr.io/garcia-imobiliaria/crm-garcia`.
 
 ## [0.2.5] - 2026-12-18

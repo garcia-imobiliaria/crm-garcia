@@ -113,6 +113,13 @@ export default function MenuPainel({
 					Garcia<small>GESTÃO IMOBILIÁRIA</small>
 				</span>
 			</Link>
+			<Link
+				href="/novidades"
+				className="crm-versao"
+				aria-current={pathname === "/novidades" ? "page" : undefined}
+			>
+				v{VERSAO}
+			</Link>
 			<div className="crm-sidebar-profile">
 				<span className="crm-avatar">{usuario.nome.slice(0, 2).toUpperCase()}</span>
 				<div>
@@ -160,15 +167,7 @@ export default function MenuPainel({
 				<Link href="/site" target="_blank">
 					Abrir site público ↗
 				</Link>
-				<span className="crm-dot" /> Ambiente local
 				<Sair />
-				<Link
-					href="/novidades"
-					className="crm-versao"
-					aria-current={pathname === "/novidades" ? "page" : undefined}
-				>
-					v{VERSAO}
-				</Link>
 			</div>
 		</aside>
 	);
