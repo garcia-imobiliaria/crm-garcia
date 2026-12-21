@@ -7,7 +7,6 @@ import { agreementDetailResponse, agreementDocumentResponse } from "@crm/shared"
 
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
 
-import DownloadContratoBase from "./DownloadContratoBase";
 import DownloadDocumento from "./DownloadDocumento";
 import { mensagemDeErro } from "./tipos";
 
@@ -211,11 +210,6 @@ export default function DocumentosContrato({
 	}
 	return (
 		<>
-			{gestor && contrato.dados.modalidade !== "temporada" && (
-				<div className="crm-document-models">
-					<DownloadContratoBase modalidade={contrato.dados.modalidade} />
-				</div>
-			)}
 			<div className="crm-agreement-minicards crm-document-grid">
 				<article>
 					<h3>Contrato</h3>

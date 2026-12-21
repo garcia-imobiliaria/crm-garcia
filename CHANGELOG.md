@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Fixed
 
 - The contact editor no longer offers a company or someone who already has a spouse as a spouse, and a contact with a spouse shows who it is instead of failing on a second link. The API now refuses a spouse link that involves a company (400).
+- The base-document download on the Contratos screen ("Download de documentos base") also serves the autorização de venda and the ficha de locação (tenant or guarantor), in Word or PDF, filtered by modality. `GET /contratos/modelo-base` takes `tipo=autorizacao_venda|ficha_locacao` and `formato=docx|pdf`.
 
 ## [0.2.5] - 2026-12-18
 

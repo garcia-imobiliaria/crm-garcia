@@ -663,6 +663,62 @@ test("modelo base para download: gestão escolhe modalidade e garantia", async (
 	);
 });
 
+test("documentos base de cadastro: Word e PDF, modalidade, formato e perfis", async () => {
+	const casos = [
+		["venda", "autorizacao_venda", "AUTORIZAÇÃO DE VENDA", "Autorização de venda"],
+		["locacao", "ficha_locacao", "(  ) FIADOR(A)", "Ficha de cadastro de locação"],
+	] as const;
+	for (const perfil of PERFIS) {
+		const resposta = await como(perfil).get(
+			"/api/contratos/modelo-base?modalidade=venda&tipo=autorizacao_venda&formato=docx",
+		);
+		expect(resposta.status).toBe(perfil === "administrador" || perfil === "gerente" ? 200 : 403);
+	}
+	const gerente = como("gerente");
+	for (const [modalidade, tipo, trecho, nome] of casos) {
+		const word = await gerente.get(
+			`/api/contratos/modelo-base?modalidade=${modalidade}&tipo=${tipo}&formato=docx`,
+		);
+		expect(word.status).toBe(200);
+		expect(word.headers.get("content-type")).toBe(DOCX);
+		expect(word.headers.get("content-disposition")).toContain(encodeURIComponent(`${nome}.docx`));
+		const xml = await lerParte(await JSZip.loadAsync(word.bytes), "word/document.xml");
+		expect(xml.replaceAll(/<[^>]+>/g, "")).toContain(trecho);
+		const semFormato = await gerente.get(
+			`/api/contratos/modelo-base?modalidade=${modalidade}&tipo=${tipo}`,
+		);
+		expect(semFormato.status).toBe(200);
+		expect(semFormato.headers.get("content-type")).toBe(DOCX);
+		const pdf = await gerente.get(
+			`/api/contratos/modelo-base?modalidade=${modalidade}&tipo=${tipo}&formato=pdf`,
+		);
+		expect(pdf.status).toBe(200);
+		expect(pdf.headers.get("content-type")).toBe("application/pdf");
+		expect(pdf.headers.get("content-disposition")).toContain(encodeURIComponent(`${nome}.pdf`));
+		expect(Buffer.from(pdf.bytes).subarray(0, 5).toString()).toBe("%PDF-");
+	}
+	for (const consulta of [
+		"modalidade=venda&tipo=ficha_locacao",
+		"modalidade=locacao&tipo=autorizacao_venda",
+		"modalidade=locacao&tipo=autorizacao_locacao",
+		"modalidade=temporada&tipo=ficha_locacao",
+		"modalidade=locacao&tipo=ficha_locacao&formato=exe",
+		"modalidade=locacao&tipo=ficha_locacao&formato=",
+		"modalidade=locacao&tipo=inexistente",
+	]) {
+		checked(await gerente.get(`/api/contratos/modelo-base?${consulta}`), 400, failureEnvelope);
+	}
+	const respostas = await Promise.all(
+		Array.from({ length: 3 }, () =>
+			gerente.get("/api/contratos/modelo-base?modalidade=locacao&tipo=ficha_locacao&formato=pdf"),
+		),
+	);
+	for (const resposta of respostas) {
+		expect(resposta.status).toBe(200);
+		expect(Buffer.from(resposta.bytes).subarray(0, 5).toString()).toBe("%PDF-");
+	}
+});
+
 test("administração: snapshot, download, validação e concorrência", async () => {
 	const gerente = como("gerente");
 	const { dados, contatos } = await locacao(gerente, "Administração QA");
