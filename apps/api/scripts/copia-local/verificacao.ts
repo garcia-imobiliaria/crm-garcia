@@ -54,6 +54,7 @@ const FONTES_DE_NOMES: Readonly<Record<string, (linha: object) => unknown>> = {
 	usuarios: (linha) => ({ nome: campo(linha, "nome") }),
 	contratos: (linha) => campo(linha, "dados"),
 	contrato_versoes: (linha) => campo(linha, "dados"),
+	cadastro_envios: (linha) => campo(linha, "dados"),
 	areas_mapeadas: (linha) => campo(linha, "ficha"),
 	revisoes_mapeamento: (linha) => campo(campo(linha, "dados"), "ficha"),
 	imoveis: (linha) => campo(linha, "dados_complementares"),

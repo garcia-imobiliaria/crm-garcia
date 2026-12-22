@@ -1,7 +1,27 @@
 const uuid = "[0-9a-fA-F-]{36}";
 
+/** Token do endereço de um link de ficha: 32 bytes em base64url. */
+const tokenDeFicha = "[A-Za-z0-9_-]{43}";
+
 /** Rotas da API que o painel encaminha: método e caminho abaixo de `/api`, sem a barra inicial. */
 export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
+	["GET", /^cadastro\/links$/],
+	["POST", /^cadastro\/links$/],
+	["DELETE", new RegExp(`^cadastro/links/${uuid}$`)],
+	["GET", /^cadastro\/envios$/],
+	["POST", new RegExp(`^cadastro/envios/${uuid}/revisao$`)],
+	["GET", new RegExp(`^cadastro/envios/${uuid}/documentos/${uuid}$`)],
+	...["GET", "PUT"].map((metodo): [string, RegExp] => [
+		metodo,
+		new RegExp(`^publico/cadastros/${tokenDeFicha}$`),
+	]),
+	[
+		"POST",
+		new RegExp(
+			`^publico/cadastros/${tokenDeFicha}/documentos/(principal|conjuge)/(identidade|residencia|renda_ir|certidao_casamento)$`,
+		),
+	],
+	["POST", new RegExp(`^publico/cadastros/${tokenDeFicha}/enviar$`)],
 	["POST", new RegExp(`^mapeamento/${uuid}/venda$`)],
 	["GET", new RegExp(`^mapeamento/${uuid}/imoveis$`)],
 	["PUT", new RegExp(`^mapeamento/${uuid}/imoveis$`)],
@@ -103,6 +123,7 @@ export function arquivoBinario(caminho: string): boolean {
 	return (
 		new RegExp(`^fotos/${uuid}$`).test(caminho) ||
 		caminho.startsWith("documentos/") ||
+		new RegExp(`^cadastro/envios/${uuid}/documentos/${uuid}$`).test(caminho) ||
 		caminho === "contratos/modelo-base" ||
 		new RegExp(
 			`^contratos/${uuid}/(baixar/(pdf|docx)|vistoria/(pdf|xlsx)|documentos/${uuid})$`,
@@ -125,4 +146,16 @@ export function pdfDeContrato(caminho: string, formato: string | null): boolean 
 		new RegExp(`^contratos/${uuid}/(baixar|vistoria)/pdf$`).test(caminho) ||
 		(new RegExp(`^contratos/${uuid}/documentos/${uuid}$`).test(caminho) && formato === "pdf")
 	);
+}
+
+/**
+ * Se o caminho é de uma rota pública da ficha cadastral: quem tem o link não tem sessão, e a API
+ * a atende fora de `/api`.
+ *
+ * @param caminho - Path below `/api`, without the leading slash.
+ *
+ * @returns True for `publico/cadastros/...`.
+ */
+export function fichaPublica(caminho: string): boolean {
+	return caminho.startsWith("publico/cadastros/");
 }

@@ -85,6 +85,7 @@ export default function MenuPainel({
 				["/contratos", "Contratos", "M5 3h10l4 4v14H5z M9 11h6 M9 15h6"],
 				["/mapeamento", "Mapeamento", "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"],
 				["/arquivo", "Arquivo", "M3 6h18v15H3z M3 3h18v3 M9 11h6"],
+				["/cadastro", "Cadastro", "M6 3h9l3 3v15H6z M9 11h6 M9 15h6"],
 				[
 					gestor ? "/administracao" : "/solicitacoes",
 					gestor ? NOMES_PERFIS[perfil] : "Minhas solicitações",

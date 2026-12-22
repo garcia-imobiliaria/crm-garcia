@@ -7,6 +7,7 @@ import { LIMITE_FOTO } from "@crm/domain/src/armazenamento/conteudo";
 import { AGREEMENT_DOCUMENT_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
 import * as arquivo from "../controllers/arquivoController";
+import * as cadastro from "../controllers/cadastroController";
 import { listarCaracteristicas } from "../controllers/caracteristicaController";
 import * as contatos from "../controllers/contatoController";
 import * as contratos from "../controllers/contratoController";
@@ -34,6 +35,12 @@ const router = express.Router();
 
 router.use(autenticar);
 router.use("/mapeamento", rotasMapeamento);
+router.get("/cadastro/links", cadastro.listarLinks);
+router.post("/cadastro/links", cadastro.criarLink);
+router.delete("/cadastro/links/:id", validarId, cadastro.revogarLink);
+router.get("/cadastro/envios", cadastro.listarEnvios);
+router.post("/cadastro/envios/:id/revisao", validarId, cadastro.revisarEnvio);
+router.get("/cadastro/envios/:id/documentos/:documentoId", validarId, cadastro.lerDocumento);
 router.post("/enderecos/sugestoes", enderecoSugestoesController.buscar);
 router.post("/geocodificacao", geocodificacaoController.localizar);
 router.get("/integracoes/grupo-olx", grupoOlxController.conferir);

@@ -142,6 +142,13 @@ test("painel do gerente: contratos", async ({ page }) => {
 	}
 });
 
+test("painel: cadastro (links e envios)", async ({ page }) => {
+	await entrar(page, "gerente");
+	await page.goto("/cadastro");
+	await expect(page.getByRole("heading", { level: 1, name: "Cadastro" })).toBeVisible();
+	await expectAccessible(page);
+});
+
 test("painel: arquivo, Grupo OLX e solicitações", async ({ page, api }) => {
 	const gerente = await api.como("gerente");
 	const registro = checked(

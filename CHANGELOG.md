@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Added
 
+- Cadastro page: administrators, managers and brokers create revocable 7-day links (tenant, or guarantor tied to a tenant) that clients open without an account to fill in the ficha cadastral, attach documents and send it. The team reviews each envio: approving creates the contact (and spouse) with its documents; management resolves duplicate CPF or CNPJ contacts and conflicting values; brokers see only their own links and envios. Public routes are rate limited per IP and per link, check files by their content (10 MB) and a job deletes the files and clears the typed personal data of rejected and approved envios and of abandoned drafts (link expired or revoked) 30 days later, keeping status, dates and reviewer.
 - The contacts search also matches CPF and CNPJ, with or without punctuation.
 - The nationality of a contact and of a contract party is a searchable list of suggestions that also accepts any other text.
 - Linking a spouse in the contact editor works like in the contracts: pick a registered person without a spouse, or register a new one by name and link them at once.
@@ -23,6 +24,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Fixed
 
 - The contact editor no longer offers a company or someone who already has a spouse as a spouse, and a contact with a spouse shows who it is instead of failing on a second link. The API now refuses a spouse link that involves a company (400).
+
+### Changed
+
+- The local-copy scripts no longer treat the Cadastro branch tables as a special case; the new cadastro tables are anonymized like contacts.
 
 ## [0.2.5] - 2026-12-18
 
