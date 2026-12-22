@@ -15,7 +15,7 @@ import { featureRecord, photoRecord, propertyRecord } from "./properties";
 import { propertyFile } from "./property-file";
 import { geocodingResult } from "./public";
 import { deletionRequestRecord, editRequestRecord } from "./requests";
-import { createdUser } from "./users";
+import { createdUser, userRecord } from "./users";
 
 /**
  * Role-dependent presentation: the API omits some property fields for certain
@@ -71,6 +71,12 @@ export const meResponse = successEnvelope(sessionUser);
 
 /** `POST /api/usuarios` success. */
 export const createUserResponse = successEnvelope(createdUser);
+
+/** `GET /api/usuarios`: every account, active or not, by name. */
+export const userListResponse = successEnvelope(z.array(userRecord));
+
+/** `PUT /api/usuarios/:id`: the account as saved. */
+export const userResponse = successEnvelope(userRecord);
 
 /** Paginated lists of contacts, requests and archive events. */
 export const contactListResponse = paginatedEnvelope(contactListItem);

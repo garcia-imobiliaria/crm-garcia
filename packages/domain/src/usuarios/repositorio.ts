@@ -1,11 +1,11 @@
 // Consultas das contas do painel e da recuperação de senha. E-mails são comparados já
 // normalizados (`lower(trim(email))`), como o índice único da tabela.
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 
 import { schema } from "@crm/database";
 
 import type { Banco } from "@crm/database";
-import type { Perfil } from "@crm/shared";
+import type { Perfil, UpdateUserInput } from "@crm/shared";
 
 const { usuario_recuperacoes, usuarios } = schema;
 
@@ -191,4 +191,75 @@ export async function trocarSenhaComToken(banco: Banco, tokenHash: string, senha
 			and(eq(usuario_recuperacoes.usuario_id, conta.id), isNull(usuario_recuperacoes.usado_em)),
 		);
 	return true;
+}
+
+/** Colunas de uma conta como o administrador a vê, sem senha nem versão de sessão. */
+const colunasGestao = {
+	id: usuarios.id,
+	nome: usuarios.nome,
+	email: usuarios.email,
+	perfil: usuarios.perfil,
+	ativo: usuarios.ativo,
+	criado_em: usuarios.criado_em,
+};
+
+/**
+ * Todas as contas, ativas ou não, por nome.
+ *
+ * @param banco - Conexão.
+ *
+ * @returns As contas, sem senha.
+ */
+export function listarContas(banco: Banco) {
+	return banco
+		.select(colunasGestao)
+		.from(usuarios)
+		.orderBy(asc(usuarios.nome), asc(usuarios.email));
+}
+
+/**
+ * Trava as contas na ordem dos ids, para que duas edições cruzadas não se bloqueiem.
+ *
+ * @param banco - Transação.
+ * @param ids - Ids das contas.
+ *
+ * @returns Perfil e situação de cada conta encontrada.
+ */
+export function travarContas(banco: Banco, ids: string[]) {
+	return banco
+		.select({ id: usuarios.id, perfil: usuarios.perfil, ativo: usuarios.ativo })
+		.from(usuarios)
+		.where(inArray(usuarios.id, ids))
+		.orderBy(asc(usuarios.id))
+		.for("update");
+}
+
+/**
+ * Grava nome, perfil e situação de uma conta. Desativar troca a versão da sessão, para que reativar
+ * não reviva sessões anteriores.
+ *
+ * @param banco - Transação.
+ * @param id - Id da conta.
+ * @param dados - Campos editados.
+ * @param encerrarSessoes - Se as sessões abertas deixam de valer.
+ *
+ * @returns A conta gravada.
+ */
+export async function gravarConta(
+	banco: Banco,
+	id: string,
+	dados: UpdateUserInput,
+	encerrarSessoes: boolean,
+) {
+	const [conta] = await banco
+		.update(usuarios)
+		.set({
+			...dados,
+			atualizado_em: sql`now()`,
+			...(encerrarSessoes ? { versao_sessao: sql`${usuarios.versao_sessao} + 1` } : {}),
+		})
+		.where(eq(usuarios.id, id))
+		.returning(colunasGestao);
+	if (!conta) throw new Error("Usuário não gravado.");
+	return conta;
 }

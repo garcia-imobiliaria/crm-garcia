@@ -4,13 +4,21 @@ import express from "express";
 import { configLogin } from "@crm/domain/src/usuarios/configLogin";
 
 import * as recuperacao from "../controllers/recuperacaoController";
-import { criarUsuario, login } from "../controllers/usuarioController";
+import {
+	alterarUsuario,
+	criarUsuario,
+	listarUsuarios,
+	login,
+} from "../controllers/usuarioController";
 import autenticar from "../middlewares/autenticar";
 import criarLimitador from "../middlewares/limitarLogin";
+import validarId from "../middlewares/validarId";
 
 const router = express.Router();
 
+router.get("/usuarios", autenticar, listarUsuarios);
 router.post("/usuarios", autenticar, criarUsuario);
+router.put("/usuarios/:id", autenticar, validarId, alterarUsuario);
 router.post("/login", criarLimitador(), login);
 router.get("/login/config", (req, res) => res.json({ sucesso: true, dados: configLogin() }));
 router.post("/esqueci-senha", criarLimitador({ max: 5 }), recuperacao.solicitar);
