@@ -37,7 +37,7 @@ export default function RevisarEdicao({ id }: { id: string }) {
 	return (
 		<div className="crm-review-actions">
 			{erro && (
-				<p role="alert" className="text-red-700 w-full">
+				<p role="alert" className="text-(--texto-bd0913) w-full">
 					{erro}
 				</p>
 			)}

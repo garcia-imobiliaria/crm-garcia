@@ -37,14 +37,14 @@ export default function UsuarioForm() {
 		}
 	}
 	return (
-		<form onSubmit={salvar} className="max-w-lg bg-white border rounded p-5 grid gap-4">
+		<form onSubmit={salvar} className="max-w-lg bg-(--fundo-ffffff) border rounded p-5 grid gap-4">
 			{erro && (
-				<p role="alert" className="text-red-700">
+				<p role="alert" className="text-(--texto-bd0913)">
 					{erro}
 				</p>
 			)}
 			{sucesso && (
-				<p role="status" className="text-green-800">
+				<p role="status" className="text-(--texto-016630)">
 					{sucesso}
 				</p>
 			)}
@@ -94,7 +94,7 @@ export default function UsuarioForm() {
 			</label>
 			<button
 				disabled={enviando}
-				className="bg-blue-700 text-white rounded p-2 disabled:opacity-50"
+				className="bg-(--fundo-1447e6) text-(--texto-ffffff) rounded p-2 disabled:opacity-50"
 			>
 				{enviando ? "Cadastrando…" : "Cadastrar usuário"}
 			</button>

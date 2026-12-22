@@ -45,7 +45,8 @@ export default function GaleriaImovel({
 	const [selecao, setSelecao] = useState<string[]>([]),
 		[arrastada, setArrastada] = useState<number | null>(null);
 	const selecionadas = selecao.filter((id) => fotos.some((foto) => foto.id === id));
-	const botao = "rounded border border-gray-300 bg-white px-2 py-1 text-sm disabled:opacity-40";
+	const botao =
+		"rounded border border-(--borda-d1d5dc) bg-(--fundo-ffffff) px-2 py-1 text-sm disabled:opacity-40";
 
 	async function executar(acao: () => Promise<unknown>, sucesso: string) {
 		if (ocupado) return;
@@ -132,7 +133,7 @@ export default function GaleriaImovel({
 
 	return (
 		<section
-			className="mb-8 rounded-lg bg-white p-4 shadow-sm"
+			className="mb-8 rounded-lg bg-(--fundo-ffffff) p-4 shadow-sm"
 			aria-labelledby="titulo-fotos"
 			aria-busy={ocupado}
 		>
@@ -164,22 +165,22 @@ export default function GaleriaImovel({
 				)}
 			</div>
 			{podeEditar && (
-				<p className="mb-4 text-sm text-gray-500">
+				<p className="mb-4 text-sm text-(--texto-6a7282)">
 					Até 60 fotos, com 10 MB cada. A primeira foto é a capa. Salve o cadastro antes de
 					adicionar fotos a um novo imóvel.
 				</p>
 			)}
 			{mensagem && (
-				<p role="status" className="mb-3 text-sm text-blue-700">
+				<p role="status" className="mb-3 text-sm text-(--texto-1447e6)">
 					{mensagem}
 				</p>
 			)}
 			{erro && (
-				<p role="alert" className="mb-3 text-sm text-red-700">
+				<p role="alert" className="mb-3 text-sm text-(--texto-bd0913)">
 					{erro}
 				</p>
 			)}
-			{!fotos.length && <p className="text-gray-500">Sem fotos cadastradas.</p>}
+			{!fotos.length && <p className="text-(--texto-6a7282)">Sem fotos cadastradas.</p>}
 			{podeEditar && !!fotos.length && (
 				<div className="crm-media-toolbar">
 					<label>

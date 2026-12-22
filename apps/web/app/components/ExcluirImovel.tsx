@@ -58,7 +58,7 @@ export default function ExcluirImovel({ id, perfil }: { id: string; perfil: Perf
 	return (
 		<div className="border-t mt-5 pt-4">
 			{solicitar && (
-				<label className="block text-sm text-gray-700">
+				<label className="block text-sm text-(--texto-364153)">
 					Motivo da solicitação (opcional)
 					<textarea
 						value={motivo}
@@ -72,7 +72,7 @@ export default function ExcluirImovel({ id, perfil }: { id: string; perfil: Perf
 				type="button"
 				disabled={enviando || solicitado}
 				onClick={executar}
-				className="text-red-700 border border-red-300 rounded px-3 py-2 text-sm disabled:opacity-50"
+				className="text-(--texto-bd0913) border border-(--borda-ffa4a4) rounded px-3 py-2 text-sm disabled:opacity-50"
 			>
 				{enviando ?
 					"Enviando…"

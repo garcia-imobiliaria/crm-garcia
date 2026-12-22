@@ -18,7 +18,10 @@ export default function Erro({ reset }: { error: Error; reset: () => void }) {
 			<p role="alert" className="mb-4">
 				Verifique se a API e o banco estão disponíveis e tente novamente.
 			</p>
-			<button onClick={reset} className="bg-blue-700 text-white px-4 py-2 rounded mr-4">
+			<button
+				onClick={reset}
+				className="bg-(--fundo-1447e6) text-(--texto-ffffff) px-4 py-2 rounded mr-4"
+			>
 				Tentar novamente
 			</button>
 			<Link href="/login" className="underline">

@@ -78,6 +78,13 @@ export default defineConfig({
 		// ficha e vitrine), marcados com @smoke no título.
 		{ name: "firefox", grep: /@smoke/, use: { ...devices["Desktop Firefox"] } },
 		{ name: "mobile", grep: /@smoke/, use: { ...devices["Pixel 7"] } },
+		// O painel segue o modo do sistema até a pessoa escolher outro tema: com o sistema escuro, a
+		// especificação de acessibilidade confere o contraste do tema escuro em todas as páginas.
+		{
+			name: "escuro",
+			testMatch: "acessibilidade.spec.ts",
+			use: { ...devices["Desktop Chrome"], colorScheme: "dark" },
+		},
 		...projetosDeMidia(),
 	],
 });

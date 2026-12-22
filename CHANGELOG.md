@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Added
 
+- Dark theme for the panel and the sign-in pages, with a System / Light / Dark switch in the side menu; System follows the operating system and is the default. The choice is kept per browser (`tema` cookie). The public site stays light.
 - The base-document download on the Contratos screen ("Download de documentos base") also serves the autorização de venda and the ficha de locação (tenant or guarantor), in Word or PDF, filtered by modality. `GET /contratos/modelo-base` takes `tipo=autorizacao_venda|ficha_locacao` and `formato=docx|pdf`.
 
 ### Changed

@@ -31,6 +31,7 @@ Enforced by `test/estrutura-rotas.test.ts` (`lib/estrutura-rotas.ts`), the `no-r
 ## Styling
 
 - Panel styles are global `crm-*` classes in `app/globals.css`, plus Tailwind utilities. The menu is `position: fixed` (232 px, 208 px under 1200 px, static on phones under 760 px); the top bar and the page's `<main>` are offset by `.crm-topbar + main`, so a page renders exactly one `<main>` as the layout's child, with no wrapper around it.
+- Colours come only from `app/tema.css`: each is a variable `--<role>-<light hex>` (roles `fundo`, `texto`, `borda`, `sombra`) set to `light-dark(<light>, <dark>)`. Use them in CSS (`var(--texto-1f2937)`) and in Tailwind (`text-(--texto-1f2937)`), never a raw colour or a Tailwind palette class; a new colour gets both versions there. `test/tema-css.test.ts` enforces this. The panel layout and the sign-in pages carry `data-tema` (`sistema`, `claro`, `escuro`, from the `tema` cookie set by the side menu's switch), which sets the page's `color-scheme`; the public site has no `data-tema` and stays light.
 - Check a layout change at desktop (1280 px) and phone (390 px) width.
 
 ## Seeing the running app
