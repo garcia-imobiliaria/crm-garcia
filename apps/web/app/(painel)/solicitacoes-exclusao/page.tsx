@@ -40,9 +40,9 @@ export default async function Solicitacoes({
 		deletionRequestListResponse,
 	);
 	return (
-		<main className="p-4 sm:p-8 bg-gray-50 min-h-screen">
+		<main className="p-4 sm:p-8 bg-(--fundo-f9fafb) min-h-screen">
 			<h1 className="text-2xl font-bold mb-2">Solicitações de exclusão</h1>
-			<p className="text-gray-600 mb-5">
+			<p className="text-(--texto-4a5565) mb-5">
 				{usuario.perfil === "corretor" ?
 					"Acompanhe suas solicitações. O imóvel permanece cadastrado enquanto aguarda a decisão."
 				:	"Revise os pedidos dos corretores. A aprovação exclui definitivamente o imóvel e preserva o registro da decisão."
@@ -51,27 +51,34 @@ export default async function Solicitacoes({
 			<form className="flex gap-3 mb-5">
 				<label>
 					Status{" "}
-					<select name="status" defaultValue={status} className="border rounded p-2 bg-white">
+					<select
+						name="status"
+						defaultValue={status}
+						className="border rounded p-2 bg-(--fundo-ffffff)"
+					>
 						<option value="pendente">Pendentes</option>
 						<option value="aprovada">Aprovadas</option>
 						<option value="negada">Negadas</option>
 						<option value="todos">Todas</option>
 					</select>
 				</label>
-				<button className="bg-blue-700 text-white px-4 rounded">Filtrar</button>
+				<button className="bg-(--fundo-1447e6) text-(--texto-ffffff) px-4 rounded">Filtrar</button>
 			</form>
 			{!resultado.dados.length && <p>Nenhuma solicitação encontrada.</p>}
 			<div className="grid gap-4 lg:grid-cols-2">
 				{resultado.dados.map((solicitacao) => (
-					<article key={solicitacao.id} className="bg-white border rounded p-4">
+					<article key={solicitacao.id} className="bg-(--fundo-ffffff) border rounded p-4">
 						<h2 className="font-semibold">
 							{solicitacao.imovel_id ?
-								<Link href={`/imovel/${solicitacao.imovel_id}`} className="text-blue-700 underline">
+								<Link
+									href={`/imovel/${solicitacao.imovel_id}`}
+									className="text-(--texto-1447e6) underline"
+								>
 									{solicitacao.titulo_imovel}
 								</Link>
 							:	solicitacao.titulo_imovel}
 						</h2>
-						<p className="text-sm text-gray-600">
+						<p className="text-sm text-(--texto-4a5565)">
 							{solicitacao.codigo_referencia} · {solicitacao.status}
 						</p>
 						<p className="text-sm mt-2">

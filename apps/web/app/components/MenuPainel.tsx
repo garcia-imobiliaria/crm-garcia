@@ -8,12 +8,14 @@ import { useEffect } from "react";
 import { VERSAO } from "@/lib/versao";
 
 import Sair from "./Sair";
+import SeletorTema from "./SeletorTema";
 import { retornoCatalogo } from "./VoltarImoveis";
 
 import type { MouseEvent } from "react";
 
 import type { Perfil } from "@crm/shared";
 
+import type { Tema } from "@/lib/tema";
 import type { Usuario } from "@/lib/tipos";
 
 type ItemMenu = [href: string, rotulo: string, desenho: string];
@@ -26,6 +28,7 @@ type ItemMenu = [href: string, rotulo: string, desenho: string];
  * @param props.perfil - Role of the user.
  * @param props.pendentes - Pending edit requests.
  * @param props.exclusoes - Pending deletion requests.
+ * @param props.tema - Colour theme chosen in this browser.
  *
  * @returns The rendered element.
  */
@@ -34,11 +37,13 @@ export default function MenuPainel({
 	perfil,
 	pendentes,
 	exclusoes,
+	tema,
 }: {
 	usuario: Usuario;
 	perfil: Perfil;
 	pendentes: number;
 	exclusoes: number;
+	tema: Tema;
 }) {
 	const pathname = usePathname();
 	const router = useRouter();
@@ -114,6 +119,13 @@ export default function MenuPainel({
 					Garcia<small>GESTÃO IMOBILIÁRIA</small>
 				</span>
 			</Link>
+			<Link
+				href="/novidades"
+				className="crm-versao"
+				aria-current={pathname === "/novidades" ? "page" : undefined}
+			>
+				v{VERSAO}
+			</Link>
 			<div className="crm-sidebar-profile">
 				<span className="crm-avatar">{usuario.nome.slice(0, 2).toUpperCase()}</span>
 				<div>
@@ -161,15 +173,8 @@ export default function MenuPainel({
 				<Link href="/site" target="_blank">
 					Abrir site público ↗
 				</Link>
-				<span className="crm-dot" /> Ambiente local
+				<SeletorTema inicial={tema} />
 				<Sair />
-				<Link
-					href="/novidades"
-					className="crm-versao"
-					aria-current={pathname === "/novidades" ? "page" : undefined}
-				>
-					v{VERSAO}
-				</Link>
 			</div>
 		</aside>
 	);

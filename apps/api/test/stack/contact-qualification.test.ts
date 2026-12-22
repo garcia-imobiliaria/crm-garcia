@@ -78,6 +78,32 @@ test("qualificação do contato: nacionalidade, estado civil, profissão e órg�
 	}
 });
 
+test("cônjuge: só entre pessoas físicas, em qualquer lado do vínculo", async () => {
+	const gerente = como("gerente");
+	const pessoa = await criar("Cônjuge física QA");
+	const empresa = await criar("Cônjuge jurídica QA", { tipo_pessoa: "juridica" });
+	for (const [origem, destino] of [
+		[pessoa.id, empresa.id],
+		[empresa.id, pessoa.id],
+	]) {
+		const resposta = await gerente.post(`/api/contatos/${origem}/relacoes`, {
+			contato_id: destino,
+			tipo: "conjuge",
+		});
+		expect(resposta.status).toBe(400);
+		expect(parsed(resposta, failureEnvelope).mensagem).toMatch(/pessoas físicas/);
+	}
+	// Uma empresa continua podendo ter outros vínculos com a pessoa.
+	checked(
+		await gerente.post(`/api/contatos/${pessoa.id}/relacoes`, {
+			contato_id: empresa.id,
+			tipo: "empresa",
+		}),
+		200,
+		acknowledgement,
+	);
+});
+
 test("cônjuge: um por contato, opções livres e liberação ao remover o vínculo", async () => {
 	const gerente = como("gerente");
 	const conjugeA = await criar("Cônjuge A QA");

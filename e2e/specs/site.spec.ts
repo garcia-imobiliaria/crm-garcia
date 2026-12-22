@@ -9,6 +9,16 @@ test("vitrine pública abre sem login @smoke", async ({ page }) => {
 	await page.goto("/site");
 	await expect(page).toHaveURL(/\/site$/);
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	const logo = page
+		.getByRole("banner")
+		.getByRole("link", { name: "Garcia Imóveis — início" })
+		.getByRole("img", { name: "Garcia Imóveis" });
+	await expect(logo).toHaveAttribute("src", /garcia-logo-simples\.png/);
+
+	// "A empresa" abre um menu; a seta é desenho e não entra no texto.
+	const empresa = page.getByRole("banner").getByText("A empresa", { exact: true });
+	await empresa.click();
+	await expect(page.getByRole("banner").getByRole("link", { name: "Quem somos" })).toBeVisible();
 });
 
 test("imóvel publicado aparece na vitrine com foto e sem dados internos", async ({ page, api }) => {

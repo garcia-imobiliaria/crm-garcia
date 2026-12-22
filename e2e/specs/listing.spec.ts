@@ -24,12 +24,16 @@ test("filtros por busca, status e finalidade reduzem a listagem @smoke", async (
 	// Por padrão só os disponíveis aparecem.
 	await expect(page.getByText("2 imóveis", { exact: true })).toBeVisible();
 
-	await page.getByRole("button", { name: /Filtros avançados/ }).click();
+	// O nome acessível é só o texto: a seta é desenho, fora da leitura de tela.
+	const filtros = page.getByRole("button", { name: "Filtros avançados", exact: true });
+	await expect(filtros).toHaveAttribute("aria-expanded", "false");
+	await filtros.click();
+	await expect(filtros).toHaveAttribute("aria-expanded", "true");
 	await page.getByLabel("Status").selectOption("Todos");
 	await page.getByRole("button", { name: "Aplicar filtros" }).click();
 	await expect(page.getByText("3 imóveis", { exact: true })).toBeVisible();
 
-	await page.getByRole("button", { name: /Filtros avançados/ }).click();
+	await filtros.click();
 	await page.getByLabel("Finalidade").selectOption("Locação");
 	await page.getByRole("button", { name: "Aplicar filtros" }).click();
 	await expect(page.getByText("1 imóvel", { exact: true })).toBeVisible();

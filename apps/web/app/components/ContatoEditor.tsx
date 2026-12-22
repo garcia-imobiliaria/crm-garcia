@@ -24,11 +24,13 @@ import {
 	tipoPix,
 	validarContato,
 } from "@/lib/contato";
+import { ajustarNacionalidade } from "@/lib/nacionalidade";
 
 import { DocumentosPendentes, FotoContatoCampo } from "./AnexosNovoContato";
 import DocumentosContato from "./DocumentosContato";
 import EnderecoCampos from "./EnderecoCampos";
 import MetodoRepasse from "./MetodoRepasse";
+import NacionalidadeCampo from "./NacionalidadeCampo";
 import RelacoesContato from "./RelacoesContato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
@@ -393,7 +395,13 @@ export default function ContatoEditor({
 						Sexo
 						<select
 							value={formulario.sexo || "nao_informado"}
-							onChange={(evento) => mudar("sexo", evento.target.value)}
+							onChange={(evento) =>
+								setFormulario((atual) => ({
+									...atual,
+									sexo: evento.target.value,
+									nacionalidade: ajustarNacionalidade(atual.nacionalidade, evento.target.value),
+								}))
+							}
 						>
 							<option value="nao_informado">Não informado</option>
 							<option value="masculino">Masculino</option>
@@ -417,7 +425,11 @@ export default function ContatoEditor({
 			{/* Qualificação usada nos contratos. */}
 			{!compacto && formulario.tipo_pessoa === "fisica" && (
 				<div className="crm-form-grid">
-					{campo("nacionalidade", "Nacionalidade", "text", 200)}
+					<NacionalidadeCampo
+						valor={formulario.nacionalidade}
+						tratamento={formulario.sexo}
+						onChange={(valor) => mudar("nacionalidade", valor)}
+					/>
 					{campo("estado_civil", "Estado civil", "text", 200)}
 					{campo("profissao", "Profissão", "text", 200)}
 				</div>

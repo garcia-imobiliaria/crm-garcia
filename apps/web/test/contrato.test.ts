@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 
 import {
-	ajustarNacionalidade,
 	dataBR,
 	dataISO,
 	estadoCivilValor,
@@ -37,7 +36,7 @@ test("valores em reais: o campo guarda texto decimal e mostra a moeda", () => {
 	expect(mascaraCPF("12345678901")).toBe("123.456.789-01");
 });
 
-test("estado civil e nacionalidade seguem o tratamento sem sobrescrever o que foi digitado", () => {
+test("estado civil é reconhecido pelo texto salvo", () => {
 	for (const [valor, esperado] of [
 		["Viúva", "viuvo"],
 		["Solteira", "solteiro"],
@@ -46,9 +45,6 @@ test("estado civil e nacionalidade seguem o tratamento sem sobrescrever o que fo
 		["outro", ""],
 	] as const)
 		expect(estadoCivilValor(valor), valor).toBe(esperado);
-	expect(ajustarNacionalidade("", "masculino")).toBe("Brasileiro");
-	expect(ajustarNacionalidade("Brasileiro", "feminino")).toBe("Brasileira");
-	expect(ajustarNacionalidade("Portuguesa", "feminino")).toBe("Portuguesa");
 });
 
 test("participante preenchido a partir do contato", () => {

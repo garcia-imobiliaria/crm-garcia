@@ -278,6 +278,12 @@ describe("playwright projects", () => {
 		expect(config).toMatch(/name:\s*"mobile"[\s\S]*?grep:\s*\/@smoke\//);
 		expect(config).toContain("Pixel 7");
 	});
+
+	test("runs the accessibility spec again with the system in dark mode, which the panel follows", () => {
+		expect(config).toMatch(
+			/name:\s*"escuro"[\s\S]*?testMatch:\s*"acessibilidade\.spec\.ts"[\s\S]*?colorScheme:\s*"dark"/,
+		);
+	});
 });
 
 describe("preview.yml", () => {

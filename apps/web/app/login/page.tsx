@@ -2,6 +2,7 @@ import { loginConfigResponse } from "@crm/shared";
 
 import LoginForm from "@/app/components/LoginForm";
 import { buscarApiPublica, ErroConexaoApi } from "@/lib/api-server";
+import { temaAtual } from "@/lib/tema-servidor";
 
 import type { LoginConfig } from "@crm/shared";
 
@@ -32,5 +33,9 @@ export default async function PaginaLogin() {
 				:	"O serviço de acesso está indisponível. Tente novamente em instantes.",
 		};
 	}
-	return <LoginForm config={config} />;
+	return (
+		<div className="contents" data-tema={await temaAtual()}>
+			<LoginForm config={config} />
+		</div>
+	);
 }
