@@ -33,7 +33,7 @@ services:
     logging: *logs
 
   api:
-    image: ${CRM_IMAGEM:-ghcr.io/nivaldofarias/crm-garcia}-api:${CRM_VERSAO:-main}
+    image: ${CRM_IMAGEM:-ghcr.io/garcia-imobiliaria/crm-garcia}-api:${CRM_VERSAO:-main}
     restart: unless-stopped
     depends_on:
       db:
@@ -81,7 +81,7 @@ services:
   web:
     # As variáveis NEXT_PUBLIC_* são embutidas no build da imagem (variáveis do ambiente
     # `producao` no GitHub), não lidas aqui.
-    image: ${CRM_IMAGEM:-ghcr.io/nivaldofarias/crm-garcia}-web:${CRM_VERSAO:-main}
+    image: ${CRM_IMAGEM:-ghcr.io/garcia-imobiliaria/crm-garcia}-web:${CRM_VERSAO:-main}
     restart: unless-stopped
     depends_on:
       api:

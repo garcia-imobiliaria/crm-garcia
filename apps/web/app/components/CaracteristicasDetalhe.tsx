@@ -15,7 +15,9 @@ export default function CaracteristicasDetalhe({ imovel }: { imovel: Imovel }) {
 	return (
 		<section className="mt-6 border-t pt-5" aria-label="Características adicionais">
 			{!caracteristicas.length && (
-				<p className="text-sm text-gray-500 mt-3">Nenhuma característica adicional cadastrada.</p>
+				<p className="text-sm text-(--texto-6a7282) mt-3">
+					Nenhuma característica adicional cadastrada.
+				</p>
 			)}
 			{Object.entries(CATEGORIAS).map(([categoria, titulo]) => {
 				const itens = caracteristicas.filter(
@@ -49,7 +51,7 @@ export default function CaracteristicasDetalhe({ imovel }: { imovel: Imovel }) {
 				</div>
 			)}
 			{(imovel.mobiliado || imovel.aceita_pet) && (
-				<ul className="flex gap-3 text-sm text-gray-700 mt-4">
+				<ul className="flex gap-3 text-sm text-(--texto-364153) mt-4">
 					{imovel.mobiliado && <li className="crm-room-chip">Mobiliado</li>}
 					{imovel.aceita_pet && <li className="crm-room-chip">Permitido animal</li>}
 				</ul>

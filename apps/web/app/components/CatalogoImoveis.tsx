@@ -226,7 +226,7 @@ export default function CatalogoImoveis({
 						setMapa(true);
 					}}
 				>
-					Filtros avançados {avancados ? "⌃" : "⌄"}
+					Filtros avançados <span className="crm-chevron" aria-hidden="true" />
 				</button>
 				{["administrador", "gerente", "corretor"].includes(usuario.perfil) && (
 					<Link

@@ -37,10 +37,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 			<header className="g-header">
 				<Link href="/site" aria-label="Garcia Imóveis — início">
 					<Image
-						src="/garcia-logo.png"
+						src="/garcia-logo-simples.png"
 						alt="Garcia Imóveis"
-						width={220}
-						height={106}
+						width={640}
+						height={360}
 						preload
 						className="g-logo"
 					/>

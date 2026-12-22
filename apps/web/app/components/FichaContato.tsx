@@ -114,7 +114,7 @@ export default function FichaContato({
 			)}
 			{editando || !contato ?
 				<>
-					<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">
+					<h1 className="text-2xl font-bold text-(--texto-1e2939) mt-2 mb-6">
 						{contato ? "Editar contato" : "Novo contato"}
 					</h1>
 					<div className="crm-contact-form-centered" inert={atualizando}>
