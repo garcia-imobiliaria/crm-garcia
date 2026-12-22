@@ -74,7 +74,7 @@ async function acessivelOu404(
  * @param usuario - Usuário autenticado.
  * @param consulta - Parâmetros recebidos (`tipo`, `busca`, `page`).
  * @param consulta.tipo - Recorte: `recentes`, `duplicados` ou um papel.
- * @param consulta.busca - Texto procurado em nome, e-mail ou telefone.
+ * @param consulta.busca - Texto procurado em nome, e-mail, telefone ou CPF/CNPJ.
  * @param consulta.page - Página, a partir de 1.
  *
  * @returns As linhas, o total e a paginação.
@@ -302,11 +302,15 @@ export async function alterarRelacao(usuario: Usuario, id: string, entrada: unkn
 	const { contato_id, tipo, remover } = corpo.data;
 	try {
 		return await emTransacao(async ({ banco }) => {
+			const origem = await repositorio.buscarAcessivel(banco, usuario, id);
+			const destino = await repositorio.buscarAcessivel(banco, usuario, contato_id);
+			if (!origem || !destino) return false;
 			if (
-				!(await repositorio.buscarAcessivel(banco, usuario, id)) ||
-				!(await repositorio.buscarAcessivel(banco, usuario, contato_id))
+				tipo === "conjuge" &&
+				!remover &&
+				[origem, destino].some((par) => par.tipo_pessoa !== "fisica")
 			)
-				return false;
+				throw new ErroDominio("O vínculo de cônjuge é só entre pessoas físicas.");
 			await repositorio.alterarRelacao(
 				banco,
 				{ origem: id, destino: contato_id, tipo },

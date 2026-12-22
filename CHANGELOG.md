@@ -6,8 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Added
 
-- Dark theme for the panel and the sign-in pages, with a System / Light / Dark switch in the side menu; System follows the operating system and is the default. The choice is kept per browser (`tema` cookie). The public site stays light.
+- The contacts search also matches CPF and CNPJ, with or without punctuation.
+- The nationality of a contact and of a contract party is a searchable list of suggestions that also accepts any other text.
+- Linking a spouse in the contact editor works like in the contracts: pick a registered person without a spouse, or register a new one by name and link them at once.
 - The base-document download on the Contratos screen ("Download de documentos base") also serves the autorização de venda and the ficha de locação (tenant or guarantor), in Word or PDF, filtered by modality. `GET /contratos/modelo-base` takes `tipo=autorizacao_venda|ficha_locacao` and `formato=docx|pdf`.
+- Dark theme for the panel and the sign-in pages, with a System / Light / Dark switch in the side menu; System follows the operating system and is the default. The choice is kept per browser (`tema` cookie). The public site stays light.
 
 ### Changed
 
@@ -15,6 +18,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - The side menu shows the CRM version right below the brand, on phones too, without a background until hovered or focused, and no longer shows the "Ambiente local" label.
 - The arrows of "Filtros avançados" (panel) and "A empresa" (site) are drawn instead of typed, turn up when open and are no longer read out by screen readers.
 - The repository moved to `garcia-imobiliaria/crm-garcia` and is public; production images are published under `ghcr.io/garcia-imobiliaria/crm-garcia`.
+
+### Fixed
+
+- The contact editor no longer offers a company or someone who already has a spouse as a spouse, and a contact with a spouse shows who it is instead of failing on a second link. The API now refuses a spouse link that involves a company (400).
 
 ## [0.2.5] - 2026-12-18
 

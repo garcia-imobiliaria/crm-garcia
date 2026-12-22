@@ -4,6 +4,9 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- A busca de contatos também encontra pelo CPF ou CNPJ, com ou sem pontos e traço.
+- A nacionalidade, no contato e nos contratos, é uma lista com busca que também aceita outro texto.
+- No editor de contato, o cônjuge se escolhe entre as pessoas cadastradas ou se cadastra na hora, como nos contratos. Empresas e quem já tem cônjuge não aparecem mais como opção.
 - Na tela Contratos, a autorização de venda e a ficha de cadastro de locação (locatário ou fiador) podem ser baixadas em Word ou PDF, no seletor "Download de documentos base".
 - Tema escuro no painel: escolha Sistema, Claro ou Escuro no fim do menu lateral. Em Sistema, o painel acompanha o modo do seu computador ou celular.
 - Logotipo da Garcia renovado no painel e no topo do site.

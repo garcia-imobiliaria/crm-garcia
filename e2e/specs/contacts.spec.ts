@@ -1,4 +1,10 @@
-import { contactDetailResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
+import {
+	acknowledgement,
+	contactDetailResponse,
+	contactSpouseResponse,
+	contactWriteResponse,
+	propertyCreatedResponse,
+} from "@crm/shared";
 import {
 	buildContact,
 	buildDocumentPdf,
@@ -12,6 +18,60 @@ import {
 } from "@crm/testing";
 
 import { entrar, expect, test } from "../fixtures";
+
+test("nacionalidade permite escolher uma sugestão ou escrever outra e acompanha o sexo", async ({
+	page,
+	api,
+}) => {
+	await entrar(page, "gerente");
+	await page.goto("/contatos/novo");
+	const nacionalidade = page.getByRole("button", { name: /^Nacionalidade:/ });
+	await expect(nacionalidade).toContainText("Selecione");
+	await page.getByLabel("Sexo").selectOption("feminino");
+	await expect(nacionalidade).toContainText("Brasileira");
+	await nacionalidade.click();
+	await page.getByRole("combobox", { name: "Pesquisar Nacionalidade" }).fill("portug");
+	await page.getByRole("option", { name: "Portuguesa", exact: true }).click();
+	await expect(nacionalidade).toContainText("Portuguesa");
+	await nacionalidade.click();
+	await page.getByRole("combobox", { name: "Pesquisar Nacionalidade" }).fill("islandesa");
+	await page.getByRole("option", { name: 'Usar "islandesa"' }).click();
+	await expect(nacionalidade).toContainText("Islandesa");
+	await page.getByLabel("Nome completo").fill(buildContact().nome);
+	await page.getByLabel("DDD e número").fill(phone());
+	await page.getByRole("button", { name: "Salvar contato" }).click();
+	await expect(page).toHaveURL(/\/contatos\/[0-9a-f-]{36}$/);
+	const contatoId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+	const gerente = await api.como("gerente");
+	const contato = checked(
+		await gerente.get(`/api/contatos/${contatoId}`),
+		200,
+		contactDetailResponse,
+	).dados;
+	expect(contato.nacionalidade).toBe("Islandesa");
+	await page.getByRole("button", { name: "Editar contato" }).click();
+	await expect(page.getByRole("button", { name: /^Nacionalidade:/ })).toContainText("Islandesa");
+});
+
+test("a lista de contatos encontra pelo CPF, com ou sem pontuação", async ({ page, api }) => {
+	const digitos = cpf();
+	const gerente = await api.como("gerente");
+	const contato = checked(
+		await gerente.post("/api/contatos", {
+			nome: buildContact({ tipo_pessoa: "fisica" }).nome,
+			cpf: `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`,
+		}),
+		201,
+		contactWriteResponse,
+	).dados;
+	await entrar(page, "gerente");
+	await page.goto("/contatos");
+	const busca = page.getByRole("searchbox", { name: "Buscar contato" });
+	await expect(busca).toHaveAttribute("placeholder", /CPF/);
+	await busca.fill(digitos);
+	await page.getByRole("button", { name: "Filtrar" }).click();
+	await expect(page.getByRole("heading", { level: 2, name: contato.nome })).toBeVisible();
+});
 
 test("gerente cadastra, edita, registra atividade, vincula a um imóvel e encontra o contato @smoke", async ({
 	page,
@@ -205,6 +265,74 @@ test("edição: vínculo pessoal recíproco e documentos anexados e excluídos",
 
 	await page.goto(`/contatos/${parente.id}`);
 	await expect(page.getByText(`${pessoa.nome} é irmã deste contato`)).toBeVisible();
+});
+
+test("editor: o cônjuge é selecionado entre pessoas físicas livres ou cadastrado na hora", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const criar = async (corpo: Record<string, unknown>) =>
+		checked(await gerente.post("/api/contatos", corpo), 201, contactWriteResponse).dados;
+	const pessoa = await criar({ nome: buildContact({ tipo_pessoa: "fisica" }).nome });
+	const livre = await criar({ nome: buildContact({ tipo_pessoa: "fisica" }).nome });
+	const empresa = await criar({
+		nome: buildContact({ tipo_pessoa: "juridica" }).nome,
+		tipo_pessoa: "juridica",
+	});
+	const casada = await criar({ nome: buildContact({ tipo_pessoa: "fisica" }).nome });
+	const par = await criar({ nome: buildContact({ tipo_pessoa: "fisica" }).nome });
+	checked(
+		await gerente.post(`/api/contatos/${casada.id}/relacoes`, {
+			contato_id: par.id,
+			tipo: "conjuge",
+		}),
+		200,
+		acknowledgement,
+	);
+
+	await entrar(page, "gerente");
+	await page.goto(`/contatos/${pessoa.id}`);
+	await page.getByRole("button", { name: "Editar contato" }).click();
+	await page.getByLabel("Este contato é").selectOption("conjuge");
+
+	// A seleção oferece só pessoa física sem cônjuge, como nos contratos.
+	await page.getByRole("button", { name: /^Selecionar cônjuge cadastrado:/ }).click();
+	const busca = page.getByRole("combobox", { name: /^Pesquisar Selecionar cônjuge cadastrado/ });
+	await busca.fill(empresa.nome);
+	await expect(page.getByRole("option", { name: empresa.nome })).toHaveCount(0);
+	await busca.fill(casada.nome);
+	await expect(page.getByRole("option", { name: casada.nome })).toHaveCount(0);
+	await busca.fill(livre.nome);
+	await page.getByRole("option", { name: livre.nome }).click();
+	await expect(page.getByText(`Este contato é cônjuge de ${livre.nome}`)).toBeVisible();
+
+	// Com cônjuge, não se oferece outro: a tela diz quem é.
+	await page.getByLabel("Este contato é").selectOption("conjuge");
+	await expect(page.getByText(/Este contato já tem cônjuge/)).toBeVisible();
+	await expect(page.getByRole("button", { name: /^Selecionar cônjuge cadastrado/ })).toHaveCount(0);
+
+	// Cadastrar um cônjuge novo, a partir de quem não tem.
+	const solteira = await criar({ nome: buildContact({ tipo_pessoa: "fisica" }).nome });
+	await page.goto(`/contatos/${solteira.id}`);
+	await page.getByRole("button", { name: "Editar contato" }).click();
+	await page.getByLabel("Este contato é").selectOption("conjuge");
+	const novoNome = buildContact({ tipo_pessoa: "fisica" }).nome;
+	await page.getByLabel("Nome do novo cônjuge").fill(novoNome);
+	await page.getByRole("button", { name: "Cadastrar e vincular" }).click();
+	await expect(page.getByText(`Este contato é cônjuge de ${novoNome}`)).toBeVisible();
+	const vinculo = checked(
+		await gerente.get(`/api/contatos/${solteira.id}/conjuges`),
+		200,
+		contactSpouseResponse,
+	).dados;
+	expect(vinculo.possui_conjuge).toBe(true);
+	const novo = checked(
+		await gerente.get(`/api/contatos/${vinculo.conjuge_id ?? ""}`),
+		200,
+		contactDetailResponse,
+	).dados;
+	expect(novo).toMatchObject({ nome: novoNome, tipo_pessoa: "fisica" });
 });
 
 test("a ficha só aparece depois de atualizada: o que se abre nela após salvar continua aberto", async ({

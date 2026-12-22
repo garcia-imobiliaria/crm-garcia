@@ -64,7 +64,7 @@ export default async function Contatos({
 					type="search"
 					name="busca"
 					aria-label="Buscar contato"
-					placeholder="Nome, telefone ou e-mail"
+					placeholder="Nome, CPF/CNPJ, telefone ou e-mail"
 					defaultValue={busca}
 					maxLength={150}
 				/>
