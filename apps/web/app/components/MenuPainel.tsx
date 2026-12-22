@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { NOMES_PERFIS } from "@/lib/perfis";
 import { VERSAO } from "@/lib/versao";
 
 import Sair from "./Sair";
@@ -71,13 +72,6 @@ export default function MenuPainel({
 			router.push(retornoCatalogo());
 		}
 	}
-	const perfis: Record<Perfil, string> = {
-		administrador: "Administrador",
-		gerente: "Gerente",
-		corretor: "Corretor",
-		marketing: "Marketing",
-		financeiro: "Financeiro",
-	};
 	const gestor = ["administrador", "gerente"].includes(perfil);
 	const itens: ItemMenu[] = [
 		["/", "Imóveis", "M3 10l9-7 9 7v10H3z M9 20v-7h6v7"],
@@ -94,7 +88,7 @@ export default function MenuPainel({
 				["/cadastro", "Cadastro", "M6 3h9l3 3v15H6z M9 11h6 M9 15h6"],
 				[
 					gestor ? "/administracao" : "/solicitacoes",
-					gestor ? perfis[perfil] : "Minhas solicitações",
+					gestor ? NOMES_PERFIS[perfil] : "Minhas solicitações",
 					"M4 5h16v14H4z M8 9h8 M8 13h5",
 				],
 			] satisfies ItemMenu[])
@@ -130,7 +124,7 @@ export default function MenuPainel({
 				<span className="crm-avatar">{usuario.nome.slice(0, 2).toUpperCase()}</span>
 				<div>
 					<strong>{usuario.nome}</strong>
-					<small>{perfis[perfil]}</small>
+					<small>{NOMES_PERFIS[perfil]}</small>
 				</div>
 			</div>
 			<p className="crm-menu-label">ESPAÇO DE TRABALHO</p>

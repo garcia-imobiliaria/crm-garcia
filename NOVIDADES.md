@@ -12,6 +12,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - Tema escuro no painel: escolha Sistema, Claro ou Escuro no fim do menu lateral. Em Sistema, o painel acompanha o modo do seu computador ou celular.
 - Logotipo da Garcia renovado no painel e no topo do site.
 - A versão do CRM aparece logo abaixo da marca no menu lateral, também no celular.
+- Nova página Usuários, em Administração: o administrador vê toda a equipe, troca o perfil e desativa a conta de quem saiu. Quem é desativado sai do painel na hora; nada do que a pessoa cadastrou é apagado.
 
 ## [0.2.5] - 2026-12-18
 

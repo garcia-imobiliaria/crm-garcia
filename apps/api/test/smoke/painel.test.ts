@@ -515,11 +515,11 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	const gestaoHtml = await (await chamar("/administracao", { cookie: cookies.gerente })).text();
 	assert.ok(gestaoHtml.includes("Gerente"));
 	assert.ok(gestaoHtml.includes("Revisar alterações"));
-	assert.ok(!gestaoHtml.includes('href="/usuarios/novo"'));
+	assert.ok(!gestaoHtml.includes('href="/usuarios"'));
 	const adminHtml = await (
 		await chamar("/administracao", { cookie: cookies.administrador })
 	).text();
-	assert.ok(adminHtml.includes('href="/usuarios/novo"'));
+	assert.ok(adminHtml.includes('href="/usuarios"'));
 	const novoArquivoHtml = await (
 		await chamar("/imovel/novo?tipo=arquivo", { cookie: cookies.gerente })
 	).text();

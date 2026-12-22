@@ -24,3 +24,29 @@ export const createdUser = z.object({
 	perfil: perfilSchema,
 	criado_em: z.string(),
 });
+
+/** A panel account as administrators see it in `GET /api/usuarios`; never carries the password. */
+export const userRecord = z.object({
+	id: z.uuid(),
+	nome: z.string(),
+	email: z.string(),
+	perfil: perfilSchema,
+	ativo: z.boolean(),
+	criado_em: z.string(),
+});
+
+/** Panel account listed or edited by an administrator. */
+export type UserRecord = z.infer<typeof userRecord>;
+
+/**
+ * Body of `PUT /api/usuarios/:id` (administrators only): every editable field, so the form sends
+ * what it shows. Deactivating ends the account's sessions; reactivating does not revive them.
+ */
+export const updateUserInput = z.object({
+	nome: z.string().trim().min(2).max(150),
+	perfil: perfilSchema,
+	ativo: z.boolean(),
+});
+
+/** Validated body to edit a user. */
+export type UpdateUserInput = z.infer<typeof updateUserInput>;

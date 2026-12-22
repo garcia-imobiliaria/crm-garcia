@@ -2,7 +2,7 @@
 // camada de transporte; aqui ficam as regras de conta e senha.
 import { createHash, randomBytes } from "node:crypto";
 
-import { ehPerfil } from "@crm/shared";
+import { ehPerfil, updateUserInput } from "@crm/shared";
 
 import { exigirPerfil } from "../acesso/perfis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
@@ -181,4 +181,49 @@ export async function redefinirSenha(entrada: unknown) {
 		repositorio.trocarSenhaComToken(banco, hashToken(token), senhaHash),
 	);
 	if (!alterada) throw linkInvalido();
+}
+
+/**
+ * Contas do painel para o administrador.
+ *
+ * @param usuario - Quem pede.
+ *
+ * @returns Todas as contas, ativas ou não, sem senha.
+ */
+export function listarUsuarios(usuario: Usuario) {
+	exigirPerfil(usuario, "administrador");
+	return repositorio.listarContas(conexaoPadrao().banco);
+}
+
+/**
+ * Altera nome, perfil e situação de uma conta. Desativar encerra as sessões dela. O administrador
+ * não desativa nem rebaixa a própria conta, então sempre resta um administrador ativo, mesmo com
+ * dois administradores desativando um ao outro ao mesmo tempo (as duas contas ficam travadas).
+ *
+ * @param usuario - Administrador que altera.
+ * @param id - Id da conta.
+ * @param entrada - Corpo com nome, perfil e ativo.
+ *
+ * @returns A conta gravada.
+ */
+export async function alterarUsuario(usuario: Usuario, id: string, entrada: unknown) {
+	exigirPerfil(usuario, "administrador");
+	const validado = updateUserInput.safeParse(entrada);
+	if (!validado.success)
+		throw new ErroDominio(
+			"Informe nome (2 a 150 letras), um perfil válido e se a conta está ativa.",
+		);
+	const dados = validado.data;
+	const propria = id === usuario.id;
+	if (propria && (!dados.ativo || dados.perfil !== "administrador"))
+		throw new ErroDominio("Você não pode desativar nem trocar o perfil da sua própria conta.", 409);
+	return emTransacao(async ({ banco }) => {
+		const contas = await repositorio.travarContas(banco, [...new Set([usuario.id, id])]);
+		const quemPede = contas.find((conta) => conta.id === usuario.id);
+		if (!quemPede?.ativo) throw new ErroDominio("Sua sessão terminou. Entre de novo.", 401);
+		exigirPerfil(quemPede, "administrador");
+		const alvo = contas.find((conta) => conta.id === id);
+		if (!alvo) throw new ErroDominio("Usuário não encontrado.", 404);
+		return repositorio.gravarConta(banco, id, dados, alvo.ativo && !dados.ativo);
+	});
 }

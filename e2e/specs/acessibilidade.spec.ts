@@ -1,5 +1,18 @@
-import { archiveWriteResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
-import { buildArchiveEvent, buildContact, buildProperty, checked, faker, png } from "@crm/testing";
+import {
+	archiveWriteResponse,
+	contactWriteResponse,
+	createUserResponse,
+	propertyCreatedResponse,
+} from "@crm/shared";
+import {
+	buildArchiveEvent,
+	buildContact,
+	buildProperty,
+	buildUser,
+	checked,
+	faker,
+	png,
+} from "@crm/testing";
 
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 import { mapaLocal } from "../support/mapa-local";
@@ -195,11 +208,24 @@ test("painel: mapeamento, inserção de dados e ficha da área", async ({ page, 
 	}
 });
 
-test("painel do administrador: novo usuário", async ({ page }) => {
+test("painel do administrador: usuários", async ({ page, api }) => {
+	const usuario = buildUser("corretor");
+	const criado = checked(
+		await (await api.como("administrador")).post("/api/usuarios", usuario),
+		201,
+		createUserResponse,
+	).dados;
 	await entrar(page, "administrador");
-	await page.goto("/usuarios/novo");
-	await expect(page.getByRole("heading", { name: "Novo usuário" })).toBeVisible();
-	await expectAccessible(page);
+	const paginas: [string, string][] = [
+		["/usuarios", "Usuários"],
+		["/usuarios/novo", "Novo usuário"],
+		[`/usuarios/${criado.id}`, usuario.nome],
+	];
+	for (const [caminho, titulo] of paginas) {
+		await page.goto(caminho);
+		await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+		await expectAccessible(page);
+	}
 });
 
 test("listagem com o aviso de falta de permissão", async ({ page }) => {

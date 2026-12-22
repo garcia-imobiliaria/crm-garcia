@@ -34,7 +34,7 @@ export default async function Gestao() {
 				{(
 					[
 						...(usuario.perfil === "administrador" ?
-							[["/usuarios/novo", "Novo usuário", "Cadastrar acesso à equipe", null]]
+							[["/usuarios", "Usuários", "Perfis e acesso da equipe", null]]
 						:	[]),
 						[
 							"/solicitacoes-edicao",
@@ -58,7 +58,7 @@ export default async function Gestao() {
 				).map(([url, rotulo, desc, total]) => (
 					<Link className="crm-sheet crm-management-card" href={url} key={url}>
 						<span className="crm-management-symbol" aria-hidden="true">
-							{total ?? (rotulo === "Novo usuário" ? "＋" : "⌂")}
+							{total ?? (rotulo === "Usuários" ? "☺" : "⌂")}
 						</span>
 						<div>
 							<h2>{rotulo}</h2>

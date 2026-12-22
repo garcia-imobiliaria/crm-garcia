@@ -415,7 +415,7 @@ test("administração ordena atalhos compactos", async ({ page }, testInfo) => {
 	await entrar(page, "administrador");
 	await page.goto("/administracao");
 	await expect(page.locator(".crm-management-card h2")).toHaveText([
-		"Novo usuário",
+		"Usuários",
 		"Alterações",
 		"Exclusões",
 		"Imóveis próprios",
