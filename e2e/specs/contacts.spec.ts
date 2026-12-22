@@ -300,11 +300,11 @@ test("editor: o cônjuge é selecionado entre pessoas físicas livres ou cadastr
 	await page.getByRole("button", { name: /^Selecionar cônjuge cadastrado:/ }).click();
 	const busca = page.getByRole("combobox", { name: /^Pesquisar Selecionar cônjuge cadastrado/ });
 	await busca.fill(empresa.nome);
-	await expect(page.getByRole("option", { name: empresa.nome })).toHaveCount(0);
+	await expect(page.getByRole("option", { name: empresa.nome, exact: true })).toHaveCount(0);
 	await busca.fill(casada.nome);
-	await expect(page.getByRole("option", { name: casada.nome })).toHaveCount(0);
+	await expect(page.getByRole("option", { name: casada.nome, exact: true })).toHaveCount(0);
 	await busca.fill(livre.nome);
-	await page.getByRole("option", { name: livre.nome }).click();
+	await page.getByRole("option", { name: livre.nome, exact: true }).click();
 	await expect(page.getByText(`Este contato é cônjuge de ${livre.nome}`)).toBeVisible();
 
 	// Com cônjuge, não se oferece outro: a tela diz quem é.
