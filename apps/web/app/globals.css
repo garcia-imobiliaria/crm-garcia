@@ -6762,3 +6762,56 @@ button:disabled {
 [aria-expanded="true"] > .crm-chevron {
 	transform: translateY(1px) rotate(225deg);
 }
+
+/* Usuários (administração) */
+.crm-usuarios {
+	overflow-x: auto;
+}
+.crm-usuarios table {
+	width: 100%;
+	border-collapse: collapse;
+	text-align: left;
+}
+.crm-usuarios td,
+.crm-usuarios th {
+	padding: 10px;
+	border-bottom: 1px solid var(--borda-e3e8e4);
+}
+.crm-usuarios td a {
+	font-weight: 600;
+	text-decoration: underline;
+}
+.crm-usuario-inativo td {
+	color: var(--texto-5e6b62);
+}
+.crm-usuario-form {
+	display: grid;
+	gap: 16px;
+	max-width: 32rem;
+}
+.crm-usuario-form label:not(.crm-usuario-ativo) {
+	display: grid;
+	gap: 4px;
+}
+.crm-usuario-form input:not([type="checkbox"]),
+.crm-usuario-form select {
+	border: 1px solid var(--borda-e3e8e4);
+	border-radius: 6px;
+	padding: 8px;
+}
+.crm-usuario-ativo {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+.crm-usuario-ajuda {
+	font-size: 14px;
+	color: var(--texto-5e6b62);
+}
+@media (max-width: 650px) {
+	/* No celular, o e-mail fica na página de cada conta, para caberem nome, perfil e situação. */
+	.crm-usuarios th:nth-child(2),
+	.crm-usuarios td:nth-child(2) {
+		display: none;
+	}
+}

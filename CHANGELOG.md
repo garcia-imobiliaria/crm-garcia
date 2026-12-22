@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - Linking a spouse in the contact editor works like in the contracts: pick a registered person without a spouse, or register a new one by name and link them at once.
 - The base-document download on the Contratos screen ("Download de documentos base") also serves the autorização de venda and the ficha de locação (tenant or guarantor), in Word or PDF, filtered by modality. `GET /contratos/modelo-base` takes `tipo=autorizacao_venda|ficha_locacao` and `formato=docx|pdf`.
 - Dark theme for the panel and the sign-in pages, with a System / Light / Dark switch in the side menu; System follows the operating system and is the default. The choice is kept per browser (`tema` cookie). The public site stays light.
+- Administrators manage the team on the new Usuários page (Administração → Usuários): see every account with its role and status, change a name or role, and deactivate or reactivate an account. A deactivated account is signed out at once and can no longer sign in; reactivating it does not revive old sessions. An administrator cannot deactivate or demote their own account. `GET /api/usuarios` and `PUT /api/usuarios/:id`.
 
 ### Changed
 
