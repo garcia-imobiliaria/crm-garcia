@@ -60,6 +60,23 @@ async function contaNova(perfil: Perfil) {
 }
 
 /**
+ * Tenta um login como um cliente próprio atrás do proxy, para não gastar o limite de login que os
+ * outros arquivos dividem (`login-limit.test.ts`).
+ *
+ * @param credenciais - E-mail e senha.
+ * @param credenciais.email - E-mail da conta.
+ * @param credenciais.senha - Senha da conta.
+ *
+ * @returns A resposta do painel.
+ */
+function tentarLogin(credenciais: { email: string; senha: string }) {
+	return stack.anonymous().request("POST", "/api/login", {
+		body: credenciais,
+		headers: { "X-Forwarded-For": "198.51.100.95" },
+	});
+}
+
+/**
  * Corpo de edição a partir dos dados de criação.
  *
  * @param dados - Dados da conta.
@@ -143,12 +160,11 @@ describe("gestão de usuários", () => {
 		expect(parsed(desativado, userResponse).dados.ativo).toBe(false);
 		expect((await sessao.get("/api/me")).status).toBe(401);
 		const login = { email: dados.email, senha: dados.senha };
-		expect((await stack.anonymous().post("/api/login", login)).status).toBe(401);
+		expect((await tentarLogin(login)).status).toBe(401);
 
 		expect((await admin.put(`/api/usuarios/${id}`, edicao(dados))).status).toBe(200);
 		expect((await sessao.get("/api/me")).status).toBe(401);
-		const novaSessao = await stack.login(dados.email, dados.senha);
-		expect((await novaSessao.get("/api/me")).status).toBe(200);
+		expect((await tentarLogin(login)).status).toBe(200);
 	});
 
 	test("administrador não desativa nem rebaixa a própria conta", async () => {
