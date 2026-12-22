@@ -1,9 +1,10 @@
+import jwt from "jsonwebtoken";
 import { describe, expect, test } from "vitest";
 
 import { createUserResponse, meResponse, userListResponse, userResponse } from "@crm/shared";
 import { buildUser, parsed } from "@crm/testing";
 
-import { como, db, stack } from "../support/stack";
+import { como, db, jwtSecret, stack } from "../support/stack";
 
 import type { Perfil } from "@crm/shared";
 
@@ -38,7 +39,9 @@ describe("usuários", () => {
 });
 
 /**
- * Cria uma conta pelo administrador semeado e entra com ela.
+ * Cria uma conta pelo administrador semeado e uma sessão para ela. O token é assinado aqui, como o
+ * login faria, para não gastar as tentativas do limitador de login, que é por IP e compartilhado
+ * por todos os arquivos.
  *
  * @param perfil - Perfil da conta.
  *
@@ -50,7 +53,10 @@ async function contaNova(perfil: Perfil) {
 		await como("administrador").post("/api/usuarios", dados),
 		createUserResponse,
 	);
-	return { id: criado.dados.id, dados, sessao: await stack.login(dados.email, dados.senha) };
+	const token = jwt.sign({ id: criado.dados.id, perfil, versao_sessao: 0 }, jwtSecret, {
+		expiresIn: "1h",
+	});
+	return { id: criado.dados.id, dados, sessao: stack.withToken(token) };
 }
 
 /**
