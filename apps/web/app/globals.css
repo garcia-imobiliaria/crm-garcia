@@ -6768,7 +6768,7 @@ button:disabled {
 .crm-public-shell {
 	min-height: 100vh;
 	padding: 1.5rem 1rem;
-	background: #f3f4f6;
+	background: var(--fundo-f3f4f6);
 }
 
 .crm-public-card {
@@ -6777,19 +6777,19 @@ button:disabled {
 	max-width: 56rem;
 	margin: 0 auto;
 	padding: 1.5rem;
-	border: 1px solid #e2e7dc;
+	border: 1px solid var(--borda-e2e7dc);
 	border-radius: 16px;
-	background: #fff;
-	box-shadow: 0 3px 16px #273a2510;
+	background: var(--fundo-ffffff);
+	box-shadow: 0 3px 16px var(--sombra-273a2510);
 }
 
 .crm-public-shell input:not([type="checkbox"]):not([type="file"]):not([type="radio"]),
 .crm-public-shell select,
 .crm-public-shell textarea,
 .crm-ficha-grupo input:not([type="checkbox"]):not([type="file"]):not([type="radio"]) {
-	border: 1px solid #b9c2b2;
+	border: 1px solid var(--borda-b9c2b2);
 	border-radius: 8px;
-	background: #fcfdf9;
+	background: var(--fundo-fcfdf9);
 	font-size: 14px;
 	min-height: 40px;
 	padding: 8px 12px;
@@ -6807,11 +6807,11 @@ button:disabled {
 }
 
 .crm-public-shell [aria-invalid="true"] {
-	border-color: #b91c1c;
+	border-color: var(--borda-b91c1c);
 }
 
 .crm-public-shell small[role="alert"] {
-	color: #b91c1c;
+	color: var(--texto-b91c1c);
 }
 
 .crm-public-shell button,
@@ -6828,7 +6828,7 @@ button:disabled {
 }
 
 .crm-arquivo:focus-within {
-	outline: 2px solid #1d4ed8;
+	outline: 2px solid var(--borda-1d4ed8);
 	outline-offset: 3px;
 }
 
@@ -6852,7 +6852,7 @@ button:disabled {
 	display: grid;
 	gap: 0.75rem;
 	padding: 1rem;
-	border: 1px solid #e5e7eb;
+	border: 1px solid var(--borda-e5e7eb);
 	border-radius: 0.5rem;
 }
 
