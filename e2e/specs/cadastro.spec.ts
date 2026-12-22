@@ -1,0 +1,112 @@
+import { registrationLinkCreatedResponse } from "@crm/shared";
+import { buildDocumentPdf, checked, cpf, faker, phone, presente } from "@crm/testing";
+
+import { entrar, expect, expectAccessible, test } from "../fixtures";
+
+test("o cliente preenche a ficha pelo link e a gestão aprova o envio", async ({
+	browser,
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const link = checked(
+		await gerente.post("/api/cadastro/links", { papel: "locatario", modalidade: "caucao" }),
+		201,
+		registrationLinkCreatedResponse,
+	).dados;
+	const nome = `Locatário ${faker.string.alpha(8)} Teste`;
+
+	// O cliente não tem conta: abre o link num navegador sem sessão.
+	const cliente = await browser.newContext();
+	const publica = await cliente.newPage();
+	await publica.goto(link.url);
+	await expect(publica.getByRole("heading", { name: "Ficha cadastral" })).toBeVisible();
+	await expectAccessible(publica);
+	await publica.getByLabel("Nome completo").fill(nome);
+	await publica.getByLabel("CPF", { exact: true }).fill(cpf());
+	await publica.getByLabel("RG ou CNH").fill(faker.string.numeric(8));
+	await publica.getByLabel("Sexo").selectOption("feminino");
+	await publica.getByLabel("Nacionalidade").fill("Brasileira");
+	await publica.getByLabel("Estado civil").selectOption("Solteiro(a)");
+	await publica.getByLabel("Profissão").fill("Professora");
+	await publica.getByLabel("Telefone").fill(phone());
+	await publica
+		.getByLabel("E-mail")
+		.fill(`ficha-${faker.string.alphanumeric(8).toLowerCase()}@example.com`);
+	await publica.getByLabel("CEP").fill("58000-000");
+	await publica.getByLabel("Rua").fill("Rua de Teste");
+	await publica.getByLabel("Número").fill("10");
+	await publica.getByLabel("Bairro").fill("Centro");
+	await publica.getByLabel("Cidade").fill("João Pessoa");
+	await publica.getByLabel("Estado (UF)").fill("PB");
+	for (const rotulo of [
+		"Identidade ou CNH",
+		"Comprovante de residência",
+		"Declaração de imposto",
+	]) {
+		await publica.getByLabel(rotulo).setInputFiles({
+			name: "documento.pdf",
+			mimeType: "application/pdf",
+			buffer: Buffer.from(buildDocumentPdf()),
+		});
+		await expect(publica.getByText("Enviado: documento.pdf").first()).toBeVisible();
+	}
+	await publica.getByRole("button", { name: "Enviar cadastro" }).click();
+	await expect(publica.getByRole("heading", { name: "Cadastro enviado" })).toBeVisible();
+	await expectAccessible(publica);
+	await cliente.close();
+
+	// A gestão vê o envio e o aprova; o contato nasce com o nome da ficha.
+	await entrar(page, "gerente");
+	await page.goto("/cadastro");
+	const envio = page.getByRole("article").filter({ hasText: nome });
+	await expect(envio).toBeVisible();
+	await envio.getByRole("button", { name: "Aprovar" }).click();
+	await expect(
+		page.getByRole("article").filter({ hasText: nome }).getByText("Aprovado"),
+	).toBeVisible();
+	await page.goto(`/contatos?busca=${encodeURIComponent(nome)}`);
+	await expect(page.getByRole("button", { name: presente(nome), exact: true })).toBeVisible();
+});
+
+test("enviar a ficha vazia mostra os erros junto dos campos e leva o foco ao primeiro", async ({
+	browser,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const link = checked(
+		await gerente.post("/api/cadastro/links", { papel: "locatario", modalidade: "caucao" }),
+		201,
+		registrationLinkCreatedResponse,
+	).dados;
+	const cliente = await browser.newContext();
+	const publica = await cliente.newPage();
+	await publica.goto(link.url);
+	await expect(publica.getByRole("heading", { level: 1, name: "Ficha cadastral" })).toBeVisible();
+	await expect(publica.getByText("PDF, JPEG, PNG ou WebP, de até 10 MB")).toBeVisible();
+	await expect(publica.getByText(/até \d{2}\/\d{2}\/\d{4}\./)).toBeVisible();
+	await publica.getByLabel("Estado civil").selectOption("Casado(a)");
+	await expect(publica.getByRole("group", { name: /Dados do cônjuge/ })).toBeVisible();
+	await expect(publica.getByLabel("Certidão de casamento")).toBeAttached();
+	await publica.getByRole("button", { name: "Enviar cadastro" }).click();
+	await expect(publica.getByRole("alert").first()).toBeVisible();
+	await expect(publica.getByLabel("Nome completo").first()).toBeFocused();
+	await expectAccessible(publica);
+	await cliente.close();
+});
+
+test("um link revogado mostra que está indisponível", async ({ browser, api }) => {
+	const gerente = await api.como("gerente");
+	const link = checked(
+		await gerente.post("/api/cadastro/links", { papel: "locatario", modalidade: "fiador" }),
+		201,
+		registrationLinkCreatedResponse,
+	).dados;
+	expect((await gerente.delete(`/api/cadastro/links/${link.id}`)).status).toBe(200);
+	const cliente = await browser.newContext();
+	const publica = await cliente.newPage();
+	await publica.goto(link.url);
+	await expect(publica.getByRole("heading", { name: "Link indisponível" })).toBeVisible();
+	await expectAccessible(publica);
+	await cliente.close();
+});

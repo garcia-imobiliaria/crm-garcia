@@ -74,6 +74,32 @@ export function extensaoImagem(conteudo: unknown, mime: string): "jpg" | "png" |
 }
 
 /**
+ * Se o conteúdo é um documento aceito: PDF íntegro (cabeçalho `%PDF-` e marcador final) ou
+ * imagem cujo conteúdo bate com o tipo declarado, até o limite de bytes. O tipo declarado não
+ * basta: a assinatura dos bytes é conferida.
+ *
+ * @param conteudo - Bytes recebidos.
+ * @param mime - Tipo MIME declarado.
+ * @param limite - Tamanho máximo em bytes.
+ *
+ * @returns Verdadeiro para PDF, JPEG, PNG ou WebP válidos dentro do limite.
+ */
+export function documentoValido(
+	conteudo: unknown,
+	mime: string,
+	limite: number,
+): conteudo is Uint8Array {
+	if (!(conteudo instanceof Uint8Array) || conteudo.length > limite) return false;
+	if (mime !== "application/pdf") return tipoDaImagem(conteudo, mime) !== null;
+	const bytes = Buffer.from(conteudo.buffer, conteudo.byteOffset, conteudo.length);
+	return (
+		bytes.length >= 12 &&
+		bytes.subarray(0, 5).toString() === "%PDF-" &&
+		bytes.subarray(-1024).toString().includes("%%EOF")
+	);
+}
+
+/**
  * Foto pronta para guardar. Acima de 2560 px ou de 1,5 MB vira JPEG de qualidade 82, com no
  * máximo 2560 px no lado maior e sem metadados; abaixo disso fica como veio.
  *

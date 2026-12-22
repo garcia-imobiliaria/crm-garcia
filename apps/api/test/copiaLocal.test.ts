@@ -7,6 +7,7 @@ import { isValidCpf } from "@crm/testing";
 import {
 	anonimizarContato,
 	anonimizarDadosContrato,
+	anonimizarEnvio,
 	anonimizarFicha,
 	anonimizarUsuario,
 	contextoDosContatos,
@@ -284,6 +285,82 @@ describe("anonimizarDadosContrato", () => {
 	test("o texto das cláusulas é coberto e os ids ficam", () => {
 		expect(anonimo.clausulas).toBe("O LOCADOR [nome] declara que [nome] é fiador.");
 		expect(anonimo.imovel_id).toBe("i1");
+	});
+});
+
+describe("anonimizarEnvio", () => {
+	const envio = {
+		nome: "Maria Aparecida dos Reis",
+		cpf: "529.982.247-25",
+		rg: "SSPPB12345",
+		telefone: "(83) 98888-7777",
+		email: "maria@provedor.com.br",
+		profissao: "Professora",
+		filiacao: "Antônio dos Reis e Luzia dos Reis",
+		data_nascimento: "1980-03-04",
+		endereco: { cep: "58000-000", logradouro: "Rua Treze de Maio", numero: "452" },
+		conjuge: {
+			nome: "Pedro Henrique Souza",
+			cpf: "111.444.777-35",
+			telefone: "(83) 97777-6666",
+			email: "pedro@provedor.com.br",
+		},
+	};
+	const idEnvio = "e0000000-0000-4000-8000-000000000001";
+
+	test("a pessoa que já é um contato recebe os mesmos dados fictícios do contato", () => {
+		const anonimo = anonimizarEnvio(envio, idEnvio, contexto);
+		const contato = anonimizarContato(maria, contexto);
+		expect(anonimo).toMatchObject({
+			nome: contato.nome,
+			rg: contato.rg,
+			telefone: contato.telefone,
+			email: contato.email,
+			profissao: "Professora",
+			endereco: envio.endereco,
+		});
+		// O mesmo CPF fictício do contato, no formato em que a ficha o trouxe.
+		expect(anonimo).toMatchObject({ cpf: expect.stringMatching(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/) });
+		expect(
+			String(Object.entries(anonimo ?? {}).find(([campo]) => campo === "cpf")?.[1]).replaceAll(
+				/\D/g,
+				"",
+			),
+		).toBe(contato.cpf);
+	});
+
+	test("quem não é contato vira um fictício estável, o cônjuge também, e a filiação é coberta", () => {
+		const anonimo = anonimizarEnvio(envio, idEnvio, contexto);
+		expect(anonimizarEnvio(envio, idEnvio, contexto)).toEqual(anonimo);
+		expect(anonimo).toMatchObject({
+			conjuge: {
+				nome: expect.not.stringContaining("Pedro"),
+				cpf: expect.not.stringContaining("111.444"),
+				email: expect.stringMatching(/@example\.com$/),
+			},
+		});
+		// O CPF fictício mantém o formato do real, com os dígitos verificadores certos.
+		expect(anonimo).toMatchObject({
+			conjuge: { cpf: expect.stringMatching(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/) },
+		});
+		expect(isValidCpf(documentoFicticio(`envio:${idEnvio}:conjuge`, "11144477735"))).toBe(true);
+		expect(JSON.stringify(anonimo)).not.toMatch(/Antônio|Luzia|Pedro|98888|provedor/);
+	});
+
+	test("a verificação não acha dado real depois de anonimizar o envio", () => {
+		const bruto = [{ tabela: "cadastro_envios", linhas: [{ id: idEnvio, dados: envio }] }];
+		const limpo = [
+			{
+				tabela: "cadastro_envios",
+				linhas: [{ id: idEnvio, dados: anonimizarEnvio(envio, idEnvio, contexto) }],
+			},
+		];
+		const reais = colherReais(bruto);
+		expect(reais.nomes).toEqual(
+			expect.arrayContaining(["pedro henrique souza", "maria aparecida dos reis"]),
+		);
+		expect(contarSobreviventes(reais, bruto).nomes).toBeGreaterThan(0);
+		expect(contarSobreviventes(reais, limpo)).toEqual({ identificadores: 0, nomes: 0 });
 	});
 });
 

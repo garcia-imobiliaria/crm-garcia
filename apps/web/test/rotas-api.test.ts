@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { arquivoBinario, pdfDeContrato, ROTAS_API } from "../lib/rotas-api";
+import { arquivoBinario, fichaPublica, pdfDeContrato, ROTAS_API } from "../lib/rotas-api";
 
 const id = "7d0f3f5e-8c1a-4c2b-9a39-3f4f6f1d2b10";
 const documento = "0b7c1e2a-5d6f-4a8b-9c0d-1e2f3a4b5c6d";
@@ -83,4 +83,38 @@ test("vistorias passam como Excel/PDF binário e só PDF recebe prazo de convers
 		expect(pdfDeContrato(caminho, null)).toBe(formato === "pdf");
 	}
 	expect(arquivoBinario(`contratos/${id}/vistoria/txt`)).toBe(false);
+});
+
+test("ficha cadastral: rotas da equipe e rotas públicas por token, só com o formato do token", () => {
+	const aceita = (metodo: string, caminho: string) =>
+		ROTAS_API.some(([metodoRota, padrao]) => metodoRota === metodo && padrao.test(caminho));
+	const token = "a".repeat(43);
+	for (const [metodo, caminho] of [
+		["GET", "cadastro/links"],
+		["POST", "cadastro/links"],
+		["DELETE", `cadastro/links/${id}`],
+		["GET", "cadastro/envios"],
+		["POST", `cadastro/envios/${id}/revisao`],
+		["GET", `cadastro/envios/${id}/documentos/${documento}`],
+		["GET", `publico/cadastros/${token}`],
+		["PUT", `publico/cadastros/${token}`],
+		["POST", `publico/cadastros/${token}/documentos/principal/identidade`],
+		["POST", `publico/cadastros/${token}/documentos/conjuge/renda_ir`],
+		["POST", `publico/cadastros/${token}/enviar`],
+	])
+		expect(aceita(metodo, caminho), `${metodo} ${caminho}`).toBe(true);
+	for (const [metodo, caminho] of [
+		["GET", "publico/cadastros/curto"],
+		["GET", `publico/cadastros/${token}/locatarios`],
+		["POST", `publico/cadastros/${token}/documentos/terceiro/identidade`],
+		["POST", `publico/cadastros/${token}/documentos/principal/outro`],
+		["DELETE", `publico/cadastros/${token}`],
+		["PUT", "cadastro/links"],
+		["DELETE", "cadastro/envios"],
+	])
+		expect(aceita(metodo, caminho), `${metodo} ${caminho}`).toBe(false);
+	expect(arquivoBinario(`cadastro/envios/${id}/documentos/${documento}`)).toBe(true);
+	expect(arquivoBinario("cadastro/envios")).toBe(false);
+	expect(fichaPublica(`publico/cadastros/${token}`)).toBe(true);
+	expect(fichaPublica("cadastro/links")).toBe(false);
 });

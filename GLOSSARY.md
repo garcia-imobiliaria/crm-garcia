@@ -106,6 +106,15 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `revisao` / `decisao` | review / decision | Approval or denial by `administrador` or `gerente`. | `POST /api/solicitacoes-*/:id/revisao` |
 | `solicitante` / `revisor` | requester / reviewer | Names of the user who asked and who decided. | `editRequestRecord` |
 
+## Ficha cadastral (Cadastro)
+
+| Term (code) | English name (tests/docs) | Meaning | Where |
+| --- | --- | --- | --- |
+| `link de ficha` (`cadastro_links`) | registration link (`registration.test.ts`) | A 7-day, revocable link a team member sends to a client (a tenant, or a guarantor tied to a tenant) to fill in the ficha cadastral; only a hash of its token is stored. | `cadastro_links`, `contracts/registration.ts`, `domain/cadastro/` |
+| `ficha cadastral` | registration form | The personal data and documents (identity, proof of address, income tax, marriage certificate) a client sends, with the spouse's when married or in a stable union. | `/cadastro/publico/[token]`, `/publico/cadastros/:token` |
+| `envio` (`cadastro_envios`) | submission (`registrationSubmissionRecord`) | What a client filled in through a link: a `rascunho` until sent, then `pendente`, `aprovado` or `rejeitado`. | `cadastro_envios`, `/cadastro`, `/api/cadastro/envios` |
+| `revisao` de um envio | submission review | Approving creates or updates the contact (and spouse) with its documents; rejecting closes it. Thirty days after the review (or after the link ended, for a draft) the retention job deletes the envio's files and clears its `dados`, keeping status, dates and reviewer. Same CPF or CNPJ as a contact is a duplicate that only `administrador` or `gerente` resolve, choosing the contact and the right value of each field that differs. | `POST /api/cadastro/envios/:id/revisao`, `domain/cadastro/revisao.ts` |
+
 ## Users and roles (Usuários e perfis)
 
 | Term (code) | English name (tests/docs) | Meaning | Where |

@@ -13,10 +13,13 @@ const { default: app } = await import("./app");
 const { default: pool } = await import("@crm/domain/src/comum/pool");
 const { iniciar: iniciarRetencao } =
 	await import("@crm/domain/src/contatos/retencaoDocumentosContatos");
+const { iniciar: iniciarRetencaoCadastro } = await import("@crm/domain/src/cadastro/retencao");
 
 const PORT = process.env.PORT || 3000;
 // Exclui documentos de contatos sem vínculo há 45 dias: ao iniciar e a cada hora.
 const pararRetencao = iniciarRetencao();
+// Exclui os documentos de envios rejeitados e de rascunhos nunca enviados após 30 dias.
+const pararRetencaoCadastro = iniciarRetencaoCadastro();
 const server = app.listen(PORT, () => {
 	console.log(`API do CRM Imobiliário rodando na porta ${PORT}`);
 });
@@ -24,6 +27,7 @@ const server = app.listen(PORT, () => {
 /** Para a retenção, deixa de aceitar conexões e fecha o pool do PostgreSQL. */
 function encerrar() {
 	pararRetencao();
+	pararRetencaoCadastro();
 	server.close(async () => {
 		await pool.end();
 	});

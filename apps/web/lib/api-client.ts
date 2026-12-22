@@ -38,6 +38,18 @@ function mensagemDaFalha(json: unknown): string | undefined {
 }
 
 /**
+ * Field messages of an error body (validation or merge conflicts), by field name.
+ *
+ * @param json - Parsed JSON body of the response.
+ *
+ * @returns The messages by field, or undefined when the body has none.
+ */
+function camposDaFalha(json: unknown): Record<string, string> | undefined {
+	const falha = failureEnvelope.safeParse(json);
+	return falha.success ? falha.data.campos : undefined;
+}
+
+/**
  * Sends a JSON request to the API and parses the body with `schema`.
  * Throws with the API message on failure, and redirects to login when the session expired.
  *
@@ -113,7 +125,8 @@ export async function enviarArquivo<S extends z.ZodType>(
 
 /** Result of a request whose failure is shown inline instead of thrown. */
 export type ResultadoApi<T> =
-	{ ok: true; dados: T } | { ok: false; status: number; mensagem: string };
+	| { ok: true; dados: T }
+	| { ok: false; status: number; mensagem: string; campos?: Record<string, string> };
 
 /**
  * Sends a JSON request and returns the outcome instead of throwing, for forms that
@@ -154,7 +167,12 @@ export async function chamarApi<S extends z.ZodType>(
 	}
 	const mensagem = mensagemDaFalha(json);
 	if (!resposta.ok || mensagem !== undefined)
-		return { ok: false, status: resposta.status, mensagem: mensagem ?? MENSAGEM_PADRAO };
+		return {
+			ok: false,
+			status: resposta.status,
+			mensagem: mensagem ?? MENSAGEM_PADRAO,
+			campos: camposDaFalha(json),
+		};
 	const dados = schema.safeParse(json);
 	if (!dados.success) return { ok: false, status: resposta.status, mensagem: MENSAGEM_INESPERADA };
 	return { ok: true, dados: dados.data };

@@ -31,6 +31,8 @@ const ids = {
 	imovel: "b0000000-0000-4000-8000-000000000001",
 	contrato: "d0000000-0000-4000-8000-000000000001",
 	area: "e0000000-0000-4000-8000-000000000001",
+	link: "f0000000-0000-4000-8000-000000000001",
+	envio: "f0000000-0000-4000-8000-000000000002",
 };
 
 /**
@@ -107,6 +109,38 @@ async function semear(pool: Pool): Promise<void> {
 	await pool.query(
 		"INSERT INTO contrato_versoes (contrato_id, versao, dados, criado_por) VALUES ($1, 1, $2, $3)",
 		[ids.contrato, JSON.stringify(dados), ids.usuario],
+	);
+	// Uma ficha cadastral enviada por link: a pessoa é a contata Maria, o cônjuge não é contato.
+	await pool.query(
+		"INSERT INTO cadastro_links (id, token_hash, papel, modalidade, criado_por, expira_em) VALUES ($1, repeat('a', 64), 'locatario', 'caucao', $2, now() + interval '7 days')",
+		[ids.link, ids.usuario],
+	);
+	await pool.query(
+		"INSERT INTO cadastro_envios (id, link_id, status, enviado_em, dados) VALUES ($1, $2, 'pendente', now(), $3)",
+		[
+			ids.envio,
+			ids.link,
+			JSON.stringify({
+				nome: "Maria Aparecida dos Reis",
+				cpf: "529.982.247-25",
+				telefone: "(83) 98888-7777",
+				email: "maria@provedor.com.br",
+				filiacao: "Antônio dos Reis e Luzia dos Reis",
+				conjuge: {
+					nome: "Cláudio Mendes Tavares",
+					cpf: "390.533.447-05",
+					email: "claudio@provedor.com.br",
+				},
+			}),
+		],
+	);
+	await pool.query(
+		`INSERT INTO objetos (id, chave, tipo, tamanho, hash) VALUES ('a1000000-0000-4000-8000-000000000001', 'local/a1', 'application/pdf', 1, repeat('b', 64))`,
+	);
+	await pool.query(
+		`INSERT INTO cadastro_documentos (envio_id, pessoa, tipo, nome, mime, objeto_id)
+		 VALUES ($1, 'principal', 'identidade', 'RG de Maria Aparecida dos Reis.pdf', 'application/pdf', 'a1000000-0000-4000-8000-000000000001')`,
+		[ids.envio],
 	);
 	await pool.query(
 		`INSERT INTO areas_mapeadas (id, criador_id, nome, pontos, cor, opacidade, pasta, ficha)
@@ -219,6 +253,18 @@ test("anonimiza sem gatilhos, refaz as chaves, e a verificação limpa grava o d
 			chave_real: false,
 		},
 	]);
+
+	// A ficha enviada por link: a pessoa que é contata recebe os dados fictícios dela, o cônjuge um
+	// fictício, e nada real fica no envio nem no nome do arquivo.
+	const {
+		rows: [envio],
+	} = await copia.query<{ dados: Record<string, unknown>; nome: string }>(
+		"SELECT e.dados, d.nome FROM cadastro_envios e JOIN cadastro_documentos d ON d.envio_id = e.id",
+	);
+	expect(envio?.dados).toMatchObject({ nome: maria?.nome, email: maria?.email });
+	expect(JSON.stringify(envio)).not.toMatch(
+		/Maria Aparecida|529\.982|98888|provedor|Antônio|Luzia|Cláudio|390\.533/,
+	);
 
 	const saida = path.join(pasta, "limpa.dump");
 	const sobreviventes = await verificarEDespejar({
