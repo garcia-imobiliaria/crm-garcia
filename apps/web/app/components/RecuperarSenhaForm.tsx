@@ -71,8 +71,8 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 				<Image
 					src="/garcia-logo-simples.png"
 					alt="Garcia Negócios Imobiliários"
-					width={8000}
-					height={4500}
+					width={640}
+					height={360}
 					sizes="(max-width: 480px) 65vw, 276px"
 					preload
 					className={styles.logo}

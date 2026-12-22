@@ -1,7 +1,7 @@
 {
 	"name": "crm-garcia",
 	"version": "0.2.5",
-	"homepage": "https://github.com/NivaldoFarias/crm-garcia",
+	"homepage": "https://github.com/garcia-imobiliaria/crm-garcia",
 	"private": true,
 	"engines": {
 		"bun": ">=1.4.4"

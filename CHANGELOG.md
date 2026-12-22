@@ -8,6 +8,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - The base-document download on the Contratos screen ("Download de documentos base") also serves the autorização de venda and the ficha de locação (tenant or guarantor), in Word or PDF, filtered by modality. `GET /contratos/modelo-base` takes `tipo=autorizacao_venda|ficha_locacao` and `formato=docx|pdf`.
 
+### Changed
+
+- New simplified Garcia logo in the panel (side menu, login, password recovery, channel icon) and in the header of the public site.
+- The side menu shows the CRM version right below the brand, on phones too, without a background until hovered or focused, and no longer shows the "Ambiente local" label.
+- The arrows of "Filtros avançados" (panel) and "A empresa" (site) are drawn instead of typed, turn up when open and are no longer read out by screen readers.
+- The repository moved to `garcia-imobiliaria/crm-garcia` and is public; production images are published under `ghcr.io/garcia-imobiliaria/crm-garcia`.
+
 ## [0.2.5] - 2026-12-18
 
 ### Added
@@ -108,10 +115,10 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
-[0.2.5]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.5
-[0.2.4]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.4
-[0.2.3]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.3
-[0.2.2]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.2
-[0.2.1]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.1
-[0.2.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.0
-[0.1.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.1.0
+[0.2.5]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.5
+[0.2.4]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.4
+[0.2.3]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.3
+[0.2.2]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.2
+[0.2.1]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.1
+[0.2.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.0
+[0.1.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.1.0

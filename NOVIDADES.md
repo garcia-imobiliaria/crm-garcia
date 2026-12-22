@@ -5,6 +5,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 ## [Unreleased]
 
 - Na tela Contratos, a autorização de venda e a ficha de cadastro de locação (locatário ou fiador) podem ser baixadas em Word ou PDF, no seletor "Download de documentos base".
+- Logotipo da Garcia renovado no painel e no topo do site.
+- A versão do CRM aparece logo abaixo da marca no menu lateral, também no celular.
 
 ## [0.2.5] - 2026-12-18
 

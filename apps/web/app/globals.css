@@ -167,26 +167,26 @@ body {
 	margin-top: 10px;
 	color: #93ae9f;
 }
-.crm-dot {
-	display: inline-block;
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
-	background: #b4d591;
-	margin-right: 8px;
+/* Versão do CRM logo abaixo da marca, alinhada ao texto "Garcia": discreta, sem fundo, e só se
+   destaca ao passar o mouse ou com o foco. É o caminho para a página Novidades. */
+.crm-versao {
+	--crm-versao-recuo: 74px;
+	align-self: flex-start;
+	margin: -30px 0 24px var(--crm-versao-recuo);
+	padding: 2px 6px;
+	border-radius: 5px;
+	font-size: 10.5px;
+	letter-spacing: 0.4px;
+	color: #93ae9f;
+	transition:
+		background-color 0.15s,
+		color 0.15s;
 }
-/* Versão do CRM no fim do menu: discreta, mas é o caminho para a página Novidades. */
-.crm-sidebar-footer .crm-versao {
-	display: block;
-	width: max-content;
-	margin: 14px auto 0;
-	padding: 4px 8px;
-	border-radius: 6px;
-	font-size: 11px;
-	color: #a9c0b2;
+.crm-versao[aria-current="page"] {
+	color: #b0c6b9;
 }
-.crm-sidebar-footer .crm-versao:hover,
-.crm-sidebar-footer .crm-versao[aria-current="page"] {
+.crm-versao:hover,
+.crm-versao:focus-visible {
 	background: #244c3e;
 	color: #e4eddf;
 }
@@ -738,6 +738,9 @@ body {
 	.crm-brand small {
 		font-size: 7px;
 	}
+	.crm-versao {
+		--crm-versao-recuo: 60px;
+	}
 }
 @media (max-width: 760px) {
 	.crm-sidebar {
@@ -755,6 +758,11 @@ body {
 	}
 	.crm-brand small {
 		font-size: 8px;
+	}
+	.crm-versao {
+		--crm-versao-recuo: 51px;
+		margin-top: -12px;
+		margin-bottom: 10px;
 	}
 	.crm-menu-label,
 	.crm-sidebar-footer {
@@ -2073,9 +2081,6 @@ body {
 		padding: 0;
 		border: 0;
 		font-size: 0;
-	}
-	.crm-sidebar-footer > .crm-dot {
-		display: none;
 	}
 	.crm-sidebar-footer > div {
 		margin: 0;
@@ -6716,4 +6721,18 @@ button:disabled {
 }
 .crm-comprador-dialogo::backdrop {
 	background: #102c2366;
+}
+/* Seta de abrir e fechar (Filtros avançados): desenho, não texto; vira para cima quando aberto. */
+.crm-chevron {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin: 0 2px 0 8px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-2px) rotate(45deg);
+	transition: transform 0.15s;
+}
+[aria-expanded="true"] > .crm-chevron {
+	transform: translateY(1px) rotate(225deg);
 }

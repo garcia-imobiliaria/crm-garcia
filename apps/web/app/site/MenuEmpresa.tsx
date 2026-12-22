@@ -37,7 +37,9 @@ export default function MenuEmpresa() {
 				if ((evento.target as Element).closest("a") && menu.current) menu.current.open = false;
 			}}
 		>
-			<summary>A empresa ⌄</summary>
+			<summary>
+				A empresa <span className="g-chevron" aria-hidden="true" />
+			</summary>
 			<div>
 				<Link href="/site/quem-somos">Quem somos</Link>
 				<Link href="/site/privacidade">Política de privacidade</Link>

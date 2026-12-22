@@ -84,8 +84,8 @@ export default function LoginForm({
 				<Image
 					src="/garcia-logo-simples.png"
 					alt="Garcia Negócios Imobiliários Ltda"
-					width={8000}
-					height={4500}
+					width={640}
+					height={360}
 					preload
 					sizes="(max-width: 480px) 65vw, 276px"
 					className={styles.logo}

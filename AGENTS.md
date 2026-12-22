@@ -78,7 +78,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 
 ### Issue tracker
 
-Issues live in GitHub Issues on `NivaldoFarias/crm-garcia` (`gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues on `garcia-imobiliaria/crm-garcia` (`gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
