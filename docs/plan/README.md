@@ -39,7 +39,7 @@ Cheap, continuous rules instead of big clean-up sweeps later.
 5. **Infrastructure is bounded.** Milestone F ([F.md](F.md)) is the one window for deploy, storage, CI and structure work. After F, no new test, CI or build tooling until M2 ends unless a real failure shows the need.
 6. **Debt is written down with a trigger.** A shortcut goes into [Parked](#parked-debt-register) with what it costs and what event makes it due. When the trigger fires, it becomes a slice.
 7. **Schema discipline since go-live (2026-12-17).** Migrations are append-only, convert data and are never squashed. One that touches real data runs first on a production backup restored to a local stack (`AGENTS.md`, **Live since**).
-8. **Language stays as it is.** Identifiers, UI and domain docs in pt-BR; tooling, contributor docs and commits in English (`AGENTS.md`). No rename, no i18n.
+8. **Language stays as it is.** Identifiers, UI and domain docs in pt-BR; tooling, contributor docs and commits in English (`AGENTS.md`). No i18n, and no rename until the trigger of **Generic code words in English** ([Ideas](#ideas-unscheduled)) fires.
 9. **Only source enters git.** Generated output (code graphs such as `graphify-out/`, screenshots, build output), uploads and local data stay out; `.gitignore` covers them. Changes reach `dev` and `main` through PRs ([branches](decisions/branches.md)).
 10. **Agent configuration earns its place.** `AGENTS.md` files and `docs/qa/README.md` are shared by every agent. A hook, skill, subagent or extra MCP server is added only when a repeated agent failure shows the need, like debt with a trigger.
 11. **Readable code.** Descriptive names, modern syntax and named SQL columns, as `AGENTS.md` lists and the root `eslint.config.mjs` enforces. Rename with the TypeScript rename (editor or language service), which follows every reference, rather than text replacement.
@@ -147,13 +147,18 @@ From the review of 2026-10-16. Not commitments; each becomes a slice only when t
 - **Data quality panel:** properties without coordinates, photos, owners or price; contacts without CPF or phone.
 - **Feature flags** in a table, to ship Hermano's and agents' work dark and turn it on per profile.
 - **OpenTelemetry** traces to Cloud Trace when a page is slow and logs do not say why.
+- **Generic code words in English** (agreed on 2026-12-23, not urgent), so the code reads the same everywhere. Users see no difference.
+  - Only programming words change (`carregar` → `load`, `erro` → `error`). Business terms stay in pt-BR as `GLOSSARY.md` defines them (`imovel`, `corretor`, `repasse`).
+  - The database, the API (routes and fields such as `sucesso` and `mensagem`) and page addresses stay as they are.
+  - One folder at a time, in PRs with only renames, using the TypeScript rename. New code follows the new rule from the day the work starts, not before; `AGENTS.md` changes in the first of those PRs.
+  - Starts when a developer who does not read Portuguese joins, or when M2–M4 are done and few PRs are open. Size on 2026-12-23: about 580 files, 90,000 lines and 440 `crm-*` classes. No issue until it is scheduled.
 - **Needs budget:** portal descriptions written by Claude from the property fields; natural-language search; reading external contract PDFs to fill their metadata.
 
 ## Dropped
 
 Removed from the plan, with the reason, so they are not re-proposed by default:
 
-- **English database, code and URLs; i18n; English docs.** One agency, one language. The rename would touch every file for no user value.
+- **English database, API, URLs and business terms; i18n.** One agency, one language: a full port would touch every file and live data for no user value. Generic code words are a separate idea ([Ideas](#ideas-unscheduled)).
 - **Spell checking (cspell).** Spiked on 2026-10-16: identifiers are pt-BR without accents (`versao`, `usuario`), so the pt-BR dictionary flags 389 of them; keeping it quiet needs a project dictionary of hundreds of words for little gain.
 - **JSDoc sweep, coverage thresholds, more CI stages.** Replaced by guardrails 1–2: zero lint, clean touched files.
 
