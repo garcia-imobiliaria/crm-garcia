@@ -389,6 +389,8 @@ export default function EditorAreas({
 							zoom: 15,
 							mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID",
 							mapTypeId: "satellite",
+							// Google's own is a light grey, a flash in the dark theme.
+							backgroundColor: getComputedStyle(painel.current).backgroundColor,
 							mapTypeControl: false,
 							fullscreenControl: false,
 							tilt: 0,

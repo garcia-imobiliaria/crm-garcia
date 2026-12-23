@@ -897,6 +897,37 @@ body {
 .crm-no-photo small {
 	font-size: 11px;
 }
+/* A quick refresh shows no change; a slow one dims the cards it is about to replace. */
+.crm-catalog-results .crm-compact-grid {
+	transition: opacity 0.2s;
+}
+.crm-substituindo .crm-compact-grid {
+	opacity: 0.55;
+	transition-delay: 0.4s;
+}
+.crm-esqueleto {
+	display: block;
+	border-radius: 6px;
+	background: var(--fundo-e8ede1);
+	animation: crm-esqueleto-pulso 1.6s ease-in-out infinite;
+}
+.crm-esqueleto-cartao .crm-property-info > .crm-esqueleto {
+	height: 12px;
+	margin: 6px 0 14px;
+}
+.crm-esqueleto-cartao .crm-property-info > .crm-esqueleto:last-child {
+	width: 60%;
+}
+@keyframes crm-esqueleto-pulso {
+	50% {
+		opacity: 0.5;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.crm-esqueleto {
+		animation: none;
+	}
+}
 .crm-scroll-footer {
 	text-align: center;
 	padding: 25px 8px;
@@ -914,6 +945,7 @@ body {
 .crm-map-canvas {
 	height: 100%;
 	min-height: 350px;
+	background: var(--fundo-e6ece2);
 }
 .crm-map-unavailable {
 	position: absolute;

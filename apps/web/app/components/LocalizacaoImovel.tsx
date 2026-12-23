@@ -74,6 +74,8 @@ export default function LocalizacaoImovel({
 					center: pos,
 					zoom: temPonto ? 17 : 7,
 					mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID",
+					// Google's own is a light grey, a flash in the dark theme.
+					backgroundColor: getComputedStyle(elemento).backgroundColor,
 					mapTypeControl: true,
 					streetViewControl: false,
 				});
