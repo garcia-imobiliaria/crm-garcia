@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- O menu lateral pode ser recolhido para mostrar só os ícones (botão no topo do menu ou Ctrl+B), e o painel lembra a escolha. No celular, o menu abre pelo botão ☰ no topo e a página começa logo abaixo.
+
 ## [0.3.1] - 2026-12-23
 
 ## [0.3.0] - 2026-12-23

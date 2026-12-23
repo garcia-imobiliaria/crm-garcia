@@ -1,6 +1,32 @@
 @import "tailwindcss";
 @import "./tema.css";
 
+/* Cores dos componentes shadcn (app/components/ui), apontadas para os tokens de app/tema.css:
+   assim eles seguem o tema claro e o escuro sem cor própria. */
+@theme inline {
+	--color-background: var(--fundo-ffffff);
+	--color-foreground: var(--texto-171717);
+	--color-popover: var(--fundo-ffffff);
+	--color-popover-foreground: var(--texto-171717);
+	--color-primary: var(--fundo-286144);
+	--color-primary-foreground: var(--texto-ffffff);
+	--color-secondary: var(--fundo-f3f4f6);
+	--color-secondary-foreground: var(--texto-171717);
+	--color-accent: var(--fundo-f3f4f6);
+	--color-accent-foreground: var(--texto-171717);
+	--color-muted-foreground: var(--texto-626961);
+	--color-destructive: var(--texto-b91c1c);
+	--color-border: var(--borda-e1e9d9);
+	--color-input: var(--borda-dce2d6);
+	--color-ring: var(--borda-45864c);
+	--color-sidebar: var(--fundo-183c32);
+	--color-sidebar-foreground: var(--texto-c7d8ce);
+	--color-sidebar-accent: var(--fundo-244c3e);
+	--color-sidebar-accent-foreground: var(--texto-eaf0e8);
+	--color-sidebar-border: var(--borda-36564a);
+	--color-sidebar-ring: var(--borda-b8d999);
+}
+
 /* Dimensões compactas usadas pelo agrupamento de pontos (22 px). */
 .crm-map-pane .crm-map-pin {
 	width: 22px;
@@ -72,125 +98,7 @@ body {
 .crm-painel {
 	flex: 1;
 }
-.crm-sidebar {
-	overflow-y: auto;
-	position: fixed;
-	inset: 0 auto 0 0;
-	width: 232px;
-	background: var(--fundo-183c32);
-	color: var(--texto-eaf0e8);
-	padding: 30px 18px;
-	display: flex;
-	flex-direction: column;
-	z-index: 20;
-}
-.crm-brand {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	padding: 0 8px 34px;
-	font-size: 25px;
-	font-weight: 650;
-	letter-spacing: -0.7px;
-}
-.crm-brand small {
-	display: block;
-	font-size: 8px;
-	letter-spacing: 1.5px;
-	color: var(--texto-b0c6b9);
-	margin-top: 2px;
-}
-.crm-brand-logo {
-	display: grid;
-	place-items: center;
-	width: 60px;
-	height: 48px;
-	background: var(--fundo-f7f6ee);
-	border-radius: 12px;
-	overflow: hidden;
-	flex-shrink: 0;
-}
-.crm-brand-logo img {
-	width: 58px;
-	height: auto;
-}
-.crm-menu-label {
-	font-size: 9px;
-	letter-spacing: 1.8px;
-	color: var(--texto-9eb8ab);
-	margin: 12px 14px;
-}
-.crm-sidebar nav {
-	display: grid;
-	gap: 6px;
-}
-.crm-sidebar nav a {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	padding: 13px 15px;
-	border-radius: 9px;
-	font-size: 14px;
-	color: var(--texto-c7d8ce);
-	transition: background 0.15s;
-}
-.crm-sidebar nav a:hover {
-	background: var(--fundo-244c3e);
-}
-.crm-sidebar nav a.ativo {
-	background: var(--fundo-e3eddb);
-	color: var(--texto-193c2d);
-	font-weight: 650;
-}
-.crm-sidebar svg {
-	width: 19px;
-	height: 19px;
-	flex-shrink: 0;
-}
-.crm-count {
-	margin-left: auto;
-	font-size: 11px;
-	color: var(--texto-183c32);
-	background: var(--fundo-c7d9b7);
-	border-radius: 6px;
-	padding: 1px 6px;
-}
-.crm-sidebar-footer {
-	margin-top: auto;
-	border-top: 1px solid var(--borda-36564a);
-	padding: 22px 10px 0;
-	font-size: 12px;
-	color: var(--texto-c7d8ce);
-}
-.crm-sidebar-footer small {
-	display: block;
-	font-size: 11px;
-	margin-top: 10px;
-	color: var(--texto-93ae9f);
-}
-/* Versão do CRM logo abaixo da marca, alinhada ao texto "Garcia": discreta, sem fundo, e só se
-   destaca ao passar o mouse ou com o foco. É o caminho para a página Novidades. */
-.crm-versao {
-	--crm-versao-recuo: 74px;
-	align-self: flex-start;
-	margin: -30px 0 24px var(--crm-versao-recuo);
-	padding: 2px 6px;
-	border-radius: 5px;
-	font-size: 10.5px;
-	letter-spacing: 0.4px;
-	color: var(--texto-93ae9f);
-	transition:
-		background-color 0.15s,
-		color 0.15s;
-}
-.crm-versao[aria-current="page"] {
-	color: var(--texto-b0c6b9);
-}
-.crm-versao:hover,
-.crm-versao:focus-visible {
-	background: var(--fundo-244c3e);
-	color: var(--texto-e4eddf);
-}
+
 .crm-novidades {
 	display: grid;
 	gap: 18px;
@@ -719,9 +627,6 @@ body {
 	.crm-properties {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
-	.crm-sidebar {
-		width: 208px;
-	}
 	.crm-topbar,
 	.crm-topbar + main {
 		margin-left: 208px;
@@ -729,60 +634,8 @@ body {
 	.crm-topbar + main {
 		padding: 28px 24px;
 	}
-	.crm-brand {
-		gap: 8px;
-		font-size: 22px;
-	}
-	.crm-brand-logo {
-		width: 50px;
-	}
-	.crm-brand small {
-		font-size: 7px;
-	}
-	.crm-versao {
-		--crm-versao-recuo: 60px;
-	}
 }
 @media (max-width: 760px) {
-	.crm-sidebar {
-		position: static;
-		width: 100%;
-		padding: 17px 16px 10px;
-	}
-	.crm-brand {
-		padding: 0 0 14px;
-		font-size: 22px;
-	}
-	.crm-brand-logo {
-		width: 49px;
-		height: 35px;
-	}
-	.crm-brand small {
-		font-size: 8px;
-	}
-	.crm-versao {
-		--crm-versao-recuo: 51px;
-		margin-top: -12px;
-		margin-bottom: 10px;
-	}
-	.crm-menu-label,
-	.crm-sidebar-footer {
-		display: none;
-	}
-	.crm-sidebar nav {
-		display: flex;
-		gap: 5px;
-		overflow-x: auto;
-	}
-	.crm-sidebar nav a {
-		padding: 10px 12px;
-		font-size: 12px;
-		white-space: nowrap;
-	}
-	.crm-sidebar svg {
-		width: 16px;
-		height: 16px;
-	}
 	.crm-topbar {
 		margin-left: 0;
 		height: 66px;
@@ -1793,10 +1646,6 @@ body {
 .crm-topbar {
 	display: none;
 }
-.crm-sidebar {
-	left: auto;
-	right: 0;
-}
 .crm-topbar + main {
 	margin-left: 0;
 	margin-right: 232px;
@@ -1805,68 +1654,7 @@ body {
 .crm-topbar + main.crm-catalog-main {
 	height: 100dvh;
 }
-.crm-sidebar-profile {
-	display: flex;
-	gap: 12px;
-	align-items: center;
-	padding: 15px 5px 24px;
-	color: var(--texto-ffffff);
-	border-bottom: 1px solid var(--borda-36564a);
-	margin-bottom: 20px;
-}
-.crm-sidebar-profile strong {
-	font-size: 14px;
-}
-.crm-sidebar-profile small {
-	display: block;
-	font-size: 11px;
-	color: var(--texto-bdd0c1);
-	margin-top: 5px;
-}
-.crm-sidebar-profile .crm-avatar {
-	display: grid;
-	flex-shrink: 0;
-}
-.crm-sidebar-footer > div {
-	margin-top: 20px;
-}
-.crm-sidebar-footer button {
-	color: var(--texto-e4eddf);
-	width: 100%;
-	padding: 12px;
-	border: 1px solid var(--borda-668371);
-	border-radius: 8px;
-	text-decoration: none;
-	font-size: 14px;
-}
-.crm-sidebar-footer button:hover {
-	background: var(--fundo-2b5141);
-}
-/* Tema do painel (SeletorTema): três opções lado a lado, a escolhida com o fundo do item ativo. */
-.crm-sidebar-footer .crm-tema {
-	display: flex;
-	gap: 2px;
-	padding: 3px;
-	border: 1px solid var(--borda-36564a);
-	border-radius: 9px;
-}
-.crm-sidebar-footer .crm-tema button {
-	flex: 1;
-	width: auto;
-	padding: 6px 4px;
-	border: 0;
-	border-radius: 6px;
-	font-size: 12px;
-	color: var(--texto-93ae9f);
-}
-.crm-sidebar-footer .crm-tema button:hover {
-	background: var(--fundo-2b5141);
-	color: var(--texto-e4eddf);
-}
-.crm-sidebar-footer .crm-tema button[aria-pressed="true"] {
-	background: var(--fundo-244c3e);
-	color: var(--texto-e4eddf);
-}
+
 .crm-compact-grid .crm-property-info {
 	padding: 9px 11px;
 	gap: 2px;
@@ -2083,38 +1871,6 @@ body {
 	}
 }
 @media (max-width: 760px) {
-	.crm-sidebar {
-		position: static;
-		width: 100%;
-		display: flex;
-		flex-direction: column;
-	}
-	.crm-sidebar-profile {
-		padding: 10px 0;
-		margin: 0;
-		border: 0;
-	}
-	.crm-sidebar-profile .crm-avatar {
-		width: 30px;
-		height: 30px;
-	}
-	.crm-sidebar-profile small {
-		font-size: 10px;
-	}
-	.crm-sidebar-footer {
-		display: block;
-		margin: 8px 0 0;
-		padding: 0;
-		border: 0;
-		font-size: 0;
-	}
-	.crm-sidebar-footer > div {
-		margin: 0;
-	}
-	.crm-sidebar-footer button {
-		padding: 7px;
-		font-size: 12px;
-	}
 	.crm-topbar + main {
 		margin: 0;
 		min-height: 100dvh;
@@ -2135,9 +1891,7 @@ body {
 }
 
 /* Revisão da ficha e cadastro: setembro/2026. */
-.crm-sidebar {
-	inset: 0 auto 0 0;
-}
+
 .crm-topbar + main {
 	margin-left: 232px;
 	margin-right: 0;
@@ -4312,17 +4066,6 @@ button:disabled {
 	background: var(--fundo-edf4ef);
 	border-radius: 6px;
 }
-.crm-country-picker {
-	flex: 0 0 52px;
-}
-.crm-country-picker > button {
-	height: 38px;
-	padding: 7px;
-	font-size: 19px;
-}
-.crm-country-picker .crm-select-popup {
-	width: 310px;
-}
 .crm-google-attribution {
 	display: block;
 	text-align: right;
@@ -4533,13 +4276,6 @@ button:disabled {
 }
 .crm-contact-preview .crm-detail-nav {
 	justify-content: flex-end;
-}
-.crm-country-flag {
-	width: 24px;
-	height: 16px;
-	display: inline-block;
-	flex-shrink: 0;
-	object-fit: cover;
 }
 .crm-select-popup li {
 	display: flex;
@@ -6953,4 +6689,291 @@ button:disabled {
 .crm-ficha-grupo > button,
 .crm-ficha-grupo > .crm-secondary {
 	justify-self: start;
+}
+
+/* Menu lateral (MenuPainel, sobre o Sidebar do shadcn em components/ui/sidebar.tsx). Aberto, mede
+   232 px; recolhido, vira uma coluna de ícones de 4rem (lib/menu-lateral.ts). O conteúdo começa
+   depois dele; no celular (abaixo de 768 px) o menu abre numa gaveta a partir da barra do topo. */
+.crm-painel {
+	--largura-menu: 232px;
+}
+.crm-painel:has([data-slot="sidebar"][data-state="collapsed"]) {
+	--largura-menu: 4rem;
+}
+.crm-painel .crm-topbar + main {
+	margin-left: var(--largura-menu);
+	margin-right: 0;
+	transition: margin-left 0.2s linear;
+}
+.crm-menu-topo {
+	position: relative;
+	padding: 24px 14px 8px;
+	gap: 0;
+}
+.crm-menu-marca-link {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 12px;
+}
+.crm-menu-logo {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	border-radius: 12px;
+	background: var(--fundo-f7f6ee);
+	overflow: hidden;
+}
+.crm-menu-logo img {
+	width: 44px;
+	height: auto;
+}
+.crm-menu-nome {
+	font-size: 22px;
+	font-weight: 650;
+	letter-spacing: -0.5px;
+	line-height: 1.1;
+	color: var(--texto-eaf0e8);
+}
+.crm-menu-nome small {
+	display: block;
+	margin-top: 3px;
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 1.2px;
+	white-space: nowrap;
+	color: var(--texto-b0c6b9);
+}
+.crm-versao {
+	display: inline-block;
+	margin: 10px 0 0 -6px;
+	padding: 2px 6px;
+	border-radius: 5px;
+	font-size: 11px;
+	letter-spacing: 0.4px;
+	color: var(--texto-93ae9f);
+}
+.crm-versao:hover,
+.crm-versao:focus-visible {
+	background: var(--fundo-244c3e);
+	color: var(--texto-e4eddf);
+}
+.crm-menu-recolher {
+	position: absolute;
+	top: 18px;
+	right: 8px;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	color: var(--texto-c7d8ce);
+	cursor: pointer;
+}
+.crm-menu-recolher:hover {
+	background: var(--fundo-244c3e);
+	color: var(--texto-eaf0e8);
+}
+.crm-menu-recolher svg {
+	width: 18px;
+	height: 18px;
+}
+.crm-menu-perfil {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 8px 10px 4px;
+	padding: 14px 4px 18px;
+	border-bottom: 1px solid var(--borda-36564a);
+	color: var(--texto-ffffff);
+}
+.crm-menu-perfil strong {
+	font-size: 14px;
+}
+.crm-menu-perfil small {
+	display: block;
+	margin-top: 4px;
+	font-size: 11px;
+	color: var(--texto-bdd0c1);
+}
+.crm-menu-perfil .crm-avatar {
+	display: grid;
+	flex-shrink: 0;
+}
+.crm-menu-secao {
+	font-size: 10px;
+	letter-spacing: 1.8px;
+	color: var(--texto-9eb8ab);
+}
+.crm-menu-item {
+	position: relative;
+	height: 44px;
+	gap: 12px;
+	padding: 0 14px;
+	border-radius: 9px;
+	font-size: 14px;
+	color: var(--texto-c7d8ce);
+}
+.crm-menu-item svg {
+	width: 19px;
+	height: 19px;
+}
+.crm-menu-item[data-active="true"],
+.crm-menu-item[data-active="true"]:hover {
+	background: var(--fundo-e3eddb);
+	color: var(--texto-193c2d);
+	font-weight: 650;
+}
+.crm-menu-contador {
+	margin-left: auto;
+	padding: 1px 6px;
+	border-radius: 6px;
+	font-size: 11px;
+	color: var(--texto-183c32);
+	background: var(--fundo-c7d9b7);
+}
+.crm-menu-ponto {
+	display: none;
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--fundo-c7d9b7);
+}
+.crm-menu-rodape {
+	gap: 12px;
+	margin: 0 10px;
+	padding: 16px 4px 20px;
+	border-top: 1px solid var(--borda-36564a);
+	font-size: 12px;
+	color: var(--texto-c7d8ce);
+}
+.crm-menu-site {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.crm-menu-site svg {
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+}
+.crm-menu-rodape button {
+	width: 100%;
+	padding: 10px;
+	border: 1px solid var(--borda-668371);
+	border-radius: 8px;
+	font-size: 14px;
+	text-decoration: none;
+	color: var(--texto-e4eddf);
+}
+.crm-menu-rodape button:hover {
+	background: var(--fundo-2b5141);
+}
+.crm-menu-rodape .crm-tema {
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--borda-36564a);
+	border-radius: 9px;
+}
+.crm-menu-rodape .crm-tema button {
+	flex: 1;
+	padding: 6px 4px;
+	border: 0;
+	border-radius: 6px;
+	font-size: 12px;
+	color: var(--texto-93ae9f);
+}
+.crm-menu-rodape .crm-tema button[aria-pressed="true"] {
+	background: var(--fundo-244c3e);
+	color: var(--texto-e4eddf);
+}
+/* Recolhido: só o logotipo, os ícones e o Sair; o rótulo de cada item aparece ao passar o mouse. */
+[data-collapsible="icon"] .crm-menu-topo {
+	display: grid;
+	justify-items: center;
+	gap: 10px;
+	padding: 18px 0 8px;
+}
+[data-collapsible="icon"] .crm-menu-marca-link {
+	grid-template-columns: auto;
+}
+[data-collapsible="icon"] .crm-menu-logo {
+	width: 40px;
+	height: 40px;
+}
+[data-collapsible="icon"] .crm-menu-logo img {
+	width: 36px;
+}
+[data-collapsible="icon"] .crm-menu-recolher {
+	position: static;
+}
+[data-collapsible="icon"] :is(.crm-versao, .crm-menu-perfil > div, .crm-tema) {
+	display: none;
+}
+/* Recolhido, os nomes somem da tela mas continuam com o leitor de tela. */
+[data-collapsible="icon"] :is(.crm-menu-nome, .crm-menu-contador, .crm-menu-site span) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+[data-collapsible="icon"] .crm-menu-perfil {
+	justify-content: center;
+	margin: 8px 6px 4px;
+	padding: 10px 0 14px;
+}
+[data-collapsible="icon"] .crm-menu-ponto {
+	display: block;
+}
+[data-collapsible="icon"] .crm-menu-rodape {
+	align-items: center;
+	margin: 0 6px;
+}
+[data-collapsible="icon"] .crm-menu-rodape button {
+	padding: 8px 4px;
+	font-size: 12px;
+}
+/* Celular: barra do topo com o logotipo e o botão da gaveta. */
+.crm-menu-celular {
+	display: none;
+}
+@media (max-width: 767px) {
+	.crm-menu-celular {
+		position: sticky;
+		top: 0;
+		z-index: 30;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		height: 56px;
+		padding: 0 12px 0 16px;
+		background: var(--fundo-183c32);
+	}
+	.crm-menu-celular .crm-menu-logo {
+		width: 40px;
+		height: 40px;
+	}
+	.crm-menu-abrir {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 8px;
+		color: var(--texto-eaf0e8);
+	}
+	.crm-menu-abrir svg {
+		width: 22px;
+		height: 22px;
+	}
+	.crm-painel .crm-topbar + main {
+		margin-left: 0;
+		min-height: calc(100dvh - 56px);
+	}
 }
