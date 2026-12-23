@@ -147,6 +147,34 @@ test("formulário: as opções de divulgação ficam em grupos com título e con
 	).toBeVisible();
 });
 
+test("ficha: a área de exclusão diz o que acontece, conforme o perfil", async ({ page, api }) => {
+	const corretor = await api.como("corretor");
+	const { dados } = checked(
+		await corretor.post("/api/imoveis", buildProperty({ tipo_imovel: "casa" })),
+		201,
+		propertyCreatedResponse,
+	);
+
+	await entrar(page, "gerente");
+	await page.goto(`/imovel/${dados.id}`);
+	await expect(page.getByRole("heading", { name: "Exclusão do imóvel" })).toBeVisible();
+	await expect(
+		page.getByText(
+			"Excluir apaga de vez o cadastro, com fotos, documentos, vínculos e histórico; os registros no Arquivo ficam, e um imóvel com contrato não pode ser excluído.",
+		),
+	).toBeVisible();
+
+	await page.context().clearCookies();
+	await entrar(page, "corretor");
+	await page.goto(`/imovel/${dados.id}`);
+	await expect(page.getByRole("heading", { name: "Exclusão do imóvel" })).toBeVisible();
+	await expect(
+		page.getByText(
+			"O imóvel só é excluído se um administrador ou gerente aprovar o pedido, e então o cadastro, com fotos, documentos, vínculos e histórico, é apagado de vez.",
+		),
+	).toBeVisible();
+});
+
 for (const largura of [1280, 390]) {
 	test(`ficha a ${String(largura)} px: preços e áreas não quebram no meio do valor`, async ({
 		page,
