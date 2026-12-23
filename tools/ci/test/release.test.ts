@@ -114,10 +114,11 @@ describe("promoteNovidades", () => {
 		);
 	});
 
-	test("an empty Unreleased still gets a dated section, with no entries", () => {
+	test("refuses an empty Unreleased: every version tells users something", () => {
 		const vazio = novidades.replace("- Algo novo.\n", "");
-		const promovido = promoteNovidades(vazio, { version: "0.2.0", date: "2026-03-04" });
-		expect(promovido).toContain("## [Unreleased]\n\n## [0.2.0] - 2026-03-04\n\n## [0.1.0]");
+		expect(() => promoteNovidades(vazio, { version: "0.2.0", date: "2026-03-04" })).toThrow(
+			"no entries",
+		);
 	});
 
 	test("adds no links: the file has no footer", () => {
@@ -134,14 +135,25 @@ describe("promoteNovidades", () => {
 });
 
 describe("novidadesProblems", () => {
-	test("accepts a dated section, with or without entries", () => {
+	test("accepts a dated section with entries", () => {
 		expect(novidadesProblems(novidades, "0.1.0")).toEqual([]);
-		expect(novidadesProblems(novidades.replace("- Algo antigo.", ""), "0.1.0")).toEqual([]);
+	});
+
+	test("an empty Unreleased is fine between releases", () => {
+		expect(novidadesProblems(novidades.replace("- Algo novo.", ""), "0.1.0")).toEqual([]);
+	});
+
+	test("reports every released version without entries, not only the current one", () => {
+		const antigaVazia = `${novidades}\n## [0.0.9] - 2026-01-01\n`;
+		expect(novidadesProblems(antigaVazia, "0.1.0")).toEqual([
+			"NOVIDADES.md: 0.0.9 has no entries; write at least one line for users.",
+		]);
 	});
 
 	test.each([
 		["no section", novidades, "0.2.0", "no section"],
 		["no date", novidades.replace("## [0.1.0] - 2026-01-02", "## [0.1.0]"), "0.1.0", "date"],
+		["no entries", novidades.replace("- Algo antigo.", ""), "0.1.0", "0.1.0 has no entries"],
 	])("reports %s", (_case, content, version, message) => {
 		expect(novidadesProblems(content, version).join("\n")).toContain(message);
 	});
@@ -187,7 +199,7 @@ describe("this repository", () => {
 		).toEqual([]);
 	});
 
-	test("NOVIDADES.md has a dated section for the version in package.json", () => {
+	test("NOVIDADES.md has a dated section for the version in package.json, and no empty version", () => {
 		expect(
 			novidadesProblems(readFileSync(join(root, "NOVIDADES.md"), "utf8"), manifest.version),
 		).toEqual([]);
