@@ -1,8 +1,23 @@
 import type { Page } from "@playwright/test";
 
-/** Minimal map boundary for testing CRM interactions without calling Google. */
-export async function mapaLocal(page: Page) {
-	await page.addInitScript(() => {
+/** Visible area the local map reports, like `google.maps.LatLngBounds.toJSON()`. */
+interface LimitesLocais {
+	north: number;
+	south: number;
+	east: number;
+	west: number;
+}
+
+/**
+ * Minimal map boundary for testing CRM interactions without calling Google.
+ *
+ * @param page - Test page.
+ * @param opcoes - Options of the local map.
+ * @param opcoes.limites - Visible area to report after framing the points, as Google's map does
+ *   on `idle`; without it the map reports none and the list ignores the map.
+ */
+export async function mapaLocal(page: Page, opcoes: { limites?: LimitesLocais } = {}) {
+	await page.addInitScript(({ limites }) => {
 		class Coordenada {
 			constructor(
 				public latitude: number,
@@ -56,7 +71,7 @@ export async function mapaLocal(page: Page) {
 				});
 			}
 			getBounds() {
-				return undefined;
+				return limites ? { toJSON: () => limites } : undefined;
 			}
 			getDiv() {
 				return this.elemento;
@@ -81,6 +96,10 @@ export async function mapaLocal(page: Page) {
 			}
 			fitBounds() {
 				this.enquadramentos++;
+				// Google's map reports the new view once it settles.
+				setTimeout(() => {
+					this.disparar("idle", undefined);
+				}, 0);
 			}
 		}
 		class Limites {
@@ -225,5 +244,5 @@ export async function mapaLocal(page: Page) {
 			importLibrary: (nome: string) => Promise.resolve(bibliotecas[nome] ?? {}),
 		};
 		Object.assign(window, { google: { maps } });
-	});
+	}, opcoes);
 }

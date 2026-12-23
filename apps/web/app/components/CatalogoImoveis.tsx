@@ -9,6 +9,13 @@ import { areaReferencia, enderecoCard, tituloImovel } from "@/lib/apresentacao-i
 import { lerPaginaCatalogo } from "@/lib/catalogo";
 import { BOOLEANOS, FAIXAS, MINIMOS, STATUS } from "@/lib/filtros-imoveis";
 import { chaveLocal, recentesPorLocal } from "@/lib/historico-local";
+import {
+	lerPosicaoCatalogo,
+	paginaDoRetorno,
+	POR_PAGINA,
+	POSICAO_CATALOGO,
+	textoDaPosicaoCatalogo,
+} from "@/lib/posicao-catalogo";
 
 import HistoricoLocal from "./HistoricoLocal";
 import MapaImoveis from "./MapaImoveis";
@@ -83,8 +90,19 @@ export default function CatalogoImoveis({
 		request = useRef<AbortController | null>(null),
 		atual = useRef(filtrosIniciais),
 		busy = useRef(false);
+	// Where the list was when the user left it (read once, on arrival), the scroll still to apply
+	// once those pages are back, and what to save on leaving.
+	const chavePosicao = arquivo ? "crm-arquivo-posicao" : POSICAO_CATALOGO;
+	const posicaoGuardada = useRef<string | null>(null),
+		rolagemPendente = useRef<number | null>(null),
+		saida = useRef({ chave: chaveConsulta, paginas: resultado.page, topo: 0 });
 	const carregar = useCallback(
 		async (pagina = 1) => {
+			// Coming back to the same query: fetch the pages seen before, fresh, then scroll back.
+			const posicao =
+				pagina === 1 ? lerPosicaoCatalogo(posicaoGuardada.current, chaveConsulta) : null;
+			if (posicao) posicaoGuardada.current = null;
+			const retorno = posicao ? paginaDoRetorno(posicao.paginas) : null;
 			if (pagina > 1 && busy.current) return;
 			request.current?.abort();
 			const controller = new AbortController();
@@ -100,15 +118,28 @@ export default function CatalogoImoveis({
 					const dados = itens.filter(
 						(item) => !areaSelecionada || dentroArea(areaSelecionada, item),
 					);
-					if (!controller.signal.aborted)
+					if (!controller.signal.aborted) {
+						rolagemPendente.current = posicao?.topo ?? null;
 						setResultado({ sucesso: true, dados, total: dados.length, page: 1, total_paginas: 1 });
+					}
 					return;
 				}
-				const res = await fetch(`${endpoint}?${query}&page=${pagina}`, {
+				const limite = retorno ? `&limit=${String(retorno.limit)}` : "";
+				const res = await fetch(`${endpoint}?${query}&page=${String(pagina)}${limite}`, {
 					signal: controller.signal,
 				});
 				const json = await lerPaginaCatalogo(res, "Não foi possível carregar os imóveis.");
 				if (controller.signal.aborted) return;
+				if (retorno && posicao) {
+					// One request stood for several pages: number them as the list will continue.
+					rolagemPendente.current = posicao.topo;
+					setResultado({
+						...json,
+						page: retorno.paginas,
+						total_paginas: Math.ceil(json.total / POR_PAGINA),
+					});
+					return;
+				}
 				setResultado((anterior) => ({
 					...json,
 					dados:
@@ -133,8 +164,41 @@ export default function CatalogoImoveis({
 				}
 			}
 		},
-		[query, endpoint, areaSelecionada, exibirAtuais],
+		[query, endpoint, areaSelecionada, exibirAtuais, chaveConsulta],
 	);
+	useEffect(() => {
+		try {
+			posicaoGuardada.current = sessionStorage.getItem(chavePosicao);
+		} catch {
+			// Storage is unavailable (private mode): the list starts from the top.
+		}
+		const elemento = lista.current;
+		const aoRolar = () => {
+			saida.current.topo = elemento?.scrollTop ?? 0;
+		};
+		elemento?.addEventListener("scroll", aoRolar, { passive: true });
+		return () => {
+			elemento?.removeEventListener("scroll", aoRolar);
+			try {
+				sessionStorage.setItem(chavePosicao, textoDaPosicaoCatalogo(saida.current));
+			} catch {
+				// Storage is unavailable or full: coming back starts from the top.
+			}
+		};
+	}, [chavePosicao]);
+	useEffect(() => {
+		saida.current.chave = chaveConsulta;
+		saida.current.paginas = Math.max(resultado.page, 1);
+		if (rolagemPendente.current !== null) {
+			lista.current?.scrollTo(0, rolagemPendente.current);
+			saida.current.topo = rolagemPendente.current;
+			rolagemPendente.current = null;
+		}
+	}, [chaveConsulta, resultado]);
+	useEffect(() => {
+		// A filter chosen here replaces the position kept from before.
+		if (filtros !== filtrosIniciais) posicaoGuardada.current = null;
+	}, [filtros, filtrosIniciais]);
 	useEffect(() => {
 		if (atual.current !== chaveConsulta) {
 			atual.current = chaveConsulta;
