@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
 ### Added
 
 - Links de ficha from a contact: its page creates a link that completes that contact (the client sees only the contact's name; administrador and gerente approve, and a CPF that differs or belongs to someone else blocks the approval) and a link for its guarantor, and lists both.
@@ -169,6 +171,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.5.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.5.0
 [0.4.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.4.0
 [0.3.1]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.1
 [0.3.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.0
