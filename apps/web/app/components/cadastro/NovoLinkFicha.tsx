@@ -47,11 +47,15 @@ export default function NovoLinkFicha() {
 					<option value="caucao">Caução</option>
 				</select>
 			</label>
-			<button className="crm-primary" disabled={ocupado} onClick={criar}>
+			<button className="crm-primary mt-4" disabled={ocupado} onClick={criar}>
 				Criar link
 			</button>
 			{erro && <p role="alert">{erro}</p>}
-			{url && <LinkCriado url={url} />}
+			{url && (
+				<div className="mt-4">
+					<LinkCriado url={url} />
+				</div>
+			)}
 		</section>
 	);
 }

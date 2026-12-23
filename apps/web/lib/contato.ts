@@ -117,6 +117,13 @@ export function formatarCampo(valor: string, tipo: string): string {
 		if (comDdi) digitos = digitos.slice(2);
 		return (comDdi ? "+55 " : "") + mascaraTelefone(digitos, "55");
 	}
+	if (tipo === "rg")
+		return valor
+			.toUpperCase()
+			.replaceAll(/[^\dX]/g, "")
+			.replaceAll(/X(?!$)/g, "")
+			.slice(0, 14);
+	if (tipo === "palavras") return valor.replaceAll(/\d/g, "");
 	if (tipo === "email") return valor.replaceAll(/\s/g, "");
 	if (tipo === "aleatoria")
 		return valor

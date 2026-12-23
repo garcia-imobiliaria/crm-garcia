@@ -67,10 +67,10 @@ export default function ListaLinksFicha({ links }: { links: RegistrationLinkReco
 								: Date.parse(link.expira_em) <= agora && link.envio_status !== "pendente" ?
 									"Expirado"
 								:	SITUACAO[link.envio_status ?? "rascunho"]}
-								{" · expira em "}
-								{new Date(link.expira_em).toLocaleDateString("pt-BR", {
-									timeZone: "America/Sao_Paulo",
-								})}
+								{aberto &&
+									` · expira em ${new Date(link.expira_em).toLocaleDateString("pt-BR", {
+										timeZone: "America/Sao_Paulo",
+									})}`}
 							</span>
 							{aberto && (
 								<button type="button" className="crm-secondary" onClick={() => revogar(link.id)}>

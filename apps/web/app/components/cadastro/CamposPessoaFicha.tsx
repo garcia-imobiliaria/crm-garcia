@@ -1,10 +1,15 @@
 "use client";
 
 import { formatarCampo } from "@/lib/contato";
+import { ajustarNacionalidade } from "@/lib/nacionalidade";
+
+import NacionalidadeCampo from "../NacionalidadeCampo";
 
 import { CAMPOS_PESSOA, ESTADOS_CIVIS, textoDoCampo } from "./campos";
 
 import type { RegistrationDraftData } from "@crm/shared";
+
+import type { CampoPessoa } from "./campos";
 
 /** Address fields of the form; the lookup by CEP and map suggestions are for staff only. */
 const CAMPOS_ENDERECO = [
@@ -24,7 +29,8 @@ const CAMPOS_ENDERECO = [
  * @param props.titulo - Heading of the group (the person or the spouse).
  * @param props.pessoa - Values of the draft.
  * @param props.setPessoa - Replaces the values.
- * @param props.erros - Messages by field name, from the last submit.
+ * @param props.erros - Messages by field name.
+ * @param props.aoSair - Called when a field loses the focus, to check what was typed.
  * @param props.prefixo - `conjuge.` for the spouse, empty for the person.
  *
  * @returns The rendered fieldset.
@@ -34,42 +40,60 @@ export default function CamposPessoaFicha({
 	pessoa,
 	setPessoa,
 	erros,
+	aoSair,
 	prefixo,
 }: {
 	titulo: string;
 	pessoa: RegistrationDraftData;
 	setPessoa: (pessoa: RegistrationDraftData) => void;
 	erros: Record<string, string>;
+	aoSair: (campo: CampoPessoa) => void;
 	prefixo: string;
 }) {
 	return (
 		<fieldset className="crm-ficha-grupo">
 			<legend>{titulo}</legend>
 			<div className="crm-form-grid">
-				{CAMPOS_PESSOA.map(([campo, rotulo, tipo]) => (
-					<label key={campo} className="crm-field">
-						{rotulo}
-						<input
-							type={
-								tipo === "date" ? "date"
-								: tipo === "email" ?
-									"email"
-								:	"text"
-							}
-							value={textoDoCampo(pessoa, campo)}
-							onChange={(evento) =>
-								setPessoa({
-									...pessoa,
-									[campo]: formatarCampo(evento.target.value, tipo),
-								})
-							}
-							aria-invalid={Boolean(erros[`${prefixo}${campo}`])}
-						/>
-						{erros[`${prefixo}${campo}`] && (
-							<small role="alert">{erros[`${prefixo}${campo}`]}</small>
-						)}
-					</label>
-				))}
+				{CAMPOS_PESSOA.map(([campo, rotulo, tipo]) =>
+					campo === "nacionalidade" ?
+						<div
+							key={campo}
+							className="crm-field"
+							data-invalido={Boolean(erros[`${prefixo}${campo}`])}
+						>
+							<NacionalidadeCampo
+								valor={pessoa.nacionalidade ?? ""}
+								tratamento={pessoa.sexo ?? ""}
+								onChange={(nacionalidade) => setPessoa({ ...pessoa, nacionalidade })}
+							/>
+							{erros[`${prefixo}${campo}`] && (
+								<small role="alert">{erros[`${prefixo}${campo}`]}</small>
+							)}
+						</div>
+					:	<label key={campo} className="crm-field">
+							{rotulo}
+							<input
+								type={
+									tipo === "date" ? "date"
+									: tipo === "email" ?
+										"email"
+									:	"text"
+								}
+								value={textoDoCampo(pessoa, campo)}
+								onChange={(evento) =>
+									setPessoa({
+										...pessoa,
+										[campo]: formatarCampo(evento.target.value, tipo),
+									})
+								}
+								onBlur={() => aoSair(campo)}
+								aria-invalid={Boolean(erros[`${prefixo}${campo}`])}
+							/>
+							{erros[`${prefixo}${campo}`] && (
+								<small role="alert">{erros[`${prefixo}${campo}`]}</small>
+							)}
+						</label>,
+				)}
 				<label className="crm-field">
 					Sexo
 					<select
@@ -78,6 +102,8 @@ export default function CamposPessoaFicha({
 							const sexo = evento.target.value;
 							setPessoa({
 								...pessoa,
+								nacionalidade:
+									pessoa.nacionalidade && ajustarNacionalidade(pessoa.nacionalidade, sexo),
 								sexo:
 									sexo === "masculino" || sexo === "feminino" || sexo === "outro" ?
 										sexo
