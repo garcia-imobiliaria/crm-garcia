@@ -73,6 +73,8 @@ function projetosNoturnos(): Project[] {
 		(["dark", "light"] as const).map((colorScheme) => ({
 			name: `noturno-${tela}-${colorScheme}`,
 			testDir: "noturnas",
+			// The public site only has the light theme.
+			testIgnore: colorScheme === "dark" ? "site.spec.ts" : [],
 			timeout: 240_000,
 			use: { ...devices["Desktop Chrome"], viewport, colorScheme },
 		})),
