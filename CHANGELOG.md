@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
 ### Added
 
 - Invitations: "Novo usuário" asks for name, e-mail and perfil, and the person creates their own password from an e-mailed link (`/convite`), valid for 7 days and one use. Until then the account shows as "Convite pendente", cannot sign in and cannot be chosen as responsável. The administrator can send the invitation again or cancel it, which deletes the account nobody used.
@@ -186,6 +188,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.6.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.0
 [0.5.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.5.0
 [0.4.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.4.0
 [0.3.1]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.1

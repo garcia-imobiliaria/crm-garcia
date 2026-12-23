@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
 - Novos usuários recebem um convite por e-mail e criam a própria senha. O administrador vê quem ainda não aceitou, e pode reenviar ou cancelar o convite.
 - Na página de cada usuário, o administrador pode enviar um link para a pessoa criar uma nova senha.
 - No formulário de contrato, os campos de cada linha ficam alinhados e do mesmo tamanho.
