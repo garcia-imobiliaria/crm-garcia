@@ -17,7 +17,16 @@ import {
 	registrationSubmissionListResponse,
 	registrationSubmissionResponse,
 } from "@crm/shared";
-import { buildDocumentPdf, checked, faker, item, png, presente, rawItems } from "@crm/testing";
+import {
+	buildDocumentPdf,
+	checked,
+	cnpj,
+	faker,
+	item,
+	png,
+	presente,
+	rawItems,
+} from "@crm/testing";
 
 import { como, db, novaConta, objetoDe, objetoExiste, stack } from "../support/stack";
 
@@ -498,7 +507,13 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 		checked(await pedir(link, "PUT", "", {}), 400, failureEnvelope);
 		checked(
 			await pedir(link, "PUT", "", {
-				dados: pessoa({ cpf: undefined, email: "invalido", rg: "ABC123", profissao: "Médica 2" }),
+				dados: pessoa({
+					cpf: undefined,
+					email: "invalido",
+					rg: "ABC123",
+					profissao: "Médica 2",
+					endereco: { ...ENDERECO, cep: "5800", estado: "Paraíba" },
+				}),
 			}),
 			200,
 			registrationSubmissionResponse,
@@ -509,6 +524,8 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 			"email": "Informe um e-mail válido.",
 			"rg": "Informe um RG ou CNH só com números (de 5 a 14 dígitos).",
 			"profissao": "Este campo não aceita números.",
+			"endereco.cep": "Informe um CEP com 8 dígitos.",
+			"endereco.estado": "Informe a sigla do estado, como PB.",
 			"documento.identidade": "Anexe este documento obrigatório.",
 		});
 	});
@@ -981,6 +998,195 @@ describe("duplicidade na revisão", () => {
 			[aprovada.dados.contato_id, existente.id],
 		);
 		expect(principal.rows[0]?.total).not.toBe("0");
+	});
+});
+
+describe("copiar o link de novo", () => {
+	test("a lista traz o endereço dos links abertos, e só deles", async () => {
+		const { corretor } = await doisCorretores();
+		const link = await criarLink(corretor.sessao);
+		const naLista = async () =>
+			item(
+				checked(await corretor.sessao.get("/api/cadastro/links"), 200, registrationLinkListResponse)
+					.dados,
+			).url;
+		expect(await naLista()).toBe(`/cadastro/publico/${link.token}`);
+
+		// Um link anterior a esta versão, ou cifrado com outro segredo, abre mas não se copia.
+		const { rows } = await db.query<{ token_cifrado: string }>(
+			"SELECT token_cifrado FROM cadastro_links WHERE id = $1",
+			[link.id],
+		);
+		const cifrado = presente(rows[0]).token_cifrado;
+		expect(cifrado).not.toContain(link.token);
+		for (const valor of [null, "v1.AAAA.AAAA.AAAA"]) {
+			await db.query("UPDATE cadastro_links SET token_cifrado = $2 WHERE id = $1", [
+				link.id,
+				valor,
+			]);
+			expect(await naLista()).toBeNull();
+			expect((await pedir(link, "GET")).status).toBe(200);
+		}
+		await db.query("UPDATE cadastro_links SET token_cifrado = $2 WHERE id = $1", [
+			link.id,
+			cifrado,
+		]);
+
+		await enviarFicha(link);
+		expect(await naLista()).toBeNull();
+		const revogado = await criarLink(corretor.sessao);
+		await corretor.sessao.delete(`/api/cadastro/links/${revogado.id}`);
+		expect(await naLista()).toBeNull();
+	});
+});
+
+describe("links de um contato", () => {
+	/**
+	 * Cria um contato.
+	 *
+	 * @param sessao - Quem cria.
+	 * @param extra - Campos que trocam os gerados.
+	 *
+	 * @returns O contato.
+	 */
+	async function criarContato(sessao: Session, extra: Record<string, unknown> = {}) {
+		return checked(
+			await sessao.post("/api/contatos", {
+				nome: `Contato ${faker.string.alpha(8)} Antigo`,
+				telefone: `839${faker.string.numeric(8)}`,
+				...extra,
+			}),
+			201,
+			contactWriteResponse,
+		).dados;
+	}
+
+	/**
+	 * Corpo do link de ficha de um contato.
+	 *
+	 * @param contatoId - Id do contato.
+	 *
+	 * @returns O corpo.
+	 */
+	const corpoDoContato = (contatoId: string) => ({
+		papel: "locatario",
+		modalidade: "fiador",
+		contato_id: contatoId,
+	});
+
+	test("o cliente vê só o nome do contato; quem não vê o contato não cria o link", async () => {
+		const { corretor, outro } = await doisCorretores();
+		const contato = await criarContato(corretor.sessao, {
+			cpf: faker.string.numeric(11),
+			privado: true,
+		});
+		const link = await criarLink(corretor.sessao, corpoDoContato(contato.id));
+		const resposta = await pedir(link, "GET");
+		const aberto = checked(resposta, 200, registrationPublicResponse).dados;
+		expect(aberto).toMatchObject({ contato_nome: contato.nome, locatario_nome: null, dados: {} });
+		expect(JSON.stringify(aberto)).not.toContain(contato.telefone);
+
+		checked(
+			await outro.sessao.post("/api/cadastro/links", corpoDoContato(contato.id)),
+			404,
+			failureEnvelope,
+		);
+		const empresa = await criarContato(corretor.sessao, {
+			tipo_pessoa: "juridica",
+			cnpj: cnpj(),
+		});
+		for (const corpo of [
+			corpoDoContato(empresa.id),
+			corpoDoContato("nao-e-uuid"),
+			{ papel: "fiador", locatario_contato_id: contato.id, contato_id: contato.id },
+		])
+			checked(await corretor.sessao.post("/api/cadastro/links", corpo), 400, failureEnvelope);
+	});
+
+	test("a lista filtra pelo contato: a ficha dele e a do fiador dele", async () => {
+		const { corretor } = await doisCorretores();
+		const contato = await criarContato(corretor.sessao);
+		const ficha = await criarLink(corretor.sessao, corpoDoContato(contato.id));
+		const fiador = await criarLink(corretor.sessao, {
+			papel: "fiador",
+			locatario_contato_id: contato.id,
+		});
+		await criarLink(corretor.sessao);
+		const rota = "/api/cadastro/links?contato_id=";
+		const { dados } = checked(
+			await corretor.sessao.get(`${rota}${contato.id}`),
+			200,
+			registrationLinkListResponse,
+		);
+		expect(dados.map((link) => link.id)).toEqual([fiador.id, ficha.id]);
+		expect(dados[1]).toMatchObject({ contato_id: contato.id, contato_nome: contato.nome });
+		checked(await corretor.sessao.get(`${rota}nao-e-uuid`), 400, failureEnvelope);
+	});
+
+	test("só a gestão aprova, e os dados completam o próprio contato", async () => {
+		const { corretor } = await doisCorretores();
+		const contato = await criarContato(corretor.sessao, { profissao: "Médica" });
+		const link = await criarLink(corretor.sessao, corpoDoContato(contato.id));
+		const dados = pessoa({ nome: contato.nome, telefone: contato.telefone ?? "" });
+		const envioId = await enviarFicha(link, dados);
+		const rota = `/api/cadastro/envios/${envioId}/revisao`;
+
+		const paraCorretor = await envioNaFila(corretor.sessao, envioId);
+		expect(paraCorretor.link_contato_nome).toBe(contato.nome);
+		expect(paraCorretor).not.toHaveProperty("link_contato");
+		checked(await corretor.sessao.post(rota, { acao: "aprovar" }), 403, failureEnvelope);
+
+		expect((await envioNaFila(como("gerente"), envioId)).link_contato?.id).toBe(contato.id);
+		const conflito = checked(
+			await como("gerente").post(rota, { acao: "aprovar" }),
+			409,
+			failureEnvelope,
+		);
+		expect(conflito.campos).toEqual({ profissao: "Escolha o dado correto." });
+		const aprovado = checked(
+			await como("gerente").post(rota, {
+				acao: "aprovar",
+				dados_principal: { profissao: "Comerciante" },
+			}),
+			200,
+			registrationReviewResponse,
+		).dados;
+		expect(aprovado.contato_id).toBe(contato.id);
+		const { rows } = await db.query<{ id: string; profissao: string }>(
+			"SELECT id, profissao FROM contatos WHERE contato_chave('cpf', cpf) = $1",
+			[dados.cpf],
+		);
+		expect(rows).toEqual([{ id: contato.id, profissao: "Comerciante" }]);
+	});
+
+	test("um CPF diferente do contato, ou que já é de outro, impede a aprovação sem gravar nada", async () => {
+		const gerente = como("gerente");
+		const comCpf = await criarContato(gerente, { cpf: faker.string.numeric(11) });
+		const semCpf = await criarContato(gerente);
+		const cpfDeOutro = faker.string.numeric(11);
+		await criarContato(gerente, { cpf: cpfDeOutro });
+		for (const [contato, cpf, trecho] of [
+			[comCpf, faker.string.numeric(11), "diferente"],
+			[semCpf, cpfDeOutro, "outro contato"],
+		] as const) {
+			const link = await criarLink(gerente, corpoDoContato(contato.id));
+			const envioId = await enviarFicha(
+				link,
+				pessoa({ cpf, nome: contato.nome, telefone: contato.telefone ?? "" }),
+			);
+			const recusa = checked(
+				await gerente.post(`/api/cadastro/envios/${envioId}/revisao`, { acao: "aprovar" }),
+				409,
+				failureEnvelope,
+			);
+			expect(recusa.mensagem).toContain(trecho);
+			const { rows } = await db.query<{ cpf: string | null; email: string | null }>(
+				"SELECT cpf, email FROM contatos WHERE id = $1",
+				[contato.id],
+			);
+			expect(rows).toEqual([{ cpf: contato.cpf, email: null }]);
+			expect((await envioNaFila(gerente, envioId)).status).toBe("pendente");
+		}
 	});
 });
 

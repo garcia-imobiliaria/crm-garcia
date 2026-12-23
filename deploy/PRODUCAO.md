@@ -366,17 +366,17 @@ Serviço: **UptimeRobot**, plano gratuito (verificação a cada 5 minutos, alert
 
 Alertas: e-mail do proprietário (garcia@garciaimoveis.com.br) e de quem mantém o sistema; o proprietário confirma a lista. Os termos atuais do UptimeRobot permitem uso comercial no plano gratuito; confira em [uptimerobot.com/terms](https://uptimerobot.com/terms) ao criar a conta. O certificado HTTPS é renovado pelo Caddy; se a renovação falhar, o Let's Encrypt avisa o `ACME_EMAIL`.
 
-### 7.1 Erros do painel e do site (Sentry)
+### 7.1 Erros e desempenho do painel e do site (Sentry)
 
-Serviço: **Sentry**, plano gratuito Developer (5.000 erros por mês, um usuário). O painel e o site relatam os erros do servidor e do navegador; a API não. Prévias e homologação (Vercel) nunca relatam.
+Serviço: **Sentry**, plano gratuito Developer (5.000 erros e 5 milhões de spans por mês, um usuário). O painel e o site relatam os erros do servidor e do navegador e o desempenho de uma em cada dez páginas e requisições; a API não. Prévias e homologação (Vercel) nunca relatam.
 
 1. Crie a conta em [sentry.io](https://sentry.io) e um projeto da plataforma **Next.js**. Em **Settings → Projects → (projeto) → Client Keys (DSN)**, copie o DSN.
 2. No GitHub, ambiente `producao` (2.2), crie o segredo `NEXT_PUBLIC_SENTRY_DSN` com esse valor e implante de novo (3).
 3. Em **Settings → Security & Privacy** do projeto, deixe ligados **Data Scrubber** e **Use Default Scrubbers**, e ligue **Prevent Storing of IP Addresses** (o Sentry anotaria o IP de quem acessou a página).
 
-No Bun 1.5, o painel registra ao iniciar o aviso `[Sentry] No diagnostics-channel injection detected`: é esperado. Ele vale só para o rastreamento de desempenho, que fica desligado; os erros chegam (conferido em 23/12/2026).
+No Bun 1.5, o painel pode registrar ao iniciar o aviso `[Sentry] No diagnostics-channel injection detected`. Ele não impede os relatos: os erros e os rastros de páginas e requisições chegam (conferido em 23/12/2026).
 
-Onde olhar: **Issues** no Sentry. Cada erro mostra a versão do CRM (`release`), que corresponde a uma seção do `CHANGELOG.md`, e a página em que aconteceu. Antes de sair do servidor ou do navegador, o relato perde CPF, CNPJ, telefone, e-mail, cookies, o que foi digitado em formulários e o IP (`apps/web/lib/relatos-erro.ts`). Os dados de produção são reais (LGPD): nunca copie um relato do Sentry para uma issue do GitHub; descreva o erro em texto.
+Onde olhar: **Issues** no Sentry para os erros e **Explore → Traces** para o desempenho. Cada erro mostra a versão do CRM (`release`), que corresponde a uma seção do `CHANGELOG.md`, e a página em que aconteceu. Antes de sair do servidor ou do navegador, o relato perde CPF, CNPJ, telefone, e-mail, cookies, o que foi digitado em formulários, o token dos links de ficha e de redefinição de senha, o rótulo dos botões e o IP; os rastros perdem também a busca do endereço (`apps/web/lib/relatos-erro.ts`). Os dados de produção são reais (LGPD): nunca copie um relato do Sentry para uma issue do GitHub; descreva o erro em texto.
 
 ## 8. Backups
 

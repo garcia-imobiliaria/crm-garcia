@@ -66,6 +66,9 @@ test("documentos e chaves Pix são formatados enquanto se digita", () => {
 	expect(formatarCampo("MG-12.345.678x", "rg")).toBe("12345678X");
 	expect(formatarCampo("12X345", "rg")).toBe("12345");
 	expect(formatarCampo("123456789012345", "rg")).toBe("12345678901234");
+	expect(formatarCampo("58039000", "cep")).toBe("58039-000");
+	expect(formatarCampo("580390001", "cep")).toBe("58039-000");
+	expect(formatarCampo("p1b ", "uf")).toBe("PB");
 	expect(formatarCampo("Professora 2", "palavras")).toBe("Professora ");
 	expect(formatarCampo("123e4567e89b12d3a456426614174000", "aleatoria")).toBe(
 		"123e4567-e89b-12d3-a456-426614174000",

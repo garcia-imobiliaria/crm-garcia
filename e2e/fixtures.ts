@@ -15,7 +15,7 @@ import {
 	subirServidorDeTeste,
 } from "@crm/testing";
 
-import type { Page } from "@playwright/test";
+import type { Browser, BrowserContext, Page } from "@playwright/test";
 
 import type { Perfil } from "@crm/shared";
 import type { ServidorDeTeste, Session } from "@crm/testing";
@@ -69,6 +69,30 @@ async function sessaoDe(perfil: Perfil): Promise<Session> {
 	const nova = await cliente.login(emailTeste(perfil), SENHA_TESTE);
 	sessoes.set(perfil, nova);
 	return nova;
+}
+
+/**
+ * Bloqueia tudo que não é local, para o resultado não depender da internet.
+ *
+ * @param contexto - Contexto do navegador; vale para todas as páginas dele.
+ */
+async function bloquearRedeExterna(contexto: BrowserContext): Promise<void> {
+	await contexto.route("**/*", (rota) =>
+		HOSTS_LOCAIS.has(new URL(rota.request().url()).hostname) ? rota.continue() : rota.abort(),
+	);
+}
+
+/**
+ * Abre um navegador separado, sem sessão, como o de um cliente que recebeu um link.
+ *
+ * @param browser - Navegador do teste.
+ *
+ * @returns O contexto, com a rede externa bloqueada; feche-o no fim do teste.
+ */
+export async function navegadorDoCliente(browser: Browser): Promise<BrowserContext> {
+	const contexto = await browser.newContext();
+	await bloquearRedeExterna(contexto);
+	return contexto;
 }
 
 /**
@@ -142,9 +166,7 @@ export const test = base.extend<
 	],
 	redeLocal: [
 		async ({ page }, use) => {
-			await page.route("**/*", (rota) =>
-				HOSTS_LOCAIS.has(new URL(rota.request().url()).hostname) ? rota.continue() : rota.abort(),
-			);
+			await bloquearRedeExterna(page.context());
 			await use(undefined);
 		},
 		{ auto: true },

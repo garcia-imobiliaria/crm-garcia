@@ -10,6 +10,7 @@ import { acknowledgement } from "@crm/shared";
 import { enviarApi } from "@/lib/api-client";
 import { telefoneExibicao } from "@/lib/contato";
 
+import FichaCadastralContato from "./cadastro/FichaCadastralContato";
 import ContatoEditor, { papeisContato } from "./ContatoEditor";
 import DocumentosContato from "./DocumentosContato";
 import RelacoesContato from "./RelacoesContato";
@@ -195,6 +196,11 @@ export default function FichaContato({
 							</dl>
 						</section>
 						<DocumentosContato contatoId={contato.id} onRefresh={recarregar} />
+						<FichaCadastralContato
+							key={`ficha-${contato.id}`}
+							contatoId={contato.id}
+							empresa={contato.tipo_pessoa === "juridica"}
+						/>
 						<section className="crm-sheet">
 							<h2>Imóveis vinculados</h2>
 							<div className="crm-linked-properties">

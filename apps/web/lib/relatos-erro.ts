@@ -15,6 +15,24 @@ const PADROES_PESSOAIS: RegExp[] = [
 	/(?<![\w./-])(?:\+?55[\s-]?)?(?:\(?\d{2}\)?[\s-]?)?9?\d{4}-?\d{4}(?![\w/-])/g,
 ];
 
+/**
+ * Secrets and names that addresses and clicked elements carry: the token of a link de ficha (43
+ * characters in the path), the token of a password reset, and the labels Sentry puts in the
+ * selector of an element (`button[aria-label="Remover Maria"]`).
+ */
+const PADROES_DE_SEGREDO: RegExp[] = [
+	/(?<=\/)[\w-]{43}(?![\w-])/g,
+	/(?<=\btoken=)[^&\s"]+/gi,
+	/(?<=\[(?:aria-label|title|alt)=")[^"]*/g,
+];
+
+/** Query string or fragment after a path; a search may hold a name. */
+const BUSCA_DO_ENDERECO = /(\/[^\s?#]*)[?#]\S*/g;
+
+/** Span attributes never sent: who made the request, its headers, body and query string. */
+const ATRIBUTOS_REMOVIDOS =
+	/^(?:user|client|http\.request\.(?:header|body)|http\.response\.header|http\.query|url\.query|url\.fragment)(?:\.|$)/;
+
 /** Request fields that carry what the person typed or their session; never sent. */
 const CAMPOS_DA_REQUISICAO_REMOVIDOS = new Set(["cookies", "data"]);
 
@@ -44,14 +62,17 @@ export function opcoesDeRelato(env: Ambiente): OpcoesDeRelato | null {
 }
 
 /**
- * Replaces CPFs, CNPJs, phone numbers and e-mails in a text.
+ * Replaces CPFs, CNPJs, phone numbers, e-mails, link tokens and element labels in a text.
  *
  * @param texto - Any text of an error report.
  *
  * @returns The text with each personal datum replaced by `[removido]`.
  */
 export function limparTexto(texto: string): string {
-	return PADROES_PESSOAIS.reduce((resultado, padrao) => resultado.replace(padrao, REMOVIDO), texto);
+	return [...PADROES_DE_SEGREDO, ...PADROES_PESSOAIS].reduce(
+		(resultado, padrao) => resultado.replace(padrao, REMOVIDO),
+		texto,
+	);
 }
 
 /**
@@ -99,4 +120,35 @@ export function limparEvento<Evento extends object>(evento: Evento): Evento {
 		limpo.request = campos;
 	}
 	return limpo as Evento;
+}
+
+/** The parts of a Sentry span that may hold personal data. */
+interface SpanLimpavel {
+	name: string;
+	attributes: Record<string, unknown>;
+}
+
+/**
+ * Removes personal data from a span of a performance trace before it is sent: drops the
+ * attributes about the person and the request contents, the query string and fragment of every
+ * address, and cleans the remaining texts. Used as `beforeSendSpan`.
+ *
+ * @param span - Span as Sentry built it.
+ *
+ * @returns A cleaned copy with the same ids and times.
+ */
+export function limparSpan<Span extends SpanLimpavel>(span: Span): Span {
+	const semBusca = (valor: unknown): unknown => {
+		if (typeof valor === "string") return limparTexto(valor.replaceAll(BUSCA_DO_ENDERECO, "$1"));
+		return Array.isArray(valor) ? valor.map(semBusca) : limparValor(valor);
+	};
+	return {
+		...span,
+		name: limparTexto(span.name.replaceAll(BUSCA_DO_ENDERECO, "$1")),
+		attributes: Object.fromEntries(
+			Object.entries(span.attributes)
+				.filter(([nome]) => !ATRIBUTOS_REMOVIDOS.test(nome))
+				.map(([nome, valor]) => [nome, semBusca(valor)]),
+		),
+	};
 }

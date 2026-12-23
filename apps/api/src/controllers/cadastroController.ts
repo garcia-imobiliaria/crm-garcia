@@ -8,7 +8,7 @@ import { tratarErroDominio, usuarioDe } from "./erros";
 import type { NextFunction, Request, Response } from "express";
 
 /**
- * POST /cadastro/links: cria um link de ficha; o endereço só vem nesta resposta.
+ * POST /cadastro/links: cria um link de ficha.
  *
  * @param req - Requisição autenticada.
  * @param res - Resposta HTTP.
@@ -25,7 +25,7 @@ export async function criarLink(req: Request, res: Response, next: NextFunction)
 }
 
 /**
- * GET /cadastro/links: links que o usuário vê.
+ * GET /cadastro/links: links que o usuário vê; `?contato_id=` traz só os de um contato.
  *
  * @param req - Requisição autenticada.
  * @param res - Resposta HTTP.
@@ -33,7 +33,7 @@ export async function criarLink(req: Request, res: Response, next: NextFunction)
  */
 export async function listarLinks(req: Request, res: Response, next: NextFunction) {
 	try {
-		res.json({ sucesso: true, dados: await cadastro.listarLinks(usuarioDe(req)) });
+		res.json({ sucesso: true, dados: await cadastro.listarLinks(usuarioDe(req), req.query) });
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
 	}
