@@ -102,10 +102,19 @@ test("formulário: as opções de divulgação ficam em grupos com título e con
 		for (const opcao of opcoes)
 			await expect(grupo.getByRole("switch", { name: opcao, exact: true })).toBeVisible();
 	}
+	const olx = page.getByRole("group", { name: "Grupo OLX", exact: true });
+	await expect(olx).toContainText(
+		"O envio ao Grupo OLX ainda não está ativo. A preferência fica salva para quando estiver.",
+	);
+	await expect(page.getByText(/Site e portais ainda não conectados/)).toBeHidden();
+
 	await page.getByRole("switch", { name: "Publicar no site" }).check();
 	await page.getByRole("switch", { name: "Possui placa atualmente" }).check();
 	await page.getByRole("button", { name: "Salvar imóvel" }).click();
 	await expect(page).toHaveURL(new RegExp(`/imovel/${dados.id}$`));
 	await expect(page.getByRole("switch", { name: "Publicar no site" })).toBeChecked();
 	await expect(page.getByRole("switch", { name: "Possui placa" })).toBeChecked();
+	await expect(
+		page.getByText("As visitas e os contatos gerados pelo anúncio ainda não são medidos."),
+	).toBeVisible();
 });

@@ -851,6 +851,10 @@ export default function ImovelForm({
 										"Cota pendente de conexão ao integrador."
 									:	"Ative a publicação no Grupo OLX para solicitar destaque."}
 								</small>
+								<p className="crm-notice">
+									O envio ao Grupo OLX ainda não está ativo. A preferência fica salva para quando
+									estiver.
+								</p>
 							</fieldset>
 							<fieldset>
 								<legend>Equipe</legend>
@@ -863,9 +867,6 @@ export default function ImovelForm({
 								{toggle("contrato_exclusividade", "Exclusividade", true)}
 							</fieldset>
 						</div>
-						<p className="crm-notice">
-							Site e portais ainda não conectados. As preferências ficam salvas para a integração.
-						</p>
 					</>
 				)}
 			</section>

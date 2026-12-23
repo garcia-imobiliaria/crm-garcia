@@ -245,7 +245,9 @@ export default function FichaImovel({
 					<DocumentosImovel imovel={imovelAtual} onRefresh={atualizar} />
 					<section className="crm-sheet">
 						<h2>Divulgação e desempenho</h2>
-						<p className="crm-muted">Métricas indisponíveis até a conexão dos canais.</p>
+						<p className="crm-muted">
+							As visitas e os contatos gerados pelo anúncio ainda não são medidos.
+						</p>
 						{["Site da imobiliária", "Grupo OLX · ZAP · VivaReal"].map((canal, posicao) => (
 							<article className="crm-channel" key={canal}>
 								<h3>
