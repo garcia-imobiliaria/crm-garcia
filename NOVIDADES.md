@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-23
+
 - Ao abrir Imóveis, a lista não some mais enquanto o mapa carrega, e os mapas não piscam em branco no tema escuro.
 
 ## [0.6.0] - 2026-12-23
