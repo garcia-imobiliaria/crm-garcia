@@ -105,7 +105,9 @@ export default function PrecosDetalhe({
 				].map(([rotulo, valor]) => (
 					<div key={rotulo}>
 						<dt>{rotulo}</dt>
-						<dd>{valor ?? "Não informado"}</dd>
+						<dd className={String(valor).startsWith("R$") ? "crm-valor" : undefined}>
+							{valor ?? "Não informado"}
+						</dd>
 					</div>
 				))}
 			</dl>

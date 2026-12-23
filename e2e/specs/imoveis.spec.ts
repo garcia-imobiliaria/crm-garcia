@@ -3,6 +3,34 @@ import { buildProperty, checked, faker } from "@crm/testing";
 
 import { abrirMenuNoCelular, entrar, expect, test } from "../fixtures";
 
+import type { Locator } from "@playwright/test";
+
+/**
+ * Lines a value takes on screen, and whether it stays inside the box that holds it.
+ *
+ * @param elemento - Element whose text is the value.
+ *
+ * @returns The number of lines and whether the text fits its parent.
+ */
+async function medirValor(elemento: Locator) {
+	return elemento.evaluate((alvo) => {
+		const faixa = document.createRange();
+		faixa.selectNodeContents(alvo);
+		const trechos = Array.from(faixa.getClientRects()).filter((trecho) => trecho.width > 0);
+		let linhas = 0;
+		let base = Number.NEGATIVE_INFINITY;
+		for (const trecho of trechos.toSorted((primeiro, segundo) => primeiro.top - segundo.top)) {
+			if (trecho.top >= base - 1) linhas += 1;
+			base = Math.max(base, trecho.bottom);
+		}
+		const caixa = alvo.parentElement?.getBoundingClientRect();
+		const cabe =
+			caixa !== undefined &&
+			trechos.every((trecho) => trecho.left >= caixa.left - 1 && trecho.right <= caixa.right + 1);
+		return { linhas, cabe };
+	});
+}
+
 test("corretor cadastra um imóvel, abre a ficha e o encontra na listagem @smoke", async ({
 	page,
 }) => {
@@ -118,3 +146,40 @@ test("formulário: as opções de divulgação ficam em grupos com título e con
 		page.getByText("As visitas e os contatos gerados pelo anúncio ainda não são medidos."),
 	).toBeVisible();
 });
+
+for (const largura of [1280, 390]) {
+	test(`ficha a ${String(largura)} px: preços e áreas não quebram no meio do valor`, async ({
+		page,
+		api,
+	}) => {
+		const gerente = await api.como("gerente");
+		const { dados } = checked(
+			await gerente.post(
+				"/api/imoveis",
+				buildProperty({
+					tipo_imovel: "galpao",
+					finalidade: "venda",
+					valor_venda: 1_065_000,
+					valor_condominio: 1250,
+					area_util: 5586.33,
+					area_total: 6400,
+				}),
+			),
+			201,
+			propertyCreatedResponse,
+		);
+
+		await page.setViewportSize({ width: largura, height: 800 });
+		await entrar(page, "gerente");
+		await page.goto(`/imovel/${dados.id}`);
+		for (const valor of [/^R\$\s1\.065\.000,00$/, /^5\.586,33\s+m²$/, /^R\$\s1\.250,00$/]) {
+			const elemento = page.getByText(valor).first();
+			await expect(elemento).toBeVisible();
+			expect(await medirValor(elemento), valor.source).toEqual({ linhas: 1, cabe: true });
+		}
+		const sobra = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+		);
+		expect(sobra, "a página não rola para o lado").toBeLessThanOrEqual(0);
+	});
+}

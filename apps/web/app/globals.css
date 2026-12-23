@@ -2537,14 +2537,23 @@ body {
 	height: 22px;
 	object-fit: contain;
 }
+/* Each fact takes at least the width of its value, so a long area never breaks in two. */
 .crm-detail .crm-detail-facts {
-	grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+	display: flex;
+	flex-wrap: wrap;
+	row-gap: 20px;
+}
+.crm-detail .crm-detail-facts > div {
+	flex: 1 0 105px;
+	padding: 0 10px;
+	white-space: nowrap;
 }
 .crm-pricing-cards article {
 	min-width: 0;
 }
-.crm-price-headline {
-	overflow-wrap: anywhere;
+.crm-price-headline,
+.crm-valor {
+	white-space: nowrap;
 }
 .crm-lightbox header > div {
 	pointer-events: auto;
@@ -2726,9 +2735,10 @@ body {
 .crm-pricing-cards {
 	grid-template-columns: 1fr;
 }
+/* The m² references drop below the price when both do not fit side by side. */
 .crm-price-line {
-	display: grid;
-	grid-template-columns: minmax(130px, 1.2fr) minmax(0, 3fr);
+	display: flex;
+	flex-wrap: wrap;
 	gap: 16px;
 	align-items: center;
 }
@@ -2737,8 +2747,9 @@ body {
 	margin: 0;
 }
 .crm-price-line dl {
+	flex: 1 1 300px;
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
 	gap: 10px;
 }
 .crm-price-line dl > div {
@@ -2751,8 +2762,7 @@ body {
 	gap: 6px;
 }
 .crm-price-line dd {
-	white-space: normal;
-	overflow-wrap: anywhere;
+	white-space: nowrap;
 }
 .crm-documents-collapsible > summary {
 	font-size: 16px;
@@ -2775,9 +2785,6 @@ body {
 	.crm-form-grid.crm-general-grid,
 	.crm-form-grid.crm-unit-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.crm-price-line {
-		grid-template-columns: 1fr;
 	}
 }
 @media (max-width: 600px) {
