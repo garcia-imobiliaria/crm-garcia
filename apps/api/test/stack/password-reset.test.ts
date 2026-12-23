@@ -11,6 +11,7 @@ describe("recuperação de senha", () => {
 	// A falha de envio e o 503 sem SMTP ficam em integration/internal.test.ts (precisam de spies).
 	test("recuperação por e-mail: uso único, expiração, falha de envio e revogação de sessões", async () => {
 		const conta = await novaConta("gerente");
+		const convite = await latestMessageTo(conta.email);
 		const anonimo = stack.anonymous();
 
 		const inexistente = await anonimo.post("/api/esqueci-senha", {
@@ -21,7 +22,7 @@ describe("recuperação de senha", () => {
 		expect(existente.json).toEqual(inexistente.json);
 		parsed(existente, messageResponse);
 
-		const email = await latestMessageTo(conta.email);
+		const email = await latestMessageTo(conta.email, { after: convite.ID });
 		const token = /token=([A-Za-z0-9_-]+)/.exec(`${email.Text}\n${email.HTML}`)?.[1];
 		expect(token).toBeDefined();
 		// O link leva ao painel desta pilha, não a um endereço herdado de um .env local.

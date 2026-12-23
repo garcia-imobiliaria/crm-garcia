@@ -27,7 +27,7 @@ function lerAdministradorInicial(env: Record<string, string | undefined>): {
 		senha: env.ADMIN_SENHA ?? "",
 		perfil: "administrador" as const,
 	};
-	const erros = validarCredenciais(dados, true);
+	const erros = validarCredenciais(dados, "cadastro");
 	if (erros.length) throw new Error(erros.join(" "));
 	return dados;
 }

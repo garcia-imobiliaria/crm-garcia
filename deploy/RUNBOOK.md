@@ -88,11 +88,12 @@ Depois de implantar a API, o workflow chama `/health/armazenamento`: grava, lê 
    ```
 
    As variáveis exatas estão em `packages/domain/src/usuarios/administradorInicial.ts`. As prévias criadas depois copiam os usuários do `dev`. Prévias que já existiam não recebem o novo usuário: feche e reabra o PR, ou apague o branch `preview/<branch>` no Neon e publique de novo.
-3. Hermano e os demais entram com usuários do próprio app, criados pelo administrador.
-4. Opcional, antes de carregar os dados reais (2.1), que substituem tudo: preencha a homologação vazia com dados fictícios, com fotos (ficam no R2 sob `staging/`). As prévias criadas depois copiam esses dados e mostram as mesmas fotos, mas não as apagam.
+3. Hermano e os demais entram com usuários do próprio app, convidados pelo administrador; os convites chegam à caixa de teste (1.3).
+4. Opcional, antes de carregar os dados reais (2.1), que substituem tudo: preencha a homologação vazia com dados fictícios, com fotos (ficam no R2 sob `staging/`). As prévias criadas depois copiam esses dados e mostram as mesmas fotos, mas não as apagam. O seed não lê a caixa de teste (1.3): antes, convide um gerente e um corretor em Usuários → Novo usuário e aceite os convites pelos e-mails da caixa.
 
    ```bash
    SEED_BASE_URL='https://<prefixo>-staging.vercel.app' SEED_ADMIN_EMAIL='...' SEED_ADMIN_PASSWORD='...' \
+     SEED_GERENTE_EMAIL='...' SEED_GERENTE_PASSWORD='...' SEED_CORRETOR_EMAIL='...' SEED_CORRETOR_PASSWORD='...' \
      bun run db:seed
    ```
 

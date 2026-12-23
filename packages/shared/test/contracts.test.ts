@@ -30,11 +30,10 @@ describe("login and password contracts", () => {
 });
 
 describe("user contracts", () => {
-	test("requires an 8-character password and accepts a missing role", () => {
-		const base = { nome: "Ana Souza", email: "ana@teste.example", senha: "Senha-123!" };
-		expect(createUserInput.safeParse(base).success).toBe(true);
-		expect(createUserInput.safeParse({ ...base, senha: "curta" }).success).toBe(false);
-		expect(createUserInput.safeParse({ ...base, perfil: "root" }).success).toBe(false);
+	test("drops a password, since the person creates their own, and accepts a missing role", () => {
+		const convite = { nome: "Ana Lima", email: "ana@example.com" };
+		expect(createUserInput.parse({ ...convite, senha: "12345678" })).toEqual(convite);
+		expect(createUserInput.safeParse({ ...convite, perfil: "root" }).success).toBe(false);
 	});
 });
 

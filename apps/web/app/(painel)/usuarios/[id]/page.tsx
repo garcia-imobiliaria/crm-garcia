@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { userListResponse } from "@crm/shared";
 
+import AcessoDaConta from "@/app/components/AcessoDaConta";
 import UsuarioEdicaoForm from "@/app/components/UsuarioEdicaoForm";
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 
@@ -33,6 +34,7 @@ export default async function EditarUsuario({ params }: { params: Promise<{ id: 
 				</Link>
 			</div>
 			<UsuarioEdicaoForm conta={conta} propria={conta.id === sessao.id} />
+			<AcessoDaConta conta={conta} />
 		</main>
 	);
 }

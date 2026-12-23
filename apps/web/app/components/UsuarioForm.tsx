@@ -4,14 +4,12 @@ import { useState } from "react";
 
 import { createUserResponse } from "@crm/shared";
 
-import { enviarApi } from "@/lib/api-client";
-
-import { mensagemDeErro } from "./tipos";
+import { chamarApi } from "@/lib/api-client";
 
 import type { SubmitEvent } from "react";
 
 /**
- * Form that creates a team member's account.
+ * Form that invites a team member: they create their own password from the e-mailed link.
  *
  * @returns The rendered element.
  */
@@ -26,65 +24,39 @@ export default function UsuarioForm() {
 		setEnviando(true);
 		setErro("");
 		setSucesso("");
-		try {
-			await enviarApi("/usuarios", createUserResponse, { body: dados });
-			form.reset();
-			setSucesso("Usuário cadastrado. Ele já pode entrar no painel.");
-		} catch (falha) {
-			setErro(mensagemDeErro(falha));
-		} finally {
-			setEnviando(false);
+		const resposta = await chamarApi("/usuarios", createUserResponse, { body: dados });
+		setEnviando(false);
+		if (!resposta.ok) {
+			setErro(resposta.mensagem);
+			return;
 		}
+		form.reset();
+		const conta = resposta.dados.dados;
+		if (conta.convite_enviado)
+			setSucesso(`Convite enviado para ${conta.email}. O link vale por 7 dias.`);
+		else
+			setErro(
+				`A conta de ${conta.nome} foi criada, mas o e-mail não foi enviado. Abra a conta em Usuários e use "Reenviar convite".`,
+			);
 	}
 	return (
-		<form onSubmit={salvar} className="max-w-lg bg-(--fundo-ffffff) border rounded p-5 grid gap-4">
-			{erro && (
-				<p role="alert" className="text-(--texto-bd0913)">
-					{erro}
-				</p>
-			)}
-			{sucesso && (
-				<p role="status" className="text-(--texto-016630)">
-					{sucesso}
-				</p>
-			)}
+		<form onSubmit={salvar} className="crm-sheet crm-usuario-form">
+			{erro && <p role="alert">{erro}</p>}
+			{sucesso && <p role="status">{sucesso}</p>}
+			<p className="crm-usuario-ajuda">
+				A pessoa recebe um e-mail com um link para criar a própria senha.
+			</p>
 			<label>
 				Nome
-				<input
-					name="nome"
-					required
-					minLength={2}
-					maxLength={150}
-					autoComplete="name"
-					className="w-full border rounded p-2 mt-1"
-				/>
+				<input name="nome" required minLength={2} maxLength={150} autoComplete="name" />
 			</label>
 			<label>
 				E-mail
-				<input
-					name="email"
-					type="email"
-					required
-					maxLength={150}
-					autoComplete="email"
-					className="w-full border rounded p-2 mt-1"
-				/>
-			</label>
-			<label>
-				Senha inicial
-				<input
-					name="senha"
-					type="password"
-					required
-					minLength={8}
-					maxLength={72}
-					autoComplete="new-password"
-					className="w-full border rounded p-2 mt-1"
-				/>
+				<input name="email" type="email" required maxLength={150} autoComplete="email" />
 			</label>
 			<label>
 				Perfil
-				<select name="perfil" defaultValue="corretor" className="w-full border rounded p-2 mt-1">
+				<select name="perfil" defaultValue="corretor">
 					<option value="corretor">Corretor</option>
 					<option value="gerente">Gerente</option>
 					<option value="marketing">Marketing</option>
@@ -92,11 +64,8 @@ export default function UsuarioForm() {
 					<option value="administrador">Administrador</option>
 				</select>
 			</label>
-			<button
-				disabled={enviando}
-				className="bg-(--fundo-1447e6) text-(--texto-ffffff) rounded p-2 disabled:opacity-50"
-			>
-				{enviando ? "Cadastrando…" : "Cadastrar usuário"}
+			<button className="crm-primary" disabled={enviando}>
+				{enviando ? "Enviando…" : "Enviar convite"}
 			</button>
 		</form>
 	);
