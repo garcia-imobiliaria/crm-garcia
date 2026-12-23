@@ -26,7 +26,8 @@ test("o cliente preenche a ficha pelo link e a gestão aprova o envio", async ({
 	await publica.getByLabel("CPF", { exact: true }).fill(cpf());
 	await publica.getByLabel("RG ou CNH").fill(faker.string.numeric(8));
 	await publica.getByLabel("Sexo").selectOption("feminino");
-	await publica.getByLabel("Nacionalidade").fill("Brasileira");
+	await publica.getByRole("button", { name: /^Nacionalidade/ }).click();
+	await publica.getByRole("option", { name: "Brasileira" }).click();
 	await publica.getByLabel("Estado civil").selectOption("Solteiro(a)");
 	await publica.getByLabel("Profissão").fill("Professora");
 	await publica.getByLabel("Telefone").fill(phone());
@@ -109,4 +110,84 @@ test("um link revogado mostra que está indisponível", async ({ browser, api })
 	await expect(publica.getByRole("heading", { name: "Link indisponível" })).toBeVisible();
 	await expectAccessible(publica);
 	await cliente.close();
+});
+
+test("a ficha confere RG, profissão, nacionalidade e e-mail durante o preenchimento", async ({
+	browser,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const link = checked(
+		await gerente.post("/api/cadastro/links", { papel: "locatario", modalidade: "caucao" }),
+		201,
+		registrationLinkCreatedResponse,
+	).dados;
+	const cliente = await browser.newContext();
+	const publica = await cliente.newPage();
+	await publica.goto(link.url);
+
+	const documento = publica.getByLabel("RG ou CNH");
+	await documento.fill("MG-12.345.678x");
+	await expect(documento).toHaveValue("12345678X");
+	await documento.fill("123");
+	await documento.blur();
+	await expect(publica.getByText("Informe um RG ou CNH só com números")).toBeVisible();
+	await documento.fill("1234567");
+	await documento.blur();
+	await expect(publica.getByText("Informe um RG ou CNH só com números")).toBeHidden();
+
+	const profissao = publica.getByLabel("Profissão");
+	await profissao.fill("Professora 2");
+	await expect(profissao).toHaveValue("Professora ");
+
+	const email = publica.getByLabel("E-mail");
+	await email.fill("ana@exemplo");
+	await email.blur();
+	await expect(publica.getByText("Informe um e-mail válido.")).toBeVisible();
+	// A conferência avisa sem puxar o foco de volta para o campo.
+	await expect(email).not.toBeFocused();
+
+	// A nacionalidade segue o sexo informado, como no contato.
+	await publica.getByRole("button", { name: /^Nacionalidade/ }).click();
+	await publica.getByRole("option", { name: "Brasileiro" }).click();
+	await publica.getByLabel("Sexo").selectOption("feminino");
+	await expect(publica.getByRole("button", { name: "Nacionalidade: Brasileira" })).toBeVisible();
+	await expectAccessible(publica);
+	await cliente.close();
+});
+
+test("a lista de links só mostra o prazo dos abertos, e o botão de criar fica afastado do campo", async ({
+	page,
+	api,
+}) => {
+	const corretor = await api.como("corretor");
+	const criar = async (modalidade: string) =>
+		checked(
+			await corretor.post("/api/cadastro/links", { papel: "locatario", modalidade }),
+			201,
+			registrationLinkCreatedResponse,
+		).dados;
+	const revogado = await criar("caucao");
+	await criar("fianca_aluguel");
+	expect((await corretor.delete(`/api/cadastro/links/${revogado.id}`)).status).toBe(200);
+
+	await entrar(page, "corretor");
+	await page.goto("/cadastro");
+	const itens = page.getByRole("listitem");
+	const linhaRevogada = itens
+		.filter({ hasText: "(caução)" })
+		.filter({ hasText: "Revogado" })
+		.first();
+	await expect(linhaRevogada).toBeVisible();
+	await expect(linhaRevogada).not.toContainText("expira");
+	await expect(
+		itens
+			.filter({ hasText: "(fiança de aluguel)" })
+			.filter({ hasText: "Em preenchimento" })
+			.first(),
+	).toContainText(/expira em \d{2}\/\d{2}\/\d{4}/);
+
+	const campo = await page.getByLabel("Garantia do locatário").boundingBox();
+	const botao = await page.getByRole("button", { name: "Criar link" }).boundingBox();
+	expect((botao?.y ?? 0) - ((campo?.y ?? 0) + (campo?.height ?? 0))).toBeGreaterThanOrEqual(12);
 });
