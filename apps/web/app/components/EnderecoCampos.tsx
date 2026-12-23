@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import * as z from "zod";
 
 import { addressDetailResponse, addressSuggestionsResponse } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
+import { CEP_INDISPONIVEL, CEP_PREENCHIDO, consultarCep } from "@/lib/cep";
 
 import { mensagemDeErro } from "./tipos";
 
@@ -22,15 +22,6 @@ export interface CamposEndereco {
 
 /** Text fields this component edits. */
 type CampoTexto = "complemento" | "cidade" | "bairro" | "estado" | "cep";
-
-/** ViaCEP answer: the address of a CEP, or `erro` when the CEP does not exist. */
-const enderecoViaCep = z.object({
-	erro: z.union([z.boolean(), z.string()]).optional(),
-	logradouro: z.string().optional(),
-	bairro: z.string().optional(),
-	localidade: z.string().optional(),
-	uf: z.string().optional(),
-});
 
 /**
  * Splits "street, number" as the user types it in one field.
@@ -149,35 +140,21 @@ export default function EnderecoCampos<T extends CamposEndereco>({
 		const timer = setTimeout(() => {
 			setBusy(true);
 			setMensagem("");
-			const consultarCep = async () => {
+			const preencherPeloCep = async () => {
 				try {
-					const resposta = await fetch(`https://viacep.com.br/ws/${limpo}/json/`, {
-						signal: abort.signal,
-					});
-					const encontrado = enderecoViaCep.parse(await resposta.json());
-					if (!resposta.ok || encontrado.erro)
-						throw new Error("CEP não encontrado. Preencha manualmente.");
+					const encontrado = await consultarCep(limpo, abort.signal);
 					if (seq.current !== id) return;
 					setValor((atual) =>
-						(atual.cep ?? "").replaceAll(/\D/g, "") !== limpo ?
-							atual
-						:	{
-								...atual,
-								logradouro: encontrado.logradouro || atual.logradouro,
-								bairro: encontrado.bairro || atual.bairro,
-								cidade: encontrado.localidade || atual.cidade,
-								estado: encontrado.uf || atual.estado,
-							},
+						(atual.cep ?? "").replaceAll(/\D/g, "") !== limpo ? atual : { ...atual, ...encontrado },
 					);
-					setMensagem("Endereço preenchido pelo CEP. Confira os dados.");
+					setMensagem(CEP_PREENCHIDO);
 				} catch (erro) {
-					if (!abort.signal.aborted)
-						setMensagem(mensagemDeErro(erro, "Consulta indisponível. Preencha manualmente."));
+					if (!abort.signal.aborted) setMensagem(mensagemDeErro(erro, CEP_INDISPONIVEL));
 				} finally {
 					if (seq.current === id) setBusy(false);
 				}
 			};
-			void consultarCep();
+			void preencherPeloCep();
 		}, 450);
 		return () => {
 			clearTimeout(timer);

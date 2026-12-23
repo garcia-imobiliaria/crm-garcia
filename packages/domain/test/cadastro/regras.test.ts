@@ -83,6 +83,21 @@ test("profissão e nacionalidade não aceitam números", () => {
 	});
 });
 
+test("o endereço pede CEP com 8 dígitos e a sigla de um estado", () => {
+	const pendencias = (cep: string, estado: string) =>
+		validarEnvio(
+			{ ...pessoa, endereco: { ...endereco, cep, estado } },
+			documentosDaPessoa("principal"),
+		);
+	expect(pendencias("58039-000", "PB")).toEqual({});
+	expect(pendencias("58039000", "pb")).toEqual({});
+	expect(pendencias("5803", "Paraíba")).toEqual({
+		"endereco.cep": "Informe um CEP com 8 dígitos.",
+		"endereco.estado": "Informe a sigla do estado, como PB.",
+	});
+	expect(pendencias("58039-000", "XX")).toHaveProperty(["endereco.estado"]);
+});
+
 test("um CPF incompleto é apontado mesmo com outros campos por preencher", () => {
 	expect(validarEnvio({ cpf: "123" }, []).cpf).toBe("Informe um CPF com 11 dígitos.");
 });

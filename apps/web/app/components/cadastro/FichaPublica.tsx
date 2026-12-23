@@ -13,7 +13,7 @@ import DocumentosFicha from "./DocumentosFicha";
 
 import type { RegistrationDraftData } from "@crm/shared";
 
-import type { CampoPessoa } from "./campos";
+import type { CaminhoDoCampo } from "./campos";
 import type { DocumentoEnviado } from "./DocumentosFicha";
 
 /** What the link shows: its role, the saved draft and the documents already sent. */
@@ -109,7 +109,7 @@ export default function FichaPublica({ token }: { token: string }) {
 		setErros(campos);
 		setRecusas((total) => total + 1);
 	}
-	function conferir(prefixo: string, pessoa: RegistrationDraftData, campo: CampoPessoa) {
+	function conferir(prefixo: string, pessoa: RegistrationDraftData, campo: CaminhoDoCampo) {
 		setErros((atuais) => ({ ...atuais, [`${prefixo}${campo}`]: erroDoCampo(pessoa, campo) }));
 	}
 	async function enviar() {
@@ -208,7 +208,9 @@ export default function FichaPublica({ token }: { token: string }) {
 					<CamposPessoaFicha
 						titulo="Dados do cônjuge ou companheiro(a)"
 						pessoa={dados.conjuge ?? {}}
-						setPessoa={(conjuge) => setDados({ ...dados, conjuge })}
+						setPessoa={(atualizar) =>
+							setDados((atuais) => ({ ...atuais, conjuge: atualizar(atuais.conjuge ?? {}) }))
+						}
 						erros={erros}
 						aoSair={(campo) => conferir("conjuge.", dados.conjuge ?? {}, campo)}
 						prefixo="conjuge."

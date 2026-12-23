@@ -498,7 +498,13 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 		checked(await pedir(link, "PUT", "", {}), 400, failureEnvelope);
 		checked(
 			await pedir(link, "PUT", "", {
-				dados: pessoa({ cpf: undefined, email: "invalido", rg: "ABC123", profissao: "Médica 2" }),
+				dados: pessoa({
+					cpf: undefined,
+					email: "invalido",
+					rg: "ABC123",
+					profissao: "Médica 2",
+					endereco: { ...ENDERECO, cep: "5800", estado: "Paraíba" },
+				}),
 			}),
 			200,
 			registrationSubmissionResponse,
@@ -509,6 +515,8 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 			"email": "Informe um e-mail válido.",
 			"rg": "Informe um RG ou CNH só com números (de 5 a 14 dígitos).",
 			"profissao": "Este campo não aceita números.",
+			"endereco.cep": "Informe um CEP com 8 dígitos.",
+			"endereco.estado": "Informe a sigla do estado, como PB.",
 			"documento.identidade": "Anexe este documento obrigatório.",
 		});
 	});

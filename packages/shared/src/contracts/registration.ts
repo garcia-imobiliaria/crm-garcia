@@ -87,6 +87,11 @@ const PHONE = /^[+()\d\s.-]{8,30}$/;
 const RG_FORMAT = /^\d{4,13}[\dX]$/i;
 const CNPJ = /^[A-Z0-9]{14}$/i;
 
+/** Two-letter codes of the Brazilian states. */
+const STATES = new Set(
+	"AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" "),
+);
+
 /** Required text of a field that is only words, such as the occupation. */
 const requiredWords = requiredText.regex(/^\D*$/, "Este campo não aceita números.");
 
@@ -123,12 +128,18 @@ export const registrationPersonRequired = z
 		telefone: requiredText.regex(PHONE, "Informe um telefone válido."),
 		email: z.email("Informe um e-mail válido.").max(150),
 		endereco: z.object({
-			cep: requiredText,
+			cep: requiredText.refine(
+				(value) => /^\d{8}$/.test(value.replaceAll(/[.\s-]/g, "")),
+				"Informe um CEP com 8 dígitos.",
+			),
 			logradouro: requiredText,
 			numero: requiredText,
 			bairro: requiredText,
 			cidade: requiredText,
-			estado: requiredText,
+			estado: requiredText.refine(
+				(value) => STATES.has(value.toUpperCase()),
+				"Informe a sigla do estado, como PB.",
+			),
 		}),
 	})
 	.refine(

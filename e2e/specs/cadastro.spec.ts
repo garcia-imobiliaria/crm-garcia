@@ -1,7 +1,7 @@
 import { registrationLinkCreatedResponse } from "@crm/shared";
 import { buildDocumentPdf, checked, cpf, faker, phone, presente } from "@crm/testing";
 
-import { entrar, expect, expectAccessible, test } from "../fixtures";
+import { entrar, expect, expectAccessible, navegadorDoCliente, test } from "../fixtures";
 
 test("o cliente preenche a ficha pelo link e a gestão aprova o envio", async ({
 	browser,
@@ -17,7 +17,7 @@ test("o cliente preenche a ficha pelo link e a gestão aprova o envio", async ({
 	const nome = `Locatário ${faker.string.alpha(8)} Teste`;
 
 	// O cliente não tem conta: abre o link num navegador sem sessão.
-	const cliente = await browser.newContext();
+	const cliente = await navegadorDoCliente(browser);
 	const publica = await cliente.newPage();
 	await publica.goto(link.url);
 	await expect(publica.getByRole("heading", { name: "Ficha cadastral" })).toBeVisible();
@@ -80,7 +80,7 @@ test("enviar a ficha vazia mostra os erros junto dos campos e leva o foco ao pri
 		201,
 		registrationLinkCreatedResponse,
 	).dados;
-	const cliente = await browser.newContext();
+	const cliente = await navegadorDoCliente(browser);
 	const publica = await cliente.newPage();
 	await publica.goto(link.url);
 	await expect(publica.getByRole("heading", { level: 1, name: "Ficha cadastral" })).toBeVisible();
@@ -104,7 +104,7 @@ test("um link revogado mostra que está indisponível", async ({ browser, api })
 		registrationLinkCreatedResponse,
 	).dados;
 	expect((await gerente.delete(`/api/cadastro/links/${link.id}`)).status).toBe(200);
-	const cliente = await browser.newContext();
+	const cliente = await navegadorDoCliente(browser);
 	const publica = await cliente.newPage();
 	await publica.goto(link.url);
 	await expect(publica.getByRole("heading", { name: "Link indisponível" })).toBeVisible();
@@ -122,7 +122,7 @@ test("a ficha confere RG, profissão, nacionalidade e e-mail durante o preenchim
 		201,
 		registrationLinkCreatedResponse,
 	).dados;
-	const cliente = await browser.newContext();
+	const cliente = await navegadorDoCliente(browser);
 	const publica = await cliente.newPage();
 	await publica.goto(link.url);
 
@@ -190,4 +190,55 @@ test("a lista de links só mostra o prazo dos abertos, e o botão de criar fica 
 	const campo = await page.getByLabel("Garantia do locatário").boundingBox();
 	const botao = await page.getByRole("button", { name: "Criar link" }).boundingBox();
 	expect((botao?.y ?? 0) - ((campo?.y ?? 0) + (campo?.height ?? 0))).toBeGreaterThanOrEqual(12);
+});
+
+test("o CEP preenche o endereço da ficha, e sem a consulta o cliente digita", async ({
+	browser,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const link = checked(
+		await gerente.post("/api/cadastro/links", { papel: "locatario", modalidade: "caucao" }),
+		201,
+		registrationLinkCreatedResponse,
+	).dados;
+	const cliente = await navegadorDoCliente(browser);
+	await cliente.route("https://viacep.com.br/ws/58039000/json/", (rota) =>
+		rota.fulfill({
+			json: {
+				logradouro: "Avenida de Teste",
+				bairro: "Tambaú",
+				localidade: "João Pessoa",
+				uf: "PB",
+			},
+		}),
+	);
+	await cliente.route("https://viacep.com.br/ws/99999999/json/", (rota) =>
+		rota.fulfill({ json: { erro: "true" } }),
+	);
+	const publica = await cliente.newPage();
+	await publica.goto(link.url);
+	const cep = publica.getByLabel("CEP");
+	await publica.getByLabel("Número").fill("10");
+	await cep.fill("58039000");
+	await expect(cep).toHaveValue("58039-000");
+	await expect(publica.getByLabel("Rua")).toHaveValue("Avenida de Teste");
+	await expect(publica.getByLabel("Bairro")).toHaveValue("Tambaú");
+	await expect(publica.getByLabel("Cidade")).toHaveValue("João Pessoa");
+	await expect(publica.getByLabel("Estado (UF)")).toHaveValue("PB");
+	await expect(publica.getByLabel("Número")).toHaveValue("10");
+	await expect(publica.getByText("Endereço preenchido pelo CEP. Confira os dados.")).toBeVisible();
+
+	// CEP que não existe: o que já está escrito fica, e o aviso manda preencher à mão.
+	await cep.fill("99999999");
+	await expect(publica.getByText("CEP não encontrado. Preencha manualmente.")).toBeVisible();
+	await expect(publica.getByLabel("Rua")).toHaveValue("Avenida de Teste");
+
+	// Serviço fora do ar (a rede externa está bloqueada).
+	await cep.fill("58000000");
+	await expect(publica.getByText("Consulta indisponível. Preencha manualmente.")).toBeVisible();
+	await publica.getByLabel("Rua").fill("Rua Digitada");
+	await expect(publica.getByLabel("Rua")).toHaveValue("Rua Digitada");
+	await expectAccessible(publica);
+	await cliente.close();
 });
