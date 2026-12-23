@@ -6951,10 +6951,13 @@ button:disabled {
 		z-index: 30;
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		gap: 10px;
 		height: 56px;
 		padding: 0 12px 0 16px;
 		background: var(--fundo-183c32);
+	}
+	.crm-menu-celular .crm-menu-abrir {
+		margin-left: auto;
 	}
 	.crm-menu-celular .crm-menu-logo {
 		width: 40px;

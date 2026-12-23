@@ -1,4 +1,4 @@
-import { entrar, expect, test } from "../fixtures";
+import { abrirMenuNoCelular, entrar, expect, test } from "../fixtures";
 
 test("corretor cadastra um imóvel, abre a ficha e o encontra na listagem @smoke", async ({
 	page,
@@ -20,6 +20,7 @@ test("corretor cadastra um imóvel, abre a ficha e o encontra na listagem @smoke
 	await expect(page).toHaveURL(/\/imovel\/[0-9a-f-]{36}$/);
 	await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
 
+	await abrirMenuNoCelular(page);
 	await page
 		.getByRole("navigation", { name: "Navegação principal" })
 		.getByRole("link", { name: "Imóveis" })

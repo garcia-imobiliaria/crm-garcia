@@ -124,6 +124,7 @@ function esquecerRetornoCatalogo(): void {
  * @returns The rendered element.
  */
 function Marca({ aoNavegar }: { aoNavegar: (evento: MouseEvent<HTMLAnchorElement>) => void }) {
+	const pathname = usePathname();
 	return (
 		<div className="crm-menu-marca">
 			<Link href="/" onClick={aoNavegar} className="crm-menu-marca-link">
@@ -134,10 +135,24 @@ function Marca({ aoNavegar }: { aoNavegar: (evento: MouseEvent<HTMLAnchorElement
 					Garcia <small>GESTÃO IMOBILIÁRIA</small>
 				</span>
 			</Link>
-			<Link href="/novidades" className="crm-versao">
-				v{VERSAO}
-			</Link>
+			<LinkVersao atual={pathname === "/novidades"} />
 		</div>
+	);
+}
+
+/**
+ * The CRM version, linking to Novidades.
+ *
+ * @param props - Component props.
+ * @param props.atual - Whether Novidades is the current page.
+ *
+ * @returns The rendered element.
+ */
+function LinkVersao({ atual }: { atual: boolean }) {
+	return (
+		<Link href="/novidades" className="crm-versao" aria-current={atual ? "page" : undefined}>
+			v{VERSAO}
+		</Link>
 	);
 }
 
@@ -180,6 +195,7 @@ function BotaoRecolher() {
  */
 function BarraCelular() {
 	const { setOpenMobile } = useSidebar();
+	const pathname = usePathname();
 	return (
 		<div className="crm-menu-celular">
 			<Link href="/" className="crm-menu-marca-link" aria-label="Garcia, início">
@@ -187,6 +203,7 @@ function BarraCelular() {
 					<Image src="/garcia-logo-simples.png" width={96} height={54} alt="" />
 				</span>
 			</Link>
+			<LinkVersao atual={pathname === "/novidades"} />
 			<button
 				type="button"
 				onClick={() => setOpenMobile(true)}
