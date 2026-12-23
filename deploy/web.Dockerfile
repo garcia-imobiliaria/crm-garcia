@@ -2,7 +2,7 @@
 # Painel do CRM (Next.js em Bun). Contexto de build: a raiz do repositório.
 # A tag do Bun acompanha .bun-version; o build falha se as duas divergirem.
 
-FROM oven/bun:1.4.4-slim AS build
+FROM oven/bun:1.5.0-slim AS build
 WORKDIR /app
 COPY .bun-version package.json bun.lock ./
 RUN test "$(bun --version)" = "$(cat .bun-version)" || { echo "Atualize a imagem do Bun para $(cat .bun-version)"; exit 1; }
@@ -23,13 +23,15 @@ COPY apps/web apps/web
 ARG NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=
 ARG NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=
 ARG NEXT_PUBLIC_SITE_URL=
+ARG NEXT_PUBLIC_SENTRY_DSN=
 ENV NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=$NEXT_PUBLIC_GOOGLE_MAPS_API_KEY \
     NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=$NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
+    NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN \
     NEXT_TELEMETRY_DISABLED=1
 RUN cd apps/web && bun --bun next build
 
-FROM oven/bun:1.4.4-slim
+FROM oven/bun:1.5.0-slim
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \

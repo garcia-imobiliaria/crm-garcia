@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
 	env: {
 		CRM_VERSAO: version,
 		CRM_NOVIDADES: readFileSync(path.join(raiz, "NOVIDADES.md"), "utf8"),
+		// Vercel builds are previews and staging: they never report errors (lib/relatos-erro.ts).
+		CRM_VERCEL: process.env.VERCEL ?? "",
 	},
 	// deploy/web.Dockerfile ships .next/standalone: the server and only the files it traces.
 	output: "standalone",

@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 
+import { useRelatarErro } from "./components/useRelatarErro";
+
 /**
  * Error page of the panel, with retry and a link to the login.
  *
  * @param props - Component props.
- * @param props.error - Error thrown; not shown, the message stays generic.
+ * @param props.error - Error thrown; reported, not shown: the message stays generic.
  * @param props.reset - Renders the segment again.
  *
  * @returns The error page.
  */
-export default function Erro({ reset }: { error: Error; reset: () => void }) {
+export default function Erro({ error, reset }: { error: Error; reset: () => void }) {
+	useRelatarErro(error);
 	return (
 		<main className="p-6 max-w-xl mx-auto">
 			<h1 className="text-xl font-bold mb-3">Não foi possível carregar esta página</h1>

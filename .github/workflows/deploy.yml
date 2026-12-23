@@ -7,6 +7,7 @@
 #   segredos  SERVIDOR_SSH_CHAVE        chave privada que entra como crm no servidor (só para este fim)
 #             SERVIDOR_SSH_KNOWN_HOSTS  saída de `ssh-keyscan -t ed25519 <IP>`, conferida no servidor
 #             NEXT_PUBLIC_GOOGLE_MAPS_API_KEY e NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID (embutidos no painel)
+#             NEXT_PUBLIC_SENTRY_DSN (opcional: sem ele, os erros não vão ao Sentry; PRODUCAO.md, 2.2)
 #   variáveis SERVIDOR_IP, CRM_ORIGEM e SITE_ORIGEM (PRODUCAO.md, 2.2)
 name: Deploy
 
@@ -81,6 +82,7 @@ jobs:
             NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
             NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID }}
             NEXT_PUBLIC_SITE_URL=${{ vars.SITE_ORIGEM }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
           tags: |
             ${{ env.IMAGEM }}-web:${{ github.sha }}
             ${{ env.IMAGEM }}-web:main

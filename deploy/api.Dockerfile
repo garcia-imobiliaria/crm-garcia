@@ -2,7 +2,7 @@
 # API do CRM (Express em Bun). Contexto de build: a raiz do repositório.
 # A tag do Bun acompanha .bun-version; o build falha se as duas divergirem.
 
-FROM oven/bun:1.4.4-slim AS deps
+FROM oven/bun:1.5.0-slim AS deps
 WORKDIR /app
 COPY .bun-version package.json bun.lock ./
 RUN test "$(bun --version)" = "$(cat .bun-version)" || { echo "Atualize a imagem do Bun para $(cat .bun-version)"; exit 1; }
@@ -17,7 +17,7 @@ COPY tools/ci/package.json tools/ci/
 COPY e2e/package.json e2e/
 RUN bun install --frozen-lockfile --production --filter @crm/api
 
-FROM oven/bun:1.4.4-slim
+FROM oven/bun:1.5.0-slim
 ENV NODE_ENV=production \
     PORT=3000 \
     UPLOAD_DIR=/dados/uploads
