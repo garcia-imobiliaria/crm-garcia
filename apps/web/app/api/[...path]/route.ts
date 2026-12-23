@@ -1,10 +1,15 @@
 import { cookies } from "next/headers";
 import * as z from "zod";
 
-import { AGREEMENT_DOCUMENT_TYPES, CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
+import {
+	AGREEMENT_DOCUMENT_TYPES,
+	CONTACT_DOCUMENT_TYPES,
+	CONTACT_PHOTO_TYPES,
+	REGISTRATION_DOCUMENT_FORMATS,
+} from "@crm/shared";
 
 import { API_URL, CABECALHOS_API, COOKIE_SESSAO } from "@/lib/api-server";
-import { arquivoBinario, pdfDeContrato, ROTAS_API } from "@/lib/rotas-api";
+import { arquivoBinario, fichaPublica, pdfDeContrato, ROTAS_API } from "@/lib/rotas-api";
 
 import type { NextRequest } from "next/server";
 
@@ -51,7 +56,13 @@ async function encaminhar(
 		return json({ sucesso: true });
 	}
 	const token = jar.get(COOKIE_SESSAO)?.value;
-	if (!["login", "login/config", "esqueci-senha", "redefinir-senha"].includes(caminho) && !token)
+	// A ficha pública abre com o link, sem sessão; a API a atende fora de `/api`, sem o cookie.
+	const publico = fichaPublica(caminho);
+	if (
+		!["login", "login/config", "esqueci-senha", "redefinir-senha"].includes(caminho) &&
+		!publico &&
+		!token
+	)
 		return json({ sucesso: false, mensagem: "Faça login para continuar." }, 401);
 	let body;
 	let contentType = "application/json";
@@ -59,7 +70,9 @@ async function encaminhar(
 		["POST", "PUT"].includes(request.method) ||
 		(request.method === "DELETE" && caminho.startsWith("mapeamento/"))
 	) {
-		const documento = request.method === "POST" && caminho.endsWith("/documentos");
+		const documentoPublico = publico && caminho.includes("/documentos/");
+		const documento =
+			request.method === "POST" && (caminho.endsWith("/documentos") || documentoPublico);
 		const upload =
 			(request.method === "PUT" && caminho.endsWith("/foto")) ||
 			(request.method === "POST" && (caminho.endsWith("/fotos") || documento));
@@ -67,7 +80,8 @@ async function encaminhar(
 		// Documentos de contatos aceitam também imagens (RG, comprovantes fotografados).
 		const formatos: readonly string[] =
 			documento ?
-				caminho.startsWith("contratos/") ? AGREEMENT_DOCUMENT_TYPES
+				documentoPublico ? REGISTRATION_DOCUMENT_FORMATS
+				: caminho.startsWith("contratos/") ? AGREEMENT_DOCUMENT_TYPES
 				: caminho.startsWith("contatos/") ? CONTACT_DOCUMENT_TYPES
 				: ["application/pdf"]
 			:	CONTACT_PHOTO_TYPES;
@@ -109,23 +123,26 @@ async function encaminhar(
 	// deste painel (TRUST_PROXY).
 	const encaminhadoPara = request.headers.get("x-forwarded-for");
 	try {
-		const resposta = await fetch(`${API_URL}/api/${caminho}${new URL(request.url).search}`, {
-			method: request.method,
-			headers: {
-				...CABECALHOS_API,
-				...(encaminhadoPara ? { "X-Forwarded-For": encaminhadoPara } : {}),
-				"Content-Type": contentType,
-				"X-File-Name": request.headers.get("x-file-name") || "Documento.pdf",
-				...(token && caminho !== "login" ? { Authorization: `Bearer ${token}` } : {}),
+		const resposta = await fetch(
+			`${API_URL}${publico ? "" : "/api"}/${caminho}${new URL(request.url).search}`,
+			{
+				method: request.method,
+				headers: {
+					...CABECALHOS_API,
+					...(encaminhadoPara ? { "X-Forwarded-For": encaminhadoPara } : {}),
+					"Content-Type": contentType,
+					"X-File-Name": request.headers.get("x-file-name") || "Documento.pdf",
+					...(token && caminho !== "login" && !publico ? { Authorization: `Bearer ${token}` } : {}),
+				},
+				body,
+				cache: "no-store",
+				// A primeira conversão em PDF pelo LibreOffice leva mais que uma consulta comum.
+				signal: AbortSignal.timeout(
+					pdfDeContrato(caminho, new URL(request.url).searchParams.get("formato")) ? 180000 : 20000,
+				),
+				redirect: "error",
 			},
-			body,
-			cache: "no-store",
-			// A primeira conversão em PDF pelo LibreOffice leva mais que uma consulta comum.
-			signal: AbortSignal.timeout(
-				pdfDeContrato(caminho, new URL(request.url).searchParams.get("formato")) ? 180000 : 20000,
-			),
-			redirect: "error",
-		});
+		);
 		if (resposta.status === 204)
 			return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 		if (arquivoBinario(caminho) && resposta.ok && request.method === "GET") {

@@ -66,18 +66,19 @@ Write the test before the code, every time: **red** (write a test for the behavi
 - Check for an existing dependency or platform API before adding a package. Read a library's docs before deciding it cannot do something.
 - Pure file moves or renames: `git mv`, not read/write/delete.
 - Keep docs in sync with behavior; no speculative docs.
+- Visuals: a PR that changes what people see (panel, site, public pages, generated documents) carries screenshots at 1280 and 390 px (before and after) and, for an interaction, a GIF of at most 15 s. Make them with `bun run midia` (scripted roteiros in `e2e/roteiros`, seeded data only, never production) and publish with `bun run midia:publicar -- --pr <n>`; paste the Markdown it prints in the PR. Media live on the orphan branch `midia`, never in the code tree ([docs/qa/README.md](docs/qa/README.md), [docs/fluxos/README.md](docs/fluxos/README.md)).
 - Seeing the app: for a visual check or review, follow [docs/qa/README.md](docs/qa/README.md) (Playwright MCP over the seeded stack).
 
 ## Never
 
-- Commit `.env*` (except `.env.example`), uploads, database dumps, spreadsheets with client data, or generated output (code graphs such as `graphify-out/`, screenshots, build output).
+- Commit `.env*` (except `.env.example`), uploads, database dumps, spreadsheets with client data, or generated output (code graphs such as `graphify-out/`, screenshots, build output). The only home for screenshots and GIFs is the `midia` branch.
 - Run the Imobzi scripts in `apps/api/scripts/imobzi/` or the local-copy scripts in `apps/api/scripts/copia-local/` on real data unless asked. They change real data. Cloud environments get real data only from a local copy anonymized and checked by `apps/api/scripts/copia-local` (no real CPF, CNPJ, phone, e-mail or full name left); raw data never goes to a cloud database. The one exception is the production server, loaded once with `preparar-producao.ts` (`deploy/PRODUCAO.md` 2.7).
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues live in GitHub Issues on `NivaldoFarias/crm-garcia` (`gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues on `garcia-imobiliaria/crm-garcia` (`gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

@@ -10,7 +10,7 @@ import {
 	formOptionsResponse,
 	propertyWriteResponse,
 } from "@crm/shared";
-import { checked, item, parsed, rawData } from "@crm/testing";
+import { checked, cnpj, cpf, item, parsed, rawData } from "@crm/testing";
 
 import { como, db, ficha, idDe, novoImovel, stack } from "../support/stack";
 
@@ -425,6 +425,55 @@ test("contato compartilhado aparece aos corretores sem os dados bancários", asy
 	).dados;
 	expect(doCriador.gerenciar_acesso).toBe(true);
 	expect(doCriador.dados_bancarios?.pix).toBe("corretor@exemplo.test");
+});
+
+test("a busca encontra o contato pelo CPF ou CNPJ, com ou sem pontuação, respeitando o acesso", async () => {
+	const digitosCpf = cpf(),
+		digitosCnpj = cnpj();
+	const comMascaraCpf = `${digitosCpf.slice(0, 3)}.${digitosCpf.slice(3, 6)}.${digitosCpf.slice(6, 9)}-${digitosCpf.slice(9)}`;
+	const comMascaraCnpj = `${digitosCnpj.slice(0, 2)}.${digitosCnpj.slice(2, 5)}.${digitosCnpj.slice(5, 8)}/${digitosCnpj.slice(8, 12)}-${digitosCnpj.slice(12)}`;
+	const pessoa = await criarContato("gerente", {
+		nome: "Busca documento pessoa QA",
+		cpf: comMascaraCpf,
+		privado: false,
+	});
+	const empresa = await criarContato("gerente", {
+		nome: "Busca documento empresa QA",
+		tipo_pessoa: "juridica",
+		cnpj: digitosCnpj,
+		privado: false,
+	});
+	const reservado = await criarContato("gerente", {
+		nome: "Busca documento reservado QA",
+		cpf: digitosCpf.replace(/^\d/, (digito) => String((Number(digito) + 1) % 10)),
+	});
+	const buscar = async (perfil: "gerente" | "corretor", termo: string) =>
+		checked(
+			await como(perfil).get(`/api/contatos?busca=${encodeURIComponent(termo)}`),
+			200,
+			contactListResponse,
+		).dados.map((contato) => contato.id);
+
+	// CPF: pontuado ou só dígitos, inteiro ou parte dele, acha o mesmo contato.
+	for (const termo of [
+		comMascaraCpf,
+		digitosCpf,
+		digitosCpf.slice(2, 9),
+		comMascaraCpf.slice(0, 7),
+	])
+		expect(await buscar("gerente", termo), termo).toContain(pessoa.id);
+	// CNPJ guardado sem pontuação também é achado pelo texto pontuado e vice-versa.
+	for (const termo of [comMascaraCnpj, digitosCnpj, comMascaraCnpj.slice(0, 10)])
+		expect(await buscar("gerente", termo), termo).toContain(empresa.id);
+	expect(await buscar("gerente", digitosCpf)).not.toContain(empresa.id);
+	// Documento de outra pessoa não traz o contato.
+	expect(await buscar("gerente", digitosCnpj)).not.toContain(pessoa.id);
+	// A busca por nome continua valendo.
+	expect(await buscar("gerente", "Busca documento pessoa QA")).toContain(pessoa.id);
+	// O corretor vê o contato compartilhado, mas não o privado de outra pessoa, nem pelo CPF.
+	expect(await buscar("corretor", digitosCpf)).toContain(pessoa.id);
+	expect(await buscar("corretor", reservado.cpf ?? "")).not.toContain(reservado.id);
+	expect(await buscar("gerente", reservado.cpf ?? "")).toContain(reservado.id);
 });
 
 test("contatos completos rejeitam dados inválidos", async () => {

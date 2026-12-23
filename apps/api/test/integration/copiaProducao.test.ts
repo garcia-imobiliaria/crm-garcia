@@ -191,10 +191,18 @@ test("prepara a cópia: migrações, fotos em objetos no disco, contas importada
 		{ email: "Dono@Agencia.com.br", ativo: false },
 		{ email: "hermano@agencia.com.br", ativo: false },
 	]);
-	const { rows: restos } = await copia.query<{ cadastro: string | null; recuperacoes: number }>(
-		"SELECT to_regclass('public.cadastro_links')::text AS cadastro, (SELECT count(*)::int FROM usuario_recuperacoes) AS recuperacoes",
+	// A tabela do ramo `Cadastro` sai; a nossa, criada pelas migrações, chega vazia.
+	const { rows: restos } = await copia.query<{
+		links: number;
+		colunaNossa: number;
+		recuperacoes: number;
+	}>(
+		`SELECT (SELECT count(*)::int FROM cadastro_links) AS links,
+		 (SELECT count(*)::int FROM information_schema.columns
+		  WHERE table_name = 'cadastro_links' AND column_name = 'token_hash') AS "colunaNossa",
+		 (SELECT count(*)::int FROM usuario_recuperacoes) AS recuperacoes`,
 	);
-	expect(restos).toEqual([{ cadastro: null, recuperacoes: 0 }]);
+	expect(restos).toEqual([{ links: 0, colunaNossa: 1, recuperacoes: 0 }]);
 });
 
 test("recusa preparar de novo a mesma cópia", async () => {
@@ -313,15 +321,18 @@ test("prepara uma cópia com as migrações do ramo Cadastro até a 0015 e aplic
 
 		const { rows } = await atual.query<{
 			objetos: string | null;
-			envios: string | null;
+			envios: number;
+			colunaDoRamo: number;
 			doCadastro: number;
 		}>(
 			`SELECT to_regclass('public.objetos')::text AS objetos,
-			 to_regclass('public.cadastro_envios')::text AS envios,
+			 (SELECT count(*)::int FROM cadastro_envios) AS envios,
+			 (SELECT count(*)::int FROM information_schema.columns
+			  WHERE table_name = 'cadastro_envios' AND column_name = 'contato_criado_id') AS "colunaDoRamo",
 			 (SELECT count(*)::int FROM drizzle.__drizzle_migrations WHERE created_at = ANY($1::bigint[])) AS "doCadastro"`,
 			[cadastroAte15],
 		);
-		expect(rows).toEqual([{ objetos: "objetos", envios: null, doCadastro: 0 }]);
+		expect(rows).toEqual([{ objetos: "objetos", envios: 0, colunaDoRamo: 0, doCadastro: 0 }]);
 	} finally {
 		await atual.end();
 	}

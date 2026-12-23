@@ -82,6 +82,9 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `minuta` | draft | Word document generated from a model and a version. | `domain/contratos/minutaLocacao.ts`, `domain/contratos/minutaVenda.ts` |
 | `modelo` | model | Original Word template (`fiador`, `seguro`, `venda`, `administracao`). | `packages/domain/modelos/contratos/`, `domain/contratos/modelosContrato.ts` |
 | `modelo-base` | base model | Blank editable model of a kind, without contact or property data. | `GET /api/contratos/modelo-base`, `domain/contratos/modeloBaseContrato.ts` |
+| `documento_base` | base document | A blank approved document staff download to hand out: a base model of a contract, an autorização de venda or a ficha cadastral de locação, in Word or PDF. | `GET /api/contratos/modelo-base`, `domain/cadastro/documentos.ts` |
+| `autorizacao_venda` | sale authorization | Document in which the owner authorizes the agency to sell a property. | `packages/domain/modelos/cadastro/autorizacao-venda.docx` |
+| `ficha_cadastral` (`ficha_locacao`) | registration form | Form with the personal data and documents of a person who rents a property; the same form serves tenant and guarantor, who mark their role. | `packages/domain/modelos/cadastro/ficha-locacao.docx` |
 | `herdeiros` | heirs' sale | Sale model for a property sold by heirs (`SALE_FIELDS`). | `saleData` |
 | `pendencias` | pending items | What still blocks generating the Word and PDF of a version. | `agreementDetail` |
 | `vistoria` | inspection (`inspection.ts`) | Room-by-room checklist of a property, generated blank and attached signed. | `GET /api/contratos/:id/vistoria/:formato`, `domain/contratos/vistoria.ts`, `packages/shared/src/inspection.ts` |
@@ -102,6 +105,15 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `solicitacoes_exclusao` | deletion request (`deletion-requests.spec.ts`) | Request to delete a property, with an optional `motivo`. | `solicitacoes_exclusao` |
 | `revisao` / `decisao` | review / decision | Approval or denial by `administrador` or `gerente`. | `POST /api/solicitacoes-*/:id/revisao` |
 | `solicitante` / `revisor` | requester / reviewer | Names of the user who asked and who decided. | `editRequestRecord` |
+
+## Ficha cadastral (Cadastro)
+
+| Term (code) | English name (tests/docs) | Meaning | Where |
+| --- | --- | --- | --- |
+| `link de ficha` (`cadastro_links`) | registration link (`registration.test.ts`) | A 7-day, revocable link a team member sends to a client (a tenant, or a guarantor tied to a tenant) to fill in the ficha cadastral; only a hash of its token is stored. | `cadastro_links`, `contracts/registration.ts`, `domain/cadastro/` |
+| `ficha cadastral` | registration form | The personal data and documents (identity, proof of address, income tax, marriage certificate) a client sends, with the spouse's when married or in a stable union. | `/cadastro/publico/[token]`, `/publico/cadastros/:token` |
+| `envio` (`cadastro_envios`) | submission (`registrationSubmissionRecord`) | What a client filled in through a link: a `rascunho` until sent, then `pendente`, `aprovado` or `rejeitado`. | `cadastro_envios`, `/cadastro`, `/api/cadastro/envios` |
+| `revisao` de um envio | submission review | Approving creates or updates the contact (and spouse) with its documents; rejecting closes it. Thirty days after the review (or after the link ended, for a draft) the retention job deletes the envio's files and clears its `dados`, keeping status, dates and reviewer. Same CPF or CNPJ as a contact is a duplicate that only `administrador` or `gerente` resolve, choosing the contact and the right value of each field that differs. | `POST /api/cadastro/envios/:id/revisao`, `domain/cadastro/revisao.ts` |
 
 ## Users and roles (Usuários e perfis)
 

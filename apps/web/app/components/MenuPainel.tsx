@@ -5,15 +5,18 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { NOMES_PERFIS } from "@/lib/perfis";
 import { VERSAO } from "@/lib/versao";
 
 import Sair from "./Sair";
+import SeletorTema from "./SeletorTema";
 import { retornoCatalogo } from "./VoltarImoveis";
 
 import type { MouseEvent } from "react";
 
 import type { Perfil } from "@crm/shared";
 
+import type { Tema } from "@/lib/tema";
 import type { Usuario } from "@/lib/tipos";
 
 type ItemMenu = [href: string, rotulo: string, desenho: string];
@@ -26,6 +29,7 @@ type ItemMenu = [href: string, rotulo: string, desenho: string];
  * @param props.perfil - Role of the user.
  * @param props.pendentes - Pending edit requests.
  * @param props.exclusoes - Pending deletion requests.
+ * @param props.tema - Colour theme chosen in this browser.
  *
  * @returns The rendered element.
  */
@@ -34,11 +38,13 @@ export default function MenuPainel({
 	perfil,
 	pendentes,
 	exclusoes,
+	tema,
 }: {
 	usuario: Usuario;
 	perfil: Perfil;
 	pendentes: number;
 	exclusoes: number;
+	tema: Tema;
 }) {
 	const pathname = usePathname();
 	const router = useRouter();
@@ -66,13 +72,6 @@ export default function MenuPainel({
 			router.push(retornoCatalogo());
 		}
 	}
-	const perfis: Record<Perfil, string> = {
-		administrador: "Administrador",
-		gerente: "Gerente",
-		corretor: "Corretor",
-		marketing: "Marketing",
-		financeiro: "Financeiro",
-	};
 	const gestor = ["administrador", "gerente"].includes(perfil);
 	const itens: ItemMenu[] = [
 		["/", "Imóveis", "M3 10l9-7 9 7v10H3z M9 20v-7h6v7"],
@@ -86,9 +85,10 @@ export default function MenuPainel({
 				["/contratos", "Contratos", "M5 3h10l4 4v14H5z M9 11h6 M9 15h6"],
 				["/mapeamento", "Mapeamento", "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"],
 				["/arquivo", "Arquivo", "M3 6h18v15H3z M3 3h18v3 M9 11h6"],
+				["/cadastro", "Cadastro", "M6 3h9l3 3v15H6z M9 11h6 M9 15h6"],
 				[
 					gestor ? "/administracao" : "/solicitacoes",
-					gestor ? perfis[perfil] : "Minhas solicitações",
+					gestor ? NOMES_PERFIS[perfil] : "Minhas solicitações",
 					"M4 5h16v14H4z M8 9h8 M8 13h5",
 				],
 			] satisfies ItemMenu[])
@@ -113,11 +113,18 @@ export default function MenuPainel({
 					Garcia<small>GESTÃO IMOBILIÁRIA</small>
 				</span>
 			</Link>
+			<Link
+				href="/novidades"
+				className="crm-versao"
+				aria-current={pathname === "/novidades" ? "page" : undefined}
+			>
+				v{VERSAO}
+			</Link>
 			<div className="crm-sidebar-profile">
 				<span className="crm-avatar">{usuario.nome.slice(0, 2).toUpperCase()}</span>
 				<div>
 					<strong>{usuario.nome}</strong>
-					<small>{perfis[perfil]}</small>
+					<small>{NOMES_PERFIS[perfil]}</small>
 				</div>
 			</div>
 			<p className="crm-menu-label">ESPAÇO DE TRABALHO</p>
@@ -160,15 +167,8 @@ export default function MenuPainel({
 				<Link href="/site" target="_blank">
 					Abrir site público ↗
 				</Link>
-				<span className="crm-dot" /> Ambiente local
+				<SeletorTema inicial={tema} />
 				<Sair />
-				<Link
-					href="/novidades"
-					className="crm-versao"
-					aria-current={pathname === "/novidades" ? "page" : undefined}
-				>
-					v{VERSAO}
-				</Link>
 			</div>
 		</aside>
 	);

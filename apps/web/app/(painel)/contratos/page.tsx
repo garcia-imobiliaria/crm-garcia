@@ -10,6 +10,7 @@ import {
 } from "@crm/shared";
 
 import ContratosPainel from "@/app/components/ContratosPainel";
+import DownloadContratoBase from "@/app/components/DownloadContratoBase";
 import VistoriaEditor from "@/app/components/VistoriaEditor";
 import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 
@@ -68,11 +69,11 @@ export default async function Contratos({
 				await buscarApiObrigatoria("/caracteristicas", featureCatalogResponse)
 			:	null;
 		return (
-			<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
+			<main className="min-h-screen bg-(--fundo-f9fafb) p-4 sm:p-8">
 				<Link href={retorno} className="crm-back-link">
 					← Voltar ao contrato
 				</Link>
-				<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">
+				<h1 className="text-2xl font-bold text-(--texto-1e2939) mt-2 mb-6">
 					Características para vistoria
 				</h1>
 				{catalogo && propriedade ?
@@ -135,6 +136,9 @@ export default async function Contratos({
 						>
 							Configuração padrão
 						</Link>
+					)}
+					{gestor && modalidade !== "temporada" && (
+						<DownloadContratoBase key={modalidade ?? "todos"} modalidade={modalidade} />
 					)}
 					{modalidade && (
 						<>

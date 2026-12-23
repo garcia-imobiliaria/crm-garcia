@@ -51,3 +51,6 @@ graphify-out/
 # User specific
 .dotfiles
 .config
+# Roteiros de mídia (bun run midia): capturas locais, publicadas na branch midia.
+e2e/midia-saida/
+e2e/midia-bruto/

@@ -4,6 +4,33 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- Cadastro page: administrators, managers and brokers create revocable 7-day links (tenant, or guarantor tied to a tenant) that clients open without an account to fill in the ficha cadastral, attach documents and send it. The team reviews each envio: approving creates the contact (and spouse) with its documents; management resolves duplicate CPF or CNPJ contacts and conflicting values; brokers see only their own links and envios. Public routes are rate limited per IP and per link, check files by their content (10 MB) and a job deletes the files and clears the typed personal data of rejected and approved envios and of abandoned drafts (link expired or revoked) 30 days later, keeping status, dates and reviewer.
+- The contacts search also matches CPF and CNPJ, with or without punctuation.
+- The nationality of a contact and of a contract party is a searchable list of suggestions that also accepts any other text.
+- Linking a spouse in the contact editor works like in the contracts: pick a registered person without a spouse, or register a new one by name and link them at once.
+- The base-document download on the Contratos screen ("Download de documentos base") also serves the autorização de venda and the ficha de locação (tenant or guarantor), in Word or PDF, filtered by modality. `GET /contratos/modelo-base` takes `tipo=autorizacao_venda|ficha_locacao` and `formato=docx|pdf`.
+- Dark theme for the panel and the sign-in pages, with a System / Light / Dark switch in the side menu; System follows the operating system and is the default. The choice is kept per browser (`tema` cookie). The public site stays light.
+- Administrators manage the team on the new Usuários page (Administração → Usuários): see every account with its role and status, change a name or role, and deactivate or reactivate an account. A deactivated account is signed out at once and can no longer sign in; reactivating it does not revive old sessions. An administrator cannot deactivate or demote their own account. `GET /api/usuarios` and `PUT /api/usuarios/:id`.
+
+### Changed
+
+- New simplified Garcia logo in the panel (side menu, login, password recovery, channel icon) and in the header of the public site.
+- The side menu shows the CRM version right below the brand, on phones too, without a background until hovered or focused, and no longer shows the "Ambiente local" label.
+- The arrows of "Filtros avançados" (panel) and "A empresa" (site) are drawn instead of typed, turn up when open and are no longer read out by screen readers.
+- The repository moved to `garcia-imobiliaria/crm-garcia` and is public; production images are published under `ghcr.io/garcia-imobiliaria/crm-garcia`.
+
+### Fixed
+
+- The contact editor no longer offers a company or someone who already has a spouse as a spouse, and a contact with a spouse shows who it is instead of failing on a second link. The API now refuses a spouse link that involves a company (400).
+
+### Changed
+
+- The local-copy scripts no longer treat the Cadastro branch tables as a special case; the new cadastro tables are anonymized like contacts.
+
 ## [0.2.5] - 2026-12-18
 
 ### Added
@@ -104,10 +131,11 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
-[0.2.5]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.5
-[0.2.4]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.4
-[0.2.3]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.3
-[0.2.2]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.2
-[0.2.1]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.1
-[0.2.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.2.0
-[0.1.0]: https://github.com/NivaldoFarias/crm-garcia/releases/tag/v0.1.0
+[0.3.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.0
+[0.2.5]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.5
+[0.2.4]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.4
+[0.2.3]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.3
+[0.2.2]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.2
+[0.2.1]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.1
+[0.2.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.0
+[0.1.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.1.0

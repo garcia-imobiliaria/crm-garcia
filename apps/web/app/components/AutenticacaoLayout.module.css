@@ -1,16 +1,17 @@
 /* ALTERE AS CORES DE LOGIN/RECUPERAÇÃO DE SENHA AQUI. Compartilhado entre LoginForm e RecuperarSenhaForm. */
 .page {
-	--login-fundo: #858783;
-	--login-card: #f5f0e6;
-	--login-campo: #faf6ee;
-	--login-texto: #30382e;
-	--login-secundario: #64685f;
-	--login-borda: #c7c4b8;
-	--login-verde: #217924;
-	--login-verde-hover: #1c6b20;
-	--login-botao-texto: #ffffff;
-	--login-erro: #a12727;
-	--login-erro-fundo: #fff0ed;
+	--login-fundo: var(--fundo-858783);
+	--login-card: var(--fundo-f5f0e6);
+	--login-campo: var(--fundo-faf6ee);
+	--login-texto: var(--texto-30382e);
+	--login-secundario: var(--texto-64685f);
+	--login-borda: var(--borda-c7c4b8);
+	--login-verde: var(--fundo-217924);
+	--login-verde-texto: var(--texto-217924);
+	--login-verde-hover: var(--fundo-1c6b20);
+	--login-botao-texto: var(--texto-ffffff);
+	--login-erro: var(--texto-a12727);
+	--login-erro-fundo: var(--fundo-fff0ed);
 	min-height: 100dvh;
 	display: flex;
 	align-items: center;
@@ -25,7 +26,7 @@
 	padding: 36px;
 	border-radius: 20px;
 	background: var(--login-card);
-	box-shadow: 0 12px 36px #00000014;
+	box-shadow: 0 12px 36px var(--sombra-00000014);
 }
 /* Antes: 100% da largura interna. Agora: 75% (redução de 25%). */
 .logo {
@@ -71,7 +72,7 @@
 	border-color: var(--login-erro);
 }
 .page :focus-visible {
-	outline: 2px solid var(--login-verde);
+	outline: 2px solid var(--login-verde-texto);
 	outline-offset: 3px;
 }
 .olho {
@@ -108,7 +109,7 @@
 	margin: -2px 0 24px;
 }
 .link {
-	color: var(--login-verde);
+	color: var(--login-verde-texto);
 	text-decoration: underline;
 	text-underline-offset: 3px;
 	cursor: pointer;
@@ -151,8 +152,8 @@
 	margin-bottom: 6px;
 }
 .mensagem {
-	color: #1d5c1f;
-	background: #eaf5ea;
+	color: var(--texto-1d5c1f);
+	background: var(--fundo-eaf5ea);
 	border-radius: 8px;
 	padding: 14px;
 	font-size: 14px;

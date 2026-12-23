@@ -46,7 +46,7 @@ export default function HistoricoLocal({ local, fechar }: { local: string; fecha
 	const atual = carga?.local === local ? carga : null;
 	const eventos = atual?.eventos ?? [];
 	return (
-		<aside aria-label="Histórico do local" className="rounded border bg-white p-4">
+		<aside aria-label="Histórico do local" className="rounded border bg-(--fundo-ffffff) p-4">
 			<button onClick={fechar}>Fechar histórico</button>
 			<h2>{eventos[0]?.titulo || "Histórico do local"}</h2>
 			{atual?.erro || (!eventos.length && "Carregando negócios…")}

@@ -113,7 +113,7 @@ export default function CaracteristicasCampos({
 			{incompatibilidades.length > 0 && (
 				<div
 					role="alert"
-					className="bg-amber-50 text-amber-950 border border-amber-300 rounded p-3 mb-4"
+					className="bg-(--fundo-fffbeb) text-(--texto-461901) border border-(--borda-fed341) rounded p-3 mb-4"
 				>
 					<p className="font-semibold">Revise as características antes de salvar</p>
 					<p className="text-sm">
@@ -136,7 +136,9 @@ export default function CaracteristicasCampos({
 						<summary className="font-semibold cursor-pointer">{titulo}</summary>
 						{grupos.map((grupo) => (
 							<div key={grupo} className="mb-3 last:mb-0">
-								<p className="text-xs uppercase tracking-wide text-gray-500 mb-2">{grupo}</p>
+								<p className="text-xs uppercase tracking-wide text-(--texto-6a7282) mb-2">
+									{grupo}
+								</p>
 								<div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
 									{visiveis
 										.filter((caracteristica) => caracteristica.grupo === grupo)
@@ -145,7 +147,7 @@ export default function CaracteristicasCampos({
 											return (
 												<label
 													key={caracteristica.codigo}
-													className={`flex items-start gap-2 text-sm rounded p-2 ${motivo ? "bg-amber-50 text-amber-950" : "hover:bg-gray-50"}`}
+													className={`flex items-start gap-2 text-sm rounded p-2 ${motivo ? "bg-(--fundo-fffbeb) text-(--texto-461901)" : "hover:bg-(--fundo-f9fafb)"}`}
 												>
 													<input
 														type="checkbox"
@@ -202,7 +204,7 @@ export default function CaracteristicasCampos({
 				);
 			})}
 			{!catalogo.dados.length && (
-				<p role="status" className="text-gray-600">
+				<p role="status" className="text-(--texto-4a5565)">
 					Nenhuma característica disponível no catálogo.
 				</p>
 			)}

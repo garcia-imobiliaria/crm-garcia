@@ -1,7 +1,7 @@
 {
 	"name": "crm-garcia",
-	"version": "0.2.5",
-	"homepage": "https://github.com/NivaldoFarias/crm-garcia",
+	"version": "0.3.0",
+	"homepage": "https://github.com/garcia-imobiliaria/crm-garcia",
 	"private": true,
 	"engines": {
 		"bun": ">=1.4.4"
@@ -26,6 +26,8 @@
 		"test:smoke": "bun run build && bun run --filter @crm/api test:smoke",
 		"test:e2e": "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=e2e-mapa-local bun run build && bun run --filter @crm/e2e test:e2e",
 		"test:ambiente": "bun run --filter @crm/api test:ambiente",
+		"midia": "bun tools/ci/src/cli/midia.ts",
+		"midia:publicar": "bun tools/ci/src/cli/midia-publicar.ts",
 		"format": "bun fmt --no-script",
 		"format:check": "bun fmt --no-script --check",
 		"release:prepare": "bun tools/ci/src/cli/prepare-release.ts",

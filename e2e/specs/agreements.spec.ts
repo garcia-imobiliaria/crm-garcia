@@ -199,7 +199,9 @@ test("corretor prepara o contrato mas não baixa nem configura", async ({ page }
 	await page.goto("/contratos?modalidade=locacao");
 	await expect(page.getByRole("heading", { name: "Contratos · Locação" })).toBeVisible();
 	await expect(page.getByRole("link", { name: "Configuração padrão" })).toBeHidden();
-	await expect(page.getByRole("combobox", { name: "Contrato base", exact: true })).toBeHidden();
+	await expect(
+		page.getByRole("combobox", { name: "Download de documentos base", exact: true }),
+	).toBeHidden();
 	await page.goto("/contratos/configuracao");
 	await expect(page.getByRole("status")).toContainText("não tem permissão");
 });
@@ -235,7 +237,7 @@ test("gestão altera a configuração padrão e baixa um modelo base", async ({ 
 	await expect(page.getByRole("heading", { name: "Configuração padrão" })).toBeVisible();
 	await expectAccessible(page);
 	await page.goto(`/contratos?modalidade=locacao&contrato=${contrato.id}`);
-	const modelo = page.getByRole("combobox", { name: "Contrato base", exact: true });
+	const modelo = page.getByRole("combobox", { name: "Download de documentos base", exact: true });
 	await expect(modelo).toBeVisible();
 	await expect(
 		page.getByRole("button", { name: /Download contrato base|Download Word/ }),
@@ -260,6 +262,39 @@ test("gestão altera a configuração padrão e baixa um modelo base", async ({ 
 	const download = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Download", exact: true }).click();
 	expect((await download).suggestedFilename()).toBe("Contrato base - Locação seguro-fiança.docx");
+});
+
+test("documentos base filtram pela modalidade e baixam a autorização e a ficha", async ({
+	page,
+}) => {
+	test.setTimeout(60_000);
+	await entrar(page, "gerente");
+	const documentoBase = () =>
+		page.getByRole("combobox", { name: "Download de documentos base", exact: true });
+	const formato = () => page.getByRole("combobox", { name: "Formato do documento base" });
+	const baixar = async () => {
+		const download = page.waitForEvent("download");
+		await page.getByRole("button", { name: "Download", exact: true }).click();
+		return (await download).suggestedFilename();
+	};
+	await page.goto("/contratos?modalidade=locacao");
+	await expect(documentoBase()).toBeVisible();
+	await expect(formato()).toBeHidden();
+	await expect(documentoBase().getByRole("option", { name: "Autorização de venda" })).toHaveCount(
+		0,
+	);
+	await documentoBase().selectOption("ficha_locacao");
+	await expect(formato()).toBeVisible();
+	expect(await baixar()).toBe("Ficha de cadastro de locação.docx");
+	await formato().selectOption("pdf");
+	expect(await baixar()).toBe("Ficha de cadastro de locação.pdf");
+	await page.goto("/contratos?modalidade=venda");
+	await expect(documentoBase().getByRole("option", { name: "Ficha cadastral" })).toHaveCount(0);
+	await documentoBase().selectOption("autorizacao_venda");
+	expect(await baixar()).toBe("Autorização de venda.docx");
+	await formato().selectOption("pdf");
+	expect(await baixar()).toBe("Autorização de venda.pdf");
+	await expectAccessible(page);
 });
 
 test("contrato externo de temporada: anexa o PDF e aparece na lista com o PDF para visualizar", async ({

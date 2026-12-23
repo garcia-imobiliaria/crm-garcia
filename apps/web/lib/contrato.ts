@@ -1,4 +1,5 @@
 import { mascaraTelefone } from "./contato";
+import { ajustarNacionalidade } from "./nacionalidade";
 
 import type { AgreementParty, ContactDetail, LeaseData } from "@crm/shared";
 
@@ -187,33 +188,6 @@ export function estadoCivilValor(valor: string): string {
 			:	normalizado.startsWith(chave.slice(0, -1)),
 		)?.[0] ?? ""
 	);
-}
-
-/**
- * Nacionalidade padrão do tratamento.
- *
- * @param tratamento - `masculino` ou `feminino`.
- *
- * @returns "Brasileiro", "Brasileira" ou vazio.
- */
-function nacionalidadePadrao(tratamento: string): string {
-	return (
-		tratamento === "feminino" ? "Brasileira"
-		: tratamento === "masculino" ? "Brasileiro"
-		: ""
-	);
-}
-
-/**
- * Ajusta a nacionalidade ao tratamento, sem sobrescrever outra digitada.
- *
- * @param valor - Nacionalidade atual.
- * @param tratamento - Tratamento escolhido.
- *
- * @returns A nacionalidade ajustada.
- */
-export function ajustarNacionalidade(valor: string, tratamento: string): string {
-	return !valor || /^brasileir[oa]$/i.test(valor.trim()) ? nacionalidadePadrao(tratamento) : valor;
 }
 
 /**

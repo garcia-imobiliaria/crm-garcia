@@ -48,7 +48,7 @@ export default async function PaginaNovoImovel({
 	]);
 	if (!catalogo) throw new Error("Catálogo de características indisponível.");
 	return (
-		<main className="min-h-screen bg-gray-50 p-4 sm:p-8">
+		<main className="min-h-screen bg-(--fundo-f9fafb) p-4 sm:p-8">
 			{typeof consulta.area === "string" && /^[a-f0-9-]{36}$/i.test(consulta.area) ?
 				<Link
 					className="crm-secondary crm-back-button"
@@ -57,7 +57,7 @@ export default async function PaginaNovoImovel({
 					← Voltar para ficha da Área
 				</Link>
 			:	<VoltarImoveis />}
-			<h1 className="text-2xl font-bold text-gray-800 mt-2 mb-6">Novo imóvel</h1>
+			<h1 className="text-2xl font-bold text-(--texto-1e2939) mt-2 mb-6">Novo imóvel</h1>
 			<ImovelForm
 				catalogo={catalogo}
 				opcoes={opcoes ?? {}}

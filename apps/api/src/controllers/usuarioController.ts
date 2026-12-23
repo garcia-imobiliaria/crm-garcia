@@ -4,10 +4,11 @@ import { ErroDominio } from "@crm/domain/src/comum/erros";
 import * as usuarios from "@crm/domain/src/usuarios/servico";
 
 import { segredoJwt } from "../configuracao";
+import { parametro } from "../validacoes/parametros";
 
-import { comoErro, usuarioDe } from "./erros";
+import { comoErro, tratarErroDominio, usuarioDe } from "./erros";
 
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 
 /**
  * Responde um erro de domínio; credenciais inválidas levam a lista de mensagens do formulário.
@@ -74,4 +75,35 @@ async function login(req: Request, res: Response) {
 	}
 }
 
-export { criarUsuario, login };
+/**
+ * GET /usuarios: todas as contas, para o administrador.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados.
+ */
+async function listarUsuarios(req: Request, res: Response, next: NextFunction) {
+	try {
+		res.json({ sucesso: true, dados: await usuarios.listarUsuarios(usuarioDe(req)) });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+/**
+ * PUT /usuarios/:id: altera nome, perfil e situação de uma conta (somente administradores).
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados.
+ */
+async function alterarUsuario(req: Request, res: Response, next: NextFunction) {
+	try {
+		const dados = await usuarios.alterarUsuario(usuarioDe(req), parametro(req, "id"), req.body);
+		res.json({ sucesso: true, dados });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+export { alterarUsuario, criarUsuario, listarUsuarios, login };

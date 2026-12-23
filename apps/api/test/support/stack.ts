@@ -79,7 +79,12 @@ export interface ObjetoGuardado {
  * @returns The object, or `undefined` when the row or its object is gone.
  */
 export async function objetoDe(
-	tabela: "imovel_documentos" | "contato_documentos" | "contato_fotos" | "contrato_documentos",
+	tabela:
+		| "imovel_documentos"
+		| "contato_documentos"
+		| "contato_fotos"
+		| "contrato_documentos"
+		| "cadastro_documentos",
 	coluna: "id" | "contato_id",
 	valor: string,
 ): Promise<ObjetoGuardado | undefined> {

@@ -8,6 +8,7 @@ import { acknowledgement, contactDetailResponse, contactListResponse } from "@cr
 import { enviarApi } from "@/lib/api-client";
 
 import { mensagemDeErro } from "./tipos";
+import VinculoConjuge from "./VinculoConjuge";
 
 import type { ContactRelation } from "@crm/shared";
 
@@ -75,7 +76,7 @@ export default function RelacoesContato({
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
 	useEffect(() => {
-		if (!editar || !tipo || busca.trim().length < 2) return;
+		if (!editar || !tipo || tipo === "conjuge" || busca.trim().length < 2) return;
 		let ativo = true;
 		const temporizador = setTimeout(() => {
 			const buscarContatos = async () => {
@@ -85,14 +86,8 @@ export default function RelacoesContato({
 						contactListResponse,
 						{ method: "GET" },
 					);
-					// Cada pessoa tem um único cônjuge: quem já tem não é oferecido.
 					if (ativo)
-						setOpcoes(
-							(resposta?.dados ?? []).filter(
-								(contato) =>
-									contato.id !== contatoId && (tipo !== "conjuge" || !contato.possui_conjuge),
-							),
-						);
+						setOpcoes((resposta?.dados ?? []).filter((contato) => contato.id !== contatoId));
 				} catch (erro) {
 					if (ativo) setErro(mensagemDeErro(erro));
 				}
@@ -168,7 +163,14 @@ export default function RelacoesContato({
 								))}
 							</select>
 						</label>
-						{tipo && (
+						{tipo === "conjuge" ?
+							<VinculoConjuge
+								contatoId={contatoId}
+								relacoes={relacoes}
+								ocupado={busy}
+								vincular={(conjugeId) => salvar(conjugeId, "conjuge")}
+							/>
+						: tipo ?
 							<>
 								<label className="crm-field">
 									Buscar pessoa ou empresa
@@ -196,12 +198,12 @@ export default function RelacoesContato({
 									</select>
 								</label>
 							</>
-						)}
+						:	null}
 					</div>
 					<button
 						type="button"
 						className="crm-secondary"
-						disabled={busy || !tipo || !selecionado}
+						disabled={busy || !tipo || tipo === "conjuge" || !selecionado}
 						onClick={() => {
 							if (tipo) void salvar(selecionado, tipo);
 						}}
