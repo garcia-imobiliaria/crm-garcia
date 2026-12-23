@@ -6703,7 +6703,12 @@ button:disabled {
 .crm-painel .crm-topbar + main {
 	margin-left: var(--largura-menu);
 	margin-right: 0;
-	transition: margin-left 0.2s linear;
+}
+/* Só o recolher anima: ao estreitar a janela, a margem some de uma vez. */
+@media (min-width: 768px) {
+	.crm-painel .crm-topbar + main {
+		transition: margin-left 0.2s linear;
+	}
 }
 .crm-menu-topo {
 	position: relative;

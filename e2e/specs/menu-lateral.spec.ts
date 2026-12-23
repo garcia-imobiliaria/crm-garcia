@@ -76,3 +76,19 @@ test.describe("celular", () => {
 		await expect(gaveta).toBeHidden();
 	});
 });
+
+test("ao estreitar a janela até a largura de celular, a página não passa da tela", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await entrar(page, "gerente");
+	await expect(page.getByRole("button", { name: "Recolher menu lateral" })).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 });
+	// Logo após a troca, sem esperar animação: o conteúdo já começa na borda.
+	expect(
+		await page.evaluate(() => ({
+			largura: document.documentElement.scrollWidth,
+			inicio: document.querySelector("main")?.getBoundingClientRect().left,
+		})),
+	).toEqual({ largura: 390, inicio: 0 });
+});
