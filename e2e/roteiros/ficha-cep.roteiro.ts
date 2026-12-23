@@ -18,7 +18,9 @@ test("ficha cadastral: o CEP preenche o endereço", async ({ page }) => {
 	await expect(endereco).toBeVisible();
 	await page.goto(await endereco.inputValue());
 	const cep = page.getByLabel("CEP");
-	await cep.evaluate((campo) => campo.scrollIntoView({ block: "center" }));
+	await cep.evaluate((campo) => {
+		campo.scrollIntoView({ block: "center" });
+	});
 	await cep.pressSequentially("58039000");
 	await page.waitForTimeout(1200);
 	await capturar(page, "endereço pelo CEP");
