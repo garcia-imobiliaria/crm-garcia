@@ -13,3 +13,17 @@ Status: on 2026-11-24 the user asked for versions below 1.0.0 and for the releas
 1. On a branch from `dev`: `bun run release:prepare minor` (or `patch`). It bumps the version and dates the Unreleased section of `CHANGELOG.md` and `NOVIDADES.md`. Merge it into `dev`.
 2. Open the `dev` → `main` pull request titled `release X.Y.Z`. CI fails if the version has no dated section, entries or link in the changelog, or no dated section in `NOVIDADES.md`.
 3. Merge it with a merge commit. `.github/workflows/release.yml` tags the merge as `vX.Y.Z` and publishes the section as a GitHub Release. A merge that does not change the version publishes nothing.
+
+## Runtime and framework upgrades
+
+Decided on 2026-12-23. A pull request that changes the Bun version (`.bun-version`), or the major or minor version of Next.js, React or PostgreSQL, carries a before/after table from `bun run bench`. Other dependency updates don't.
+
+`bun run bench` (`tools/ci/src/cli/bench.ts`) builds the panel and starts the seeded test stack with the Bun that runs it. It then measures the build, the start until the panel answers, the memory of the stack's processes before and after load, and the p50/p95 of sequential requests to a few routes signed in as the administrator. It needs Linux and `bun run db:up`, and it runs locally only, because shared CI runners vary too much between runs. Run it three times on each side and compare the medians:
+
+```bash
+<old bun> tools/ci/src/cli/bench.ts medir --rodadas 3 --saida antes.json
+bun tools/ci/src/cli/bench.ts medir --rodadas 3 --saida depois.json
+bun tools/ci/src/cli/bench.ts comparar antes.json depois.json   # Markdown table for the PR
+```
+
+For a Bun upgrade, the old binary comes from `npm install --prefix <dir> bun@<old version>`. For a framework upgrade, run the same Bun on both branches. Name the machine in the pull request.

@@ -16,7 +16,7 @@ Painel interno em Next.js/React, API Express e PostgreSQL. O módulo atual cobre
 
 ## Ambiente local
 
-Pré-requisitos: Bun 1.4.4 ou superior e PostgreSQL 14 ou superior. Para subir o banco sem instalá-lo, use Docker com `bun run db:up`. A API e o painel são TypeScript; `bun run check` faz a checagem de tipos dos dois.
+Pré-requisitos: Bun 1.5.0 ou superior e PostgreSQL 14 ou superior. Para subir o banco sem instalá-lo, use Docker com `bun run db:up`. A API e o painel são TypeScript; `bun run check` faz a checagem de tipos dos dois.
 
 1. Na raiz do repositório, instale as dependências com `bun install` (workspaces Bun, um único `bun.lock`).
 2. Para uma instalação nova, copie `apps/api/.env.example` para `apps/api/.env`. Preencha banco, senha e `JWT_SECRET`. Gere o segredo, por exemplo, com `bun -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Não sobrescreva um `.env` já configurado.

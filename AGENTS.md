@@ -35,6 +35,7 @@ Bun (version in `.bun-version`) is the runtime and package manager, with workspa
 | `bun run test:smoke` | Built panel + API over HTTP (builds first, needs `db:up`) |
 | `bun run test:e2e` | Playwright browser flows (builds first, needs `db:up`) |
 | `bun run test:ambiente` | Built panel with seeded data on http://localhost:3201 for looking at the app ([docs/qa/README.md](docs/qa/README.md)) |
+| `bun run bench` | Before/after numbers for a runtime or framework upgrade (needs `db:up`; [releases.md](docs/plan/decisions/releases.md)) |
 | `bun run release:prepare minor` | Bump the version (below 1.0.0) and date the changelog and `NOVIDADES.md` ([releases.md](docs/plan/decisions/releases.md)) |
 | `bun run db:migrate` | Apply pending migrations (an empty database gets the whole schema) |
 | `bun run db:generate` | Generate the SQL migration for a schema change in `packages/database/src/schema` |
@@ -63,6 +64,7 @@ Write the test before the code, every time: **red** (write a test for the behavi
 - API layering: routes wire HTTP, controllers parse requests and shape responses, services hold business rules, SQL stays parameterized.
 - API errors use `{ sucesso: false, mensagem }`. Handle errors at the boundary; do not catch just to log and rethrow.
 - Readable code, enforced in every workspace by the root `eslint.config.mjs`: names of at least three characters that say what the value is (`evento`, not `e`; `contato`, not `c`; `ctx`, `req`, `res`, `id`, `db` are fine), no index loops when an array method or `for...of` reads better, `async`/`await` with `try`/`catch` instead of `.then()`/`.catch()` chains, `catch (erro)` (or `falha` where `erro` is already a React state), named columns instead of `SELECT *`. `eslint-disable` comments are ignored and reported.
+- Upgrading Bun, or Next.js, React or PostgreSQL by a major or minor version: the PR carries the `bun run bench` before/after table ([releases.md](docs/plan/decisions/releases.md), Runtime and framework upgrades).
 - Check for an existing dependency or platform API before adding a package. Read a library's docs before deciding it cannot do something.
 - Pure file moves or renames: `git mv`, not read/write/delete.
 - Keep docs in sync with behavior; no speculative docs.
