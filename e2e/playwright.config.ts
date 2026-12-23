@@ -61,6 +61,24 @@ function projetosDeMidia(): Project[] {
 	];
 }
 
+/**
+ * Projetos que abrem todas as páginas devagar, em cada largura e tema, atrás de defeitos de
+ * carregamento. Só existem com `E2E_NOTURNO=1` (definido pelo workflow Nightly).
+ *
+ * @returns Os quatro projetos; nenhum fora da rodada da noite.
+ */
+function projetosNoturnos(): Project[] {
+	if (process.env.E2E_NOTURNO !== "1") return [];
+	return Object.entries(TELAS_DE_MIDIA).flatMap(([tela, viewport]) =>
+		(["dark", "light"] as const).map((colorScheme) => ({
+			name: `noturno-${tela}-${colorScheme}`,
+			testDir: "noturnas",
+			timeout: 240_000,
+			use: { ...devices["Desktop Chrome"], viewport, colorScheme },
+		})),
+	);
+}
+
 export default defineConfig({
 	testDir: "specs",
 	// Cada worker sobe o próprio ambiente de teste (fixture `servidor` em fixtures.ts), na porta
@@ -86,5 +104,6 @@ export default defineConfig({
 			use: { ...devices["Desktop Chrome"], colorScheme: "dark" },
 		},
 		...projetosDeMidia(),
+		...projetosNoturnos(),
 	],
 });
