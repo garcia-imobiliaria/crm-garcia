@@ -70,7 +70,7 @@ export default function ListaLinksFicha({
 						<li key={link.id}>
 							<span>
 								<strong>{link.papel === "fiador" ? "Fiador" : "Locatário"}</strong>
-								{link.modalidade && ` (${GARANTIA[link.modalidade]})`}
+								{link.papel === "locatario" && link.modalidade && ` (${GARANTIA[link.modalidade]})`}
 								{link.contato_nome && ` · ${link.contato_nome}`}
 								{link.locatario_nome && ` de ${link.locatario_nome}`}
 								{" · "}

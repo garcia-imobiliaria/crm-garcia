@@ -264,7 +264,13 @@ test("a equipe cria e copia links pelo contato, também depois de recarregar a p
 	const secao = page.getByRole("region", { name: "Ficha cadastral" });
 	await expect(secao.getByText("Nenhum link criado ainda.")).toBeVisible();
 	await secao.getByLabel("Garantia do locatário").selectOption("caucao");
-	await secao.getByRole("button", { name: "Criar link para este contato" }).click();
+	const criar = secao.getByRole("button", { name: "Criar link para este contato" });
+	const caixaDoCampo = await secao.getByLabel("Garantia do locatário").boundingBox();
+	const caixaDoBotao = await criar.boundingBox();
+	expect(
+		(caixaDoBotao?.y ?? 0) - ((caixaDoCampo?.y ?? 0) + (caixaDoCampo?.height ?? 0)),
+	).toBeGreaterThanOrEqual(12);
+	await criar.click();
 	await expect(secao.getByRole("listitem")).toHaveCount(1);
 	await secao.getByRole("button", { name: "Criar link do fiador" }).click();
 	await expect(secao.getByRole("listitem")).toHaveCount(2);

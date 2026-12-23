@@ -61,39 +61,41 @@ export default function FichaCadastralContato({
 	return (
 		<section className="crm-sheet" aria-labelledby={titulo}>
 			<h2 id={titulo}>Ficha cadastral</h2>
-			{!empresa && (
-				<>
-					<p className="crm-muted">
-						Envie um link para esta pessoa preencher os dados e anexar os documentos. Depois de
-						aprovada, a ficha completa este contato.
-					</p>
-					<SeletorGarantia valor={garantia} aoEscolher={setGarantia} />
-				</>
-			)}
-			<div className="crm-actions">
+			<div className="grid gap-4">
 				{!empresa && (
+					<>
+						<p className="crm-muted">
+							Envie um link para esta pessoa preencher os dados e anexar os documentos. Depois de
+							aprovada, a ficha completa este contato.
+						</p>
+						<SeletorGarantia valor={garantia} aoEscolher={setGarantia} />
+					</>
+				)}
+				<div className="crm-actions">
+					{!empresa && (
+						<button
+							type="button"
+							className="crm-primary"
+							disabled={ocupado}
+							onClick={() =>
+								void criar({ papel: "locatario", modalidade: garantia, contato_id: contatoId })
+							}
+						>
+							Criar link para este contato
+						</button>
+					)}
 					<button
 						type="button"
-						className="crm-primary"
+						className="crm-secondary"
 						disabled={ocupado}
-						onClick={() =>
-							void criar({ papel: "locatario", modalidade: garantia, contato_id: contatoId })
-						}
+						onClick={() => void criar({ papel: "fiador", locatario_contato_id: contatoId })}
 					>
-						Criar link para este contato
+						Criar link do fiador
 					</button>
-				)}
-				<button
-					type="button"
-					className="crm-secondary"
-					disabled={ocupado}
-					onClick={() => void criar({ papel: "fiador", locatario_contato_id: contatoId })}
-				>
-					Criar link do fiador
-				</button>
+				</div>
+				{links && <ListaLinksFicha links={links} aoMudar={() => void carregar()} />}
+				{erro && <p role="alert">{erro}</p>}
 			</div>
-			{links && <ListaLinksFicha links={links} aoMudar={() => void carregar()} />}
-			{erro && <p role="alert">{erro}</p>}
 		</section>
 	);
 }
