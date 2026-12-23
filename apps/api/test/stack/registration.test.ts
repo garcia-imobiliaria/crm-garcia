@@ -17,7 +17,16 @@ import {
 	registrationSubmissionListResponse,
 	registrationSubmissionResponse,
 } from "@crm/shared";
-import { buildDocumentPdf, checked, faker, item, png, presente, rawItems } from "@crm/testing";
+import {
+	buildDocumentPdf,
+	checked,
+	cnpj,
+	faker,
+	item,
+	png,
+	presente,
+	rawItems,
+} from "@crm/testing";
 
 import { como, db, novaConta, objetoDe, objetoExiste, stack } from "../support/stack";
 
@@ -1084,7 +1093,7 @@ describe("links de um contato", () => {
 		);
 		const empresa = await criarContato(corretor.sessao, {
 			tipo_pessoa: "juridica",
-			cnpj: "11222333000181",
+			cnpj: cnpj(),
 		});
 		for (const corpo of [
 			corpoDoContato(empresa.id),

@@ -27,12 +27,12 @@ function chave(): Uint8Array {
  * @returns Versão, IV, autenticação e texto cifrado, em base64url, separados por ponto.
  */
 export function cifrarToken(token: string): string {
-	const iv = randomBytes(BYTES_IV);
-	const cifra = createCipheriv(ALGORITMO, chave(), iv, { authTagLength: BYTES_AUTENTICACAO });
+	const vetor = randomBytes(BYTES_IV);
+	const cifra = createCipheriv(ALGORITMO, chave(), vetor, { authTagLength: BYTES_AUTENTICACAO });
 	const cifrado = Buffer.concat([cifra.update(token, "utf8"), cifra.final()]);
 	return [
 		VERSAO,
-		...[iv, cifra.getAuthTag(), cifrado].map((parte) => parte.toString("base64url")),
+		...[vetor, cifra.getAuthTag(), cifrado].map((parte) => parte.toString("base64url")),
 	].join(".");
 }
 
@@ -44,11 +44,11 @@ export function cifrarToken(token: string): string {
  * @returns O token, ou `null` quando não há como lê-lo (sem texto, adulterado ou outro segredo).
  */
 export function decifrarToken(texto: string | null): string | null {
-	const [versao, iv, autenticacao, cifrado] = texto?.split(".") ?? [];
-	if (versao !== VERSAO || !iv || !autenticacao || !cifrado) return null;
+	const [versao, vetor, autenticacao, cifrado] = texto?.split(".") ?? [];
+	if (versao !== VERSAO || !vetor || !autenticacao || !cifrado) return null;
 	const segredo = chave();
 	try {
-		const cifra = createDecipheriv(ALGORITMO, segredo, Buffer.from(iv, "base64url"), {
+		const cifra = createDecipheriv(ALGORITMO, segredo, Buffer.from(vetor, "base64url"), {
 			authTagLength: BYTES_AUTENTICACAO,
 		});
 		cifra.setAuthTag(Buffer.from(autenticacao, "base64url"));
