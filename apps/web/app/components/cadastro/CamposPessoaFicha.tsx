@@ -6,21 +6,11 @@ import { ajustarNacionalidade } from "@/lib/nacionalidade";
 import NacionalidadeCampo from "../NacionalidadeCampo";
 
 import { CAMPOS_PESSOA, ESTADOS_CIVIS, textoDoCampo } from "./campos";
+import EnderecoFicha from "./EnderecoFicha";
 
 import type { RegistrationDraftData } from "@crm/shared";
 
-import type { CampoPessoa } from "./campos";
-
-/** Address fields of the form; the lookup by CEP and map suggestions are for staff only. */
-const CAMPOS_ENDERECO = [
-	["cep", "CEP"],
-	["logradouro", "Rua"],
-	["numero", "Número"],
-	["complemento", "Complemento (opcional)"],
-	["bairro", "Bairro"],
-	["cidade", "Cidade"],
-	["estado", "Estado (UF)"],
-] as const;
+import type { CaminhoDoCampo } from "./campos";
 
 /**
  * Personal and address fields of one person in the public ficha.
@@ -28,7 +18,7 @@ const CAMPOS_ENDERECO = [
  * @param props - Component props.
  * @param props.titulo - Heading of the group (the person or the spouse).
  * @param props.pessoa - Values of the draft.
- * @param props.setPessoa - Replaces the values.
+ * @param props.setPessoa - Updates the values.
  * @param props.erros - Messages by field name.
  * @param props.aoSair - Called when a field loses the focus, to check what was typed.
  * @param props.prefixo - `conjuge.` for the spouse, empty for the person.
@@ -45,9 +35,9 @@ export default function CamposPessoaFicha({
 }: {
 	titulo: string;
 	pessoa: RegistrationDraftData;
-	setPessoa: (pessoa: RegistrationDraftData) => void;
+	setPessoa: (atualizar: (atual: RegistrationDraftData) => RegistrationDraftData) => void;
 	erros: Record<string, string>;
-	aoSair: (campo: CampoPessoa) => void;
+	aoSair: (caminho: CaminhoDoCampo) => void;
 	prefixo: string;
 }) {
 	return (
@@ -64,7 +54,7 @@ export default function CamposPessoaFicha({
 							<NacionalidadeCampo
 								valor={pessoa.nacionalidade ?? ""}
 								tratamento={pessoa.sexo ?? ""}
-								onChange={(nacionalidade) => setPessoa({ ...pessoa, nacionalidade })}
+								onChange={(nacionalidade) => setPessoa((atual) => ({ ...atual, nacionalidade }))}
 							/>
 							{erros[`${prefixo}${campo}`] && (
 								<small role="alert">{erros[`${prefixo}${campo}`]}</small>
@@ -80,12 +70,10 @@ export default function CamposPessoaFicha({
 									:	"text"
 								}
 								value={textoDoCampo(pessoa, campo)}
-								onChange={(evento) =>
-									setPessoa({
-										...pessoa,
-										[campo]: formatarCampo(evento.target.value, tipo),
-									})
-								}
+								onChange={(evento) => {
+									const texto = formatarCampo(evento.target.value, tipo);
+									setPessoa((atual) => ({ ...atual, [campo]: texto }));
+								}}
 								onBlur={() => aoSair(campo)}
 								aria-invalid={Boolean(erros[`${prefixo}${campo}`])}
 							/>
@@ -100,15 +88,15 @@ export default function CamposPessoaFicha({
 						value={pessoa.sexo ?? ""}
 						onChange={(evento) => {
 							const sexo = evento.target.value;
-							setPessoa({
-								...pessoa,
+							setPessoa((atual) => ({
+								...atual,
 								nacionalidade:
-									pessoa.nacionalidade && ajustarNacionalidade(pessoa.nacionalidade, sexo),
+									atual.nacionalidade && ajustarNacionalidade(atual.nacionalidade, sexo),
 								sexo:
 									sexo === "masculino" || sexo === "feminino" || sexo === "outro" ?
 										sexo
 									:	undefined,
-							});
+							}));
 						}}
 					>
 						<option value="">Selecione</option>
@@ -122,7 +110,10 @@ export default function CamposPessoaFicha({
 					Estado civil
 					<select
 						value={pessoa.estado_civil ?? ""}
-						onChange={(evento) => setPessoa({ ...pessoa, estado_civil: evento.target.value })}
+						onChange={(evento) => {
+							const estado = evento.target.value;
+							setPessoa((atual) => ({ ...atual, estado_civil: estado }));
+						}}
 					>
 						<option value="">Selecione</option>
 						{ESTADOS_CIVIS.map((estado) => (
@@ -134,29 +125,13 @@ export default function CamposPessoaFicha({
 					)}
 				</label>
 			</div>
-			{erros[`${prefixo}endereco`] && (
-				<small role="alert">Endereço: {erros[`${prefixo}endereco`]}</small>
-			)}
-			<div className="crm-form-grid">
-				{CAMPOS_ENDERECO.map(([campo, rotulo]) => (
-					<label key={campo} className="crm-field">
-						{rotulo}
-						<input
-							value={pessoa.endereco?.[campo] ?? ""}
-							onChange={(evento) =>
-								setPessoa({
-									...pessoa,
-									endereco: { ...pessoa.endereco, [campo]: evento.target.value },
-								})
-							}
-							aria-invalid={Boolean(erros[`${prefixo}endereco.${campo}`])}
-						/>
-						{erros[`${prefixo}endereco.${campo}`] && (
-							<small role="alert">{erros[`${prefixo}endereco.${campo}`]}</small>
-						)}
-					</label>
-				))}
-			</div>
+			<EnderecoFicha
+				pessoa={pessoa}
+				setPessoa={setPessoa}
+				erros={erros}
+				aoSair={aoSair}
+				prefixo={prefixo}
+			/>
 		</fieldset>
 	);
 }

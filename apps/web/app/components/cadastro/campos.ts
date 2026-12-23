@@ -34,8 +34,22 @@ export const DOCUMENTOS_PESSOA = [
 /** Who a document belongs to. */
 export type PessoaDocumento = "principal" | "conjuge";
 
+/** Address fields of the ficha, in the order of the form; the CEP comes first and fills the others. */
+export const CAMPOS_ENDERECO = [
+	["cep", "CEP", "cep"],
+	["logradouro", "Rua", "text"],
+	["numero", "Número", "text"],
+	["complemento", "Complemento (opcional)", "text"],
+	["bairro", "Bairro", "text"],
+	["cidade", "Cidade", "text"],
+	["estado", "Estado (UF)", "uf"],
+] as const;
+
 /** Person field names edited as plain text. */
 export type CampoPessoa = (typeof CAMPOS_PESSOA)[number][0];
+
+/** Path of a field the form checks, as the API names it. */
+export type CaminhoDoCampo = CampoPessoa | `endereco.${(typeof CAMPOS_ENDERECO)[number][0]}`;
 
 /**
  * Text of one person field, empty when absent.
@@ -50,17 +64,34 @@ export function textoDoCampo(pessoa: RegistrationDraftData, campo: CampoPessoa):
 }
 
 /**
+ * Text of a field by its path, empty when absent.
+ *
+ * @param pessoa - Person of the draft.
+ * @param caminho - Path of the field.
+ *
+ * @returns The value.
+ */
+function valorDoCaminho(pessoa: RegistrationDraftData, caminho: CaminhoDoCampo): string {
+	const endereco = CAMPOS_ENDERECO.find(([campo]) => caminho === `endereco.${campo}`);
+	if (endereco) return pessoa.endereco?.[endereco[0]] ?? "";
+	const campo = CAMPOS_PESSOA.find(([nome]) => nome === caminho);
+	return campo ? textoDoCampo(pessoa, campo[0]) : "";
+}
+
+/**
  * What is wrong with a filled field, by the rules the API applies when the ficha is sent.
  *
  * @param pessoa - Person of the draft.
- * @param campo - Field name.
+ * @param caminho - Path of the field.
  *
  * @returns The message, or empty when the field is fine or not filled yet.
  */
-export function erroDoCampo(pessoa: RegistrationDraftData, campo: CampoPessoa): string {
-	if (!textoDoCampo(pessoa, campo).trim()) return "";
-	const problemas = registrationPersonRequired.safeParse(pessoa).error?.issues ?? [];
-	return problemas.find((problema) => problema.path[0] === campo)?.message ?? "";
+export function erroDoCampo(pessoa: RegistrationDraftData, caminho: CaminhoDoCampo): string {
+	const problema = registrationPersonRequired
+		.safeParse(pessoa)
+		.error?.issues.find((atual) => atual.path.join(".") === caminho);
+	if (!problema || !valorDoCaminho(pessoa, caminho).trim()) return "";
+	return problema.message;
 }
 
 /**

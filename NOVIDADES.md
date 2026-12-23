@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Na ficha cadastral enviada por link, o cliente digita o CEP e o endereço é preenchido sozinho.
+
 ## [0.4.0] - 2026-12-23
 
 - O menu lateral pode ser recolhido para mostrar só os ícones (botão no topo do menu ou Ctrl+B), e o painel lembra a escolha. No celular, o menu abre pelo botão ☰ no topo e a página começa logo abaixo.

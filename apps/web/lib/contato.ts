@@ -123,6 +123,16 @@ export function formatarCampo(valor: string, tipo: string): string {
 			.replaceAll(/[^\dX]/g, "")
 			.replaceAll(/X(?!$)/g, "")
 			.slice(0, 14);
+	if (tipo === "cep")
+		return valor
+			.replaceAll(/\D/g, "")
+			.slice(0, 8)
+			.replace(/^(\d{5})(\d)/, "$1-$2");
+	if (tipo === "uf")
+		return valor
+			.replaceAll(/[^a-z]/gi, "")
+			.slice(0, 2)
+			.toUpperCase();
 	if (tipo === "palavras") return valor.replaceAll(/\d/g, "");
 	if (tipo === "email") return valor.replaceAll(/\s/g, "");
 	if (tipo === "aleatoria")
