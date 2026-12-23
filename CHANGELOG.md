@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
 ### Changed
 
 - The side menu folds to icons with a button or Ctrl/⌘+B (names show on hover) and remembers the choice per browser. On phones it opens as a drawer from a slim top bar, so the page starts right below it. Menu entries have icons, and the brand and version are aligned. Built on shadcn/ui, the base for the next panel components.
@@ -156,6 +158,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.4.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.4.0
 [0.3.1]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.1
 [0.3.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.0
 [0.2.5]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.5
