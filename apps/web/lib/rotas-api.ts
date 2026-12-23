@@ -83,6 +83,8 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 	["GET", /^usuarios$/],
 	["POST", /^usuarios$/],
 	["PUT", new RegExp(`^usuarios/${uuid}$`)],
+	["POST", new RegExp(`^usuarios/${uuid}/(convite|nova-senha)$`)],
+	["DELETE", new RegExp(`^usuarios/${uuid}/convite$`)],
 	["GET", /^opcoes-cadastro$/],
 	["POST", /^contatos$/],
 	["GET", /^arquivo$/],

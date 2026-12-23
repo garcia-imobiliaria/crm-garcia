@@ -3,7 +3,7 @@ import Link from "next/link";
 import { userListResponse } from "@crm/shared";
 
 import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
-import { NOMES_PERFIS } from "@/lib/perfis";
+import { NOMES_PERFIS, situacaoDaConta } from "@/lib/perfis";
 
 /**
  * Team accounts for administrators: role and status of each, with a link to edit it.
@@ -49,7 +49,7 @@ export default async function Usuarios() {
 								</td>
 								<td>{conta.email}</td>
 								<td>{NOMES_PERFIS[conta.perfil]}</td>
-								<td>{conta.ativo ? "Ativo" : "Inativo"}</td>
+								<td>{situacaoDaConta(conta)}</td>
 							</tr>
 						))}
 					</tbody>

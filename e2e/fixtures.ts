@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
 
 import {
+	contaAceita,
 	emailTeste,
 	NOME_COOKIE,
 	portaDoWorker,
@@ -18,7 +19,7 @@ import {
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
 import type { Perfil } from "@crm/shared";
-import type { ServidorDeTeste, Session } from "@crm/testing";
+import type { ServidorDeTeste, Session, TestUser } from "@crm/testing";
 
 // Um worker novo (após uma falha) não pode repetir e-mails e títulos já criados na mesma execução.
 reseedFor(`${String(process.pid)}-${String(Date.now())}`);
@@ -46,6 +47,15 @@ export interface Api {
 	 * @returns A sessão, reaproveitada entre os testes do worker.
 	 */
 	como: (perfil: Perfil) => Promise<Session>;
+
+	/**
+	 * Conta nova que já aceitou o convite e entra com a senha do usuário.
+	 *
+	 * @param usuario - Pessoa convidada (`buildUser`).
+	 *
+	 * @returns A conta criada.
+	 */
+	contaAceita: (usuario: TestUser) => ReturnType<typeof contaAceita>;
 }
 
 // Uma sessão por perfil e por worker. O limitador de login da API é por IP (20 por 15 minutos) e
@@ -128,7 +138,15 @@ export const test = base.extend<
 	},
 	api: [
 		async ({ servidor: _servidor }, use) => {
-			await use({ como: sessaoDe });
+			await use({
+				como: sessaoDe,
+				contaAceita: async (usuario) =>
+					contaAceita(
+						new StackClient(presente(baseDoWorker, "servidor do worker")),
+						await sessaoDe("administrador"),
+						usuario,
+					),
+			});
 		},
 		{ scope: "worker" },
 	],

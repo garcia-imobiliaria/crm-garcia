@@ -15,7 +15,7 @@ Read this before changing a page, a layout or the panel's CSS.
 ## Routes
 
 - `app/(painel)/` holds every page of the internal panel. Its `layout.tsx` draws the shell once (`CabecalhoPainel`: side menu `MenuPainel` + top bar) inside `<div className="crm-painel">`, so the menu stays mounted across navigations and only the page's `<main>` changes.
-- Outside the group, without the menu: `login`, `esqueci-senha`, `redefinir-senha`, `site` (public showcase, own layout), `api` (proxy to the Express API), `flags`, and `contratos/[id]/visualizar` (full-screen PDF).
+- Outside the group, without the menu: `login`, `esqueci-senha`, `redefinir-senha`, `convite`, `site` (public showcase, own layout), `api` (proxy to the Express API), `flags`, and `contratos/[id]/visualizar` (full-screen PDF).
 - `app/(painel)/loading.tsx` and `error.tsx` render a `<main>` in the content area. Never add `app/loading.tsx`: a boundary at the root replaces the menu together with the page.
 - Authorization stays in each page (`exigirPerfil` / `obterUsuario` from `lib/api-server.ts`). The layout does not render again on client navigation, so it must not be the only check.
 - After a mutation, `router.refresh()` re-renders the layout too, which is what updates the pending-request count in the menu.

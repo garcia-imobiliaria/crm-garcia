@@ -1,20 +1,37 @@
-import { userListResponse } from "@crm/shared";
-import { buildUser, checked } from "@crm/testing";
+import { createUserResponse, userListResponse } from "@crm/shared";
+import { buildUser, checked, latestMessageTo, tokenDoEmail } from "@crm/testing";
 
 import { entrar, expect, sair, test } from "../fixtures";
 
-test("administrador cadastra um usuário e ele entra com o menu do seu perfil", async ({ page }) => {
+test("administrador convida um usuário, que cria a senha e entra com o menu do seu perfil", async ({
+	page,
+}) => {
 	const usuario = buildUser("corretor");
 	await entrar(page, "administrador");
 	await page.goto("/usuarios/novo");
+	await expect(page.getByLabel(/senha/i)).toHaveCount(0);
 	await page.getByLabel("Nome", { exact: true }).fill(usuario.nome);
 	await page.getByLabel("E-mail").fill(usuario.email);
-	await page.getByLabel("Senha inicial").fill(usuario.senha);
 	await page.getByLabel("Perfil").selectOption("Corretor");
-	await page.getByRole("button", { name: "Cadastrar usuário" }).click();
-	await expect(page.getByText("Usuário cadastrado.")).toBeVisible();
+	await page.getByRole("button", { name: "Enviar convite" }).click();
+	await expect(page.getByRole("status")).toContainText(`Convite enviado para ${usuario.email}.`);
+	await page.goto("/usuarios");
+	await expect(page.getByRole("row").filter({ hasText: usuario.email })).toContainText(
+		"Convite pendente",
+	);
 
 	await sair(page);
+	const token = tokenDoEmail(await latestMessageTo(usuario.email));
+	await page.goto(`/convite#token=${token}`);
+	await expect(page.getByRole("heading", { level: 1, name: "Crie sua senha" })).toBeVisible();
+	await expect(page.getByText("Ela será seu acesso ao CRM da Garcia.")).toBeVisible();
+	await page.getByLabel("Senha", { exact: true }).fill(usuario.senha);
+	await page.getByLabel("Confirmar senha").fill(usuario.senha);
+	await page.getByRole("button", { name: "CRIAR SENHA" }).click();
+	await expect(page.getByRole("status")).toContainText(
+		"Senha criada. Entre com seu e-mail e a senha que você criou.",
+	);
+	await page.getByRole("link", { name: "Ir para o login" }).click();
 	await page.getByPlaceholder("E-mail").fill(usuario.email);
 	await page.getByLabel("Senha", { exact: true }).fill(usuario.senha);
 	await page.getByRole("button", { name: "ENTRAR" }).click();
@@ -27,8 +44,7 @@ test("administrador cadastra um usuário e ele entra com o menu do seu perfil", 
 
 test("usuário de marketing vê só imóveis no menu", async ({ page, api }) => {
 	const usuario = buildUser("marketing");
-	const admin = await api.como("administrador");
-	expect((await admin.post("/api/usuarios", usuario)).status).toBe(201);
+	await api.contaAceita(usuario);
 	await page.goto("/login");
 	await page.getByPlaceholder("E-mail").fill(usuario.email);
 	await page.getByLabel("Senha", { exact: true }).fill(usuario.senha);
@@ -52,7 +68,7 @@ test("administrador encontra um usuário na lista, troca o perfil e desativa a c
 }) => {
 	const usuario = buildUser("corretor");
 	const admin = await api.como("administrador");
-	expect((await admin.post("/api/usuarios", usuario)).status).toBe(201);
+	await api.contaAceita(usuario);
 
 	await entrar(page, "administrador");
 	await page.goto("/administracao");
@@ -89,4 +105,40 @@ test("o administrador não desativa nem rebaixa a própria conta pela tela", asy
 	await expect(
 		page.getByText("Você não pode desativar nem trocar o perfil da sua própria conta."),
 	).toBeVisible();
+});
+
+test("convite pendente: o administrador reenvia e cancela; conta em uso recebe link de nova senha", async ({
+	page,
+	api,
+}) => {
+	const { senha: _senha, ...convidado } = buildUser("corretor");
+	const admin = await api.como("administrador");
+	const { id } = checked(
+		await admin.post("/api/usuarios", convidado),
+		201,
+		createUserResponse,
+	).dados;
+	const primeiro = await latestMessageTo(convidado.email);
+	await entrar(page, "administrador");
+	await page.goto(`/usuarios/${id}`);
+	const acesso = page.getByRole("region", { name: "Acesso" });
+	await expect(acesso).toContainText("Convite pendente");
+	await acesso.getByRole("button", { name: "Reenviar convite" }).click();
+	await expect(acesso.getByRole("status")).toContainText("Convite reenviado.");
+	await latestMessageTo(convidado.email, { after: primeiro.ID });
+
+	page.once("dialog", (aviso) => void aviso.accept());
+	await acesso.getByRole("button", { name: "Cancelar convite" }).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Usuários" })).toBeVisible();
+	await expect(page.getByRole("row").filter({ hasText: convidado.email })).toHaveCount(0);
+
+	const colega = buildUser("corretor");
+	const conta = await api.contaAceita(colega);
+	const convite = await latestMessageTo(colega.email);
+	await page.goto(`/usuarios/${conta.id}`);
+	await expect(acesso.getByRole("button", { name: "Cancelar convite" })).toHaveCount(0);
+	await acesso.getByRole("button", { name: "Enviar link de nova senha" }).click();
+	await expect(acesso.getByRole("status")).toContainText("Link enviado.");
+	const email = await latestMessageTo(colega.email, { after: convite.ID });
+	expect(email.Subject).toContain("Redefinição de senha");
 });

@@ -3,26 +3,29 @@ import * as z from "zod";
 import { perfilSchema } from "./enums";
 
 /**
- * Body to create a user (administrators only). Mirrors `validarCredenciais` with
- * `cadastro = true`; `perfil` defaults to `corretor` on the server.
+ * Body to invite a user (administrators only). The person creates their own password from the
+ * e-mailed link; `perfil` defaults to `corretor` on the server.
  */
 export const createUserInput = z.object({
 	nome: z.string().trim().min(2).max(150),
 	email: z.string().trim().max(150).pipe(z.email()),
-	senha: z.string().min(8).max(72),
 	perfil: perfilSchema.optional(),
 });
 
-/** Validated body to create a user; the role defaults to `corretor` on the server. */
+/** Validated body to invite a user; the role defaults to `corretor` on the server. */
 export type CreateUserInput = z.infer<typeof createUserInput>;
 
-/** Created user as returned by `POST /api/usuarios` (201). */
+/**
+ * Invited user as returned by `POST /api/usuarios` (201). When `convite_enviado` is false the account
+ * exists but the e-mail failed, and the invitation must be sent again.
+ */
 export const createdUser = z.object({
 	id: z.uuid(),
 	nome: z.string(),
 	email: z.string(),
 	perfil: perfilSchema,
 	criado_em: z.string(),
+	convite_enviado: z.boolean(),
 });
 
 /** A panel account as administrators see it in `GET /api/usuarios`; never carries the password. */
@@ -32,6 +35,9 @@ export const userRecord = z.object({
 	email: z.string(),
 	perfil: perfilSchema,
 	ativo: z.boolean(),
+
+	/** The person was invited and has not created a password yet. */
+	convite_pendente: z.boolean(),
 	criado_em: z.string(),
 });
 

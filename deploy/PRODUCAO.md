@@ -128,7 +128,7 @@ openssl rand -hex 48    # use como JWT_SECRET
 nano /etc/crm-garcia/producao.env
 ```
 
-Preencha ao menos `ACME_EMAIL`, `DB_PASSWORD` e `JWT_SECRET`. O SMTP (senha de app de uma conta de usuário do Google Workspace, não de um grupo) pode vir depois: sem ele, só "Esqueci minha senha" fica indisponível; ao preencher, rode `crm up -d`. Guarde `DB_PASSWORD` e `JWT_SECRET` também no gerenciador de senhas da empresa. Sem os obrigatórios, o `docker compose` recusa iniciar e diz qual falta; API e painel recusam configuração insegura e explicam o motivo nos logs.
+Preencha ao menos `ACME_EMAIL`, `DB_PASSWORD` e `JWT_SECRET`. O SMTP (senha de app de uma conta de usuário do Google Workspace, não de um grupo) pode vir depois: sem ele, "Esqueci minha senha" e os convites de novos usuários ficam indisponíveis; ao preencher, rode `crm up -d`. Guarde `DB_PASSWORD` e `JWT_SECRET` também no gerenciador de senhas da empresa. Sem os obrigatórios, o `docker compose` recusa iniciar e diz qual falta; API e painel recusam configuração insegura e explicam o motivo nos logs.
 
 Para conferir os obrigatórios antes da primeira implantação, copie o `compose.yml` (o workflow o sobrescreve depois) e rode `crm config --quiet && echo OK`:
 

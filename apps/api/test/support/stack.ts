@@ -4,13 +4,15 @@ import { Pool } from "pg";
 import { afterAll, expect, inject } from "vitest";
 
 import { opcoesPool } from "@crm/database";
+import { meResponse, propertyCreatedResponse, propertyDetailResponse } from "@crm/shared";
 import {
-	createUserResponse,
-	meResponse,
-	propertyCreatedResponse,
-	propertyDetailResponse,
-} from "@crm/shared";
-import { buildProperty, buildUser, parsed, reseedFor, StackClient } from "@crm/testing";
+	buildProperty,
+	buildUser,
+	contaAceita,
+	parsed,
+	reseedFor,
+	StackClient,
+} from "@crm/testing";
 
 import type { Perfil, PropertyInput } from "@crm/shared";
 import type { Session } from "@crm/testing";
@@ -114,7 +116,7 @@ export async function objetoExiste(id: string): Promise<boolean> {
 }
 
 /**
- * Creates a fresh account through the admin API and logs into it, so a test can change the
+ * Invites a fresh account, accepts the invitation and logs into it, so a test can change the
  * account (password, status, role) without disturbing the shared seeded sessions.
  *
  * @param perfil - Profile of the new account.
@@ -123,8 +125,7 @@ export async function objetoExiste(id: string): Promise<boolean> {
  */
 export async function novaConta(perfil: Perfil) {
 	const dados = buildUser(perfil);
-	const resposta = await como("administrador").post("/api/usuarios", dados);
-	const { dados: criado } = parsed(resposta, createUserResponse);
+	const criado = await contaAceita(stack, como("administrador"), dados);
 	return {
 		...dados,
 		id: criado.id,

@@ -12,15 +12,49 @@ import styles from "./AutenticacaoLayout.module.css";
 
 import type { SubmitEvent } from "react";
 
+/** Which step the page shows: ask for a link, or set a password from a reset or invitation link. */
+type Etapa = "pedir" | "redefinir" | "convite";
+
+/** Texts of each step. */
+const TEXTOS: Record<
+	Etapa,
+	{ titulo: string; subtitulo: string; botao: string; campo: string; confirmacao: string }
+> = {
+	pedir: {
+		titulo: "Esqueceu sua senha?",
+		subtitulo: "Informe o e-mail usado para acessar o painel.",
+		botao: "ENVIAR LINK",
+		campo: "",
+		confirmacao: "",
+	},
+	redefinir: {
+		titulo: "Crie sua nova senha",
+		subtitulo: "Use pelo menos 8 caracteres.",
+		botao: "SALVAR NOVA SENHA",
+		campo: "Nova senha",
+		confirmacao: "Confirmar nova senha",
+	},
+	convite: {
+		titulo: "Crie sua senha",
+		subtitulo: "Ela será seu acesso ao CRM da Garcia. Use pelo menos 8 caracteres.",
+		botao: "CRIAR SENHA",
+		campo: "Senha",
+		confirmacao: "Confirmar senha",
+	},
+};
+
 /**
- * Password recovery: asks for the e-mail, or sets the new password from the e-mail link.
+ * Password pages outside the panel: asks for the reset e-mail, or sets the password from the link
+ * of a reset or of an invitation.
  *
  * @param props - Component props.
- * @param props.redefinir - Whether this is the new-password step.
+ * @param props.etapa - Step shown.
  *
  * @returns The rendered element.
  */
-export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: boolean }) {
+export default function RecuperarSenhaForm({ etapa = "pedir" }: { etapa?: Etapa }) {
+	const redefinir = etapa !== "pedir";
+	const textos = TEXTOS[etapa];
 	const [email, setEmail] = useState("");
 	const [senha, setSenha] = useState("");
 	const [confirmacao, setConfirmacao] = useState("");
@@ -54,11 +88,15 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 				setErro(resultado.mensagem);
 				return;
 			}
-			setMensagem(resultado.dados.mensagem);
+			setMensagem(
+				etapa === "convite" ?
+					"Senha criada. Entre com seu e-mail e a senha que você criou."
+				:	resultado.dados.mensagem,
+			);
 			if (redefinir) {
 				setSenha("");
 				setConfirmacao("");
-				window.history.replaceState(null, "", "/redefinir-senha");
+				window.history.replaceState(null, "", window.location.pathname);
 			}
 		} finally {
 			setEnviando(false);
@@ -77,14 +115,8 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 					preload
 					className={styles.logo}
 				/>
-				<h1 className={styles.titulo}>
-					{redefinir ? "Crie sua nova senha" : "Esqueceu sua senha?"}
-				</h1>
-				<p className={styles.subtitulo}>
-					{redefinir ?
-						"Use pelo menos 8 caracteres."
-					:	"Informe o e-mail usado para acessar o painel."}
-				</p>
+				<h1 className={styles.titulo}>{textos.titulo}</h1>
+				<p className={styles.subtitulo}>{textos.subtitulo}</p>
 
 				{erro && (
 					<p role="alert" className={styles.erro}>
@@ -101,7 +133,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 							<>
 								<div className={styles.grupo}>
 									<label htmlFor="senha" className={styles.rotulo}>
-										Nova senha
+										{textos.campo}
 									</label>
 									<input
 										id="senha"
@@ -117,7 +149,7 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 								</div>
 								<div className={styles.grupo}>
 									<label htmlFor="confirmacao" className={styles.rotulo}>
-										Confirmar nova senha
+										{textos.confirmacao}
 									</label>
 									<input
 										id="confirmacao"
@@ -161,18 +193,14 @@ export default function RecuperarSenhaForm({ redefinir = false }: { redefinir?: 
 							</div>
 						}
 						<button disabled={enviando} className={styles.entrar}>
-							{enviando ?
-								"AGUARDE..."
-							: redefinir ?
-								"SALVAR NOVA SENHA"
-							:	"ENVIAR LINK"}
+							{enviando ? "AGUARDE..." : textos.botao}
 						</button>
 					</form>
 				}
 
 				<div className={styles.rodapeLinks}>
 					<Link href="/login" className={styles.link}>
-						Voltar ao login
+						{etapa === "convite" && mensagem ? "Ir para o login" : "Voltar ao login"}
 					</Link>
 					{redefinir && !mensagem && (
 						<div style={{ marginTop: 12 }}>

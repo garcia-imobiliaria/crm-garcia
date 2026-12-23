@@ -130,6 +130,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `acesso` | visibility | Rules for which properties and contacts a user may see. | `domain/acesso/` |
 | `permissao` (`exigirPerfil`, `ErroPermissao`) | permission | The `perfil`s allowed to run a domain operation; any other `perfil` is refused with 403 before the input is read. | `domain/acesso/perfis.ts` |
 | `aceite` / `usuario_aceites` | acceptance | Record of accepted terms and privacy; login does not write one. | `usuario_aceites`, `domain/usuarios/configLogin.ts` |
+| `convite` | invitation (`invitations.test.ts`) | Account created without a password (`senha_hash` null, "Convite pendente") plus a one-time e-mailed link, valid for 7 days, to create it. Cancelling deletes the account. | `POST /api/usuarios`, `/api/usuarios/:id/convite`, page `/convite` |
 | `recuperacao` / `usuario_recuperacoes` | password reset (`password-reset.spec.ts`) | One-time e-mailed token to set a new password. | `usuario_recuperacoes`, `POST /api/esqueci-senha` |
 | `versao_sessao` | session version | Bumped to invalidate existing sessions (`crm_sessao` cookie). | `usuarios.versao_sessao` |
 | `limitarLogin` | login limit (`login-limit.test.ts`) | Throttle on failed logins. | `apps/api/src/middlewares/limitarLogin.ts` |

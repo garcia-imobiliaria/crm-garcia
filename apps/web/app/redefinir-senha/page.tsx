@@ -11,7 +11,7 @@ export const metadata = { title: "Nova senha | Garcia", referrer: "no-referrer" 
 export default async function RedefinirSenha() {
 	return (
 		<div className="contents" data-tema={await temaAtual()}>
-			<RecuperarSenhaForm redefinir />
+			<RecuperarSenhaForm etapa="redefinir" />
 		</div>
 	);
 }

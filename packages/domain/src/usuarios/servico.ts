@@ -13,6 +13,8 @@ import * as repositorio from "./repositorio";
 import { OPCOES_SENHA } from "./senhas";
 import { validarCredenciais } from "./validacaoUsuario";
 
+import type { Banco } from "@crm/database";
+
 import type { Usuario } from "../comum/tipos";
 
 /** Credenciais ou cadastro inválidos: a lista de mensagens que o formulário mostra. */
@@ -52,36 +54,166 @@ function corpoDe(entrada: unknown): Record<string, unknown> {
 	return typeof entrada === "object" && entrada !== null ? { ...entrada } : {};
 }
 
+/** Recusa enviar links de senha quando o servidor não tem e-mail configurado. */
+function exigirEmail() {
+	if (!email.configurado())
+		throw new ErroDominio(
+			"O envio de e-mails não está configurado no servidor. Fale com quem mantém o sistema.",
+			503,
+		);
+}
+
+/** Dados de quem recebe um link de senha. */
+interface Destinatario {
+	id: string;
+	nome: string;
+	email: string;
+}
+
 /**
- * Cadastra uma conta (a senha nunca é guardada em texto). Recusa e-mail já usado.
+ * Envia um link de senha já gravado e o apaga se o envio falhar.
  *
- * @param usuario - Administrador que cadastra.
- * @param entrada - Corpo com nome, e-mail, senha e perfil.
+ * @param token - Token do link.
+ * @param enviar - Envio do e-mail.
  *
- * @returns A conta criada, sem a senha.
+ * @returns Se o e-mail foi enviado.
+ */
+async function enviarOuApagar(token: string, enviar: () => Promise<void>): Promise<boolean> {
+	try {
+		await enviar();
+		return true;
+	} catch {
+		await repositorio.apagarRecuperacao(conexaoPadrao().banco, hashToken(token));
+		// Não registrar endereço, link, token ou erro SMTP contendo credenciais.
+		console.error("Falha no envio de um link de senha. Verifique a configuração SMTP.");
+		return false;
+	}
+}
+
+/**
+ * Convida uma pessoa: cria a conta sem senha e envia por e-mail um link de 7 dias para ela criar a
+ * própria. Recusa e-mail já usado. Se o e-mail falhar, a conta fica pendente para reenviar.
+ *
+ * @param usuario - Administrador que convida.
+ * @param entrada - Corpo com nome, e-mail e perfil.
+ *
+ * @returns A conta criada e se o convite foi enviado.
  */
 export async function criarUsuario(usuario: Usuario, entrada: unknown) {
 	exigirPerfil(usuario, "administrador");
-	const erros = validarCredenciais(entrada, true);
+	const erros = validarCredenciais(entrada, "convite");
 	if (erros.length) throw new ErroCredenciais(erros);
+	exigirEmail();
 	const corpo = corpoDe(entrada);
 	const nome = String(corpo.nome).trim(),
 		endereco = String(corpo.email).trim().toLowerCase();
-	const { banco } = conexaoPadrao();
 	const jaExiste = () => new ErroDominio("Já existe um usuário com esse e-mail.", 409);
-	if (await repositorio.emailEmUso(banco, endereco)) throw jaExiste();
-	try {
-		return await repositorio.inserirUsuario(banco, {
-			nome,
-			email: endereco,
-			senha_hash: await Bun.password.hash(String(corpo.senha), OPCOES_SENHA),
-			perfil: ehPerfil(corpo.perfil) ? corpo.perfil : "corretor",
-		});
-	} catch (erro) {
-		// Duas criações simultâneas com o mesmo e-mail: o índice único decide.
-		if (restricaoUnicaViolada(erro)) throw jaExiste();
-		throw erro;
-	}
+	if (await repositorio.emailEmUso(conexaoPadrao().banco, endereco)) throw jaExiste();
+	const token = randomBytes(32).toString("hex");
+	const criar = async () => {
+		try {
+			return await emTransacao(async ({ banco }) => {
+				const criada = await repositorio.inserirUsuario(banco, {
+					nome,
+					email: endereco,
+					perfil: ehPerfil(corpo.perfil) ? corpo.perfil : "corretor",
+				});
+				await repositorio.emitirRecuperacao(banco, criada.id, hashToken(token), "7 days");
+				return criada;
+			});
+		} catch (erro) {
+			// Duas criações simultâneas com o mesmo e-mail: o índice único decide.
+			if (restricaoUnicaViolada(erro)) throw jaExiste();
+			throw erro;
+		}
+	};
+	const conta = await criar();
+	const enviado = await enviarOuApagar(token, () =>
+		email.enviarConvite(conta, token, usuario.nome),
+	);
+	return { ...conta, convite_enviado: enviado };
+}
+
+/** Resposta de um e-mail que o administrador pediu e o servidor de e-mail recusou. */
+const erroDeEnvio = () =>
+	new ErroDominio("O e-mail não foi enviado. Tente de novo em alguns minutos.", 502);
+
+/**
+ * Trava a conta e confere se ela pode receber o link pedido.
+ *
+ * @param banco - Transação.
+ * @param id - Id da conta.
+ * @param pendente - Se o link é de convite (conta sem senha) ou de nova senha.
+ *
+ * @returns Quem recebe o e-mail.
+ */
+async function contaParaLink(banco: Banco, id: string, pendente: boolean): Promise<Destinatario> {
+	const conta = await repositorio.travarConta(banco, id);
+	if (!conta) throw new ErroDominio("Usuário não encontrado.", 404);
+	if (conta.convite_pendente !== pendente)
+		throw new ErroDominio(
+			pendente ?
+				"Esta pessoa já criou a senha."
+			:	"Esta pessoa ainda não aceitou o convite. Reenvie o convite.",
+			409,
+		);
+	if (!conta.ativo) throw new ErroDominio("A conta está inativa. Ative-a antes.", 409);
+	return conta;
+}
+
+/**
+ * Reenvia o convite de uma conta pendente; o link anterior deixa de valer.
+ *
+ * @param usuario - Administrador que reenvia.
+ * @param id - Id da conta.
+ */
+export async function reenviarConvite(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, "administrador");
+	exigirEmail();
+	const token = randomBytes(32).toString("hex");
+	const conta = await emTransacao(async ({ banco }) => {
+		const pendente = await contaParaLink(banco, id, true);
+		await repositorio.emitirRecuperacao(banco, id, hashToken(token), "7 days");
+		return pendente;
+	});
+	if (!(await enviarOuApagar(token, () => email.enviarConvite(conta, token, usuario.nome))))
+		throw erroDeEnvio();
+}
+
+/**
+ * Cancela um convite pendente: apaga a conta, que ninguém usou, e o link dela.
+ *
+ * @param usuario - Administrador que cancela.
+ * @param id - Id da conta.
+ */
+export async function cancelarConvite(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, "administrador");
+	await emTransacao(async ({ banco }) => {
+		const conta = await repositorio.travarConta(banco, id);
+		if (!conta) throw new ErroDominio("Usuário não encontrado.", 404);
+		if (!conta.convite_pendente)
+			throw new ErroDominio("Esta pessoa já criou a senha. Desative a conta.", 409);
+		await repositorio.apagarContaPendente(banco, id);
+	});
+}
+
+/**
+ * Envia a um colega o link comum de nova senha. A senha atual vale até ele criar outra.
+ *
+ * @param usuario - Administrador que envia.
+ * @param id - Id da conta.
+ */
+export async function enviarNovaSenha(usuario: Usuario, id: string) {
+	exigirPerfil(usuario, "administrador");
+	exigirEmail();
+	const token = randomBytes(32).toString("hex");
+	const conta = await emTransacao(async ({ banco }) => {
+		const ativa = await contaParaLink(banco, id, false);
+		await repositorio.emitirRecuperacao(banco, id, hashToken(token), "30 minutes");
+		return ativa;
+	});
+	if (!(await enviarOuApagar(token, () => email.enviarRecuperacao(conta.email, token))))
+		throw erroDeEnvio();
 }
 
 /**
@@ -102,7 +234,7 @@ export async function autenticar(entrada: unknown) {
 		String(corpo.email).trim().toLowerCase(),
 	);
 	const [conta] = contas;
-	if (contas.length !== 1 || !conta) {
+	if (contas.length !== 1 || !conta?.senha_hash) {
 		await Bun.password.verify(senha, HASH_INEXISTENTE);
 		return null;
 	}
@@ -152,17 +284,12 @@ export async function solicitarRecuperacao(endereco: unknown) {
 			banco,
 			endereco.trim().toLowerCase(),
 		);
-		if (encontrada) await repositorio.emitirRecuperacao(banco, encontrada.id, hashToken(token));
+		if (encontrada)
+			await repositorio.emitirRecuperacao(banco, encontrada.id, hashToken(token), "30 minutes");
 		return encontrada;
 	});
 	if (!conta) return;
-	try {
-		await email.enviarRecuperacao(conta.email, token);
-	} catch {
-		await repositorio.apagarRecuperacao(conexaoPadrao().banco, hashToken(token));
-		// Não registrar endereço, link, token ou erro SMTP contendo credenciais.
-		console.error("Falha no envio de recuperação de senha. Verifique a configuração SMTP.");
-	}
+	await enviarOuApagar(token, () => email.enviarRecuperacao(conta.email, token));
 }
 
 /**

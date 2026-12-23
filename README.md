@@ -44,7 +44,7 @@ Para explorar o painel com dados realistas (80 contatos, 40 imóveis de todos os
 SEED_ADMIN_EMAIL=admin@exemplo.com SEED_ADMIN_PASSWORD='…' bun run db:seed
 ```
 
-O comando usa a API do painel (`SEED_BASE_URL`, padrão `http://localhost:3001`), cria uma conta de gerente e uma de corretor com senha aleatória (mostrada uma única vez) e **recusa** destinos que já têm imóveis, a menos que se passe `--allow-non-empty`. Com `--no-photos`, os imóveis ficam sem fotos, para ambientes que não guardam arquivos enviados (a homologação: [`deploy/RUNBOOK.md`](deploy/RUNBOOK.md)). Nunca aponte para um ambiente com dados reais. `bun run test:ambiente` sobe um ambiente descartável já com esses dados.
+O comando usa a API do painel (`SEED_BASE_URL`, padrão `http://localhost:3001`), convida uma conta de gerente e uma de corretor, aceita os convites pelo Mailpit local e define uma senha aleatória (mostrada uma única vez) e **recusa** destinos que já têm imóveis, a menos que se passe `--allow-non-empty`. Com `--no-photos`, os imóveis ficam sem fotos, para ambientes que não guardam arquivos enviados (a homologação: [`deploy/RUNBOOK.md`](deploy/RUNBOOK.md)). Nunca aponte para um ambiente com dados reais. `bun run test:ambiente` sobe um ambiente descartável já com esses dados.
 
 Mantenha uma instância de cada servidor. `EADDRINUSE` indica porta já ocupada: confira o terminal que já está executando o projeto antes de abrir outra instância; não encerre processos desconhecidos. Os testes usam portas temporárias e não dependem dos servidores de desenvolvimento.
 

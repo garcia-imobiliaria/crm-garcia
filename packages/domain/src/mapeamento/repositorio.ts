@@ -164,7 +164,7 @@ export async function salvar(usuario: Usuario, dados: Omit<FichaArea, "editavel"
 		}
 		if (acessos) {
 			const validos = await cliente.query<{ id: string }>(
-				"SELECT id FROM usuarios WHERE ativo AND perfil IN ('gerente','corretor') AND id=ANY($1::uuid[]) ORDER BY id",
+				"SELECT id FROM usuarios WHERE ativo AND senha_hash IS NOT NULL AND perfil IN ('gerente','corretor') AND id=ANY($1::uuid[]) ORDER BY id",
 				[acessos],
 			);
 			dados = {
@@ -296,7 +296,7 @@ export async function equipe(usuario: Usuario) {
 		padrao: await padrao(usuario.id),
 		usuarios: (
 			await pool.query<{ id: string; nome: string; perfil: string }>(
-				"SELECT id,nome,perfil FROM usuarios WHERE ativo AND perfil IN ('administrador','gerente','corretor') ORDER BY nome",
+				"SELECT id,nome,perfil FROM usuarios WHERE ativo AND senha_hash IS NOT NULL AND perfil IN ('administrador','gerente','corretor') ORDER BY nome",
 			)
 		).rows,
 	};
