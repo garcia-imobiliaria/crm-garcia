@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest";
 
-import { limparEvento, limparTexto, opcoesDeRelato } from "../lib/relatos-erro";
+import { limparEvento, limparSpan, limparTexto, opcoesDeRelato } from "../lib/relatos-erro";
 
 const DSN = "https://chave@o123.ingest.sentry.io/456";
+const TOKEN_DA_FICHA = "Ab3_-".repeat(9).slice(0, 43);
 
 describe("opcoesDeRelato", () => {
 	test("sem DSN, nada é relatado", () => {
@@ -35,6 +36,26 @@ describe("limparTexto", () => {
 		["celular com DDD", "Telefone (11) 98765-4321 repetido", "Telefone [removido] repetido"],
 		["celular internacional", "tel +55 11 98765-4321", "tel [removido]"],
 		["fixo sem DDD", "ramal 3456-7890", "ramal [removido]"],
+		[
+			"token da ficha",
+			`GET /cadastro/publico/${TOKEN_DA_FICHA}`,
+			"GET /cadastro/publico/[removido]",
+		],
+		[
+			"token da ficha na API",
+			`/api/publico/cadastros/${TOKEN_DA_FICHA}/enviar`,
+			"/api/publico/cadastros/[removido]/enviar",
+		],
+		[
+			"token de redefinição de senha",
+			"https://crm.exemplo.com/redefinir-senha#token=abc-123_x",
+			"https://crm.exemplo.com/redefinir-senha#token=[removido]",
+		],
+		[
+			"nome no rótulo de um botão",
+			'li > button.crm-danger[aria-label="Remover Maria Silva"][type="button"]',
+			'li > button.crm-danger[aria-label="[removido]"][type="button"]',
+		],
 	])("remove %s", (_caso, texto, esperado) => {
 		expect(limparTexto(texto)).toBe(esperado);
 	});
@@ -91,5 +112,39 @@ describe("limparEvento", () => {
 		const evento = { message: "cpf 123.456.789-09" };
 		limparEvento(evento);
 		expect(evento.message).toBe("cpf 123.456.789-09");
+	});
+});
+
+describe("limparSpan", () => {
+	const span = {
+		trace_id: "0123456789abcdef0123456789abcdef",
+		span_id: "1234567890123456",
+		name: "GET /contatos?busca=Maria",
+		start_timestamp: 1,
+		status: "ok" as const,
+		is_segment: true,
+		attributes: {
+			"url.full": `https://crm.exemplo.com/cadastro/publico/${TOKEN_DA_FICHA}?origem=Maria#Maria`,
+			"url.query": "busca=Maria",
+			"client.address": "203.0.113.7",
+			"user.email": "maria@exemplo.com",
+			"http.request.header.cookie": ["crm_sessao=segredo"],
+			"http.route": "/contatos/[id]",
+			"http.response.status_code": 200,
+		},
+	};
+
+	test("tira busca, token, IP, usuário e cabeçalhos, e mantém rota e status", () => {
+		const limpo = limparSpan(span);
+		expect(limpo.name).toBe("GET /contatos");
+		expect(limpo.attributes).toEqual({
+			"url.full": "https://crm.exemplo.com/cadastro/publico/[removido]",
+			"http.route": "/contatos/[id]",
+			"http.response.status_code": 200,
+		});
+	});
+
+	test("mantém os ids, que ligam os spans do mesmo rastro", () => {
+		expect(limparSpan(span)).toMatchObject({ trace_id: span.trace_id, span_id: span.span_id });
 	});
 });

@@ -8,7 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - Links de ficha from a contact: its page creates a link that completes that contact (the client sees only the contact's name; administrador and gerente approve, and a CPF that differs or belongs to someone else blocks the approval) and a link for its guarantor, and lists both.
 - Open links de ficha can be copied again, in Cadastro and on the contact's page. The token is stored encrypted, with a key derived from `JWT_SECRET`; links created before this version cannot be copied, but keep working.
+- Performance traces in Sentry: one in ten page loads and requests of the panel and the site, from the browser to the call to the API. Addresses lose their query string, and the same cleanup as the error reports applies.
 - In the public ficha, a complete CEP fills in the street, neighbourhood, city and state (ViaCEP, the same lookup as the panel); every field stays editable, and the client types the address when the lookup is unavailable. The CEP must have 8 digits and the state must be a valid two-letter code, in the form and in the API.
+
+### Fixed
+
+- Error reports no longer carry the token of a link de ficha or of a password reset, nor the label of the button clicked, which may hold a name.
 
 ## [0.4.0] - 2026-12-23
 
