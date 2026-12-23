@@ -60,6 +60,33 @@ test("aponta cada campo e documento que falta, com o caminho do campo", () => {
 	expect(validarEnvio({}, []).nome).toBe("Preenchimento obrigatório.");
 });
 
+test("RG ou CNH só tem números, com a quantidade certa e no máximo um X no fim", () => {
+	const pendencia = (documento: string) =>
+		validarEnvio({ ...pessoa, rg: documento }, documentosDaPessoa("principal")).rg;
+	for (const aceito of ["1.234.567", "12345", "12.345.678-X", "12345678901"])
+		expect(pendencia(aceito), aceito).toBeUndefined();
+	for (const recusado of ["1234", "ABCDEFG", "12X45678", "123456789012345"])
+		expect(pendencia(recusado), recusado).toBe(
+			"Informe um RG ou CNH só com números (de 5 a 14 dígitos).",
+		);
+});
+
+test("profissão e nacionalidade não aceitam números", () => {
+	expect(
+		validarEnvio(
+			{ ...pessoa, profissao: "Professora 2", nacionalidade: "Brasileira1" },
+			documentosDaPessoa("principal"),
+		),
+	).toEqual({
+		profissao: "Este campo não aceita números.",
+		nacionalidade: "Este campo não aceita números.",
+	});
+});
+
+test("um CPF incompleto é apontado mesmo com outros campos por preencher", () => {
+	expect(validarEnvio({ cpf: "123" }, []).cpf).toBe("Informe um CPF com 11 dígitos.");
+});
+
 test("casado exige o cônjuge, os documentos dele e a certidão de casamento", () => {
 	const casado = { ...pessoa, estado_civil: "Casado(a)" };
 	expect(validarEnvio(casado, documentosDaPessoa("principal"))).toMatchObject({

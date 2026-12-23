@@ -5,6 +5,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 ## [Unreleased]
 
 - O menu lateral pode ser recolhido para mostrar só os ícones (botão no topo do menu ou Ctrl+B), e o painel lembra a escolha. No celular, o menu abre pelo botão ☰ no topo e a página começa logo abaixo.
+- Na ficha cadastral enviada por link, o cliente é avisado na hora se o e-mail, o telefone, o CPF ou o RG/CNH estiver errado. A profissão não aceita números, e a nacionalidade é uma lista com busca.
+- Em Cadastro, a data de validade aparece só nos links ainda abertos.
 - Quando o envio de uma foto falha, o aviso diz o motivo.
 - Ao voltar para Imóveis, a lista continua no ponto em que você estava, em vez de recomeçar do início.
 

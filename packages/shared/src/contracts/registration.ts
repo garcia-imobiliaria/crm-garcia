@@ -82,23 +82,44 @@ const requiredText = z.string().trim().min(1, "Preenchimento obrigatório.").max
 
 /** Same rules the contact applies to the document and phone it will be saved with. */
 const PHONE = /^[+()\d\s.-]{8,30}$/;
-const RG_FORMAT = /^[A-Z0-9]{2,20}$/i;
+
+/** RG or CNH in a ficha: 5 to 14 digits; the check digit of some states' RG is an X. */
+const RG_FORMAT = /^\d{4,13}[\dX]$/i;
 const CNPJ = /^[A-Z0-9]{14}$/i;
+
+/** Required text of a field that is only words, such as the occupation. */
+const requiredWords = requiredText.regex(/^\D*$/, "Este campo não aceita números.");
 
 /** What a person must have filled when the ficha is submitted (documents are checked apart). */
 export const registrationPersonRequired = z
 	.object({
 		nome: requiredText,
-		cpf: z.string().trim().max(200).optional(),
-		cnpj: z.string().trim().max(200).optional(),
+		cpf: z
+			.string()
+			.trim()
+			.max(200)
+			.refine(
+				(value) => !value || /^\d{11}$/.test(value.replaceAll(/\D/g, "")),
+				"Informe um CPF com 11 dígitos.",
+			)
+			.optional(),
+		cnpj: z
+			.string()
+			.trim()
+			.max(200)
+			.refine(
+				(value) => !value || CNPJ.test(value.replaceAll(/[./\s-]/g, "")),
+				"Informe um CNPJ válido.",
+			)
+			.optional(),
 		rg: requiredText.refine(
 			(value) => RG_FORMAT.test(value.replaceAll(/[.\s-]/g, "")),
-			"Informe um RG ou CNH válido.",
+			"Informe um RG ou CNH só com números (de 5 a 14 dígitos).",
 		),
 		sexo: z.enum(CONTACT_SEXES, "Preenchimento obrigatório."),
-		nacionalidade: requiredText,
+		nacionalidade: requiredWords,
 		estado_civil: requiredText,
-		profissao: requiredText,
+		profissao: requiredWords,
 		telefone: requiredText.regex(PHONE, "Informe um telefone válido."),
 		email: z.email("Informe um e-mail válido.").max(150),
 		endereco: z.object({
@@ -117,15 +138,7 @@ export const registrationPersonRequired = z
 			error: "Informe o CPF ou o CNPJ.",
 			path: ["cpf"],
 		},
-	)
-	.refine((person) => !person.cpf?.trim() || /^\d{11}$/.test(person.cpf.replaceAll(/\D/g, "")), {
-		error: "Informe um CPF com 11 dígitos.",
-		path: ["cpf"],
-	})
-	.refine((person) => !person.cnpj?.trim() || CNPJ.test(person.cnpj.replaceAll(/[./\s-]/g, "")), {
-		error: "Informe um CNPJ válido.",
-		path: ["cnpj"],
-	});
+	);
 
 /** Link de ficha as staff sees it in the list; the address is never listed, only shown when created. */
 export const registrationLinkRecord = z.object({

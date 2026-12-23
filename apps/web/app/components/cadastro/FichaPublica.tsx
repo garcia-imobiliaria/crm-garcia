@@ -7,12 +7,13 @@ import { registrationPublicResponse, registrationSubmissionResponse } from "@crm
 
 import { chamarApi } from "@/lib/api-client";
 
-import { ehCasado, pedeConjuge } from "./campos";
+import { ehCasado, erroDoCampo, pedeConjuge } from "./campos";
 import CamposPessoaFicha from "./CamposPessoaFicha";
 import DocumentosFicha from "./DocumentosFicha";
 
 import type { RegistrationDraftData } from "@crm/shared";
 
+import type { CampoPessoa } from "./campos";
 import type { DocumentoEnviado } from "./DocumentosFicha";
 
 /** What the link shows: its role, the saved draft and the documents already sent. */
@@ -38,15 +39,18 @@ export default function FichaPublica({ token }: { token: string }) {
 	const [indisponivel, setIndisponivel] = useState("");
 	const [dados, setDados] = useState<RegistrationDraftData>({});
 	const [erros, setErros] = useState<Record<string, string>>({});
+	const [recusas, setRecusas] = useState(0);
 	const [mensagem, setMensagem] = useState("");
 	const [ocupado, setOcupado] = useState(false);
 	const [concluido, setConcluido] = useState(false);
 	const formRef = useRef<HTMLFormElement>(null);
 	// Depois de um envio recusado, o foco vai ao primeiro campo com problema.
 	useEffect(() => {
-		if (Object.keys(erros).length)
-			formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-	}, [erros]);
+		if (recusas)
+			formRef.current
+				?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalido="true"] button')
+				?.focus();
+	}, [recusas]);
 	useEffect(() => {
 		let ativo = true;
 		const abrir = async () => {
@@ -101,6 +105,13 @@ export default function FichaPublica({ token }: { token: string }) {
 			body: { dados },
 		});
 	}
+	function recusar(campos: Record<string, string> = {}) {
+		setErros(campos);
+		setRecusas((total) => total + 1);
+	}
+	function conferir(prefixo: string, pessoa: RegistrationDraftData, campo: CampoPessoa) {
+		setErros((atuais) => ({ ...atuais, [`${prefixo}${campo}`]: erroDoCampo(pessoa, campo) }));
+	}
 	async function enviar() {
 		setOcupado(true);
 		setErros({});
@@ -108,7 +119,7 @@ export default function FichaPublica({ token }: { token: string }) {
 		const salvo = await salvar();
 		if (!salvo.ok) {
 			setMensagem(salvo.mensagem);
-			setErros(salvo.campos ?? {});
+			recusar(salvo.campos);
 			setOcupado(false);
 			return;
 		}
@@ -123,7 +134,7 @@ export default function FichaPublica({ token }: { token: string }) {
 			return;
 		}
 		setMensagem(resposta.mensagem);
-		setErros(resposta.campos ?? {});
+		recusar(resposta.campos);
 	}
 	async function guardarRascunho() {
 		setOcupado(true);
@@ -181,6 +192,7 @@ export default function FichaPublica({ token }: { token: string }) {
 				pessoa={dados}
 				setPessoa={setDados}
 				erros={erros}
+				aoSair={(campo) => conferir("", dados, campo)}
 				prefixo=""
 			/>
 			<DocumentosFicha
@@ -198,6 +210,7 @@ export default function FichaPublica({ token }: { token: string }) {
 						pessoa={dados.conjuge ?? {}}
 						setPessoa={(conjuge) => setDados({ ...dados, conjuge })}
 						erros={erros}
+						aoSair={(campo) => conferir("conjuge.", dados.conjuge ?? {}, campo)}
 						prefixo="conjuge."
 					/>
 					<DocumentosFicha

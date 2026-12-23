@@ -1,12 +1,14 @@
+import { registrationPersonRequired } from "@crm/shared";
+
 import type { RegistrationDraftData } from "@crm/shared";
 
 /** Fields of a person in the ficha, in the order of the form. */
 export const CAMPOS_PESSOA = [
 	["nome", "Nome completo", "text"],
 	["cpf", "CPF", "cpf"],
-	["rg", "RG ou CNH", "text"],
+	["rg", "RG ou CNH", "rg"],
 	["nacionalidade", "Nacionalidade", "text"],
-	["profissao", "Profissão", "text"],
+	["profissao", "Profissão", "palavras"],
 	["telefone", "Telefone", "celular"],
 	["email", "E-mail", "email"],
 	["data_nascimento", "Data de nascimento (opcional)", "date"],
@@ -45,6 +47,20 @@ export type CampoPessoa = (typeof CAMPOS_PESSOA)[number][0];
  */
 export function textoDoCampo(pessoa: RegistrationDraftData, campo: CampoPessoa): string {
 	return pessoa[campo] ?? "";
+}
+
+/**
+ * What is wrong with a filled field, by the rules the API applies when the ficha is sent.
+ *
+ * @param pessoa - Person of the draft.
+ * @param campo - Field name.
+ *
+ * @returns The message, or empty when the field is fine or not filled yet.
+ */
+export function erroDoCampo(pessoa: RegistrationDraftData, campo: CampoPessoa): string {
+	if (!textoDoCampo(pessoa, campo).trim()) return "";
+	const problemas = registrationPersonRequired.safeParse(pessoa).error?.issues ?? [];
+	return problemas.find((problema) => problema.path[0] === campo)?.message ?? "";
 }
 
 /**
