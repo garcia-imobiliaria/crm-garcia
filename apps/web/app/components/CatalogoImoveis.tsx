@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { carregarAcervo, dentroArea } from "@/lib/acervo-mapa";
 import { areaReferencia, enderecoCard, tituloImovel } from "@/lib/apresentacao-imovel";
 import { lerPaginaCatalogo } from "@/lib/catalogo";
+import { contagemExibida } from "@/lib/contagem";
 import { BOOLEANOS, FAIXAS, MINIMOS, STATUS } from "@/lib/filtros-imoveis";
 import { chaveLocal, recentesPorLocal } from "@/lib/historico-local";
 import {
@@ -424,20 +425,21 @@ export default function CatalogoImoveis({
 									</div>
 									<div className="crm-card-facts">
 										<span>{areaReferencia(item)?.toLocaleString("pt-BR") ?? "—"} m²</span>
-										<span>
-											{item.quartos ?? "—"} {item.quartos === 1 ? "quarto" : "quartos"}
-										</span>
-										<span>
-											{item.suites ?? "—"} {item.suites === 1 ? "suíte" : "suítes"}
-										</span>
-										<span>
-											{item.banheiros ?? "—"} {item.banheiros === 1 ? "banheiro" : "banheiros"}
-										</span>
-										{Number(item.vagas_garagem) > 0 && (
-											<span>
-												{item.vagas_garagem} {item.vagas_garagem === 1 ? "vaga" : "vagas"}
-											</span>
-										)}
+										{(
+											[
+												[item.quartos, "quarto", "quartos", "traco"],
+												[item.suites, "suíte", "suítes", "traco"],
+												[item.banheiros, "banheiro", "banheiros", "traco"],
+												[item.vagas_garagem, "vaga", "vagas", "oculta"],
+											] as const
+										).map(([valor, singular, plural, ausente]) => {
+											const contagem = contagemExibida(valor, ausente);
+											return contagem === null ? null : (
+													<span key={plural}>
+														{contagem} {contagem === 1 ? singular : plural}
+													</span>
+												);
+										})}
 									</div>
 								</div>
 							</Link>

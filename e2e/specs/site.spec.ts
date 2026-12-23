@@ -179,3 +179,39 @@ test("acervo que não carregou: tentar novamente abre a busca sem o filtro com e
 	await expect(page.getByText(/imóveis disponíveis/)).toBeVisible();
 	await expect(page.getByText("Não conseguimos carregar o acervo")).toBeHidden();
 });
+
+test("site: contagens zeradas não aparecem no cartão nem na página", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const marca = faker.string.alpha({ length: 10, casing: "lower" });
+	const titulo = `Galpão sem cômodos ${marca}`;
+	const { dados } = checked(
+		await gerente.post("/api/imoveis", {
+			...buildProperty({
+				tipo_imovel: "galpao",
+				finalidade: "venda",
+				titulo,
+				cidade: `Galpões ${marca}`,
+				quartos: 0,
+				suites: 0,
+				banheiros: 1,
+				vagas_garagem: 0,
+			}),
+			publicado_site: true,
+		}),
+		201,
+		propertyCreatedResponse,
+	);
+
+	await page.goto(`/site?busca=${encodeURIComponent(`Galpões ${marca}`)}`);
+	const cartao = page.getByRole("link", { name: new RegExp(titulo) });
+	await expect(cartao.getByLabel("Banheiros: 1")).toBeVisible();
+	await expect(cartao.getByLabel(/^Área:/)).toBeVisible();
+	await expect(cartao.getByLabel(/^(Quartos|Suítes|Vagas):/)).toHaveCount(0);
+
+	await page.goto(`/site/imovel/${dados.id}`);
+	await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+	await expect(page.getByText("banheiros", { exact: true })).toBeVisible();
+	await expect(page.getByText("m²", { exact: true })).toBeVisible();
+	for (const rotulo of ["quartos", "suítes", "vagas"])
+		await expect(page.getByText(rotulo, { exact: true })).toHaveCount(0);
+});

@@ -41,3 +41,14 @@ export function formatarArea(imovel: {
 	const area = Number(imovel.area_util || imovel.area_total);
 	return area ? area.toLocaleString("pt-BR") : null;
 }
+
+/**
+ * Area with its unit, for a file where a missing one shows as a dash.
+ *
+ * @param area - Area in m², as number or numeric text.
+ *
+ * @returns The area such as `5.586,33 m²`, or `—` when there is none.
+ */
+export function textoDaArea(area?: number | string | null) {
+	return area === null || area === undefined ? "—" : `${Number(area).toLocaleString("pt-BR")} m²`;
+}

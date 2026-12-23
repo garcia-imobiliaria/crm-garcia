@@ -1,3 +1,6 @@
+import { propertyCreatedResponse } from "@crm/shared";
+import { buildProperty, checked, faker } from "@crm/testing";
+
 import { abrirMenuNoCelular, entrar, expect, test } from "../fixtures";
 
 test("corretor cadastra um imóvel, abre a ficha e o encontra na listagem @smoke", async ({
@@ -31,4 +34,45 @@ test("corretor cadastra um imóvel, abre a ficha e o encontra na listagem @smoke
 			.getByRole("region", { name: "Imóveis encontrados" })
 			.getByRole("heading", { level: 2, name: titulo, exact: true }),
 	).toHaveCount(1);
+});
+
+test("ficha e cartão: contagem zerada não aparece", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const marca = faker.string.alpha({ length: 10, casing: "lower" });
+	const titulo = `Galpão sem cômodos ${marca}`;
+	const { dados } = checked(
+		await gerente.post(
+			"/api/imoveis",
+			buildProperty({
+				tipo_imovel: "galpao",
+				finalidade: "venda",
+				titulo,
+				cidade: `Contagem ${marca}`,
+				quartos: 0,
+				suites: 0,
+				banheiros: 2,
+				vagas_garagem: 0,
+			}),
+		),
+		201,
+		propertyCreatedResponse,
+	);
+
+	await entrar(page, "gerente");
+	await page.goto(`/imovel/${dados.id}`);
+	await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+	await expect(page.getByText("Quartos", { exact: true })).toBeHidden();
+	await expect(page.getByText("Vagas", { exact: true })).toBeHidden();
+	await expect(page.getByText("Suítes", { exact: true })).toBeHidden();
+	await expect(page.getByText("Banheiros", { exact: true }).locator("..")).toContainText("2");
+
+	await page.goto(`/?busca=${encodeURIComponent(titulo)}`);
+	const cartao = page
+		.getByRole("region", { name: "Imóveis encontrados" })
+		.getByRole("link")
+		.filter({ hasText: titulo });
+	await expect(cartao).not.toContainText("suíte");
+	await expect(cartao).toContainText("2 banheiros");
+	await expect(cartao).not.toContainText("quarto");
+	await expect(cartao).not.toContainText("vaga");
 });
