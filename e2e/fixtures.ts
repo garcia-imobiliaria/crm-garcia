@@ -182,8 +182,23 @@ export async function entrar(page: Page, perfil: Perfil): Promise<void> {
  * @param page - Página do teste.
  */
 export async function sair(page: Page): Promise<void> {
+	await abrirMenuNoCelular(page);
 	await page.getByRole("button", { name: "Sair" }).click();
 	await expect(page).toHaveURL(/\/login$/);
+}
+
+/**
+ * No celular o menu lateral fica numa gaveta: abre-a antes de usar um item ou o Sair. No
+ * computador não faz nada.
+ *
+ * @param page - Página do teste.
+ */
+export async function abrirMenuNoCelular(page: Page): Promise<void> {
+	const abrir = page.getByRole("button", { name: "Abrir menu" });
+	if (await abrir.isVisible()) {
+		await abrir.click();
+		await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+	}
 }
 
 /**

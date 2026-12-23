@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Changed
 
+- The side menu folds to icons with a button or Ctrl/⌘+B (names show on hover) and remembers the choice per browser. On phones it opens as a drawer from a slim top bar, so the page starts right below it. Menu entries have icons, and the brand and version are aligned. Built on shadcn/ui, the base for the next panel components.
 - `release:prepare` refuses a version without a `NOVIDADES.md` line, and CI fails on any released version without one: a release with nothing visible still tells users something in plain words.
 
 ## [0.3.1] - 2026-12-23
