@@ -20,7 +20,7 @@ jobs:
     # @playwright/test in bun.lock: no `playwright install --with-deps` and no apt mirror.
     # User 1001 is the runner's, who owns the checkout. Services are reached by name.
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
     timeout-minutes: 60
     services:
