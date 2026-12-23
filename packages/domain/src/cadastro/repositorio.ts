@@ -19,6 +19,7 @@ const { cadastro_documentos, cadastro_envios, cadastro_links, contato_chaves, co
 const MINUTOS_DA_APROVACAO = 10;
 
 /** Nome do locatário a que um link de fiador está ligado: o do contato ou o do envio. */
+const contatoDoLink = alias(contatos, "contato_do_link");
 const envioDoLocatario = alias(cadastro_envios, "envio_do_locatario");
 const nomeDoLocatario = sql<
 	string | null
@@ -45,7 +46,7 @@ export async function inserirLink(banco: Banco, dados: typeof cadastro_links.$in
  * @param banco - Conexão.
  * @param escopo - Condição de acesso e de filtro.
  *
- * @returns Os links, do mais novo ao mais antigo.
+ * @returns Os links, do mais novo ao mais antigo, com o token cifrado.
  */
 function selecionarLinks(banco: Banco, escopo: SQL | undefined) {
 	return banco
@@ -53,6 +54,9 @@ function selecionarLinks(banco: Banco, escopo: SQL | undefined) {
 			id: cadastro_links.id,
 			papel: cadastro_links.papel,
 			modalidade: cadastro_links.modalidade,
+			contato_id: cadastro_links.contato_id,
+			contato_nome: contatoDoLink.nome,
+			token_cifrado: cadastro_links.token_cifrado,
 			locatario_nome: nomeDoLocatario,
 			locatario_contato_id: cadastro_links.locatario_contato_id,
 			locatario_envio_id: cadastro_links.locatario_envio_id,
@@ -66,6 +70,7 @@ function selecionarLinks(banco: Banco, escopo: SQL | undefined) {
 		.from(cadastro_links)
 		.leftJoin(contatos, eq(contatos.id, cadastro_links.locatario_contato_id))
 		.leftJoin(envioDoLocatario, eq(envioDoLocatario.id, cadastro_links.locatario_envio_id))
+		.leftJoin(contatoDoLink, eq(contatoDoLink.id, cadastro_links.contato_id))
 		.leftJoin(cadastro_envios, eq(cadastro_envios.link_id, cadastro_links.id))
 		.where(escopo)
 		.orderBy(desc(cadastro_links.criado_em));
@@ -77,11 +82,23 @@ function selecionarLinks(banco: Banco, escopo: SQL | undefined) {
  * @param banco - Conexão.
  * @param usuario - Usuário autenticado.
  * @param gestao - Se o usuário é da gestão.
+ * @param contatoId - Só os links deste contato: a ficha dele e a do fiador dele.
  *
  * @returns Os links.
  */
-export function listarLinks(banco: Banco, usuario: Usuario, gestao: boolean) {
-	return selecionarLinks(banco, gestao ? undefined : eq(cadastro_links.criado_por, usuario.id));
+export function listarLinks(banco: Banco, usuario: Usuario, gestao: boolean, contatoId?: string) {
+	return selecionarLinks(
+		banco,
+		and(
+			gestao ? undefined : eq(cadastro_links.criado_por, usuario.id),
+			contatoId ?
+				or(
+					eq(cadastro_links.contato_id, contatoId),
+					eq(cadastro_links.locatario_contato_id, contatoId),
+				)
+			:	undefined,
+		),
+	);
 }
 
 /**
@@ -128,7 +145,7 @@ export async function revogarLink(banco: Banco, id: string, usuario: Usuario, ge
 }
 
 /**
- * Contato que o usuário pode ver, para ligar um link de fiador ao locatário.
+ * Contato que o usuário pode ver, para ligar um link a ele.
  *
  * @param banco - Conexão.
  * @param usuario - Usuário autenticado.
@@ -138,7 +155,7 @@ export async function revogarLink(banco: Banco, id: string, usuario: Usuario, ge
  */
 export async function contatoAcessivel(banco: Banco, usuario: Usuario, id: string) {
 	const [contato] = await banco
-		.select({ id: contatos.id, nome: contatos.nome })
+		.select({ id: contatos.id, nome: contatos.nome, tipo_pessoa: contatos.tipo_pessoa })
 		.from(contatos)
 		.where(and(eq(contatos.id, id), contatoVisivel(usuario)));
 	return contato;
@@ -189,12 +206,14 @@ export async function buscarLinkPublico(banco: Banco, tokenHash: string) {
 			id: cadastro_links.id,
 			papel: cadastro_links.papel,
 			modalidade: cadastro_links.modalidade,
+			contato_nome: contatoDoLink.nome,
 			locatario_nome: nomeDoLocatario,
 			expira_em: cadastro_links.expira_em,
 		})
 		.from(cadastro_links)
 		.leftJoin(contatos, eq(contatos.id, cadastro_links.locatario_contato_id))
 		.leftJoin(envioDoLocatario, eq(envioDoLocatario.id, cadastro_links.locatario_envio_id))
+		.leftJoin(contatoDoLink, eq(contatoDoLink.id, cadastro_links.contato_id))
 		.where(
 			and(
 				eq(cadastro_links.token_hash, tokenHash),
@@ -382,11 +401,14 @@ function selecionarEnvios(banco: Banco, escopo: SQL | undefined) {
 			enviado_em: cadastro_envios.enviado_em,
 			criado_por: cadastro_links.criado_por,
 			contato_id: cadastro_envios.contato_id,
+			link_contato_id: cadastro_links.contato_id,
+			link_contato_nome: contatoDoLink.nome,
 		})
 		.from(cadastro_envios)
 		.innerJoin(cadastro_links, eq(cadastro_links.id, cadastro_envios.link_id))
 		.leftJoin(contatos, eq(contatos.id, cadastro_links.locatario_contato_id))
 		.leftJoin(envioDoLocatario, eq(envioDoLocatario.id, cadastro_links.locatario_envio_id))
+		.leftJoin(contatoDoLink, eq(contatoDoLink.id, cadastro_links.contato_id))
 		.where(and(ne(cadastro_envios.status, "rascunho"), escopo))
 		.orderBy(desc(cadastro_envios.enviado_em), cadastro_envios.id);
 }
@@ -422,6 +444,39 @@ export async function buscarEnvio(banco: Banco, id: string, usuario: Usuario, ge
 	return envio;
 }
 
+/** Dados de um contato que a revisão compara com a ficha. */
+const COLUNAS_DA_REVISAO = {
+	id: contatos.id,
+	nome: contatos.nome,
+	cpf: contatos.cpf,
+	cnpj: contatos.cnpj,
+	rg: contatos.rg,
+	sexo: contatos.sexo,
+	nacionalidade: contatos.nacionalidade,
+	estado_civil: contatos.estado_civil,
+	profissao: contatos.profissao,
+	telefone: contatos.telefone,
+	email: contatos.email,
+	endereco: contatos.endereco,
+};
+
+/**
+ * Contato de um link, com o que a revisão compara.
+ *
+ * @param banco - Conexão.
+ * @param id - Id do contato, ou `null` quando o link não tem um.
+ *
+ * @returns O contato, ou `null`.
+ */
+export async function contatoParaRevisao(banco: Banco, id: string | null) {
+	if (!id) return null;
+	const [contato] = await banco
+		.select(COLUNAS_DA_REVISAO)
+		.from(contatos)
+		.where(eq(contatos.id, id));
+	return contato ?? null;
+}
+
 /**
  * Contatos que coincidem com identificadores, pela mesma normalização que bloqueia duplicados.
  *
@@ -444,20 +499,7 @@ export async function contatosComChaves(
 		);
 	if (!condicoes.length) return [];
 	return banco
-		.select({
-			id: contatos.id,
-			nome: contatos.nome,
-			cpf: contatos.cpf,
-			cnpj: contatos.cnpj,
-			rg: contatos.rg,
-			sexo: contatos.sexo,
-			nacionalidade: contatos.nacionalidade,
-			estado_civil: contatos.estado_civil,
-			profissao: contatos.profissao,
-			telefone: contatos.telefone,
-			email: contatos.email,
-			endereco: contatos.endereco,
-		})
+		.select(COLUNAS_DA_REVISAO)
 		.from(contatos)
 		.where(
 			sql`${contatos.id} IN (SELECT ${contato_chaves.contato_id} FROM ${contato_chaves} WHERE ${or(...condicoes)})`,

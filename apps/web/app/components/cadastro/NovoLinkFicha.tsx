@@ -8,6 +8,9 @@ import { registrationLinkCreatedResponse } from "@crm/shared";
 import { chamarApi } from "@/lib/api-client";
 
 import LinkCriado from "./LinkCriado";
+import SeletorGarantia from "./SeletorGarantia";
+
+import type { Garantia } from "./SeletorGarantia";
 
 /**
  * Creates a link de ficha for a tenant, with the guarantee the tenant offers.
@@ -16,7 +19,7 @@ import LinkCriado from "./LinkCriado";
  */
 export default function NovoLinkFicha() {
 	const router = useRouter();
-	const [modalidade, setModalidade] = useState("fiador");
+	const [modalidade, setModalidade] = useState<Garantia>("fiador");
 	const [url, setUrl] = useState("");
 	const [erro, setErro] = useState("");
 	const [ocupado, setOcupado] = useState(false);
@@ -39,14 +42,7 @@ export default function NovoLinkFicha() {
 			<h2 id="novo-link-ficha" className="text-xl font-semibold mt-6 mb-2">
 				Novo link de ficha
 			</h2>
-			<label className="crm-field">
-				Garantia do locatário
-				<select value={modalidade} onChange={(evento) => setModalidade(evento.target.value)}>
-					<option value="fiador">Fiador</option>
-					<option value="fianca_aluguel">Fiança de aluguel</option>
-					<option value="caucao">Caução</option>
-				</select>
-			</label>
+			<SeletorGarantia valor={modalidade} aoEscolher={setModalidade} />
 			<button className="crm-primary mt-4" disabled={ocupado} onClick={criar}>
 				Criar link
 			</button>

@@ -9,6 +9,8 @@ import { enviarApi } from "@/lib/api-client";
 
 import { mensagemDeErro } from "../tipos";
 
+import CopiarLink from "./CopiarLink";
+
 import type { RegistrationLinkRecord } from "@crm/shared";
 
 const GARANTIA: Record<string, string> = {
@@ -25,14 +27,22 @@ const SITUACAO: Record<string, string> = {
 };
 
 /**
- * Links de ficha the user can see, with their state and a button to revoke the ones still open.
+ * Links de ficha the user can see, with their state and, for the ones still open, buttons
+ * to copy the address and to revoke.
  *
  * @param props - Component props.
  * @param props.links - Links from the API.
+ * @param props.aoMudar - Reloads the links after one is revoked; defaults to refreshing the page.
  *
  * @returns The rendered list.
  */
-export default function ListaLinksFicha({ links }: { links: RegistrationLinkRecord[] }) {
+export default function ListaLinksFicha({
+	links,
+	aoMudar,
+}: {
+	links: RegistrationLinkRecord[];
+	aoMudar?: () => void;
+}) {
 	const [agora] = useState(() => Date.now());
 	const router = useRouter();
 	const [erro, setErro] = useState("");
@@ -41,7 +51,8 @@ export default function ListaLinksFicha({ links }: { links: RegistrationLinkReco
 		setErro("");
 		try {
 			await enviarApi(`/cadastro/links/${id}`, acknowledgement, { method: "DELETE" });
-			router.refresh();
+			if (aoMudar) aoMudar();
+			else router.refresh();
 		} catch (falha) {
 			setErro(mensagemDeErro(falha));
 		}
@@ -60,6 +71,7 @@ export default function ListaLinksFicha({ links }: { links: RegistrationLinkReco
 							<span>
 								<strong>{link.papel === "fiador" ? "Fiador" : "Locatário"}</strong>
 								{link.modalidade && ` (${GARANTIA[link.modalidade]})`}
+								{link.contato_nome && ` · ${link.contato_nome}`}
 								{link.locatario_nome && ` de ${link.locatario_nome}`}
 								{" · "}
 								{link.revogado_em ?
@@ -72,6 +84,7 @@ export default function ListaLinksFicha({ links }: { links: RegistrationLinkReco
 										timeZone: "America/Sao_Paulo",
 									})}`}
 							</span>
+							{link.url && <CopiarLink url={link.url} />}
 							{aberto && (
 								<button type="button" className="crm-secondary" onClick={() => revogar(link.id)}>
 									Revogar

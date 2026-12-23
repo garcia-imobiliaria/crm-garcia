@@ -1,4 +1,4 @@
-// Ficha cadastral enviada pelo cliente por um link de ficha: o link (só o hash do token), o envio
+// Ficha cadastral enviada pelo cliente por um link de ficha: o link (hash e cifra do token), o envio
 // (rascunho até ser enviado, depois pendente, aprovado ou rejeitado) e os documentos anexados,
 // que ficam no armazenamento de objetos.
 import { sql } from "drizzle-orm";
@@ -27,8 +27,12 @@ export const cadastro_links = pgTable(
 	{
 		id: uuid().defaultRandom().primaryKey().notNull(),
 		token_hash: varchar({ length: 64 }).notNull().unique(),
+		// Token cifrado, para copiar o endereço de novo; nulo nos links anteriores à migração 0018.
+		token_cifrado: text(),
 		papel: text().notNull(),
 		modalidade: text(),
+		// Contato que a ficha completa; sem ele, a aprovação cria um contato.
+		contato_id: uuid().references(() => contatos.id, { onDelete: "set null" }),
 		locatario_contato_id: uuid().references(() => contatos.id, { onDelete: "set null" }),
 		locatario_envio_id: uuid().references((): AnyPgColumn => cadastro_envios.id, {
 			onDelete: "set null",
@@ -42,12 +46,15 @@ export const cadastro_links = pgTable(
 	},
 	(table) => [
 		index("cadastro_links_criado_por").on(table.criado_por, table.criado_em),
+		index("cadastro_links_contato").on(table.contato_id),
+		index("cadastro_links_locatario_contato").on(table.locatario_contato_id),
 		index("cadastro_links_locatario_envio").on(table.locatario_envio_id),
 		check("cadastro_links_papel_check", sql`papel IN ('locatario', 'fiador')`),
 		check(
 			"cadastro_links_modalidade_check",
 			sql`modalidade IS NULL OR modalidade IN ('fiador', 'fianca_aluguel', 'caucao')`,
 		),
+		check("cadastro_links_contato_check", sql`contato_id IS NULL OR papel = 'locatario'`),
 		check(
 			"cadastro_links_locatario_check",
 			sql`(papel = 'locatario' AND modalidade IS NOT NULL AND locatario_contato_id IS NULL AND locatario_envio_id IS NULL) OR papel = 'fiador'`,

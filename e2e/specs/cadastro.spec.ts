@@ -1,4 +1,4 @@
-import { registrationLinkCreatedResponse } from "@crm/shared";
+import { contactWriteResponse, registrationLinkCreatedResponse } from "@crm/shared";
 import { buildDocumentPdf, checked, cpf, faker, phone, presente } from "@crm/testing";
 
 import { entrar, expect, expectAccessible, navegadorDoCliente, test } from "../fixtures";
@@ -241,4 +241,135 @@ test("o CEP preenche o endereço da ficha, e sem a consulta o cliente digita", a
 	await expect(publica.getByLabel("Rua")).toHaveValue("Rua Digitada");
 	await expectAccessible(publica);
 	await cliente.close();
+});
+
+test("a equipe cria e copia links pelo contato, também depois de recarregar a página", async ({
+	browser,
+	context,
+	page,
+	api,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	const corretor = await api.como("corretor");
+	const contato = checked(
+		await corretor.post("/api/contatos", {
+			nome: `Contato ${faker.string.alpha(8)} Teste`,
+			telefone: phone(),
+		}),
+		201,
+		contactWriteResponse,
+	).dados;
+	await entrar(page, "corretor");
+	await page.goto(`/contatos/${contato.id}`);
+	const secao = page.getByRole("region", { name: "Ficha cadastral" });
+	await expect(secao.getByText("Nenhum link criado ainda.")).toBeVisible();
+	await secao.getByLabel("Garantia do locatário").selectOption("caucao");
+	await secao.getByRole("button", { name: "Criar link para este contato" }).click();
+	await expect(secao.getByRole("listitem")).toHaveCount(1);
+	await secao.getByRole("button", { name: "Criar link do fiador" }).click();
+	await expect(secao.getByRole("listitem")).toHaveCount(2);
+
+	await page.reload();
+	const ficha = secao.getByRole("listitem").filter({ hasText: "(caução)" });
+	await ficha.getByRole("button", { name: "Copiar link" }).click();
+	await expect(ficha.getByRole("button", { name: "Copiado" })).toBeVisible();
+	const endereco = await page.evaluate(() => navigator.clipboard.readText());
+	await expectAccessible(page);
+
+	// O cliente vê só para quem é a ficha.
+	const cliente = await navegadorDoCliente(browser);
+	const publica = await cliente.newPage();
+	await publica.goto(endereco);
+	await expect(publica.getByText(`Ficha de ${contato.nome}`)).toBeVisible();
+	await expect(publica.getByLabel("Nome completo")).toHaveValue("");
+	await cliente.close();
+
+	// O mesmo link se copia também em Cadastro; revogado, some o botão.
+	await page.goto("/cadastro");
+	const linha = page
+		.getByRole("listitem")
+		.filter({ hasText: contato.nome })
+		.filter({ hasText: "(caução)" });
+	await expect(linha.getByRole("button", { name: "Copiar link" })).toBeVisible();
+	page.once("dialog", (aviso) => void aviso.accept());
+	await linha.getByRole("button", { name: "Revogar" }).click();
+	await expect(linha).toContainText("Revogado");
+	await expect(linha.getByRole("button", { name: "Copiar link" })).toBeHidden();
+});
+
+test("a ficha de um contato é aprovada só pela gestão e completa o próprio contato", async ({
+	page,
+	api,
+}) => {
+	const corretor = await api.como("corretor");
+	const nome = `Contato ${faker.string.alpha(8)} Teste`;
+	const contato = checked(
+		await corretor.post("/api/contatos", { nome, telefone: phone() }),
+		201,
+		contactWriteResponse,
+	).dados;
+	const { url } = checked(
+		await corretor.post("/api/cadastro/links", {
+			papel: "locatario",
+			modalidade: "caucao",
+			contato_id: contato.id,
+		}),
+		201,
+		registrationLinkCreatedResponse,
+	).dados;
+	const rota = `/api/publico/cadastros/${presente(url.split("/").at(-1))}`;
+	expect(
+		(
+			await corretor.put(rota, {
+				dados: {
+					nome,
+					cpf: cpf(),
+					rg: faker.string.numeric(8),
+					sexo: "feminino",
+					nacionalidade: "Brasileira",
+					estado_civil: "Solteiro(a)",
+					profissao: "Professora",
+					telefone: contato.telefone,
+					email: `ficha-${faker.string.alphanumeric(8).toLowerCase()}@example.com`,
+					endereco: {
+						cep: "58000-000",
+						logradouro: "Rua de Teste",
+						numero: "10",
+						bairro: "Centro",
+						cidade: "João Pessoa",
+						estado: "PB",
+					},
+				},
+			})
+		).status,
+	).toBe(200);
+	for (const tipo of ["identidade", "residencia", "renda_ir"])
+		expect(
+			(
+				await corretor.request("POST", `${rota}/documentos/principal/${tipo}`, {
+					body: buildDocumentPdf(),
+					contentType: "application/pdf",
+					headers: { "X-File-Name": `${tipo}.pdf` },
+				})
+			).status,
+		).toBe(201);
+	expect((await corretor.post(`${rota}/enviar`, {})).status).toBe(200);
+
+	await entrar(page, "corretor");
+	await page.goto("/cadastro");
+	const envio = page.getByRole("article").filter({ hasText: nome });
+	await expect(envio.getByText("A gestão aprova a ficha de um contato existente.")).toBeVisible();
+	await expect(envio.getByRole("button", { name: "Aprovar" })).toBeHidden();
+
+	await page.context().clearCookies();
+	await entrar(page, "gerente");
+	await page.goto("/cadastro");
+	await expect(envio.getByRole("link", { name: nome })).toHaveAttribute(
+		"href",
+		`/contatos/${contato.id}`,
+	);
+	await envio.getByRole("button", { name: "Aprovar" }).click();
+	await expect(envio.getByText("Aprovado")).toBeVisible();
+	await page.goto(`/contatos/${contato.id}`);
+	await expect(page.getByText("Professora")).toBeVisible();
 });
