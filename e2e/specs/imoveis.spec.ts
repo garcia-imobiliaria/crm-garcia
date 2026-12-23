@@ -76,3 +76,36 @@ test("ficha e cartão: contagem zerada não aparece", async ({ page, api }) => {
 	await expect(cartao).not.toContainText("quarto");
 	await expect(cartao).not.toContainText("vaga");
 });
+
+test("formulário: as opções de divulgação ficam em grupos com título e continuam salvando", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const { dados } = checked(
+		await gerente.post("/api/imoveis", buildProperty({ tipo_imovel: "casa" })),
+		201,
+		propertyCreatedResponse,
+	);
+
+	await entrar(page, "gerente");
+	await page.goto(`/imovel/${dados.id}/editar`);
+	const grupos = {
+		"Site": ["Publicar no site", "Exibir preço de venda", "Exibir preço de locação"],
+		"Grupo OLX": ["Publicar no Grupo OLX", "Destaque no integrador"],
+		"Equipe": ["Compartilhar com outros corretores"],
+		"Placa e exclusividade": ["Permite colocar placa", "Possui placa atualmente", "Exclusividade"],
+	};
+	for (const [nome, opcoes] of Object.entries(grupos)) {
+		const grupo = page.getByRole("group", { name: nome, exact: true });
+		await expect(grupo.getByRole("switch")).toHaveCount(opcoes.length);
+		for (const opcao of opcoes)
+			await expect(grupo.getByRole("switch", { name: opcao, exact: true })).toBeVisible();
+	}
+	await page.getByRole("switch", { name: "Publicar no site" }).check();
+	await page.getByRole("switch", { name: "Possui placa atualmente" }).check();
+	await page.getByRole("button", { name: "Salvar imóvel" }).click();
+	await expect(page).toHaveURL(new RegExp(`/imovel/${dados.id}$`));
+	await expect(page.getByRole("switch", { name: "Publicar no site" })).toBeChecked();
+	await expect(page.getByRole("switch", { name: "Possui placa" })).toBeChecked();
+});
