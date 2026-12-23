@@ -4,6 +4,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- Invitations: "Novo usuário" asks for name, e-mail and perfil, and the person creates their own password from an e-mailed link (`/convite`), valid for 7 days and one use. Until then the account shows as "Convite pendente", cannot sign in and cannot be chosen as responsável. The administrator can send the invitation again or cancel it, which deletes the account nobody used.
+- On a user's page, "Enviar link de nova senha" e-mails the usual 30-minute reset link; the current password works until the person creates another.
+
+### Removed
+
+- The initial password typed by the administrator, on the form and in `POST /api/usuarios`. The first administrator is still created with a password by `usuario:inicial`.
+
+### Fixed
+
+- An unknown address on the public site shows the site's own not-found page, with its header and footer, instead of the panel's.
+- In the contract form, fields on the same row share label size, height and baseline ("Dia de pagamento", "Imóvel", "Início"), and the participant headings match the other labels.
+- On the public site, "Tentar novamente" after a failed load is a button that reloads the page.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
@@ -171,6 +188,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.6.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.0
 [0.5.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.5.0
 [0.4.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.4.0
 [0.3.1]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.1

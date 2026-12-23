@@ -19,6 +19,7 @@ import { configLogin } from "@crm/domain/src/usuarios/configLogin";
 import { OPCOES_SENHA } from "@crm/domain/src/usuarios/senhas";
 import {
 	contactWriteResponse,
+	createUserResponse,
 	failureEnvelope,
 	PERFIS,
 	propertyCreatedResponse,
@@ -472,6 +473,48 @@ test("recuperação por e-mail: serviço indisponível e falha de envio", async 
 	} finally {
 		config.mockRestore();
 		envio.mockRestore();
+	}
+});
+
+test("convite: sem e-mail configurado nada é criado; com falha de envio dá para reenviar", async () => {
+	const config = vi.spyOn(email, "configurado").mockImplementation(() => false);
+	const envio = vi
+		.spyOn(email, "enviarConvite")
+		.mockRejectedValue(new Error("Falha SMTP simulada"));
+	const convidado = {
+		nome: "Pessoa Convidada",
+		email: "convidada@example.com",
+		perfil: "corretor",
+	};
+	const convidar = () => request("/usuarios", "administrador", "POST", convidado);
+	const links = () =>
+		contar(
+			"SELECT count(*)::int AS n FROM usuario_recuperacoes r JOIN usuarios u ON u.id = r.usuario_id WHERE u.email = $1",
+			[convidado.email],
+		);
+	const contas = () =>
+		contar("SELECT count(*)::int AS n FROM usuarios WHERE email = $1", [convidado.email]);
+	try {
+		expect((await convidar()).status).toBe(503);
+		expect(await contas()).toBe(0);
+
+		config.mockImplementation(() => true);
+		const criado = await convidar();
+		expect(criado.status).toBe(201);
+		const { dados } = createUserResponse.parse(criado.json);
+		expect(dados.convite_enviado).toBe(false);
+		expect(await links()).toBe(0);
+
+		const reenviar = () => request(`/usuarios/${dados.id}/convite`, "administrador", "POST", {});
+		expect((await reenviar()).status).toBe(502);
+		expect(await links()).toBe(0);
+		envio.mockResolvedValue(undefined);
+		expect((await reenviar()).status).toBe(200);
+		expect(await links()).toBe(1);
+	} finally {
+		config.mockRestore();
+		envio.mockRestore();
+		await pool.query("DELETE FROM usuarios WHERE email = $1", [convidado.email]);
 	}
 });
 

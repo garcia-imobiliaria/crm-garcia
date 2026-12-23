@@ -4,7 +4,7 @@ import { capturar, entrar, expect, test } from "./apoio";
 
 test("usuários: o administrador troca o perfil e desativa uma conta", async ({ page, api }) => {
 	const usuario = buildUser("corretor");
-	expect((await (await api.como("administrador")).post("/api/usuarios", usuario)).status).toBe(201);
+	await api.contaAceita(usuario);
 	await entrar(page, "administrador");
 	await page.goto("/administracao");
 	await page.getByRole("link", { name: /Usuários/ }).click();

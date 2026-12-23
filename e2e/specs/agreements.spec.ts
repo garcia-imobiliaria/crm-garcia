@@ -425,3 +425,50 @@ test("administração de locação aparece no painel em desktop e celular", asyn
 		await expect(linha.getByRole("button", { name: `Excluir ${titulo}` })).toBeVisible();
 	}
 });
+
+test("formulário de contrato: rótulos e campos da mesma linha ficam alinhados", async ({
+	page,
+}) => {
+	await entrar(page, "administrador");
+	await page.goto("/contratos/novo");
+	await expect(page.getByLabel("Dia de pagamento")).toBeVisible();
+	const desalinhados = await page
+		.locator(".crm-contract-form .crm-form-grid")
+		.evaluateAll((grades) =>
+			grades.flatMap((grade) => {
+				const celulas = Array.from(grade.querySelectorAll(":scope > *")).flatMap((celula) => {
+					const campo = celula.querySelector(
+						"input:not([type=hidden]), select, .crm-search-select > button",
+					);
+					const rotulo =
+						celula.matches("label") ? celula : celula.querySelector("label, .crm-select-label");
+					if (!campo || !rotulo) return [];
+					const caixa = campo.getBoundingClientRect();
+					return [
+						{
+							nome: rotulo.textContent.trim().slice(0, 25),
+							linha: Math.round(celula.getBoundingClientRect().top),
+							medidas: [caixa.top, caixa.height].map(Math.round).join("/"),
+							fonte: getComputedStyle(rotulo).fontSize,
+						},
+					];
+				});
+				return celulas.flatMap((celula) => {
+					const primeira = celulas.find((outra) => outra.linha === celula.linha) ?? celula;
+					return primeira.medidas === celula.medidas && primeira.fonte === celula.fonte ?
+							[]
+						:	[
+								`${celula.nome}: ${celula.medidas} ${celula.fonte}; ${primeira.nome}: ${primeira.medidas} ${primeira.fonte}`,
+							];
+				});
+			}),
+		);
+	expect(desalinhados).toEqual([]);
+	const tamanho = (texto: string) =>
+		page
+			.getByText(texto, { exact: true })
+			.evaluate((elemento) => getComputedStyle(elemento).fontSize);
+	const referencia = await tamanho("Dia de pagamento");
+	for (const titulo of ["Proprietários / locadores", "Inquilinos / locatários", "Testemunhas"])
+		expect(await tamanho(titulo), titulo).toBe(referencia);
+});

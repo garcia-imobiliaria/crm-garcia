@@ -423,6 +423,7 @@ export function responsaveisAtivos(banco: Banco) {
 		.where(
 			and(
 				eq(usuarios.ativo, true),
+				isNotNull(usuarios.senha_hash),
 				inArray(usuarios.perfil, ["administrador", "gerente", "corretor"]),
 			),
 		)
@@ -633,6 +634,7 @@ export async function responsaveisAtivosEntre(banco: Banco, ids: string[]) {
 			and(
 				inArray(usuarios.id, ids),
 				eq(usuarios.ativo, true),
+				isNotNull(usuarios.senha_hash),
 				inArray(usuarios.perfil, ["administrador", "gerente", "corretor"]),
 			),
 		);

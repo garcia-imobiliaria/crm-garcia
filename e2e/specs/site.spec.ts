@@ -1,7 +1,7 @@
 import { propertyCreatedResponse } from "@crm/shared";
 import { buildProperty, checked, faker, png, presente } from "@crm/testing";
 
-import { expect, test } from "../fixtures";
+import { expect, expectAccessible, test } from "../fixtures";
 
 import type { Locator } from "@playwright/test";
 
@@ -154,4 +154,28 @@ test("fora da produção, o site e o painel ficam fora dos buscadores", async ({
 	expect((await request.get("/site/sitemap.xml")).status()).toBe(404);
 	await page.goto("/site/quem-somos");
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});
+
+test("endereço desconhecido no site: a página de erro é a do site, com status 404", async ({
+	page,
+}) => {
+	for (const caminho of ["/site/login", "/site/um/caminho/qualquer"]) {
+		const resposta = await page.goto(caminho);
+		expect(resposta?.status()).toBe(404);
+		await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+		await expect(page.getByRole("link", { name: "Garcia Imóveis — início" })).toBeVisible();
+		await expect(page).toHaveTitle(/Garcia Imóveis/);
+	}
+	await expectAccessible(page);
+});
+
+test("acervo que não carregou: tentar novamente abre a busca sem o filtro com erro", async ({
+	page,
+}) => {
+	await page.goto("/site?page=abc");
+	await expect(page.getByText("Não conseguimos carregar o acervo")).toBeVisible();
+	await page.getByRole("button", { name: "Tentar novamente" }).click();
+	await expect(page).not.toHaveURL(/page=abc/);
+	await expect(page.getByText(/imóveis disponíveis/)).toBeVisible();
+	await expect(page.getByText("Não conseguimos carregar o acervo")).toBeHidden();
 });

@@ -22,6 +22,7 @@ test.describe("páginas públicas", () => {
 		["login", "/login", "Acesse sua conta"],
 		["esqueci a senha", "/esqueci-senha", "Esqueceu sua senha?"],
 		["redefinir a senha", "/redefinir-senha", "Crie sua nova senha"],
+		["aceitar o convite", "/convite", "Crie sua senha"],
 	] as const)
 		test(nome, async ({ page }) => {
 			await page.goto(caminho);
@@ -210,8 +211,11 @@ test("painel: mapeamento, inserção de dados e ficha da área", async ({ page, 
 
 test("painel do administrador: usuários", async ({ page, api }) => {
 	const usuario = buildUser("corretor");
-	const criado = checked(
-		await (await api.como("administrador")).post("/api/usuarios", usuario),
+	const { senha: _senha, ...convidado } = usuario;
+	const colega = buildUser("corretor");
+	const criado = await api.contaAceita(colega);
+	const convite = checked(
+		await (await api.como("administrador")).post("/api/usuarios", convidado),
 		201,
 		createUserResponse,
 	).dados;
@@ -219,7 +223,8 @@ test("painel do administrador: usuários", async ({ page, api }) => {
 	const paginas: [string, string][] = [
 		["/usuarios", "Usuários"],
 		["/usuarios/novo", "Novo usuário"],
-		[`/usuarios/${criado.id}`, usuario.nome],
+		[`/usuarios/${criado.id}`, colega.nome],
+		[`/usuarios/${convite.id}`, usuario.nome],
 	];
 	for (const [caminho, titulo] of paginas) {
 		await page.goto(caminho);

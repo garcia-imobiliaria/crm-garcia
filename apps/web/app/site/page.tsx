@@ -148,7 +148,9 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 							<div className="g-empty" role="alert">
 								<h3>Não conseguimos carregar o acervo</h3>
 								<p>{erro}</p>
-								<a href="/site">Tentar novamente</a>
+								<form method="get" action="/site">
+									<button className="g-button">Tentar novamente</button>
+								</form>
 							</div>
 						: !resposta?.dados.length ?
 							<div className="g-empty">

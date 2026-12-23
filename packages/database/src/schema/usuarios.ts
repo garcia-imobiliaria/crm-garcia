@@ -25,7 +25,8 @@ export const usuarios = pgTable(
 		id: uuid().defaultRandom().primaryKey().notNull(),
 		nome: varchar({ length: 150 }).notNull(),
 		email: varchar({ length: 150 }).notNull(),
-		senha_hash: text().notNull(),
+		// Nulo enquanto o convite está pendente: a pessoa ainda não criou a senha.
+		senha_hash: text(),
 		perfil: varchar({ length: 20 }).$type<Perfil>().default("corretor").notNull(),
 		ativo: boolean().default(true).notNull(),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),

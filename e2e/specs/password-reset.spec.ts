@@ -7,8 +7,8 @@ test("recuperação de senha: o link do e-mail define uma nova senha e permite e
 	api,
 }) => {
 	const usuario = buildUser("corretor");
-	const admin = await api.como("administrador");
-	expect((await admin.post("/api/usuarios", usuario)).status).toBe(201);
+	await api.contaAceita(usuario);
+	const convite = await latestMessageTo(usuario.email);
 
 	await page.goto("/login");
 	await page.getByRole("link", { name: "Esqueceu a senha?" }).click();
@@ -16,7 +16,7 @@ test("recuperação de senha: o link do e-mail define uma nova senha e permite e
 	await page.getByLabel("E-mail").fill(usuario.email);
 	await page.getByRole("button", { name: "ENVIAR LINK" }).click();
 
-	const mensagem = await latestMessageTo(usuario.email);
+	const mensagem = await latestMessageTo(usuario.email, { after: convite.ID });
 	const token = /#token=([A-Za-z0-9_-]+)/.exec(`${mensagem.Text}\n${mensagem.HTML}`)?.[1];
 	expect(token).toBeDefined();
 
@@ -42,12 +42,12 @@ test("recuperação de senha: o link do e-mail define uma nova senha e permite e
 
 test("um link de recuperação já usado é recusado", async ({ page, api }) => {
 	const usuario = buildUser("corretor");
-	const admin = await api.como("administrador");
-	expect((await admin.post("/api/usuarios", usuario)).status).toBe(201);
+	await api.contaAceita(usuario);
+	const convite = await latestMessageTo(usuario.email);
 	await page.goto("/esqueci-senha");
 	await page.getByLabel("E-mail").fill(usuario.email);
 	await page.getByRole("button", { name: "ENVIAR LINK" }).click();
-	const mensagem = await latestMessageTo(usuario.email);
+	const mensagem = await latestMessageTo(usuario.email, { after: convite.ID });
 	const token = /#token=([A-Za-z0-9_-]+)/.exec(`${mensagem.Text}\n${mensagem.HTML}`)?.[1] ?? "";
 
 	for (const tentativa of [1, 2]) {

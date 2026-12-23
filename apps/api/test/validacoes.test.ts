@@ -97,7 +97,7 @@ test("valida credenciais sem coerção de senha e sem truncamento bcrypt", () =>
 	assert.deepEqual(
 		validarCredenciais(
 			{ nome: "Ana", email: "ana@example.com", senha: "senha-teste-123", perfil: "gerente" },
-			true,
+			"cadastro",
 		),
 		[],
 	);
@@ -107,7 +107,7 @@ test("valida credenciais sem coerção de senha e sem truncamento bcrypt", () =>
 		{ nome: "Ana", email: "ana@example.com", senha: "a".repeat(73) },
 		{ nome: "Ana", email: "ana@example.com", senha: "abcdefgh", perfil: "root" },
 	])
-		assert.ok(validarCredenciais(body, true).length);
+		assert.ok(validarCredenciais(body, "cadastro").length);
 });
 
 test("limite de login expira e informa Retry-After", async () => {

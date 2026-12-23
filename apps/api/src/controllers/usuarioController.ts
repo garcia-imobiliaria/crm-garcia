@@ -31,7 +31,7 @@ function respondeuErroDeDominio(erro: unknown, res: Response): boolean {
 }
 
 /**
- * POST /usuarios: cadastra um usuário (somente administradores).
+ * POST /usuarios: convida um usuário por e-mail (somente administradores).
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
@@ -106,4 +106,60 @@ async function alterarUsuario(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
-export { alterarUsuario, criarUsuario, listarUsuarios, login };
+/**
+ * POST /usuarios/:id/convite: reenvia o convite de uma conta pendente (somente administradores).
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados.
+ */
+async function reenviarConvite(req: Request, res: Response, next: NextFunction) {
+	try {
+		await usuarios.reenviarConvite(usuarioDe(req), parametro(req, "id"));
+		res.json({ sucesso: true, mensagem: "Convite reenviado. O link anterior deixou de valer." });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+/**
+ * DELETE /usuarios/:id/convite: cancela um convite pendente e apaga a conta (somente administradores).
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados.
+ */
+async function cancelarConvite(req: Request, res: Response, next: NextFunction) {
+	try {
+		await usuarios.cancelarConvite(usuarioDe(req), parametro(req, "id"));
+		res.json({ sucesso: true, mensagem: "Convite cancelado." });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+/**
+ * POST /usuarios/:id/nova-senha: envia a um colega o link para criar outra senha (somente administradores).
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados.
+ */
+async function enviarNovaSenha(req: Request, res: Response, next: NextFunction) {
+	try {
+		await usuarios.enviarNovaSenha(usuarioDe(req), parametro(req, "id"));
+		res.json({ sucesso: true, mensagem: "Link enviado. Ele vale por 30 minutos." });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+export {
+	alterarUsuario,
+	cancelarConvite,
+	criarUsuario,
+	enviarNovaSenha,
+	listarUsuarios,
+	login,
+	reenviarConvite,
+};

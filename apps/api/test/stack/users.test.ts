@@ -2,14 +2,14 @@ import jwt from "jsonwebtoken";
 import { describe, expect, test } from "vitest";
 
 import { createUserResponse, meResponse, userListResponse, userResponse } from "@crm/shared";
-import { buildUser, parsed } from "@crm/testing";
+import { buildUser, contaAceita, parsed } from "@crm/testing";
 
 import { como, db, jwtSecret, stack } from "../support/stack";
 
 import type { Perfil } from "@crm/shared";
 
 describe("usuários", () => {
-	test("somente administrador cadastra usuários e valida dados", async () => {
+	test("somente administrador convida usuários e valida dados", async () => {
 		const dados = buildUser("gerente");
 		for (const perfil of ["gerente", "corretor", "financeiro"] as const)
 			expect((await como(perfil).post("/api/usuarios", dados)).status).toBe(403);
@@ -39,7 +39,7 @@ describe("usuários", () => {
 });
 
 /**
- * Cria uma conta pelo administrador semeado e uma sessão para ela. O token é assinado aqui, como o
+ * Cria uma conta pelo convite do administrador semeado e uma sessão para ela. O token é assinado aqui, como o
  * login faria, para não gastar as tentativas do limitador de login, que é por IP e compartilhado
  * por todos os arquivos.
  *
@@ -49,14 +49,12 @@ describe("usuários", () => {
  */
 async function contaNova(perfil: Perfil) {
 	const dados = buildUser(perfil);
-	const criado = parsed(
-		await como("administrador").post("/api/usuarios", dados),
-		createUserResponse,
-	);
-	const token = jwt.sign({ id: criado.dados.id, perfil, versao_sessao: 0 }, jwtSecret, {
+	const criado = await contaAceita(stack, como("administrador"), dados);
+	// Criar a senha pelo convite conta como uma troca de senha: a versão da sessão passa a 1.
+	const token = jwt.sign({ id: criado.id, perfil, versao_sessao: 1 }, jwtSecret, {
 		expiresIn: "1h",
 	});
-	return { id: criado.dados.id, dados, sessao: stack.withToken(token) };
+	return { id: criado.id, dados, sessao: stack.withToken(token) };
 }
 
 /**

@@ -6,6 +6,7 @@ const ROTAS_FORA_DO_PAINEL = [
 	"login/",
 	"esqueci-senha/",
 	"redefinir-senha/",
+	"convite/",
 	"site/",
 	"cadastro/publico/",
 	"api/",

@@ -368,6 +368,10 @@
 	padding: 65px 20px;
 	text-align: center;
 }
+.g-empty h1 {
+	font-size: 28px;
+	font-weight: 700;
+}
 .g-empty p {
 	margin: 15px auto 25px;
 }
