@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Ao abrir Imóveis, a lista não some mais enquanto o mapa carrega, e o mapa não pisca em branco no tema escuro.
+
 ## [0.6.0] - 2026-12-23
 
 - Novos usuários recebem um convite por e-mail e criam a própria senha. O administrador vê quem ainda não aceitou, e pode reenviar ou cancelar o convite.
