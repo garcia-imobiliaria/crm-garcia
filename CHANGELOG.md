@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Security
+
+- Next.js 16.5.3, which includes the security fixes of 16.5.2.
+
 ## [0.6.1] - 2026-12-23
 
 ### Fixed
