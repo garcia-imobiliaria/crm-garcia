@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-23
+
 ### Added
 
 - Errors in the panel and the site, on the server and in the browser, are reported to Sentry when the production deploy sets `NEXT_PUBLIC_SENTRY_DSN` (`deploy/PRODUCAO.md` 7.1), tagged with the CRM version. Reports carry no user, cookies, headers, request bodies or query strings, and CPFs, CNPJs, phone numbers and e-mails in messages are replaced before sending. Vercel deployments (previews and staging) never report.
@@ -139,6 +141,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.3.1]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.1
 [0.3.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.0
 [0.2.5]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.5
 [0.2.4]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.4
