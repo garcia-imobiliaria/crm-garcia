@@ -4,6 +4,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Quando o envio de uma foto falha, o aviso diz o motivo.
 - Ao voltar para Imóveis, a lista continua no ponto em que você estava, em vez de recomeçar do início.
 
 ## [0.3.1] - 2026-12-23

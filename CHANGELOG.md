@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Fixed
 
+- A photo upload that fails says why: the server's message (for example, storage full), the status code when something in front of the CRM answers instead, a timeout or a dropped connection. It used to show only "Envio interrompido".
 - Going back to Imóveis (the back link, the menu or the browser) keeps the list where it was: the pages already scrolled through come back fresh in one request and the list scrolls to the same place, also when the map frames the properties after loading. Changing a filter starts from the top.
 
 ## [0.3.1] - 2026-12-23
