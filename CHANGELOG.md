@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening Imóveis (or Arquivo) no longer blanks the page and loads the list twice on screen: an outline of the page shows until the data arrives, the cards stay while the map narrows the search to its area, and every map of the panel (Imóveis, Arquivo, Mapeamento and the property form) waits on the panel's background instead of a light grey one.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

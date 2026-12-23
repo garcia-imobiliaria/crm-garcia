@@ -61,9 +61,14 @@ export async function mapaLocal(page: Page, opcoes: { limites?: LimitesLocais } 
 			tipo = "satellite";
 			opcoes: Record<string, unknown> = {};
 			enquadramentos = 0;
-			constructor(public elemento: HTMLElement) {
+			constructor(
+				public elemento: HTMLElement,
+				inicio: { backgroundColor?: string } = {},
+			) {
 				super();
 				elemento.dataset.mapaLocal = "true";
+				// Until the tiles arrive, Google paints its own light grey unless told otherwise.
+				elemento.style.backgroundColor = inicio.backgroundColor ?? "#e5e3df";
 				elemento.addEventListener("click", (evento) => {
 					this.disparar("click", {
 						latLng: new Coordenada(-7 + evento.offsetY / 10000, -35 + evento.offsetX / 10000),

@@ -151,6 +151,8 @@ export default function MapaImoveis({
 					mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID",
 					mapTypeControl: false,
 					mapTypeId: "satellite",
+					// Shown until the tiles arrive; Google's own is a light grey, a flash in the dark theme.
+					backgroundColor: getComputedStyle(container.current).backgroundColor,
 					cameraControl: false,
 					mapTypeControlOptions: { mapTypeIds: ["roadmap", "satellite", "hybrid", "terrain"] },
 					streetViewControl: false,

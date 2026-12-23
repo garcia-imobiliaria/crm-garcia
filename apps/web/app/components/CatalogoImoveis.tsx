@@ -82,6 +82,7 @@ export default function CatalogoImoveis({
 	const chaveConsulta = `${query}|${areaSelecionada?.id ?? ""}|${exibirAtuais}`;
 	const [resultado, setResultado] = useState<ResultadoCatalogo>(inicial),
 		[carregando, setCarregando] = useState(false),
+		[substituindo, setSubstituindo] = useState(false),
 		[erro, setErro] = useState(
 			inicial.sucesso ? "" : inicial.erros?.join(" ") || inicial.mensagem || "",
 		);
@@ -109,9 +110,8 @@ export default function CatalogoImoveis({
 			request.current = controller;
 			busy.current = true;
 			setCarregando(true);
+			setSubstituindo(pagina === 1);
 			setErro("");
-			if (pagina === 1)
-				setResultado({ sucesso: true, dados: [], total: 0, page: 1, total_paginas: 0 });
 			try {
 				if (areaSelecionada || exibirAtuais) {
 					const itens = await carregarAcervo(endpoint, query, controller.signal, exibirAtuais);
@@ -155,8 +155,12 @@ export default function CatalogoImoveis({
 							],
 				}));
 			} catch (falha) {
-				if (!(falha instanceof Error && falha.name === "AbortError"))
-					setErro(mensagemDeErro(falha));
+				if (falha instanceof Error && falha.name === "AbortError") return;
+				// The previous cards stay while the new ones load, but not as the answer to a search
+				// that failed.
+				if (pagina === 1)
+					setResultado({ sucesso: true, dados: [], total: 0, page: 1, total_paginas: 0 });
+				setErro(mensagemDeErro(falha));
 			} finally {
 				if (request.current === controller) {
 					setCarregando(false);
@@ -353,7 +357,7 @@ export default function CatalogoImoveis({
 			<div className="crm-catalog-body">
 				<section
 					ref={lista}
-					className="crm-catalog-results"
+					className={`crm-catalog-results ${carregando && substituindo ? "crm-substituindo" : ""}`}
 					aria-label="Imóveis encontrados"
 					aria-busy={carregando}
 				>
