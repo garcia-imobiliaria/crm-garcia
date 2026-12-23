@@ -10,7 +10,11 @@ permissions:
 
 jobs:
   flaky:
-    name: Browser suite repeated (flaky tests)
+    name: ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ["Browser suite repeated (flaky tests)", "Loading glitches on every page"]
     runs-on: ubuntu-24.04
     # The browsers and their system libraries come in the image, of the same version as
     # @playwright/test in bun.lock: no `playwright install --with-deps` and no apt mirror.
@@ -63,11 +67,17 @@ jobs:
           NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: e2e-mapa-local
       # No retries anywhere: any failure in the repeats is a flaky test to fix. Each round boots a
       # fresh stack (the login limiter is per process; `--repeat-each` would hit its 429).
-      - run: for rodada in 1 2 3; do bun run --filter @crm/e2e test:e2e || exit 1; done
+      - if: startsWith(matrix.suite, 'Browser suite')
+        run: for rodada in 1 2 3; do bun run --filter @crm/e2e test:e2e || exit 1; done
+      # Every page, at both widths and in both themes; a PR checks only the menu pages.
+      - if: startsWith(matrix.suite, 'Loading glitches')
+        run: bun run --filter @crm/e2e test:e2e --project='noturno-*'
+        env:
+          E2E_NOTURNO: "1"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: flaky-report
+          name: ${{ startsWith(matrix.suite, 'Browser suite') && 'flaky-report' || 'loading-report' }}
           path: |
             e2e/playwright-report/
             e2e/test-results/
@@ -92,3 +102,24 @@ jobs:
         run: bun audit --audit-level=high --ignore GHSA-vfj7-8cjw-p6xm
       - name: Outdated dependencies (report only)
         run: bun outdated || true
+
+  # One issue follows the failing nights; without it nobody noticed eight red nights in a row.
+  alert:
+    name: Report to the tracking issue
+    needs: [flaky, dependencies]
+    # A manual run on another branch is an experiment, not a night.
+    if: always() && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun tools/ci/src/cli/nightly-alert.ts "$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
