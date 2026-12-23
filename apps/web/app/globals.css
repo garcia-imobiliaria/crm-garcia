@@ -6959,6 +6959,9 @@ button:disabled {
 	.crm-menu-celular .crm-menu-abrir {
 		margin-left: auto;
 	}
+	.crm-menu-celular .crm-versao {
+		margin: 0;
+	}
 	.crm-menu-celular .crm-menu-logo {
 		width: 40px;
 		height: 40px;
