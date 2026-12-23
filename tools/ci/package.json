@@ -8,7 +8,7 @@
 		"test": "bun --bun vitest run"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"@types/node": "^26.6.12",
 		"@vercel/nft": "1.11.23",
 		"eslint": "^9.39.5"
