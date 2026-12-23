@@ -1,15 +1,18 @@
 "use client";
 
+import { useRelatarErro } from "../components/useRelatarErro";
+
 /**
  * Error page of the showcase, with retry.
  *
  * @param props - Component props.
- * @param props.error - Error thrown; not shown, the message stays generic.
+ * @param props.error - Error thrown; reported, not shown: the message stays generic.
  * @param props.reset - Renders the segment again.
  *
  * @returns The error page.
  */
-export default function Erro({ reset }: { error: Error; reset: () => void }) {
+export default function Erro({ error, reset }: { error: Error; reset: () => void }) {
+	useRelatarErro(error);
 	return (
 		<main id="conteudo" className="g-empty">
 			<h1>Não foi possível carregar esta página</h1>
