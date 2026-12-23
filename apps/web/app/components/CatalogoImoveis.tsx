@@ -173,14 +173,16 @@ export default function CatalogoImoveis({
 			// Storage is unavailable (private mode): the list starts from the top.
 		}
 		const elemento = lista.current;
+		// The same object stays in the ref; its fields follow the list until it unmounts.
+		const posicaoAtual = saida.current;
 		const aoRolar = () => {
-			saida.current.topo = elemento?.scrollTop ?? 0;
+			posicaoAtual.topo = elemento?.scrollTop ?? 0;
 		};
 		elemento?.addEventListener("scroll", aoRolar, { passive: true });
 		return () => {
 			elemento?.removeEventListener("scroll", aoRolar);
 			try {
-				sessionStorage.setItem(chavePosicao, textoDaPosicaoCatalogo(saida.current));
+				sessionStorage.setItem(chavePosicao, textoDaPosicaoCatalogo(posicaoAtual));
 			} catch {
 				// Storage is unavailable or full: coming back starts from the top.
 			}

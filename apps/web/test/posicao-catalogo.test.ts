@@ -9,7 +9,11 @@ import {
 } from "../lib/posicao-catalogo";
 
 test("devolve as páginas vistas e a rolagem guardadas para a mesma consulta", () => {
-	const texto = textoDaPosicaoCatalogo({ chave: "status=disponivel||false", paginas: 3, topo: 840 });
+	const texto = textoDaPosicaoCatalogo({
+		chave: "status=disponivel||false",
+		paginas: 3,
+		topo: 840,
+	});
 	assert.deepEqual(lerPosicaoCatalogo(texto, "status=disponivel||false"), {
 		paginas: 3,
 		topo: 840,
@@ -17,7 +21,11 @@ test("devolve as páginas vistas e a rolagem guardadas para a mesma consulta", (
 });
 
 test("ignora a posição de outra consulta", () => {
-	const texto = textoDaPosicaoCatalogo({ chave: "status=disponivel||false", paginas: 3, topo: 840 });
+	const texto = textoDaPosicaoCatalogo({
+		chave: "status=disponivel||false",
+		paginas: 3,
+		topo: 840,
+	});
 	assert.equal(lerPosicaoCatalogo(texto, "status=vendido||false"), null);
 });
 
