@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
 ### Added
 
 - Cadastro page: administrators, managers and brokers create revocable 7-day links (tenant, or guarantor tied to a tenant) that clients open without an account to fill in the ficha cadastral, attach documents and send it. The team reviews each envio: approving creates the contact (and spouse) with its documents; management resolves duplicate CPF or CNPJ contacts and conflicting values; brokers see only their own links and envios. Public routes are rate limited per IP and per link, check files by their content (10 MB) and a job deletes the files and clears the typed personal data of rejected and approved envios and of abandoned drafts (link expired or revoked) 30 days later, keeping status, dates and reviewer.
@@ -129,6 +131,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.3.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.3.0
 [0.2.5]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.5
 [0.2.4]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.4
 [0.2.3]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.2.3

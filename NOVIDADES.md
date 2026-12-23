@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
 - Nova página Cadastro: envie um link ao cliente para ele preencher a ficha cadastral e anexar os documentos, e revise o que ele enviou.
 - A busca de contatos também encontra pelo CPF ou CNPJ, com ou sem pontos e traço.
 - A nacionalidade, no contato e nos contratos, é uma lista com busca que também aceita outro texto.
