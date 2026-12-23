@@ -11,7 +11,7 @@ testarPerfis({
 		executar: (usuario) =>
 			cadastro.criarLink(usuario, { papel: "locatario", modalidade: "caucao" }),
 	},
-	listarLinks: { permitidos: EQUIPE, executar: (usuario) => cadastro.listarLinks(usuario) },
+	listarLinks: { permitidos: EQUIPE, executar: (usuario) => cadastro.listarLinks(usuario, {}) },
 	revogarLink: {
 		permitidos: EQUIPE,
 		executar: (usuario) => cadastro.revogarLink(usuario, ID_QUALQUER),

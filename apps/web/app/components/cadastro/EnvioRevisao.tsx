@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -39,7 +40,9 @@ export default function EnvioRevisao({
 	gestao: boolean;
 }) {
 	const router = useRouter();
-	const [contatoId, setContatoId] = useState<string | undefined>(envio.duplicados?.[0]?.id);
+	const [contatoId, setContatoId] = useState<string | undefined>(
+		envio.link_contato ? undefined : envio.duplicados?.[0]?.id,
+	);
 	const [conjugeId, setConjugeId] = useState<string | undefined>(envio.duplicados_conjuge?.[0]?.id);
 	const [campos, setCampos] = useState<Record<string, string>>({});
 	const [escolhas, setEscolhas] = useState<Record<string, string>>({});
@@ -47,6 +50,8 @@ export default function EnvioRevisao({
 	const [ocupado, setOcupado] = useState(false);
 	const [urlFiador, setUrlFiador] = useState("");
 	const pendente = envio.status === "pendente";
+	// A ficha pedida a um contato existente completa esse contato, e só a gestão aprova.
+	const podeAprovar = gestao || !envio.link_contato_nome;
 	// A retenção apaga os dados digitados 30 dias depois da revisão; o envio fica só como registro.
 	const apagado = !pendente && !envio.dados.nome;
 	const contatos = [...(envio.duplicados ?? []), ...(envio.semelhantes ?? [])];
@@ -57,7 +62,7 @@ export default function EnvioRevisao({
 	const conflitosPessoa = conflitosDaPessoa(
 		campos,
 		envio.dados,
-		contatos.find((contato) => contato.id === contatoId),
+		envio.link_contato ?? contatos.find((contato) => contato.id === contatoId),
 		"",
 	);
 	const conflitosConjuge = conflitosDaPessoa(
@@ -122,6 +127,15 @@ export default function EnvioRevisao({
 				{new Date(envio.enviado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
 				{envio.locatario_nome && ` · locatário: ${envio.locatario_nome}`}
 			</p>
+			{envio.link_contato && (
+				<p>
+					Completa o contato{" "}
+					<Link className="underline" href={`/contatos/${envio.link_contato.id}`}>
+						{envio.link_contato.nome}
+					</Link>
+				</p>
+			)}
+			{pendente && !podeAprovar && <p>A gestão aprova a ficha de um contato existente.</p>}
 			{apagado ?
 				<p>Dados apagados após 30 dias.</p>
 			:	<>
@@ -163,13 +177,15 @@ export default function EnvioRevisao({
 			</ul>
 			{pendente && gestao && (
 				<>
-					<EscolhaDeContato
-						titulo="Pessoa"
-						duplicados={envio.duplicados ?? []}
-						semelhantes={envio.semelhantes ?? []}
-						escolhido={contatoId}
-						escolher={setContatoId}
-					/>
+					{!envio.link_contato && (
+						<EscolhaDeContato
+							titulo="Pessoa"
+							duplicados={envio.duplicados ?? []}
+							semelhantes={envio.semelhantes ?? []}
+							escolhido={contatoId}
+							escolher={setContatoId}
+						/>
+					)}
 					<EscolhaDeContato
 						titulo="Cônjuge"
 						duplicados={envio.duplicados_conjuge ?? []}
@@ -196,9 +212,11 @@ export default function EnvioRevisao({
 			)}
 			{pendente && (
 				<div className="crm-actions">
-					<button className="crm-primary" disabled={ocupado} onClick={() => revisar("aprovar")}>
-						Aprovar
-					</button>
+					{podeAprovar && (
+						<button className="crm-primary" disabled={ocupado} onClick={() => revisar("aprovar")}>
+							Aprovar
+						</button>
+					)}
 					<button className="crm-secondary" disabled={ocupado} onClick={() => revisar("rejeitar")}>
 						Rejeitar
 					</button>

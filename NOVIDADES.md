@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Na página do contato, crie um link para a própria pessoa completar o cadastro ou para o fiador dela.
+- Os links de ficha ainda abertos podem ser copiados de novo, em Cadastro e na página do contato. Os criados antes desta versão continuam funcionando, mas não podem ser copiados.
 - Na ficha cadastral enviada por link, o cliente digita o CEP e o endereço é preenchido sozinho.
 
 ## [0.4.0] - 2026-12-23

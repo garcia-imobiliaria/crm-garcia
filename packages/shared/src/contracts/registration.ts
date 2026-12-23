@@ -151,11 +151,15 @@ export const registrationPersonRequired = z
 		},
 	);
 
-/** Link de ficha as staff sees it in the list; the address is never listed, only shown when created. */
+/** Link de ficha as staff sees it in the list. */
 export const registrationLinkRecord = z.object({
 	id: z.uuid(),
 	papel: z.enum(REGISTRATION_ROLES),
 	modalidade: z.enum(REGISTRATION_GUARANTEES).nullable(),
+
+	/** Existing contact the ficha completes. */
+	contato_id: z.uuid().nullable(),
+	contato_nome: z.string().nullable(),
 	locatario_nome: z.string().nullable(),
 	locatario_contato_id: z.uuid().nullable(),
 	locatario_envio_id: z.uuid().nullable(),
@@ -165,6 +169,9 @@ export const registrationLinkRecord = z.object({
 	criado_por: z.uuid(),
 	envio_id: z.uuid().nullable(),
 	envio_status: z.enum(["rascunho", "pendente", "aprovado", "rejeitado"]).nullable(),
+
+	/** Address to copy again; only while the link can still be filled in, and null when it cannot be read. */
+	url: z.string().nullable(),
 });
 
 /** A link de ficha as the list shows it. */
@@ -176,6 +183,7 @@ export const registrationLinkInput = z.discriminatedUnion("papel", [
 		.object({
 			papel: z.literal("locatario"),
 			modalidade: z.enum(REGISTRATION_GUARANTEES),
+			contato_id: z.uuid().optional(),
 		})
 		.strict(),
 	z
@@ -195,10 +203,13 @@ export const registrationLinkInput = z.discriminatedUnion("papel", [
 		),
 ]);
 
+/** Query of `GET /api/cadastro/links`: only the links of a contact (its ficha, or its guarantor's). */
+export const registrationLinkQuery = z.object({ contato_id: z.uuid().optional() });
+
 /** Validated body of a link de ficha. */
 export type RegistrationLinkInput = z.infer<typeof registrationLinkInput>;
 
-/** `POST /api/cadastro/links`: the link and its address, which is shown only this once. */
+/** `POST /api/cadastro/links`: the link and its address. */
 export const registrationLinkCreatedResponse = successEnvelope(
 	registrationLinkRecord.extend({ url: z.string() }),
 );
@@ -206,11 +217,14 @@ export const registrationLinkCreatedResponse = successEnvelope(
 /** `GET /api/cadastro/links`. */
 export const registrationLinkListResponse = successEnvelope(z.array(registrationLinkRecord));
 
-/** What the public form shows and restores: the role, the guarantee, the tenant's name and the saved draft. */
+/** What the public form shows and restores: the role, the guarantee, the names it is about and the saved draft. */
 export const registrationPublicResponse = successEnvelope(
 	z.object({
 		papel: z.enum(REGISTRATION_ROLES),
 		modalidade: z.enum(REGISTRATION_GUARANTEES).nullable(),
+
+		/** Name of the contact the ficha is for; nothing else about it reaches the client. */
+		contato_nome: z.string().nullable(),
 		locatario_nome: z.string().nullable(),
 		expira_em: z.iso.datetime(),
 		enviado: z.boolean(),
@@ -290,6 +304,12 @@ export const registrationSubmissionRecord = z.object({
 	enviado_em: z.iso.datetime(),
 	criado_por: z.uuid(),
 	contato_id: z.uuid().nullable(),
+
+	/** Name of the contact the link was created from; only management approves these. */
+	link_contato_nome: z.string().nullable(),
+
+	/** That contact, sent to management only. */
+	link_contato: registrationMatchedContact.nullable().optional(),
 	documentos: z.array(
 		z.object({
 			id: z.uuid(),

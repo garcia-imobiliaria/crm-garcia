@@ -79,6 +79,46 @@ function contatoDaPessoa(
 }
 
 /**
+ * Contato de um envio cujo link nasceu desse contato: é ele que recebe os dados, e só a gestão
+ * aprova. Um CPF ou CNPJ que não bate, ou que já é de outro contato, impede a aprovação, para
+ * nunca misturar duas pessoas.
+ *
+ * @param usuario - Quem revisa.
+ * @param contato - Contato do link.
+ * @param pessoa - Dados da ficha.
+ * @param duplicados - Contatos com o mesmo CPF ou CNPJ da ficha.
+ *
+ * @returns O contato do link.
+ */
+function conferirContatoDoLink(
+	usuario: Usuario,
+	contato: ContatoCoincidente,
+	pessoa: RegistrationDraftData,
+	duplicados: ContatoCoincidente[],
+): ContatoCoincidente {
+	if (!ehGestao(usuario))
+		throw new ErroDominio("Somente a gestão aprova a ficha de um contato existente.", 403);
+	const comparavel = (valor: string | null | undefined) =>
+		(valor ?? "").replaceAll(/[^a-z\d]/gi, "").toUpperCase();
+	for (const [rotulo, atual, novo] of [
+		["CPF", contato.cpf, pessoa.cpf],
+		["CNPJ", contato.cnpj, pessoa.cnpj],
+	] as const)
+		if (comparavel(atual) && comparavel(atual) !== comparavel(novo))
+			throw new ErroDominio(
+				`O ${rotulo} da ficha (${novo?.trim() || "não informado"}) é diferente do ${rotulo} de ${contato.nome} (${atual ?? ""}). Rejeite o envio e mande um novo link.`,
+				409,
+			);
+	const outro = duplicados.find((duplicado) => duplicado.id !== contato.id);
+	if (outro)
+		throw new ErroDominio(
+			`O CPF ou CNPJ da ficha já é de outro contato (${outro.nome}). Confira os dois contatos antes de aprovar.`,
+			409,
+		);
+	return contato;
+}
+
+/**
  * Junta os dados da ficha aos do contato escolhido; sem escolha de valor onde divergem, recusa.
  *
  * @param pessoa - Dados da ficha.
@@ -213,10 +253,14 @@ async function aprovar(
 	const dadosConjuge = exigeConjuge(envio.dados.estado_civil) ? envio.dados.conjuge : undefined;
 	if (!dadosConjuge && entrada.conjuge_contato_id)
 		throw new ErroDominio("Este envio não tem cônjuge.", 400);
-	const contatoPrincipal = contatoDaPessoa(usuario, "Dados da pessoa", entrada.contato_id, {
-		duplicados: encontrados.duplicados,
-		semelhantes: encontrados.semelhantes,
-	});
+	const contatoDoLink = await repositorio.contatoParaRevisao(banco, envio.link_contato_id);
+	const contatoPrincipal =
+		contatoDoLink ?
+			conferirContatoDoLink(usuario, contatoDoLink, envio.dados, encontrados.duplicados)
+		:	contatoDaPessoa(usuario, "Dados da pessoa", entrada.contato_id, {
+				duplicados: encontrados.duplicados,
+				semelhantes: encontrados.semelhantes,
+			});
 	const contatoConjuge =
 		dadosConjuge &&
 		contatoDaPessoa(usuario, "Dados do cônjuge", entrada.conjuge_contato_id, {
