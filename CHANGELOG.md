@@ -13,6 +13,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - The initial password typed by the administrator, on the form and in `POST /api/usuarios`. The first administrator is still created with a password by `usuario:inicial`.
 
+### Fixed
+
+- An unknown address on the public site shows the site's own not-found page, with its header and footer, instead of the panel's.
+- In the contract form, fields on the same row share label size, height and baseline ("Dia de pagamento", "Imóvel", "Início"), and the participant headings match the other labels.
+- On the public site, "Tentar novamente" after a failed load is a button that reloads the page.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

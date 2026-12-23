@@ -6,6 +6,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 - Novos usuários recebem um convite por e-mail e criam a própria senha. O administrador vê quem ainda não aceitou, e pode reenviar ou cancelar o convite.
 - Na página de cada usuário, o administrador pode enviar um link para a pessoa criar uma nova senha.
+- No formulário de contrato, os campos de cada linha ficam alinhados e do mesmo tamanho.
+- No site, um endereço que não existe mostra uma página de erro da Garcia, com o menu do site.
 
 ## [0.5.0] - 2026-12-23
 

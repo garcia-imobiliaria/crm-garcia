@@ -746,7 +746,7 @@ export default function ContratoEditor({
 									</small>
 								</label>
 								{!formulario.condominio_incluso && campoValor("condominio", "Condomínio")}
-								<label>
+								<label className="crm-field">
 									Dia de pagamento
 									<input
 										type="number"
