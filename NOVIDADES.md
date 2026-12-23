@@ -6,6 +6,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [0.3.1] - 2026-12-23
 
+- O CRM volta ao ar em poucos segundos depois de cada atualização.
+
 ## [0.3.0] - 2026-12-23
 
 - Nova página Cadastro: envie um link ao cliente para ele preencher a ficha cadastral e anexar os documentos, e revise o que ele enviou.

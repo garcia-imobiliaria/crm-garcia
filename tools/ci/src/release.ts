@@ -79,22 +79,27 @@ export function promoteUnreleased(changelog: string, options: PromoteOptions): s
 }
 
 /**
- * Dates the `## [Unreleased]` section of `NOVIDADES.md`, leaving an empty one above it. Unlike the
- * changelog, entries are optional (a release may have nothing users notice) and there are no links.
+ * Dates the `## [Unreleased]` section of `NOVIDADES.md`, leaving an empty one above it. Like the
+ * changelog, it needs entries: a release with nothing visible still says so in users' terms
+ * (`docs/plan/decisions/releases.md`). Unlike the changelog, there are no links.
  *
  * @param novidades - Content of `NOVIDADES.md`.
  * @param options - Version and date.
  *
  * @returns The new content.
  *
- * @throws {Error} When there is no Unreleased section.
+ * @throws {Error} When there is no Unreleased section, or it has no entries.
  */
 export function promoteNovidades(
 	novidades: string,
 	options: Pick<PromoteOptions, "version" | "date">,
 ): string {
-	if (section(novidades, "Unreleased") === null)
-		throw new Error("NOVIDADES.md has no ## [Unreleased] section.");
+	const entries = section(novidades, "Unreleased");
+	if (entries === null) throw new Error("NOVIDADES.md has no ## [Unreleased] section.");
+	if (!BULLET.test(entries))
+		throw new Error(
+			"## [Unreleased] in NOVIDADES.md has no entries; write at least one line for users.",
+		);
 	return novidades
 		.replace(
 			/^## \[Unreleased\].*$/m,
@@ -104,7 +109,8 @@ export function promoteNovidades(
 }
 
 /**
- * What keeps `NOVIDADES.md` from being ready for a version: only a dated section is required.
+ * What keeps `NOVIDADES.md` from being ready for a version: a dated section for it, and entries in
+ * every released version (only `Unreleased` may be empty, between releases).
  *
  * @param novidades - Content of `NOVIDADES.md`.
  * @param version - Version in `package.json`.
@@ -113,11 +119,16 @@ export function promoteNovidades(
  */
 export function novidadesProblems(novidades: string, version: string): string[] {
 	if (section(novidades, version) === null) return [`NOVIDADES.md has no section for ${version}.`];
-	const dated = novidades.split("\n").some((line) => {
-		const [, name] = /^## \[([^\]]+)\] - \d{4}-\d{2}-\d{2}$/.exec(line) ?? [];
-		return name === version;
-	});
-	return dated ? [] : [`The heading of ${version} in NOVIDADES.md has no date.`];
+	const released = novidades
+		.split("\n")
+		.map((line) => /^## \[([^\]]+)\] - \d{4}-\d{2}-\d{2}$/.exec(line)?.[1])
+		.filter((name) => name !== undefined);
+	const empty = released
+		.filter((name) => !BULLET.test(section(novidades, name) ?? ""))
+		.map((name) => `NOVIDADES.md: ${name} has no entries; write at least one line for users.`);
+	return released.includes(version) ? empty : (
+			[`The heading of ${version} in NOVIDADES.md has no date.`, ...empty]
+		);
 }
 
 /**
