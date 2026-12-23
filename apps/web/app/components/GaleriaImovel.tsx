@@ -67,12 +67,21 @@ export default function GaleriaImovel({
 	}
 	async function chamar(url: string, opcoes: RequestInit) {
 		const resposta = await fetch(url, { ...opcoes, signal: AbortSignal.timeout(60000) });
-		const corpo = galleryAnswer.parse(await resposta.json());
-		if (!resposta.ok || !corpo.sucesso)
-			throw new Error(
-				("mensagem" in corpo && corpo.mensagem) || "Não foi possível salvar as fotos.",
-			);
-		return corpo;
+		// A proxy in front of the CRM may answer with a page instead of JSON: keep its status.
+		const texto = await resposta.text();
+		let valor: unknown = null;
+		try {
+			valor = JSON.parse(texto);
+		} catch {
+			// Not JSON: the status below says what happened.
+		}
+		const corpo = galleryAnswer.safeParse(valor);
+		const codigo = `o servidor respondeu ${String(resposta.status)}.`;
+		if (!corpo.success)
+			throw new Error(resposta.ok ? "o servidor deu uma resposta inesperada." : codigo);
+		if (!resposta.ok || !corpo.data.sucesso)
+			throw new Error(("mensagem" in corpo.data && corpo.data.mensagem) || codigo);
+		return corpo.data;
 	}
 	async function enviar(evento: ChangeEvent<HTMLInputElement>) {
 		const selecionadas = Array.from(evento.target.files ?? []);
@@ -105,9 +114,13 @@ export default function GaleriaImovel({
 					});
 					enviadas++;
 				}
-			} catch {
+			} catch (falha) {
+				const motivo =
+					falha instanceof Error && falha.name === "TimeoutError" ? "o envio passou de 60 segundos."
+					: falha instanceof TypeError ? "a conexão com o servidor caiu."
+					: mensagemDeErro(falha, "a conexão com o servidor caiu.");
 				throw new Error(
-					`Envio interrompido: ${enviadas} de ${selecionadas.length} fotos confirmadas. Confira a galeria antes de tentar novamente.`,
+					`Envio interrompido: ${String(enviadas)} de ${String(selecionadas.length)} fotos confirmadas. Motivo: ${motivo} Confira a galeria antes de tentar novamente.`,
 				);
 			}
 		}, `${selecionadas.length} foto(s) adicionada(s).`);

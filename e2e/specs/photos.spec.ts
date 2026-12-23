@@ -63,3 +63,41 @@ test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ 
 	await expect(page.getByRole("heading", { name: "Fotos do imóvel (1)" })).toBeVisible();
 	expect(await fotos()).toHaveLength(1);
 });
+
+for (const [caso, resposta, motivo] of [
+	[
+		"a mensagem do servidor",
+		{
+			status: 507,
+			contentType: "application/json",
+			body: JSON.stringify({ sucesso: false, mensagem: "O armazenamento de arquivos está cheio." }),
+		},
+		"O armazenamento de arquivos está cheio.",
+	],
+	[
+		"o código, quando a resposta não é do CRM",
+		{ status: 413, contentType: "text/html", body: "<html>Request Entity Too Large</html>" },
+		"o servidor respondeu 413",
+	],
+] as const) {
+	test(`um envio recusado mostra ${caso}`, async ({ page, api }) => {
+		const corretor = await api.como("corretor");
+		const imovel = checked(
+			await corretor.post("/api/imoveis", buildProperty({ tipo_imovel: "casa" })),
+			201,
+			propertyCreatedResponse,
+		).dados;
+		// O servidor de produção recusa o envio (disco cheio, proxy na frente).
+		await page.route(`**/api/imoveis/${imovel.id}/fotos`, (rota) =>
+			rota.request().method() === "POST" ? rota.fulfill(resposta) : rota.continue(),
+		);
+		await entrar(page, "corretor");
+		await page.goto(`/imovel/${imovel.id}/midia`);
+		await page
+			.getByLabel("Selecionar fotos")
+			.setInputFiles([{ name: "foto.png", mimeType: "image/png", buffer: Buffer.from(png()) }]);
+		const alerta = page.getByRole("alert").filter({ hasText: "fotos confirmadas" });
+		await expect(alerta).toContainText("0 de 1 fotos confirmadas");
+		await expect(alerta).toContainText(motivo);
+	});
+}

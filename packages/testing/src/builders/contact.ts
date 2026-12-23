@@ -39,7 +39,11 @@ export function uniqueEmail(name: string): string {
  * @returns A contact payload that passes the shared `contactInput` contract.
  */
 export function buildContact(overrides: Partial<ContactInput> = {}): ContactInput {
-	const company = faker.datatype.boolean({ probability: 0.2 });
+	// A requested kind decides the name and the document too, not only the field.
+	const company =
+		overrides.tipo_pessoa === undefined ?
+			faker.datatype.boolean({ probability: 0.2 })
+		:	overrides.tipo_pessoa === "juridica";
 	const name = company ? faker.company.name() : faker.person.fullName();
 	return {
 		nome: name,

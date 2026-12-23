@@ -9,6 +9,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - The side menu folds to icons with a button or Ctrl/⌘+B (names show on hover) and remembers the choice per browser. On phones it opens as a drawer from a slim top bar, so the page starts right below it. Menu entries have icons, and the brand and version are aligned. Built on shadcn/ui, the base for the next panel components.
 - `release:prepare` refuses a version without a `NOVIDADES.md` line, and CI fails on any released version without one: a release with nothing visible still tells users something in plain words.
 
+### Fixed
+
+- A photo upload that fails says why: the server's message (for example, storage full), the status code when something in front of the CRM answers instead, a timeout or a dropped connection. It used to show only "Envio interrompido".
+- Going back to Imóveis (the back link, the menu or the browser) keeps the list where it was: the pages already scrolled through come back fresh in one request and the list scrolls to the same place, also when the map frames the properties after loading. Changing a filter starts from the top.
+
 ## [0.3.1] - 2026-12-23
 
 ### Added

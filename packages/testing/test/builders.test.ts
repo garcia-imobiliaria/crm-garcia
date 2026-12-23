@@ -61,6 +61,20 @@ describe("builders produce data the API accepts", () => {
 		}
 	});
 
+	test("a requested kind of person gets that kind's document, and a company a company name", () => {
+		for (const seed of SEEDS) {
+			reseed(seed);
+			const empresa = buildContact({ tipo_pessoa: "juridica" });
+			expect(isValidCnpj(empresa.cnpj ?? ""), `seed ${String(seed)}`).toBe(true);
+			expect(empresa).not.toHaveProperty("cpf");
+			reseed(seed);
+			expect(empresa.nome).toBe(buildContact({ tipo_pessoa: "juridica" }).nome);
+			const pessoa = buildContact({ tipo_pessoa: "fisica" });
+			expect(isValidCpf(pessoa.cpf ?? ""), `seed ${String(seed)}`).toBe(true);
+			expect(pessoa).not.toHaveProperty("cnpj");
+		}
+	});
+
 	test("users pass the contract for every role", () => {
 		for (const seed of SEEDS) {
 			reseed(seed);
