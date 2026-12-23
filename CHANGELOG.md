@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - Errors in the panel and the site, on the server and in the browser, are reported to Sentry when the production deploy sets `NEXT_PUBLIC_SENTRY_DSN` (`deploy/PRODUCAO.md` 7.1), tagged with the CRM version. Reports carry no user, cookies, headers, request bodies or query strings, and CPFs, CNPJs, phone numbers and e-mails in messages are replaced before sending. Vercel deployments (previews and staging) never report.
 
+### Changed
+
+- The API and the panel run on Bun 1.5.0 (was 1.4.4) in CI and production; staging on Vercel stays on 1.4 until Vercel offers 1.5.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

@@ -374,6 +374,8 @@ Serviço: **Sentry**, plano gratuito Developer (5.000 erros por mês, um usuári
 2. No GitHub, ambiente `producao` (2.2), crie o segredo `NEXT_PUBLIC_SENTRY_DSN` com esse valor e implante de novo (3).
 3. Em **Settings → Security & Privacy** do projeto, deixe ligados **Data Scrubber** e **Use Default Scrubbers**, e ligue **Prevent Storing of IP Addresses** (o Sentry anotaria o IP de quem acessou a página).
 
+No Bun 1.5, o painel registra ao iniciar o aviso `[Sentry] No diagnostics-channel injection detected`: é esperado. Ele vale só para o rastreamento de desempenho, que fica desligado; os erros chegam (conferido em 23/12/2026).
+
 Onde olhar: **Issues** no Sentry. Cada erro mostra a versão do CRM (`release`), que corresponde a uma seção do `CHANGELOG.md`, e a página em que aconteceu. Antes de sair do servidor ou do navegador, o relato perde CPF, CNPJ, telefone, e-mail, cookies, o que foi digitado em formulários e o IP (`apps/web/lib/relatos-erro.ts`). Os dados de produção são reais (LGPD): nunca copie um relato do Sentry para uma issue do GitHub; descreva o erro em texto.
 
 ## 8. Backups
