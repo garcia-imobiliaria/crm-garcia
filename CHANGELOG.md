@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- `release:prepare` refuses a version without a `NOVIDADES.md` line, and CI fails on any released version without one: a release with nothing visible still tells users something in plain words.
+
 ## [0.3.1] - 2026-12-23
 
 ### Added
