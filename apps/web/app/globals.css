@@ -1009,8 +1009,10 @@ body {
 	height: 0.8em;
 	margin-block: calc((1lh - 0.8em) / 2);
 }
+/* Large blocks in the lighter tone nearly vanish in the dark theme. */
 .crm-esqueleto-texto,
-.crm-esqueleto-contato .crm-esqueleto {
+.crm-esqueleto-contato .crm-esqueleto,
+.crm-esqueleto-pagina .crm-esqueleto {
 	background: var(--fundo-e1e7dc);
 }
 .crm-esqueleto-contato small > .crm-esqueleto {

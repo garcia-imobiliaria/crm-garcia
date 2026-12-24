@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Changed
 
+- The property page shows an outline of itself (toolbar, photos, title and facts) while it loads, instead of "Carregando…" (#148).
 - "Filtros avançados" (Imóveis and Arquivo) opens as a side panel over the page, full screen on a phone, with the title, "Limpar filtros" and "Aplicar filtros" always visible. It opens with the map hidden too, and no longer shows a hidden map. Finalidade now applies with the other fields, on "Aplicar filtros" (#207, #211).
 - "Todos" under "Índice de reajuste" now says what the contract will state: any index, or free negotiation at the market price (#93).
 - The Financeiro role is no longer offered when creating or editing a user, unless the account already has it: there is nothing for it to see yet (#96).
