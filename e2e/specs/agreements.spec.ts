@@ -8,6 +8,12 @@ import { buildContact, buildProperty, checked, cpf, faker } from "@crm/testing";
 
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 
+/** Avisos do campo "Índice de reajuste" quando o documento não sai com um índice. */
+const AVISO_TODOS =
+	"O contrato sairá sem índice definido: o texto do modelo, “(IGPM ou IGP ou IPC, etc.)”, será mantido.";
+const AVISO_SEM_REAJUSTE =
+	"O contrato ainda sairá com a cláusula de reajuste anual do modelo. Revise o texto antes de assinar.";
+
 /**
  * Creates a person contact through the API.
  *
@@ -110,9 +116,15 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 	await expect(page.getByRole("textbox", { name: /^Término/ })).toHaveValue("10/10/2027");
 	const indice = page.getByRole("combobox", { name: /^Índice de reajuste/ });
 	await expect(indice).toHaveValue("Todos");
+	await expect(indice).toHaveAccessibleDescription(AVISO_TODOS);
+	await indice.selectOption("Sem reajuste");
+	await expect(indice).toHaveAccessibleDescription(AVISO_SEM_REAJUSTE);
+	await expect(page.getByText(AVISO_SEM_REAJUSTE)).toBeVisible();
 	await indice.selectOption("IPCA");
 	await expect(indice).toHaveValue("IPCA");
+	await expect(indice).toHaveAccessibleDescription("");
 	await indice.selectOption("Todos");
+	await expect(page.getByText(AVISO_TODOS)).toBeVisible();
 	await page.getByRole("textbox", { name: /^Aluguel mensal/ }).fill("150000");
 	await page.getByLabel("Condomínio incluso").check();
 	await page.getByRole("spinbutton", { name: /^Dia de pagamento/ }).fill("10");
@@ -235,6 +247,13 @@ test("gestão altera a configuração padrão e baixa um modelo base", async ({ 
 	await entrar(page, "gerente");
 	await page.goto("/contratos/configuracao");
 	await expect(page.getByRole("heading", { name: "Configuração padrão" })).toBeVisible();
+	const indice = page.getByRole("combobox", { name: "Índice de reajuste" });
+	await indice.selectOption("Todos");
+	await expect(indice).toHaveAccessibleDescription(AVISO_TODOS);
+	await indice.selectOption("IPCA");
+	await expect(indice).toHaveAccessibleDescription("");
+	await indice.selectOption("Sem reajuste");
+	await expect(indice).toHaveAccessibleDescription(AVISO_SEM_REAJUSTE);
 	await expectAccessible(page);
 	await page.goto(`/contratos?modalidade=locacao&contrato=${contrato.id}`);
 	const modelo = page.getByRole("combobox", { name: "Download de documentos base", exact: true });
@@ -471,4 +490,14 @@ test("formulário de contrato: rótulos e campos da mesma linha ficam alinhados"
 	const referencia = await tamanho("Dia de pagamento");
 	for (const titulo of ["Proprietários / locadores", "Inquilinos / locatários", "Testemunhas"])
 		expect(await tamanho(titulo), titulo).toBe(referencia);
+});
+
+test("contrato externo não avisa sobre o índice: o CRM não gera o documento dele", async ({
+	page,
+}) => {
+	await entrar(page, "gerente");
+	await page.goto("/contratos/novo?modalidade=locacao&externo=1");
+	const indice = page.getByRole("combobox", { name: /^Índice de reajuste/ });
+	await indice.selectOption("Todos");
+	await expect(indice).toHaveAccessibleDescription("");
 });
