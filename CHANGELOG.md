@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - A company's contact page no longer lists CPF, RG, nationality, marital status, profession or sex, and a person's no longer lists CNPJ (#90).
 - The contact page shows CPF and CNPJ punctuated; a stored value that is not a whole document is shown unchanged (#91).
+- In the contact page's header the name sits beside the photo, with the role badges under it (#92).
 
 ## [0.6.1] - 2026-12-23
 

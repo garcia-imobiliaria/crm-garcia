@@ -20,6 +20,8 @@ import {
 
 import { entrar, expect, test } from "../fixtures";
 
+import type { Locator } from "@playwright/test";
+
 test("nacionalidade permite escolher uma sugestão ou escrever outra e acompanha o sexo", async ({
 	page,
 	api,
@@ -489,4 +491,75 @@ test("a ficha mostra só os campos do tipo de pessoa, com CPF e CNPJ pontuados",
 	).toBeVisible();
 	// Campos vazios do próprio tipo continuam ditos como vazios.
 	await expect(informacoes.getByText("Não informado", { exact: true })).toHaveCount(4);
+});
+
+/**
+ * Confere que o nome fica ao lado das iniciais, alinhado à esquerda, com o vínculo abaixo dele.
+ *
+ * @param ficha - Região que contém o cabeçalho da ficha.
+ * @param nome - Nome do contato.
+ */
+async function conferirCabecalho(ficha: Locator, nome: string): Promise<void> {
+	const cabecalho = ficha.locator("header");
+	const titulo = cabecalho.getByRole("heading", { level: 1, name: nome });
+	await expect(titulo).toBeVisible();
+	const iniciais = presente(
+		(await cabecalho.getByText(nome.slice(0, 2).toUpperCase(), { exact: true }).boundingBox()) ??
+			undefined,
+		"caixa das iniciais",
+	);
+	// A caixa do título ocupa a coluna inteira; o que se vê é onde o texto começa.
+	const texto = await titulo.evaluate((elemento) => {
+		const intervalo = document.createRange();
+		intervalo.selectNodeContents(elemento);
+		const { left, bottom } = intervalo.getBoundingClientRect();
+		return { left, bottom };
+	});
+	const vinculo = presente(
+		(await cabecalho.getByText("Inquilino", { exact: true }).boundingBox()) ?? undefined,
+		"caixa do vínculo",
+	);
+	const distancia = texto.left - (iniciais.x + iniciais.width);
+	expect(distancia).toBeGreaterThanOrEqual(0);
+	expect(distancia).toBeLessThanOrEqual(32);
+	expect(vinculo.y).toBeGreaterThanOrEqual(texto.bottom);
+	expect(Math.abs(vinculo.x - texto.left)).toBeLessThanOrEqual(2);
+}
+
+test("cabeçalho da ficha: nome ao lado da foto e vínculos abaixo dele, também ao lado da lista", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const contato = checked(
+		await gerente.post("/api/contatos", {
+			nome: `Cabeçalho ${faker.string.alphanumeric(6)}`,
+		}),
+		201,
+		contactWriteResponse,
+	).dados;
+	const imovel = checked(
+		await gerente.post("/api/imoveis", buildProperty({ tipo_imovel: "casa", finalidade: "venda" })),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	checked(
+		await gerente.post(`/api/contatos/${contato.id}/vinculos`, {
+			imovel_id: imovel.id,
+			papel: "inquilino",
+		}),
+		200,
+		acknowledgement,
+	);
+	await entrar(page, "gerente");
+
+	await page.goto(`/contatos/${contato.id}`);
+	await conferirCabecalho(page.getByRole("main"), contato.nome);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await conferirCabecalho(page.getByRole("main"), contato.nome);
+
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto(`/contatos?busca=${encodeURIComponent(contato.nome)}`);
+	await page.getByRole("button", { name: contato.nome, exact: true }).click();
+	await conferirCabecalho(page.getByRole("region", { name: "Detalhes do contato" }), contato.nome);
 });

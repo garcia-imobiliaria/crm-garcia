@@ -130,25 +130,25 @@ export default function FichaContato({
 				</>
 			:	<>
 					<header className="crm-contact-hero">
+						<span className="crm-contact-avatar">
+							{contato.tem_foto ?
+								<Image
+									unoptimized
+									src={`/api/contatos/${contato.id}/foto`}
+									alt="Foto do contato"
+									width={72}
+									height={96}
+								/>
+							:	contato.nome.slice(0, 2).toUpperCase()}
+						</span>
 						<div className="crm-contact-identity">
-							<span className="crm-contact-avatar">
-								{contato.tem_foto ?
-									<Image
-										unoptimized
-										src={`/api/contatos/${contato.id}/foto`}
-										alt="Foto do contato"
-										width={72}
-										height={96}
-									/>
-								:	contato.nome.slice(0, 2).toUpperCase()}
-							</span>
+							<h1>{contato.nome}</h1>
 							<div className="crm-contact-tags">
 								{contato.papeis_efetivos.map((papel) => (
 									<span key={papel}>{papeisContato[papel] || papel}</span>
 								))}
 							</div>
 						</div>
-						<h1 className="crm-contact-centered-name">{contato.nome}</h1>
 					</header>
 					{!!contato.conflitos.length && (
 						<p role="status" className="crm-notice">
