@@ -247,9 +247,13 @@ export default function CatalogoImoveis({
 		const parametros = new URLSearchParams();
 		for (const [chave, valor] of new FormData(evento.currentTarget))
 			if (typeof valor === "string" && valor) parametros.append(chave, valor);
+		// The modality buttons' choice stands unless Finalidade was changed in the panel.
 		const modalidadesAtuais = params.get("modalidades");
-		if (!parametros.get("finalidade") && modalidadesAtuais !== null)
+		const finalidadeMudou = avancados && (parametros.get("finalidade") ?? "") !== finalidadeExibida;
+		if (modalidadesAtuais !== null && !finalidadeMudou) {
+			parametros.delete("finalidade");
 			parametros.set("modalidades", modalidadesAtuais);
+		}
 		if (!parametros.has("status")) parametros.set("status", arquivo ? "todos" : "disponivel");
 		setFiltros(parametros.toString());
 		setAvancados(false);
@@ -257,6 +261,10 @@ export default function CatalogoImoveis({
 	const params = new URLSearchParams(filtros);
 	const modalidades = params.get("modalidades")?.split(",") ??
 		params.get("finalidade")?.split("_") ?? ["venda", "aluguel", "temporada"];
+	// What the panel's Finalidade shows before the user touches it.
+	const finalidadeExibida =
+		params.get("finalidade") ||
+		(modalidades.length === 1 && modalidades[0] !== "nenhuma" ? modalidades[0] : "");
 	function alternarModalidade(modalidade: string) {
 		const novos =
 			modalidades.includes(modalidade) ?
@@ -572,18 +580,7 @@ export default function CatalogoImoveis({
 												form="filtros-catalogo"
 												name={campo}
 												defaultValue={
-													params.get(campo) ||
-													(campo === "finalidade" && modalidades.length === 1 ? modalidades[0] : "")
-												}
-												onChange={
-													campo === "finalidade" ?
-														(evento) => {
-															const consulta = new URLSearchParams(filtros);
-															consulta.delete("modalidades");
-															consulta.set("finalidade", evento.target.value);
-															setFiltros(consulta.toString());
-														}
-													:	undefined
+													params.get(campo) || (campo === "finalidade" ? finalidadeExibida : "")
 												}
 											>
 												{campo !== "status" && <option value="">Todos</option>}

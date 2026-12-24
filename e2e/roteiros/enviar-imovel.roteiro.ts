@@ -77,7 +77,6 @@ test("enviar um imóvel: da busca do corretor à página que o cliente abre", as
 	await expect(page.getByText(/imóveis nesta região/)).toBeVisible();
 	await capturar(page, "2 lista");
 
-	// Filtros: a finalidade vai primeiro, porque escolhê-la apaga o que já foi digitado.
 	await page.getByRole("button", { name: "Filtros avançados" }).click();
 	await page.getByRole("combobox", { name: "Finalidade" }).selectOption("aluguel");
 	await page.getByRole("textbox", { name: "Bairro" }).fill("Manaíra");
