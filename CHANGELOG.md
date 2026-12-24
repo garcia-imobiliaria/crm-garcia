@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- A notice under "Índice de reajuste", in the rental contract and in Configuração padrão, says when the generated document will not carry an index: "Todos" and "Sem reajuste" keep the template's adjustment clause (#93).
+
 ### Changed
 
 - Contatos opens at once: the menu, the heading and the filters show while the contacts load, with an outline in the place of the cards and of the count. Filtering, searching and changing page no longer reload the whole page.
@@ -11,7 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Fixed
 
 - Tapping a menu item while Imóveis (or Arquivo) is still loading opens the chosen page; on a slow connection the tap could be ignored.
-- "Tentar novamente" on the panel's error page asks the server for the page again; it used to show the same error until the page was reloaded.
+- "Tentar novamente" on the error pages of the panel and of the public site asks the server for the page again; it used to show the same error until the page was reloaded.
 
 ## [0.6.2] - 2026-12-24
 
