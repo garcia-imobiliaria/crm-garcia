@@ -4,17 +4,29 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- A página **Novidades** agora se lê como um documento: cada versão abre e fecha, e dá para ver só o que mudou no painel ou no site.
+
 ## [0.6.3] - 2026-12-24
 
+### Painel
+
 - Tocar em um item do menu enquanto a lista de imóveis ainda carrega agora sempre abre a página escolhida.
-- A página Contatos abre na hora: o título e os filtros aparecem enquanto a lista carrega, e filtrar, buscar ou trocar de página não recarrega mais a tela inteira.
-- Quando uma página não carrega, no painel ou no site, o botão "Tentar novamente" agora busca os dados de novo.
-- No contrato de locação, um aviso mostra quando o documento vai sair sem um índice de reajuste definido ("Todos" ou "Sem reajuste").
+- A página **Contatos** abre na hora: o título e os filtros aparecem enquanto a lista carrega, e filtrar, buscar ou trocar de página não recarrega mais a tela inteira.
+- Quando uma página não carrega, no painel ou no site, o botão **Tentar novamente** agora busca os dados de novo.
+- No contrato de locação, um aviso mostra quando o documento vai sair sem um índice de reajuste definido (**Todos** ou **Sem reajuste**).
+
+### Site
+
+- Quando uma página não carrega, no painel ou no site, o botão **Tentar novamente** agora busca os dados de novo.
 
 ## [0.6.2] - 2026-12-24
 
+### Painel
+
 - Quartos, suítes, banheiros e vagas com zero não aparecem mais nos imóveis. Um campo deixado em branco no cadastro conta como zero.
-- No cadastro do imóvel, as opções de divulgação estão separadas em Site, Grupo OLX, Equipe e Placa e exclusividade.
+- No cadastro do imóvel, as opções de divulgação estão separadas em **Site**, **Grupo OLX**, **Equipe** e **Placa e exclusividade**.
 - Os avisos deixam claro que só o envio ao Grupo OLX está pendente e que as visitas aos anúncios ainda não são medidas.
 - Preços e áreas não aparecem mais quebrados em duas linhas.
 - A área de exclusão do imóvel explica o que é apagado.
@@ -22,73 +34,117 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - Na página do contato, CPF e CNPJ aparecem com pontos e traço.
 - No topo da página do contato, o nome fica ao lado da foto, com os vínculos logo abaixo.
 
+### Site
+
+- Quartos, suítes, banheiros e vagas com zero não aparecem mais nos imóveis. Um campo deixado em branco no cadastro conta como zero.
+
 ## [0.6.1] - 2026-12-23
 
-- Ao abrir Imóveis, a lista não some mais enquanto o mapa carrega, e os mapas não piscam em branco no tema escuro.
+### Painel
+
+- Ao abrir **Imóveis**, a lista não some mais enquanto o mapa carrega, e os mapas não piscam em branco no tema escuro.
 
 ## [0.6.0] - 2026-12-23
+
+### Painel
 
 - Novos usuários recebem um convite por e-mail e criam a própria senha. O administrador vê quem ainda não aceitou, e pode reenviar ou cancelar o convite.
 - Na página de cada usuário, o administrador pode enviar um link para a pessoa criar uma nova senha.
 - No formulário de contrato, os campos de cada linha ficam alinhados e do mesmo tamanho.
+
+### Site
+
 - No site, um endereço que não existe mostra uma página de erro da Garcia, com o menu do site.
 
 ## [0.5.0] - 2026-12-23
 
+### Painel
+
 - Na página do contato, crie um link para a própria pessoa completar o cadastro ou para o fiador dela.
-- Os links de ficha ainda abertos podem ser copiados de novo, em Cadastro e na página do contato. Os criados antes desta versão continuam funcionando, mas não podem ser copiados.
+- Os links de ficha ainda abertos podem ser copiados de novo, em **Cadastro** e na página do contato. Os criados antes desta versão continuam funcionando, mas não podem ser copiados.
 - Na ficha cadastral enviada por link, o cliente digita o CEP e o endereço é preenchido sozinho.
 
 ## [0.4.0] - 2026-12-23
 
-- O menu lateral pode ser recolhido para mostrar só os ícones (botão no topo do menu ou Ctrl+B), e o painel lembra a escolha. No celular, o menu abre pelo botão ☰ no topo e a página começa logo abaixo.
+### Painel
+
+- O menu lateral pode ser recolhido para mostrar só os ícones (botão no topo do menu ou `Ctrl+B`), e o painel lembra a escolha. No celular, o menu abre pelo botão `☰` no topo e a página começa logo abaixo.
 - Na ficha cadastral enviada por link, o cliente é avisado na hora se o e-mail, o telefone, o CPF ou o RG/CNH estiver errado. A profissão não aceita números, e a nacionalidade é uma lista com busca.
-- Em Cadastro, a data de validade aparece só nos links ainda abertos.
+- Em **Cadastro**, a data de validade aparece só nos links ainda abertos.
 - Quando o envio de uma foto falha, o aviso diz o motivo.
-- Ao voltar para Imóveis, a lista continua no ponto em que você estava, em vez de recomeçar do início.
+- Ao voltar para **Imóveis**, a lista continua no ponto em que você estava, em vez de recomeçar do início.
 
 ## [0.3.1] - 2026-12-23
+
+### Painel
 
 - O CRM volta ao ar em poucos segundos depois de cada atualização.
 
 ## [0.3.0] - 2026-12-23
 
-- Nova página Cadastro: envie um link ao cliente para ele preencher a ficha cadastral e anexar os documentos, e revise o que ele enviou.
+### Painel
+
+- Nova página **Cadastro**: envie um link ao cliente para ele preencher a ficha cadastral e anexar os documentos, e revise o que ele enviou.
 - A busca de contatos também encontra pelo CPF ou CNPJ, com ou sem pontos e traço.
 - A nacionalidade, no contato e nos contratos, é uma lista com busca que também aceita outro texto.
 - No editor de contato, o cônjuge se escolhe entre as pessoas cadastradas ou se cadastra na hora, como nos contratos. Empresas e quem já tem cônjuge não aparecem mais como opção.
-- Na tela Contratos, a autorização de venda e a ficha de cadastro de locação (locatário ou fiador) podem ser baixadas em Word ou PDF, no seletor "Download de documentos base".
-- Tema escuro no painel: escolha Sistema, Claro ou Escuro no fim do menu lateral. Em Sistema, o painel acompanha o modo do seu computador ou celular.
+- Na tela **Contratos**, a autorização de venda e a ficha de cadastro de locação (locatário ou fiador) podem ser baixadas em Word ou PDF, no seletor **Download de documentos base**.
+- Tema escuro no painel: escolha **Sistema**, **Claro** ou **Escuro** no fim do menu lateral. Em **Sistema**, o painel acompanha o modo do seu computador ou celular.
 - Logotipo da Garcia renovado no painel e no topo do site.
 - A versão do CRM aparece logo abaixo da marca no menu lateral, também no celular.
-- Nova página Usuários, em Administração: o administrador vê toda a equipe, troca o perfil e desativa a conta de quem saiu. Quem é desativado sai do painel na hora; nada do que a pessoa cadastrou é apagado.
+- Nova página **Usuários**, em **Administração**: o administrador vê toda a equipe, troca o perfil e desativa a conta de quem saiu. Quem é desativado sai do painel na hora; nada do que a pessoa cadastrou é apagado.
+
+### Site
+
+- Logotipo da Garcia renovado no painel e no topo do site.
 
 ## [0.2.5] - 2026-12-18
 
-- A versão do CRM aparece no menu lateral, com a página Novidades.
+### Painel
+
+- A versão do CRM aparece no menu lateral, com a página **Novidades**.
 
 ## [0.2.4] - 2026-12-18
+
+### Painel
 
 - Quem usa leitor de tela ouve o mesmo texto que aparece nos botões e seletores do painel.
 
 ## [0.2.3] - 2026-12-17
 
-- O site público passa a responder só em garciaimoveis.com.br, com o mapa do site e a própria página "não encontrada".
+### Site
+
+- O site público passa a responder só em `garciaimoveis.com.br`, com o mapa do site e a própria página "não encontrada".
 
 ## [0.2.2] - 2026-12-17
 
+### Site
+
 - O site público pode ser encontrado no Google e mostra uma prévia ao ser compartilhado no WhatsApp e nas redes sociais.
-- Os botões do site continuam legíveis ao passar o mouse, e os botões de contato de "Quem somos" ficam alinhados.
-- O botão "Conversar com a Garcia", em uma busca sem resultados, abre o WhatsApp em outra aba.
-- A página do imóvel mostra a área como "474,94 m²", igual aos cartões.
+- Os botões do site continuam legíveis ao passar o mouse, e os botões de contato de **Quem somos** ficam alinhados.
+- O botão **Conversar com a Garcia**, em uma busca sem resultados, abre o WhatsApp em outra aba.
+- A página do imóvel mostra a área como `474,94 m²`, igual aos cartões.
 
 ## [0.2.1] - 2026-12-17
+
+### Painel
+
+- O mapa volta a aparecer no site e no painel.
+
+### Site
 
 - O mapa volta a aparecer no site e no painel.
 
 ## [0.2.0] - 2026-12-17
 
-- O CRM passa a funcionar no servidor da própria agência, em crm.garciaimoveis.com.br, e o site em garciaimoveis.com.br.
+### Painel
+
+- O CRM passa a funcionar no servidor da própria agência, em `crm.garciaimoveis.com.br`, e o site em `garciaimoveis.com.br`.
 - Cópias de segurança diárias dos dados, das fotos e dos documentos.
 - Ao salvar um contato, as seções abertas na página dele não se fecham mais sozinhas.
+- A aba do navegador mostra o logotipo da Garcia.
+
+### Site
+
+- O CRM passa a funcionar no servidor da própria agência, em `crm.garciaimoveis.com.br`, e o site em `garciaimoveis.com.br`.
 - A aba do navegador mostra o logotipo da Garcia.

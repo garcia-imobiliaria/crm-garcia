@@ -100,37 +100,94 @@ body {
 }
 
 .crm-novidades {
-	display: grid;
-	gap: 18px;
 	max-width: 720px;
+	margin-inline: auto;
 }
-.crm-novidades section {
-	border: 1px solid var(--borda-e1e9d9);
-	border-radius: 12px;
-	padding: 18px 22px;
-	background: var(--fundo-ffffff);
+.crm-novidades .crm-page-heading {
+	margin-bottom: 18px;
 }
-.crm-novidades h2 {
+.crm-novidades-filtro {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 14px;
+}
+.crm-novidades-filtro a {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 36px;
+	min-width: 72px;
+	padding: 0 14px;
+	border: 1px solid var(--borda-dce2d6);
+	border-radius: 8px;
+	font-size: 13px;
+	color: var(--texto-2f3b33);
+}
+.crm-novidades-filtro a[aria-current="page"] {
+	border-color: var(--borda-286144);
+	background: var(--fundo-286144);
+	color: var(--texto-ffffff);
+}
+.crm-novidades-versoes details {
+	border-bottom: 1px solid var(--borda-e1e9d9);
+	scroll-margin-top: 72px;
+}
+.crm-novidades-versoes summary {
+	min-height: 44px;
+	padding: 18px 0;
+	cursor: pointer;
+}
+.crm-novidades-versoes h2 {
+	display: inline;
+	margin-left: 4px;
 	font-size: 16px;
 	font-weight: 650;
 	color: var(--texto-183c32);
 }
-.crm-novidades time {
+.crm-novidades-versoes code {
+	padding: 1px 6px;
+	border: 1px solid var(--borda-dce2d6);
+	border-radius: 5px;
+	white-space: nowrap;
+	background: var(--fundo-e8ede1);
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.9em;
+}
+.crm-novidades-versoes time {
 	margin-left: 8px;
 	font-size: 12px;
 	font-weight: 400;
 	color: var(--texto-626961);
 }
-.crm-novidades ul {
-	margin: 12px 0 0;
-	padding-left: 20px;
+.crm-novidades-versoes ul {
+	margin: 0;
+	padding: 0 0 20px 20px;
 	list-style: disc;
 	font-size: 14px;
-	line-height: 1.65;
+	line-height: 1.7;
 	color: var(--texto-2f3b33);
 }
-.crm-novidades li + li {
-	margin-top: 6px;
+.crm-novidades-versoes li + li {
+	margin-top: 8px;
+}
+.crm-novidades-versoes li a {
+	color: var(--texto-2c6844);
+	text-decoration: underline;
+}
+.crm-novidades-area {
+	display: inline-block;
+	padding: 0 7px;
+	border: 1px solid var(--borda-dce2d6);
+	border-radius: 999px;
+	font-size: 11px;
+	line-height: 1.6;
+	color: var(--texto-626961);
+}
+@media (max-width: 760px) {
+	.crm-novidades-filtro a {
+		flex: 1;
+		min-height: 44px;
+	}
 }
 .crm-topbar {
 	margin-left: 232px;

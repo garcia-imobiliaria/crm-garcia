@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- Novidades reads like a document: one column, each version folds (the newest starts open), `/novidades#0.2.5` opens a version, and a Tudo · Painel · Site filter, kept in the address (`?area=site`), shows only one part. `NOVIDADES.md` groups each version under `### Painel` and `### Site` and accepts code, bold and internal links.
+
 ## [0.6.3] - 2026-12-24
 
 ### Added
