@@ -38,4 +38,4 @@ Roteiro: `e2e/roteiros/enviar-imovel.roteiro.ts`.
 
 Revisão com dados de exemplo, perfil corretor, em 1280 e 390 px. O mapa do ambiente de teste é um substituto local, então o mapa real não foi revisado.
 
-Nenhum item em aberto. A tela vazia com "Carregando…" ao abrir um imóvel foi resolvida: a página do imóvel mostra o desenho dela (foto, título e dados) enquanto carrega (#148). As imagens acima são de antes dessa mudança.
+Nenhum item em aberto. A tela vazia com "Carregando…" ao abrir um imóvel foi resolvida: a página do imóvel mostra o desenho dela (foto, título e dados) enquanto carrega (#148).
