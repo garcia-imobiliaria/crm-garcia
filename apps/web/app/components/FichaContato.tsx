@@ -164,20 +164,33 @@ export default function FichaContato({
 									["Pessoa", empresa ? "Jurídica" : "Física"],
 									["Telefone", telefoneExibicao(contato.telefone)],
 									["E-mail", contato.email],
-									...(empresa ?
-										[["CNPJ", documentoExibicao(contato.cnpj, "cnpj")]]
-									:	[
-											["CPF", documentoExibicao(contato.cpf, "cpf")],
-											[
-												"RG",
+									...[
+										{ rotulo: "CPF", valor: documentoExibicao(contato.cpf, "cpf"), de: "fisica" },
+										{
+											rotulo: "CNPJ",
+											valor: documentoExibicao(contato.cnpj, "cnpj"),
+											de: "juridica",
+										},
+										{
+											rotulo: "RG",
+											valor:
 												contato.rg &&
-													[contato.rg, contato.orgao_expedidor].filter(Boolean).join(" "),
-											],
-											["Nacionalidade", contato.nacionalidade],
-											["Estado civil", contato.estado_civil],
-											["Profissão", contato.profissao],
-											["Sexo", contato.sexo ? SEXOS[contato.sexo] : null],
-										]),
+												[contato.rg, contato.orgao_expedidor].filter(Boolean).join(" "),
+											de: "fisica",
+										},
+										{ rotulo: "Nacionalidade", valor: contato.nacionalidade, de: "fisica" },
+										{ rotulo: "Estado civil", valor: contato.estado_civil, de: "fisica" },
+										{ rotulo: "Profissão", valor: contato.profissao, de: "fisica" },
+										{
+											rotulo: "Sexo",
+											valor: contato.sexo ? SEXOS[contato.sexo] : null,
+											de: "fisica",
+										},
+									]
+										// Vazio, só aparece o campo do próprio tipo de pessoa; preenchido, aparece sempre:
+										// contatos importados podem ter CPF e CNPJ.
+										.filter(({ valor, de }) => !!valor || (de === "juridica") === empresa)
+										.map(({ rotulo, valor }) => [rotulo, valor]),
 									[
 										"Telefones adicionais",
 										(contato.telefones ?? [])

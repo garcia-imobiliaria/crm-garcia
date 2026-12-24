@@ -493,6 +493,38 @@ test("a ficha mostra só os campos do tipo de pessoa, com CPF e CNPJ pontuados",
 	await expect(informacoes.getByText("Não informado", { exact: true })).toHaveCount(4);
 });
 
+test("um dado gravado do outro tipo de pessoa continua à vista na ficha", async ({ page, api }) => {
+	// A importação marcou como empresa todo contato com CNPJ, mesmo os que também tinham CPF.
+	const gerente = await api.como("gerente");
+	const documento = cpf();
+	const contato = checked(
+		await gerente.post("/api/contatos", {
+			nome: buildContact({ tipo_pessoa: "juridica" }).nome,
+			tipo_pessoa: "juridica",
+			cnpj: cnpj(),
+			cpf: documento,
+			profissao: "Arquiteta",
+		}),
+		201,
+		contactWriteResponse,
+	).dados;
+	await entrar(page, "gerente");
+	await page.goto(`/contatos/${contato.id}`);
+	const informacoes = page.getByRole("region", { name: "Informações do contato" });
+	await expect(informacoes.getByRole("term")).toHaveText([
+		"Pessoa",
+		"Telefone",
+		"E-mail",
+		"CPF",
+		"CNPJ",
+		"Profissão",
+		"Telefones adicionais",
+		"Endereço",
+		"Acesso",
+	]);
+	await expect(informacoes.getByText("Arquiteta", { exact: true })).toBeVisible();
+});
+
 /**
  * Confere que o nome fica ao lado das iniciais, alinhado à esquerda, com o vínculo abaixo dele.
  *
