@@ -7,12 +7,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Changed
 
 - Novidades reads like a document: one column, each version folds (the newest starts open), `/novidades#0.2.5` opens a version, and a Tudo · Painel · Site filter, kept in the address (`?area=site`), shows only one part. `NOVIDADES.md` groups each version under `### Painel` and `### Site` and accepts code, bold and internal links.
+
+## [0.6.3] - 2026-12-24
+
+### Added
+
+- A notice under "Índice de reajuste", in the rental contract and in Configuração padrão, says when the generated document will not carry an index: "Todos" and "Sem reajuste" keep the template's adjustment clause (#93).
+
+### Changed
+
 - Contatos opens at once: the menu, the heading and the filters show while the contacts load, with an outline in the place of the cards and of the count. Filtering, searching and changing page no longer reload the whole page.
 
 ### Fixed
 
 - Tapping a menu item while Imóveis (or Arquivo) is still loading opens the chosen page; on a slow connection the tap could be ignored.
-- "Tentar novamente" on the panel's error page asks the server for the page again; it used to show the same error until the page was reloaded.
+- "Tentar novamente" on the error pages of the panel and of the public site asks the server for the page again; it used to show the same error until the page was reloaded.
 
 ## [0.6.2] - 2026-12-24
 
@@ -224,6 +233,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.6.3]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.3
 [0.6.2]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.2
 [0.6.1]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.1
 [0.6.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.0

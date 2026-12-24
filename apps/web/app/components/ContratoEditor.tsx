@@ -31,6 +31,7 @@ import {
 } from "@/lib/contrato";
 import { pagamentoNoMes } from "@/lib/contratos-painel";
 
+import AvisoIndice from "./AvisoIndice";
 import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
@@ -769,18 +770,25 @@ export default function ContratoEditor({
 										<small className="crm-field-error">! {invalidos.dia_pagamento}</small>
 									)}
 								</label>
-								<label className="crm-field">
-									<span>Índice de reajuste {aviso("indice_reajuste")}</span>
-									<select
-										aria-invalid={!!invalidos.indice_reajuste}
-										value={formulario.indice_reajuste}
-										onChange={(evento) => mudar("indice_reajuste", evento.target.value)}
-									>
-										{INDICES.map((indice) => (
-											<option key={indice}>{indice}</option>
-										))}
-									</select>
-								</label>
+								<div>
+									<label className="crm-field">
+										<span>Índice de reajuste {aviso("indice_reajuste")}</span>
+										<select
+											aria-invalid={!!invalidos.indice_reajuste}
+											aria-describedby="contrato-aviso-indice"
+											value={formulario.indice_reajuste}
+											onChange={(evento) => mudar("indice_reajuste", evento.target.value)}
+										>
+											{INDICES.map((indice) => (
+												<option key={indice}>{indice}</option>
+											))}
+										</select>
+									</label>
+									{/* O CRM não gera o documento de um contrato externo. */}
+									{!externo && (
+										<AvisoIndice id="contrato-aviso-indice" indice={formulario.indice_reajuste} />
+									)}
+								</div>
 								<label className="crm-field">
 									<span>Forma de pagamento {aviso("pagamento")}</span>
 									<select

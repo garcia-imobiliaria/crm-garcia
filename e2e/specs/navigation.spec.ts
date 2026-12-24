@@ -167,3 +167,22 @@ test("o contador de pedidos no menu acompanha a aprovação sem recarregar a pá
 	await expect(gestao).toHaveText(pendentes > 1 ? `Gerente${String(pendentes - 1)}` : "Gerente");
 	await esperarMesmoMenu(menu);
 });
+
+test("se o painel inteiro falha, tentar de novo o carrega", async ({ page, segurarNaApi }) => {
+	await entrar(page, "gerente");
+	// O menu espera esta contagem: a falha dela derruba a moldura do painel, não só a página.
+	const pedidos = await segurarNaApi("/api/solicitacoes-edicao");
+	const abertura = page.goto("/novidades");
+	await pedidos.chegou();
+	await pedidos.liberar(500);
+	await abertura;
+	const erro = page.getByRole("heading", {
+		level: 1,
+		name: "Não foi possível carregar esta página",
+	});
+	await expect(erro).toBeVisible();
+	await expect(page.getByRole("link", { name: "Ir para o login" })).toBeVisible();
+	await page.getByRole("button", { name: "Tentar novamente" }).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Novidades" })).toBeVisible();
+	await expect(erro).toBeHidden();
+});

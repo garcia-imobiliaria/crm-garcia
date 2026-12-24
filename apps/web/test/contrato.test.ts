@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
 import {
+	avisoDoIndice,
 	dataBR,
 	dataISO,
 	estadoCivilValor,
@@ -131,4 +132,11 @@ test("validação da locação aponta cada campo, antes de enviar", () => {
 	const semProfissao = completo();
 	semProfissao.locadores = semProfissao.locadores.map((pessoa) => ({ ...pessoa, profissao: "" }));
 	expect(validarLocacao(semProfissao)).toHaveProperty(["locadores.0.profissao"]);
+});
+
+test("o aviso do índice aparece só quando o documento sai sem um índice", () => {
+	expect(avisoDoIndice("Todos")).toContain("sem índice definido");
+	expect(avisoDoIndice("Sem reajuste")).toContain("cláusula de reajuste anual do modelo");
+	for (const indice of ["IGP-M", "IPCA", "INPC", "IGP-DI", ""])
+		expect(avisoDoIndice(indice)).toBeNull();
 });

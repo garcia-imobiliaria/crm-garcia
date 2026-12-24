@@ -6,10 +6,20 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- A página **Novidades** agora se lê como um documento: cada versão abre e fecha, e dá para ver só o que mudou no painel ou no site.
+
+## [0.6.3] - 2026-12-24
+
+### Painel
+
 - Tocar em um item do menu enquanto a lista de imóveis ainda carrega agora sempre abre a página escolhida.
 - A página **Contatos** abre na hora: o título e os filtros aparecem enquanto a lista carrega, e filtrar, buscar ou trocar de página não recarrega mais a tela inteira.
-- Quando uma página não carrega, o botão **Tentar novamente** agora busca os dados de novo.
-- A página **Novidades** agora se lê como um documento: cada versão abre e fecha, e dá para ver só o que mudou no painel ou no site.
+- Quando uma página não carrega, no painel ou no site, o botão **Tentar novamente** agora busca os dados de novo.
+- No contrato de locação, um aviso mostra quando o documento vai sair sem um índice de reajuste definido (**Todos** ou **Sem reajuste**).
+
+### Site
+
+- Quando uma página não carrega, no painel ou no site, o botão **Tentar novamente** agora busca os dados de novo.
 
 ## [0.6.2] - 2026-12-24
 
