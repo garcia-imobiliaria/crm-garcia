@@ -4,8 +4,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- Property form, section "Divulgação e portais": the switches are grouped under Site, Grupo OLX, Equipe and Placa e exclusividade.
+
 ### Fixed
 
+- A count of zero quartos, suítes, banheiros or vagas no longer shows on property cards and pages, in the panel and on the site. A blank count is saved as zero, so it is hidden too; a record with no value at all shows "—" in the panel and nothing on the site.
+- The notices about channels match what is live: the pending one is the Grupo OLX feed only, and the property file says visits and contacts are not measured yet.
+- Prices and areas in the property file no longer break in the middle of a value.
+- The delete area of a property explains what deleting removes, instead of showing an empty divider.
 - A company's contact page no longer lists empty CPF, RG, nationality, marital status, profession or sex, and a person's no longer lists an empty CNPJ; a value that is recorded always shows (#90).
 - The contact page shows CPF and CNPJ punctuated; a stored value that is not a whole document is shown unchanged (#91).
 - In the contact page's header the name sits beside the photo, with the role badges under it (#92).

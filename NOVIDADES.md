@@ -4,6 +4,11 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Quartos, suítes, banheiros e vagas com zero não aparecem mais nos imóveis. Um campo deixado em branco no cadastro conta como zero.
+- No cadastro do imóvel, as opções de divulgação estão separadas em Site, Grupo OLX, Equipe e Placa e exclusividade.
+- Os avisos deixam claro que só o envio ao Grupo OLX está pendente e que as visitas aos anúncios ainda não são medidas.
+- Preços e áreas não aparecem mais quebrados em duas linhas.
+- A área de exclusão do imóvel explica o que é apagado.
 - Na página do contato, empresa não mostra mais campos vazios de pessoa (CPF, RG, estado civil e outros), e pessoa não mostra CNPJ vazio.
 - Na página do contato, CPF e CNPJ aparecem com pontos e traço.
 - No topo da página do contato, o nome fica ao lado da foto, com os vínculos logo abaixo.

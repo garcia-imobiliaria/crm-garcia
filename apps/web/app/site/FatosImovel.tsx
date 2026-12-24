@@ -1,3 +1,4 @@
+import { contagemExibida } from "@/lib/contagem";
 import { formatarArea } from "@/lib/formatacao";
 
 import type { ImovelVitrine } from "@/lib/tipos";
@@ -23,28 +24,32 @@ export default function FatosImovel({ imovel: imovel }: { imovel: ImovelVitrine 
 	const area = formatarArea(imovel);
 	return (
 		<div className="g-facts">
-			{[
-				["area", `${area ?? "—"} m²`, "Área"],
-				["quartos", imovel.quartos ?? "—", "Quartos"],
-				["suites", imovel.suites ?? "—", "Suítes"],
-				["banheiros", imovel.banheiros ?? "—", "Banheiros"],
-				["vagas", imovel.vagas_garagem ?? "—", "Vagas"],
-			].map(([chave, valor, rotulo]) => (
-				<span key={chave} title={`${rotulo}: ${valor}`} aria-label={`${rotulo}: ${valor}`}>
-					<svg
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.5"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-						aria-hidden="true"
-					>
-						<path d={paths[chave]} />
-					</svg>
-					{valor}
-				</span>
-			))}
+			{(
+				[
+					["area", `${area ?? "—"} m²`, "Área"],
+					["quartos", contagemExibida(imovel.quartos, "oculta"), "Quartos"],
+					["suites", contagemExibida(imovel.suites, "oculta"), "Suítes"],
+					["banheiros", contagemExibida(imovel.banheiros, "oculta"), "Banheiros"],
+					["vagas", contagemExibida(imovel.vagas_garagem, "oculta"), "Vagas"],
+				] as const
+			)
+				.filter(([, valor]) => valor !== null)
+				.map(([chave, valor, rotulo]) => (
+					<span key={chave} title={`${rotulo}: ${valor}`} aria-label={`${rotulo}: ${valor}`}>
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="1.5"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+							aria-hidden="true"
+						>
+							<path d={paths[chave]} />
+						</svg>
+						{valor}
+					</span>
+				))}
 		</div>
 	);
 }

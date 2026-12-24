@@ -2537,14 +2537,23 @@ body {
 	height: 22px;
 	object-fit: contain;
 }
+/* Each fact takes at least the width of its value, so a long area never breaks in two. */
 .crm-detail .crm-detail-facts {
-	grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+	display: flex;
+	flex-wrap: wrap;
+	row-gap: 20px;
+}
+.crm-detail .crm-detail-facts > div {
+	flex: 1 0 105px;
+	padding: 0 10px;
+	white-space: nowrap;
 }
 .crm-pricing-cards article {
 	min-width: 0;
 }
-.crm-price-headline {
-	overflow-wrap: anywhere;
+.crm-price-headline,
+.crm-valor {
+	white-space: nowrap;
 }
 .crm-lightbox header > div {
 	pointer-events: auto;
@@ -2726,9 +2735,10 @@ body {
 .crm-pricing-cards {
 	grid-template-columns: 1fr;
 }
+/* The m² references drop below the price when both do not fit side by side. */
 .crm-price-line {
-	display: grid;
-	grid-template-columns: minmax(130px, 1.2fr) minmax(0, 3fr);
+	display: flex;
+	flex-wrap: wrap;
 	gap: 16px;
 	align-items: center;
 }
@@ -2737,8 +2747,9 @@ body {
 	margin: 0;
 }
 .crm-price-line dl {
+	flex: 1 1 300px;
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
 	gap: 10px;
 }
 .crm-price-line dl > div {
@@ -2751,8 +2762,7 @@ body {
 	gap: 6px;
 }
 .crm-price-line dd {
-	white-space: normal;
-	overflow-wrap: anywhere;
+	white-space: nowrap;
 }
 .crm-documents-collapsible > summary {
 	font-size: 16px;
@@ -2775,9 +2785,6 @@ body {
 	.crm-form-grid.crm-general-grid,
 	.crm-form-grid.crm-unit-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.crm-price-line {
-		grid-template-columns: 1fr;
 	}
 }
 @media (max-width: 600px) {
@@ -3082,34 +3089,35 @@ button:disabled {
 /* Contatos, gestão e alinhamento das preferências de divulgação. */
 .crm-publication-switches {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 20px 28px;
-	align-items: start;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
 	margin: 18px 0;
 }
-.crm-publication-switches > .crm-toggle-row {
-	justify-content: flex-start;
-	gap: 12px;
-	align-items: center;
-	min-height: 36px;
-	flex-wrap: nowrap;
-}
-.crm-publication-switches > div {
+.crm-publication-switches fieldset {
 	min-width: 0;
+	border: 1px solid var(--borda-edf0e7);
+	border-radius: 10px;
+	padding: 4px 14px 12px;
+}
+.crm-publication-switches legend {
+	padding: 0 6px;
+	font-size: 13px;
+	font-weight: 600;
+}
+/* Every row takes the same width, so the switches line up under each other. */
+.crm-property-form .crm-publication-switches .crm-compact-toggle {
+	justify-content: space-between;
+	width: min(100%, 290px);
+	min-height: 40px;
+	padding: 6px 0;
 }
 .crm-publication-switches small {
 	display: block;
 	max-width: 290px;
 	line-height: 1.5;
-	margin-top: 10px;
 }
-.crm-publication-switches .crm-toggle-row input {
-	flex-shrink: 0;
-}
-.crm-publication-switches > div > .crm-toggle-row {
-	justify-content: flex-start;
-	gap: 12px;
-	min-height: 36px;
+.crm-publication-switches .crm-notice {
+	margin-top: 12px;
 }
 .crm-contact-editor {
 	grid-column: 1/-1;
@@ -3481,9 +3489,6 @@ button:disabled {
 }
 @media (max-width: 1100px) {
 	.crm-contacts-grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.crm-publication-switches {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }

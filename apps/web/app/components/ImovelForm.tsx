@@ -826,8 +826,14 @@ export default function ImovelForm({
 				{!arquivo && !solicitarAprovacao && (
 					<>
 						<div className="crm-publication-switches">
-							{toggle("publicado_site", "Publicar no site")}
-							<div>
+							<fieldset>
+								<legend>Site</legend>
+								{toggle("publicado_site", "Publicar no site")}
+								{toggle("exibir_valor_venda", "Exibir preço de venda", true)}
+								{toggle("exibir_valor_aluguel", "Exibir preço de locação", true)}
+							</fieldset>
+							<fieldset>
+								<legend>Grupo OLX</legend>
 								{toggle("publicar_portais", "Publicar no Grupo OLX")}
 								<div className="crm-toggle-row crm-compact-toggle">
 									<span>Destaque no integrador</span>
@@ -845,18 +851,21 @@ export default function ImovelForm({
 										"Cota pendente de conexão ao integrador."
 									:	"Ative a publicação no Grupo OLX para solicitar destaque."}
 								</small>
-							</div>
-							{toggle("exibir_valor_venda", "Exibir preço de venda", true)}
-							{toggle("exibir_valor_aluguel", "Exibir preço de locação", true)}
-							{toggle("visivel_corretores", "Compartilhar com outros corretores")}
-						</div>
-						<p className="crm-notice">
-							Site e portais ainda não conectados. As preferências ficam salvas para a integração.
-						</p>
-						<div className="crm-form-toggles">
-							{toggle("permite_placa", "Permite colocar placa", true)}
-							{toggle("tem_placa", "Possui placa atualmente")}
-							{toggle("contrato_exclusividade", "Exclusividade", true)}
+								<p className="crm-notice">
+									O envio ao Grupo OLX ainda não está ativo. A preferência fica salva para quando
+									estiver.
+								</p>
+							</fieldset>
+							<fieldset>
+								<legend>Equipe</legend>
+								{toggle("visivel_corretores", "Compartilhar com outros corretores")}
+							</fieldset>
+							<fieldset>
+								<legend>Placa e exclusividade</legend>
+								{toggle("permite_placa", "Permite colocar placa", true)}
+								{toggle("tem_placa", "Possui placa atualmente")}
+								{toggle("contrato_exclusividade", "Exclusividade", true)}
+							</fieldset>
 						</div>
 					</>
 				)}

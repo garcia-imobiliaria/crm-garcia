@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { showcaseDetailResponse } from "@crm/shared";
 
+import { contagemExibida } from "@/lib/contagem";
 import { formatarArea } from "@/lib/formatacao";
 import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
 
@@ -80,16 +81,18 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 					<div className="g-detail-facts">
 						{[
 							[formatarArea(imovel) ?? "—", "m²"],
-							[imovel.quartos ?? "—", "quartos"],
-							[imovel.suites ?? "—", "suítes"],
-							[imovel.banheiros ?? "—", "banheiros"],
-							[imovel.vagas_garagem ?? "—", "vagas"],
-						].map(([rotulo, texto]) => (
-							<div key={texto}>
-								<strong>{rotulo}</strong>
-								<span>{texto}</span>
-							</div>
-						))}
+							[contagemExibida(imovel.quartos, "oculta"), "quartos"],
+							[contagemExibida(imovel.suites, "oculta"), "suítes"],
+							[contagemExibida(imovel.banheiros, "oculta"), "banheiros"],
+							[contagemExibida(imovel.vagas_garagem, "oculta"), "vagas"],
+						]
+							.filter(([valor]) => valor !== null)
+							.map(([valor, rotulo]) => (
+								<div key={rotulo}>
+									<strong>{valor}</strong>
+									<span>{rotulo}</span>
+								</div>
+							))}
 					</div>
 					<section>
 						<h2>Um pouco mais sobre este imóvel</h2>
