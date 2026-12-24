@@ -8,7 +8,7 @@ import { useId, useState, useTransition } from "react";
 import { acknowledgement } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
-import { telefoneExibicao } from "@/lib/contato";
+import { documentoExibicao, telefoneExibicao } from "@/lib/contato";
 
 import FichaCadastralContato from "./cadastro/FichaCadastralContato";
 import ContatoEditor, { papeisContato } from "./ContatoEditor";
@@ -165,9 +165,9 @@ export default function FichaContato({
 									["Telefone", telefoneExibicao(contato.telefone)],
 									["E-mail", contato.email],
 									...(empresa ?
-										[["CNPJ", contato.cnpj]]
+										[["CNPJ", documentoExibicao(contato.cnpj, "cnpj")]]
 									:	[
-											["CPF", contato.cpf],
+											["CPF", documentoExibicao(contato.cpf, "cpf")],
 											[
 												"RG",
 												contato.rg &&

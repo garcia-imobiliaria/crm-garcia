@@ -5,6 +5,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 ## [Unreleased]
 
 - Na página do contato, empresa não mostra mais campos de pessoa (CPF, RG, estado civil e outros), e pessoa não mostra CNPJ.
+- Na página do contato, CPF e CNPJ aparecem com pontos e traço.
 
 ## [0.6.1] - 2026-12-23
 

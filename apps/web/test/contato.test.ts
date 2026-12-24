@@ -6,6 +6,7 @@ import {
 	ajustarConta,
 	corpoContato,
 	corpoTelefones,
+	documentoExibicao,
 	formatarCampo,
 	mascaraTelefone,
 	pixValido,
@@ -217,4 +218,21 @@ test("editor compacto envia só o telefone principal e preserva os adicionais do
 	expect(
 		corpoContato(formulario, [{ ...fones[0], numero: "" }], { compacto: true, gerenciar: true }),
 	).toHaveProperty("telefone", null);
+});
+
+test("CPF e CNPJ completos são exibidos com a pontuação, gravados com ou sem ela", () => {
+	expect(documentoExibicao("52998224725", "cpf")).toBe("529.982.247-25");
+	expect(documentoExibicao("529.982.247-25", "cpf")).toBe("529.982.247-25");
+	expect(documentoExibicao("11222333000181", "cnpj")).toBe("11.222.333/0001-81");
+	expect(documentoExibicao("11.222.333/0001-81", "cnpj")).toBe("11.222.333/0001-81");
+	expect(documentoExibicao("12abc34501de35", "cnpj")).toBe("12.ABC.345/01DE-35");
+});
+
+test("documento fora do tamanho ou do padrão é exibido como foi gravado", () => {
+	for (const valor of ["5299822472", "529982247250", "52998224725 (antigo)", "isento"])
+		expect(documentoExibicao(valor, "cpf")).toBe(valor);
+	for (const valor of ["1122233300018", "112223330001810", "11222333000181 / filial"])
+		expect(documentoExibicao(valor, "cnpj")).toBe(valor);
+	expect(documentoExibicao(null, "cpf")).toBeNull();
+	expect(documentoExibicao(undefined, "cnpj")).toBeUndefined();
 });

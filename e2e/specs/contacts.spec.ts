@@ -428,7 +428,10 @@ test("corretor vê contatos compartilhados e não vê os privados de outros usu�
 	await expect(page.getByText("1 contato(s) no seu acesso.")).toBeVisible();
 });
 
-test("a ficha mostra só os campos do tipo de pessoa", async ({ page, api }) => {
+test("a ficha mostra só os campos do tipo de pessoa, com CPF e CNPJ pontuados", async ({
+	page,
+	api,
+}) => {
 	const gerente = await api.como("gerente");
 	const [documentoPessoa, documentoEmpresa] = [cpf(), cnpj()];
 	const criar = async (corpo: Record<string, unknown>) =>
@@ -461,6 +464,12 @@ test("a ficha mostra só os campos do tipo de pessoa", async ({ page, api }) => 
 		"Endereço",
 		"Acesso",
 	]);
+	await expect(
+		informacoes.getByText(
+			`${documentoPessoa.slice(0, 3)}.${documentoPessoa.slice(3, 6)}.${documentoPessoa.slice(6, 9)}-${documentoPessoa.slice(9)}`,
+			{ exact: true },
+		),
+	).toBeVisible();
 
 	await page.goto(`/contatos/${empresa.id}`);
 	await expect(informacoes.getByRole("term")).toHaveText([
@@ -472,6 +481,12 @@ test("a ficha mostra só os campos do tipo de pessoa", async ({ page, api }) => 
 		"Endereço",
 		"Acesso",
 	]);
+	await expect(
+		informacoes.getByText(
+			`${documentoEmpresa.slice(0, 2)}.${documentoEmpresa.slice(2, 5)}.${documentoEmpresa.slice(5, 8)}/${documentoEmpresa.slice(8, 12)}-${documentoEmpresa.slice(12)}`,
+			{ exact: true },
+		),
+	).toBeVisible();
 	// Campos vazios do próprio tipo continuam ditos como vazios.
 	await expect(informacoes.getByText("Não informado", { exact: true })).toHaveCount(4);
 });

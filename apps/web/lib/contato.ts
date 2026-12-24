@@ -211,6 +211,25 @@ export function telefoneExibicao(valor: string | null | undefined): string | nul
 	return `+55 (${digitos.slice(0, 2)}) ${digitos.slice(2, -4)}-${digitos.slice(-4)}`;
 }
 
+/**
+ * CPF or CNPJ as the contact file shows it: `000.000.000-00` or `00.000.000/0000-00`. A value
+ * that is not a whole document, punctuated or not, is shown as stored, never cut.
+ *
+ * @param valor - Stored document.
+ * @param tipo - `cpf` or `cnpj`.
+ *
+ * @returns The document to show.
+ */
+export function documentoExibicao(
+	valor: string | null | undefined,
+	tipo: "cpf" | "cnpj",
+): string | null | undefined {
+	if (!valor) return valor;
+	const semPontuacao = valor.replaceAll(/[./\s-]/g, "");
+	const completo = tipo === "cpf" ? /^\d{11}$/ : /^[a-z0-9]{14}$/i;
+	return completo.test(semPontuacao) ? formatarCampo(semPontuacao, tipo) : valor;
+}
+
 /** Fields of the contact form that the client checks before saving. */
 export interface DadosValidacao {
 	nome?: string | null;
