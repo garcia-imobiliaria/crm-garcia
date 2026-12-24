@@ -159,6 +159,53 @@ describe("novidadesProblems", () => {
 	});
 });
 
+describe("NOVIDADES.md groups", () => {
+	const agrupado = [
+		"# Novidades",
+		"",
+		"## [Unreleased]",
+		"",
+		"### Painel",
+		"",
+		"- Algo novo.",
+		"",
+		"### Site",
+		"",
+		"- Algo no site.",
+		"",
+		"## [0.1.0] - 2026-01-02",
+		"",
+		"### Site",
+		"",
+		"- Algo antigo.",
+		"",
+	].join("\n");
+	const semLinhas = agrupado.replace("- Algo novo.", "").replace("- Algo no site.", "");
+	const options = { version: "0.2.0", date: "2026-03-04" };
+
+	test("keeps the groups under the dated version and leaves Unreleased empty", () => {
+		expect(promoteNovidades(agrupado, options)).toContain(
+			"## [Unreleased]\n\n## [0.2.0] - 2026-03-04\n\n### Painel\n\n- Algo novo.\n\n### Site\n\n- Algo no site.\n\n## [0.1.0]",
+		);
+	});
+
+	test("one empty group, or a missing one, is fine", () => {
+		const soSite = agrupado.replace("- Algo novo.", "");
+		expect(promoteNovidades(soSite, options)).toContain("- Algo no site.");
+		expect(novidadesProblems(agrupado, "0.1.0")).toEqual([]);
+	});
+
+	test("refuses to release groups that are all empty", () => {
+		expect(() => promoteNovidades(semLinhas, options)).toThrow("no entries");
+	});
+
+	test("reports a released version whose groups are all empty", () => {
+		expect(novidadesProblems(agrupado.replace("- Algo antigo.", ""), "0.1.0")).toEqual([
+			"NOVIDADES.md: 0.1.0 has no entries; write at least one line for users.",
+		]);
+	});
+});
+
 describe("releaseNotes", () => {
 	test("is the section of the version, without the heading or the links", () => {
 		expect(releaseNotes(changelog, "0.1.0")).toBe("### Fixed\n\n- Antigo.");
@@ -203,6 +250,17 @@ describe("this repository", () => {
 		expect(
 			novidadesProblems(readFileSync(join(root, "NOVIDADES.md"), "utf8"), manifest.version),
 		).toEqual([]);
+	});
+
+	test("every line of NOVIDADES.md sits under ### Painel or ### Site", () => {
+		const soltas: string[] = [];
+		let grupo: string | null = null;
+		for (const line of readFileSync(join(root, "NOVIDADES.md"), "utf8").split("\n")) {
+			if (line.startsWith("## ")) grupo = null;
+			else if (line.startsWith("### ")) grupo = line.slice(4).trim();
+			else if (line.startsWith("- ") && grupo !== "Painel" && grupo !== "Site") soltas.push(line);
+		}
+		expect(soltas).toEqual([]);
 	});
 
 	test("only the root has a version: workspaces are private and released together", () => {
