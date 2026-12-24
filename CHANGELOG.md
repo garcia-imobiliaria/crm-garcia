@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Changed
 
+- Novidades reads like a document: one column, each version folds (the newest starts open), `/novidades#0.2.5` opens a version, and a Tudo · Painel · Site filter, kept in the address (`?area=site`), shows only one part. `NOVIDADES.md` groups each version under `### Painel` and `### Site` and accepts code, bold and internal links.
 - Contatos opens at once: the menu, the heading and the filters show while the contacts load, with an outline in the place of the cards and of the count. Filtering, searching and changing page no longer reload the whole page.
 
 ### Fixed
