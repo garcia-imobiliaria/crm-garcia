@@ -46,9 +46,12 @@ function esqueletos(page: Page): Locator {
  * @param page - Página com a lista segura na API.
  */
 async function esperarSoOsDadosFaltando(page: Page): Promise<void> {
-	// No celular o menu fica recolhido atrás do botão.
+	// No celular o menu fica atrás do botão; até a página ficar pronta, os dois estão no HTML.
 	await expect(
-		menuLateral(page).or(page.getByRole("button", { name: "Abrir menu" })),
+		menuLateral(page)
+			.or(page.getByRole("button", { name: "Abrir menu" }))
+			.filter({ visible: true })
+			.first(),
 	).toBeVisible();
 	await expect(page.getByRole("heading", { level: 1, name: "Contatos" })).toBeVisible();
 	await expect(page.getByRole("searchbox", { name: "Buscar contato" })).toBeVisible();

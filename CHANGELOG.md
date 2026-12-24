@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Fixed
 
+- Tapping a menu item while Imóveis (or Arquivo) is still loading opens the chosen page; on a slow connection the tap could be ignored.
 - "Tentar novamente" on the panel's error page asks the server for the page again; it used to show the same error until the page was reloaded.
 
 ## [0.6.2] - 2026-12-24

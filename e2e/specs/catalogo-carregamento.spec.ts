@@ -125,3 +125,51 @@ for (const { rotulo, caminho } of [
 		expect(Math.abs((depois?.x ?? 0) - (antes?.x ?? 0))).toBeLessThanOrEqual(1);
 	});
 }
+
+test("um toque no menu no instante em que a lista aparece abre a página escolhida", async ({
+	page,
+}) => {
+	await mapaLocal(page, { limites: BRASIL });
+	await entrar(page, "gerente");
+	// Conexão lenta: Contatos não chegou adiantado e demora a responder ao toque.
+	const contatos = Promise.withResolvers<undefined>();
+	await page.route(/\/contatos\?.*_rsc=/, async (rota) => {
+		await contatos.promise;
+		await rota.continue();
+	});
+	// O código da lista espera o menu responder.
+	const lista = Promise.withResolvers<undefined>();
+	await page.route(/\/_next\/static\/.*\.js/, async (rota) => {
+		const resposta = await rota.fetch();
+		const codigo = await resposta.text();
+		if (codigo.includes("crm-arquivo-retorno")) await lista.promise;
+		await rota.fulfill({ response: resposta, body: codigo });
+	});
+	// A lista guarda onde está assim que aparece; o toque acontece nesse instante.
+	await page.addInitScript(() => {
+		const guardar = sessionStorage.setItem.bind(sessionStorage);
+		const guardarLocal = localStorage.setItem.bind(localStorage);
+		let tocou = false;
+		Storage.prototype.setItem = function (chave: string, valor: string) {
+			if (this === sessionStorage) guardar(chave, valor);
+			else guardarLocal(chave, valor);
+			if (chave !== "crm-catalogo-retorno" || tocou) return;
+			tocou = true;
+			document.querySelector<HTMLElement>('nav a[href="/contatos"]')?.click();
+			document.documentElement.dataset.tocou = "sim";
+		};
+	});
+	// `goto` esperaria a rede acalmar, o que não acontece com o código seguro.
+	await page.reload({ waitUntil: "commit" });
+	await expect(async () => {
+		await page.getByRole("button", { name: "Recolher menu lateral" }).click({ timeout: 1000 });
+		await expect(page.getByRole("button", { name: "Expandir menu lateral" })).toBeVisible({
+			timeout: 500,
+		});
+	}).toPass();
+	lista.resolve(undefined);
+	await expect(page.locator("html")).toHaveAttribute("data-tocou", "sim");
+	contatos.resolve(undefined);
+	await expect(page.getByRole("heading", { level: 1, name: "Contatos" })).toBeVisible();
+	await expect(page).toHaveURL(/\/contatos$/);
+});

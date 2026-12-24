@@ -4,6 +4,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Tocar em um item do menu enquanto a lista de imóveis ainda carrega agora sempre abre a página escolhida.
 - A página Contatos abre na hora: o título e os filtros aparecem enquanto a lista carrega, e filtrar, buscar ou trocar de página não recarrega mais a tela inteira.
 - Quando uma página não carrega, o botão "Tentar novamente" agora busca os dados de novo.
 
