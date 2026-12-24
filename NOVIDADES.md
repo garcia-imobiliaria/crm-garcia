@@ -8,15 +8,21 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 - A **página do imóvel** já mostra o desenho dela (foto, título e dados) enquanto carrega.
 - Em **Contratos**, o título e os botões aparecem na hora; só a lista fica carregando.
+- Ao abrir uma página pelo endereço, o carregamento não fica mais escondido atrás do menu lateral.
+- Quando a média de preço por m² vem de um só imóvel, o painel agora diz "1 anúncio comparável".
+
+## [0.8.0] - 2026-12-24
+
+### Painel
+
 - Os **Filtros avançados** de Imóveis e do Arquivo agora abrem num painel ao lado da página (no celular, na tela inteira), com o **×** e o botão **Aplicar filtros** sempre à vista.
 - Escolher a **Finalidade** nos filtros não apaga mais o que você já preencheu: tudo é aplicado junto em **Aplicar filtros**.
 - Pelo teclado, os filtros recebem o foco ao abrir, fecham com **Esc** e devolvem o foco ao botão.
-- Ao abrir uma página pelo endereço, o carregamento não fica mais escondido atrás do menu lateral.
 - Os filtros **Bairro** e **Cidade** e a busca por nome em **Contatos** agora funcionam com ou sem acento: "Manaira" acha Manaíra e "Jose" acha José.
 - No contrato de locação, a opção **Sem reajuste** saiu, e **Todos** agora explica o que o contrato vai dizer. Contratos já salvos não mudam.
 - O perfil **Financeiro** não aparece mais ao criar um usuário, porque ainda não há telas para ele.
-- A lista de **Imóveis** marca com **No site** o que já pode ser enviado, e os **Filtros avançados** filtram por isso. Quando um imóvel não está no site, a ficha diz por quê e a quem pedir.
-- A ficha de um imóvel que está no site ganhou o botão **Compartilhar**, perto do título: no celular ele abre o compartilhamento do aparelho; no computador, oferece **WhatsApp** e **Copiar link**.
+- A lista de **Imóveis** marca com **No site** o que já pode ser enviado, e os **Filtros avançados** filtram por isso. Quando um imóvel não está no site, a página dele diz por quê e a quem pedir.
+- A página de um imóvel que está no site ganhou o botão **Compartilhar**, perto do título: no celular ele abre o compartilhamento do aparelho; no computador, oferece **WhatsApp** e **Copiar link**.
 
 ### Site
 

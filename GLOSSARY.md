@@ -34,7 +34,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `galeria` | gallery (`galleryResponse`) | Ordered photos of a property, cover first. | `components/GaleriaImovel.tsx` |
 | `midia` / `imovel_midias` | media | Video URL of a property, read by the OLX feed. | `imovel_midias`, `domain/portais/grupoOlx.ts` |
 | `documento` / `imovel_documentos` | document (`documents.spec.ts`) | PDF attached to a property, with a `tipo`. | `imovel_documentos`, `domain/imoveis/documentos.ts` |
-| `ficha` | property file (`propertyFile`) | Full view of one property (`/imovel/[id]`). | `components/FichaImovel.tsx`, `domain/imoveis/fichaCompleta.ts` |
+| `ficha` | property file (`propertyFile`) | Full view of one property (`/imovel/[id]`). Code only: in text people read it is "página do imóvel", because "ficha" alone is taken for the ficha cadastral. "Ficha cadastral" and "ficha da área" are always written in full on first mention. | `components/FichaImovel.tsx`, `domain/imoveis/fichaCompleta.ts` |
 | `historico` / `imovel_historico` | change history | Columns changed on each property update. | `imovel_historico` |
 | `qualidade` | listing quality (`listingQuality`) | Weighted checklist score of a property's data. | `domain/imoveis/qualidadeImovel.ts` |
 | `qualidade_documental` | document quality | Share of the applicable document kinds attached to the property. | `contracts/property-file.ts`, `domain/imoveis/qualidadeImovel.ts` |

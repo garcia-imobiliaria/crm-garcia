@@ -8,6 +8,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - The property page shows an outline of itself (toolbar, photos, title and facts) while it loads, instead of "Carregando…" (#148).
 - Contratos shows the heading and the buttons at once; only the list and the selected contract wait, behind an outline (#148).
+
+### Fixed
+
+- Opening a panel page by its address draws the loading outline beside the side menu, not under it.
+- An average price per m² taken from one listing says "1 anúncio comparável" instead of "1 anúncios".
+
+## [0.8.0] - 2026-12-24
+
+### Changed
+
 - "Filtros avançados" (Imóveis and Arquivo) opens as a side panel over the page, full screen on a phone, with the title, "Limpar filtros" and "Aplicar filtros" always visible. It opens with the map hidden too, and no longer shows a hidden map. Finalidade now applies with the other fields, on "Aplicar filtros" (#207, #211).
 - "Todos" under "Índice de reajuste" now says what the contract will state: any index, or free negotiation at the market price (#93).
 - The Financeiro role is no longer offered when creating or editing a user, unless the account already has it: there is nothing for it to see yet (#96).
@@ -21,7 +31,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Fixed
 
-- Opening a panel page by its address draws the loading outline beside the side menu, not under it.
 - The Bairro and Cidade filters (Imóveis and Arquivo) and the name search in Contatos ignore accents: "Manaira" finds Manaíra and "Jose" finds José (#206).
 - Choosing Finalidade in the advanced filters no longer erases what was typed in the other fields (#207).
 - "Limpar filtros" also clears what was typed and not applied yet.
@@ -260,6 +269,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.8.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.8.0
 [0.7.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.7.0
 [0.6.3]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.3
 [0.6.2]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.2
