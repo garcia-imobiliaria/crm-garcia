@@ -14,6 +14,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - The notices about channels match what is live: the pending one is the Grupo OLX feed only, and the property file says visits and contacts are not measured yet.
 - Prices and areas in the property file no longer break in the middle of a value.
 - The delete area of a property explains what deleting removes, instead of showing an empty divider.
+- A company's contact page no longer lists empty CPF, RG, nationality, marital status, profession or sex, and a person's no longer lists an empty CNPJ; a value that is recorded always shows (#90).
+- The contact page shows CPF and CNPJ punctuated; a stored value that is not a whole document is shown unchanged (#91).
+- In the contact page's header the name sits beside the photo, with the role badges under it (#92).
+
+### Security
+
+- Next.js 16.5.3, which includes the security fixes of 16.5.2.
 
 ## [0.6.1] - 2026-12-23
 

@@ -8,7 +8,7 @@ import { useId, useState, useTransition } from "react";
 import { acknowledgement } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
-import { telefoneExibicao } from "@/lib/contato";
+import { documentoExibicao, telefoneExibicao } from "@/lib/contato";
 
 import FichaCadastralContato from "./cadastro/FichaCadastralContato";
 import ContatoEditor, { papeisContato } from "./ContatoEditor";
@@ -24,7 +24,6 @@ const SEXOS: Record<string, string> = {
 	feminino: "Feminino",
 	masculino: "Masculino",
 	outro: "Outro",
-	nao_informado: "Não informado",
 };
 const VINCULOS_IMOVEL = ["inquilino", "fiador", "interessado", "comprador"];
 
@@ -66,6 +65,7 @@ export default function FichaContato({
 		[papel, setPapel] = useState("inquilino"),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
+	const empresa = contato?.tipo_pessoa === "juridica";
 	const recarregar = () => {
 		if (onRefresh) onRefresh();
 		else router.refresh();
@@ -129,25 +129,25 @@ export default function FichaContato({
 				</>
 			:	<>
 					<header className="crm-contact-hero">
+						<span className="crm-contact-avatar">
+							{contato.tem_foto ?
+								<Image
+									unoptimized
+									src={`/api/contatos/${contato.id}/foto`}
+									alt="Foto do contato"
+									width={72}
+									height={96}
+								/>
+							:	contato.nome.slice(0, 2).toUpperCase()}
+						</span>
 						<div className="crm-contact-identity">
-							<span className="crm-contact-avatar">
-								{contato.tem_foto ?
-									<Image
-										unoptimized
-										src={`/api/contatos/${contato.id}/foto`}
-										alt="Foto do contato"
-										width={72}
-										height={96}
-									/>
-								:	contato.nome.slice(0, 2).toUpperCase()}
-							</span>
+							<h1>{contato.nome}</h1>
 							<div className="crm-contact-tags">
 								{contato.papeis_efetivos.map((papel) => (
 									<span key={papel}>{papeisContato[papel] || papel}</span>
 								))}
 							</div>
 						</div>
-						<h1 className="crm-contact-centered-name">{contato.nome}</h1>
 					</header>
 					{!!contato.conflitos.length && (
 						<p role="status" className="crm-notice">
@@ -160,19 +160,36 @@ export default function FichaContato({
 							<h2 id={idInformacoes}>Informações do contato</h2>
 							<dl className="crm-unit-info crm-contact-info">
 								{[
-									["Pessoa", contato.tipo_pessoa === "juridica" ? "Jurídica" : "Física"],
+									["Pessoa", empresa ? "Jurídica" : "Física"],
 									["Telefone", telefoneExibicao(contato.telefone)],
 									["E-mail", contato.email],
-									["CPF", contato.cpf],
-									["CNPJ", contato.cnpj],
-									[
-										"RG",
-										contato.rg && [contato.rg, contato.orgao_expedidor].filter(Boolean).join(" "),
-									],
-									["Nacionalidade", contato.nacionalidade],
-									["Estado civil", contato.estado_civil],
-									["Profissão", contato.profissao],
-									["Sexo", contato.sexo ? SEXOS[contato.sexo] : null],
+									...[
+										{ rotulo: "CPF", valor: documentoExibicao(contato.cpf, "cpf"), de: "fisica" },
+										{
+											rotulo: "CNPJ",
+											valor: documentoExibicao(contato.cnpj, "cnpj"),
+											de: "juridica",
+										},
+										{
+											rotulo: "RG",
+											valor:
+												contato.rg &&
+												[contato.rg, contato.orgao_expedidor].filter(Boolean).join(" "),
+											de: "fisica",
+										},
+										{ rotulo: "Nacionalidade", valor: contato.nacionalidade, de: "fisica" },
+										{ rotulo: "Estado civil", valor: contato.estado_civil, de: "fisica" },
+										{ rotulo: "Profissão", valor: contato.profissao, de: "fisica" },
+										{
+											rotulo: "Sexo",
+											valor: contato.sexo ? SEXOS[contato.sexo] : null,
+											de: "fisica",
+										},
+									]
+										// Vazio, só aparece o campo do próprio tipo de pessoa; preenchido, aparece sempre:
+										// contatos importados podem ter CPF e CNPJ.
+										.filter(({ valor, de }) => !!valor || (de === "juridica") === empresa)
+										.map(({ rotulo, valor }) => [rotulo, valor]),
 									[
 										"Telefones adicionais",
 										(contato.telefones ?? [])
@@ -199,7 +216,7 @@ export default function FichaContato({
 						<FichaCadastralContato
 							key={`ficha-${contato.id}`}
 							contatoId={contato.id}
-							empresa={contato.tipo_pessoa === "juridica"}
+							empresa={empresa}
 						/>
 						<section className="crm-sheet">
 							<h2>Imóveis vinculados</h2>
