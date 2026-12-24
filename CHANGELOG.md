@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- The Bairro and Cidade filters (Imóveis and Arquivo) and the name search in Contatos ignore accents: "Manaira" finds Manaíra and "Jose" finds José (#206).
+
 ## [0.7.0] - 2026-12-24
 
 ### Changed

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
 import {
+	archiveListResponse,
+	archiveWriteResponse,
 	contactWriteResponse,
 	failureEnvelope,
 	galleryResponse,
@@ -486,6 +488,47 @@ describe("permissões e visibilidade", () => {
 });
 
 describe("busca e filtros", () => {
+	test("bairro e cidade são achados com ou sem acento, em imóveis e no Arquivo", async () => {
+		const sufixo = marca();
+		const local = { bairro: `Manaíra ${sufixo}`, cidade: `João Pessoa ${sufixo}` };
+		const imovel = await novoImovel("corretor", local);
+		const evento = checked(
+			await como("corretor").post("/api/arquivo", {
+				dados: { ...local, tipo_imovel: "terreno", finalidade: "venda", estado: "PB" },
+				data_evento: "2016-06-20",
+				origem: "externo",
+				imovel_id: imovel.id,
+			}),
+			201,
+			archiveWriteResponse,
+		).dados;
+		for (const [campo, termo] of [
+			["bairro", `Manaira ${sufixo}`],
+			["bairro", `MANAÍRA ${sufixo}`],
+			["cidade", `Joao Pessoa ${sufixo}`],
+			["cidade", `joão pessoa ${sufixo}`],
+		] as const) {
+			const query = `${campo}=${encodeURIComponent(termo)}`;
+			expect(
+				(await listar("corretor", query)).dados.map(({ id }) => id),
+				query,
+			).toEqual([imovel.id]);
+			const arquivo = checked(
+				await como("corretor").get(`/api/arquivo?periodo=todos&${query}`),
+				200,
+				archiveListResponse,
+			);
+			expect(
+				arquivo.dados.map(({ id }) => id),
+				query,
+			).toEqual([evento.id]);
+		}
+		// O texto digitado continua literal: % e _ não viram curingas.
+		expect(
+			(await listar("corretor", `bairro=${encodeURIComponent(`Mana%ra ${sufixo}`)}`)).total,
+		).toBe(0);
+	});
+
 	test("filtros, dupla finalidade, ordem estável, totais e paginação limitada", async () => {
 		const sufixo = marca();
 		const cidade = `Cidade ${sufixo}`;
