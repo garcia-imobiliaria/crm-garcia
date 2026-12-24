@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-24
+
 - Quartos, suítes, banheiros e vagas com zero não aparecem mais nos imóveis. Um campo deixado em branco no cadastro conta como zero.
 - No cadastro do imóvel, as opções de divulgação estão separadas em Site, Grupo OLX, Equipe e Placa e exclusividade.
 - Os avisos deixam claro que só o envio ao Grupo OLX está pendente e que as visitas aos anúncios ainda não são medidas.
