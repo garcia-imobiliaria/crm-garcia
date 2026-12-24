@@ -11,3 +11,14 @@ export function contagemExibida(valor: number | null | undefined, ausente: "trac
 	if (valor === null || valor === undefined) return ausente === "traco" ? "—" : null;
 	return valor === 0 ? null : valor;
 }
+
+/**
+ * How many listings an average price per m² was taken from.
+ *
+ * @param total - Size of the sample; missing means none.
+ *
+ * @returns The count with its noun, such as `1 anúncio comparável`.
+ */
+export function anunciosComparaveis(total: number | null | undefined): string {
+	return total === 1 ? "1 anúncio comparável" : `${String(total ?? 0)} anúncios comparáveis`;
+}

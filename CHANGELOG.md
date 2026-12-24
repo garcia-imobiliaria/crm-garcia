@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- An average price per m² taken from one listing says "1 anúncio comparável" instead of "1 anúncios".
+
 ## [0.8.0] - 2026-12-24
 
 ### Changed

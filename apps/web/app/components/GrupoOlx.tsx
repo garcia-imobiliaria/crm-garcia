@@ -75,7 +75,7 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 			<section className="crm-olx-notice">
 				<strong>Preparação local · envio aos portais ainda não ativado</strong>
 				<p>
-					Marque “Publicar nos portais” na ficha do imóvel para incluí-lo nesta conferência. O
+					Marque “Publicar nos portais” no cadastro do imóvel para incluí-lo nesta conferência. O
 					arquivo usa VRSync e preserva venda e aluguel juntos. Baixar o XML não publica anúncios.
 				</p>
 				<p>
