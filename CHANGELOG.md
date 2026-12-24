@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Security
+
+- Property photos are always stored without the data cameras and phones write in them (location, device, author). Until now only photos over 1.5 MB or 2560 px lost it.
+
 ### Fixed
 
 - An average price per m² taken from one listing says "1 anúncio comparável" instead of "1 anúncios".

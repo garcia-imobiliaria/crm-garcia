@@ -6,6 +6,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- As fotos dos imóveis são guardadas sem os dados que o celular grava nelas, como o local onde foram tiradas.
 - Quando a média de preço por m² vem de um só imóvel, o painel agora diz "1 anúncio comparável".
 
 ## [0.8.0] - 2026-12-24
