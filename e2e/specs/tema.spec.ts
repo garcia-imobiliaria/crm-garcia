@@ -1,5 +1,5 @@
-import { contactWriteResponse } from "@crm/shared";
-import { buildContact, checked } from "@crm/testing";
+import { contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
+import { buildContact, buildProperty, checked } from "@crm/testing";
 
 import { entrar, expect, test } from "../fixtures";
 
@@ -164,6 +164,32 @@ test("a densidade Compacta aperta a lista, continua depois de recarregar e a Con
 
 	await escolher(page, "Densidade", "Confortável");
 	await expect.poll(() => espacamentos(page)).toEqual(original);
+});
+
+test("a densidade Compacta aperta os cartões da ficha do imóvel, mas não os formulários", async ({
+	page,
+	api,
+}) => {
+	const { dados } = checked(
+		await (await api.como("gerente")).post("/api/imoveis", buildProperty()),
+		201,
+		propertyCreatedResponse,
+	);
+	const recuo = (elemento: Locator) =>
+		elemento.first().evaluate((alvo) => getComputedStyle(alvo).padding);
+	const cartao = page.locator(".crm-detail .crm-sheet");
+	const formulario = page.locator("form.crm-sheet");
+
+	await entrar(page, "administrador");
+	await page.goto("/usuarios/novo");
+	const formularioOriginal = await recuo(formulario);
+	await page.goto(`/imovel/${dados.id}`);
+	expect(await recuo(cartao)).toBe("24px");
+
+	await escolher(page, "Densidade", "Compacta");
+	await expect.poll(() => recuo(cartao)).toBe("10px");
+	await page.goto("/usuarios/novo");
+	expect(await recuo(formulario)).toBe(formularioOriginal);
 });
 
 test("o menu Aparência funciona com o menu lateral recolhido", async ({ page }) => {

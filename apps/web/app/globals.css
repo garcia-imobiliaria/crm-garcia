@@ -116,6 +116,11 @@ body {
 		--recuo-pagina: 12px;
 	}
 }
+/* Um cartão que é formulário volta aos valores de Confortável. */
+.crm-painel .crm-usuario-form {
+	--recuo-cartao: initial;
+	--vao-secao: initial;
+}
 
 .crm-novidades {
 	display: grid;
@@ -1255,8 +1260,8 @@ body {
 	background: var(--fundo-ffffff);
 	border: 1px solid var(--borda-e0e6d9);
 	border-radius: 14px;
-	padding: 24px;
-	margin-bottom: 20px;
+	padding: var(--recuo-cartao, 24px);
+	margin-bottom: var(--vao-secao, 20px);
 	min-width: 0;
 }
 .crm-sheet h2 {
@@ -1559,7 +1564,7 @@ body {
 		gap: var(--vao-lista, 16px);
 	}
 	.crm-sheet {
-		padding: 18px;
+		padding: var(--recuo-cartao, 18px);
 	}
 	.crm-map-actions span {
 		display: none;
@@ -4883,7 +4888,7 @@ button:disabled {
 }
 .crm-agreement-detail .crm-sheet {
 	margin: 0;
-	padding: 20px;
+	padding: var(--recuo-cartao, 20px);
 }
 .crm-agreement-detail-actions {
 	display: flex;
@@ -5665,7 +5670,7 @@ button:disabled {
 }
 .crm-area-consulta .crm-sheet {
 	margin: 0;
-	padding: 22px;
+	padding: var(--recuo-cartao, 22px);
 	background: var(--fundo-f8faf9);
 	border: 1px solid var(--borda-dce3df);
 	border-radius: 12px;
@@ -6063,7 +6068,7 @@ button:disabled {
 		grid-template-columns: 1fr;
 	}
 	.crm-area-consulta .crm-sheet {
-		padding: 16px;
+		padding: var(--recuo-cartao, 16px);
 	}
 	.crm-area-valores {
 		gap: 12px;
