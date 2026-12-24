@@ -27,6 +27,8 @@ Enforced by `test/estrutura-rotas.test.ts` (`lib/estrutura-rotas.ts`), the `no-r
 - Pages are server components: load data on the server, in parallel (`Promise.all`), and pass it down. Do not fetch in `useEffect` what the page can load.
 - Keep client components small and at the leaves: what depends on the URL or local state (like `MenuPainel`, which only reads `usePathname()` to mark the active item) goes in its own `"use client"` component under a server parent.
 - Put a `<Suspense>` or a segment `loading.tsx` at the part that waits, as deep as possible; never above the shell.
+- A list page shows its heading and filters before its data; `contatos/page.tsx` is the model. In order: `await exigirPerfil(...)` in the page, outside any `<Suspense>`, so nothing of the page is sent to who may not see it; then the heading and the filters (`next/form`, so filtering does not reload the document); then one `<Suspense>` per part that waits, with the query string as its `key` (without it the old rows stay until the new ones arrive). Parts that share a request call one loader wrapped in React's `cache`. The fallback reuses the real elements and classes with `.crm-esqueleto` bars (`EsqueletoContatos`), `aria-hidden` and `inert`, plus one `role="status"` text. Do not put the heading in a `loading.tsx`: it is prefetched and sent before the role is checked.
+- To test it, hold the server's request with the `segurarNaApi` fixture (`e2e/fixtures.ts`); `page.route` only sees the browser's requests. See `e2e/specs/contatos-carregamento.spec.ts`.
 
 ## Styling
 
