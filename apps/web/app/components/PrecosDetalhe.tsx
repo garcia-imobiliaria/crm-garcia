@@ -1,4 +1,5 @@
 import { areaReferencia } from "@/lib/apresentacao-imovel";
+import { anunciosComparaveis } from "@/lib/contagem";
 
 import type { Imovel } from "@/lib/tipos";
 
@@ -66,7 +67,7 @@ export default function PrecosDetalhe({
 										<div key={campo}>
 											<dt>
 												m² {rotulo}
-												<small>{comparacao[`amostra_${campo}`] ?? 0} anúncios comparáveis</small>
+												<small>{anunciosComparaveis(comparacao[`amostra_${campo}`])}</small>
 											</dt>
 											<dd>
 												{Number(comparacao[campo]) > 0 ? moeda(comparacao[campo]) : "Sem amostra"}
