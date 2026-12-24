@@ -215,3 +215,29 @@ test("site: contagens zeradas não aparecem no cartão nem na página", async ({
 	for (const rotulo of ["quartos", "suítes", "vagas"])
 		await expect(page.getByText(rotulo, { exact: true })).toHaveCount(0);
 });
+
+test("se a página do imóvel falha, tentar de novo o busca outra vez", async ({
+	page,
+	api,
+	segurarNaApi,
+}) => {
+	const gerente = await api.como("gerente");
+	const { dados } = checked(
+		await gerente.post("/api/imoveis", buildProperty({ publicado_site: true })),
+		201,
+		propertyCreatedResponse,
+	);
+	const imovel = await segurarNaApi(`/publico/imoveis/${dados.id}`);
+	const abertura = page.goto(`/site/imovel/${dados.id}`);
+	await imovel.chegou();
+	await imovel.liberar(500);
+	await abertura;
+	const erro = page.getByRole("heading", {
+		level: 1,
+		name: "Não foi possível carregar esta página",
+	});
+	await expect(erro).toBeVisible();
+	await page.getByRole("button", { name: "Tentar novamente" }).click();
+	await expect(page.getByText(`CÓD. ${presente(dados.codigo_referencia)}`)).toBeVisible();
+	await expect(erro).toBeHidden();
+});
