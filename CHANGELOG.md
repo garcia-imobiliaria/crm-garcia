@@ -8,6 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - No other site can show the panel or the public site inside a frame, and the browser features the system does not use (camera, location, microphone, payment, USB) are off. A full Content-Security-Policy is sent in report-only mode: violations show in the browser console and block nothing yet (#76).
 
+### Fixed
+
+- An average price per m² taken from one listing says "1 anúncio comparável" instead of "1 anúncios".
+
+## [0.8.0] - 2026-12-24
+
 ### Changed
 
 - "Filtros avançados" (Imóveis and Arquivo) opens as a side panel over the page, full screen on a phone, with the title, "Limpar filtros" and "Aplicar filtros" always visible. It opens with the map hidden too, and no longer shows a hidden map. Finalidade now applies with the other fields, on "Aplicar filtros" (#207, #211).
@@ -261,6 +267,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.8.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.8.0
 [0.7.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.7.0
 [0.6.3]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.3
 [0.6.2]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.2

@@ -67,16 +67,33 @@ describe("ci.yml stages", () => {
 		expect(Object.keys(ciWorkflow.jobs)).toEqual(
 			expect.arrayContaining(["verify", "integration", "e2e"]),
 		);
-		for (const job of Object.values(ciWorkflow.jobs)) expect(needs(job)).toEqual([]);
+		for (const nome of ["guard", "verify", "mudanca"])
+			expect(needs(ciWorkflow.jobs[nome]), nome).toEqual([]);
+		for (const nome of ["integration", "e2e"])
+			expect(needs(ciWorkflow.jobs[nome]), nome).toEqual(["mudanca"]);
 	});
 
-	test("runs on pull requests to main and dev, and on pushes to main only", () => {
+	test("only a release/* pull request into dev may skip the slow jobs, and any doubt runs them", () => {
+		const mudanca = ciWorkflow.jobs.mudanca;
+		// Skipped at once for every other pull request, so nobody else waits for it.
+		expect(mudanca?.if).toContain("github.base_ref == 'dev'");
+		expect(mudanca?.if).toContain("startsWith(github.head_ref, 'release/')");
+		expect(commands(mudanca)).toContain("release-diff.ts");
+		for (const nome of ["integration", "e2e"])
+			// `!cancelled()`: the job also runs when `mudanca` was skipped or failed.
+			expect(ciWorkflow.jobs[nome]?.if, nome).toBe(
+				"${{ !cancelled() && needs.mudanca.outputs.so_notas != 'true' }}",
+			);
+		expect(ciWorkflow.jobs.verify?.if).toBeUndefined();
+	});
+
+	test("runs on pull requests to main and dev; a push repeats code a pull request already tested", () => {
 		const gatilhos = ciWorkflow.on as {
-			push?: { branches?: string[] };
+			push?: unknown;
 			pull_request?: { branches?: string[] };
 		};
 		expect(gatilhos.pull_request?.branches).toEqual(["main", "dev"]);
-		expect(gatilhos.push?.branches).toEqual(["main"]);
+		expect(gatilhos.push).toBeUndefined();
 	});
 
 	test("verify runs format, lint, types, unit tests and build", () => {
@@ -227,6 +244,16 @@ describe("nightly.yml", () => {
 			/for \w+ in 1 2 3; do bun run --filter @crm\/e2e test:e2e \|\| exit 1; done/,
 		);
 		expect(run).toContain("bun audit");
+	});
+
+	test("keeps main's browser caches warm: a pull request can only read those of its base and main", () => {
+		const caches = (job: Job | undefined) =>
+			(job?.steps ?? [])
+				.filter((step) => step.uses?.startsWith("actions/cache@"))
+				.map((step) => step.with);
+		const daNoite = caches(nightly().jobs.flaky);
+		expect(daNoite).toHaveLength(2);
+		expect(daNoite).toEqual(caches(workflow(".github/workflows/ci.yml").jobs.e2e));
 	});
 
 	test("opens every page slowly, looking for loading defects", () => {
