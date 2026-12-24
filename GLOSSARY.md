@@ -170,6 +170,9 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `implantacao` (implantação) / `implantar` | deploy | Putting a version of the system on a server. Not `publicar`, which is putting a property on the showcase or the portals. | `.github/workflows/deploy.yml`, `deploy/PRODUCAO.md` |
 | `reversao` (reversão) | rollback | An implantação of an earlier version; data and migrations stay as they are. | `deploy/PRODUCAO.md` 4 |
 | `novidades` | release notes (`novidades.spec.ts`) | What users of the panel notice in each version, in pt-BR, from `NOVIDADES.md`; shown on `/novidades` and in a one-time notice after an implantação. | `NOVIDADES.md`, `/novidades`, `components/AvisoNovidades.tsx` |
+| `aparência` (`Aparencia`) | appearance (`tema.spec.ts`) | How the panel looks in one browser: its `tema` and `densidade`; not saved to the user's account. | `components/MenuAparencia.tsx` |
+| `tema` | theme (`tema.test.ts`) | The panel's colours: Sistema, Claro or Escuro. | `apps/web/lib/tema.ts`, `apps/web/app/tema.css` |
+| `densidade` | density (`densidade.test.ts`) | How tightly the panel spaces lists, tables, cards and page margins: Confortável or Compacta. | `apps/web/lib/densidade.ts`, `apps/web/app/globals.css` |
 
 ## Status values
 

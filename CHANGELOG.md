@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Changed
 
+- One "Aparência" button in the side menu replaces the three theme buttons: it chooses the tema (Sistema, Claro, Escuro) and the new densidade (Confortável or Compacta, which tightens lists, tables, cards and page margins), per browser. It also works with the menu folded to icons.
 - Contatos opens at once: the menu, the heading and the filters show while the contacts load, with an outline in the place of the cards and of the count. Filtering, searching and changing page no longer reload the whole page.
 
 ### Fixed
