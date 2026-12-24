@@ -38,6 +38,7 @@ test("enviar um imóvel: da busca do corretor à página que o cliente abre", as
 				vagas_garagem: 1,
 				valor_aluguel: 2_800,
 				valor_condominio: 550,
+				mostrar_valor_site: true,
 			}),
 			visivel_corretores: true,
 			publicado_site: true,
@@ -77,19 +78,19 @@ test("enviar um imóvel: da busca do corretor à página que o cliente abre", as
 	await expect(page.getByText(/imóveis nesta região/)).toBeVisible();
 	await capturar(page, "2 lista");
 
-	// Filtros: a finalidade vai primeiro, porque escolhê-la apaga o que já foi digitado.
 	await page.getByRole("button", { name: "Filtros avançados" }).click();
 	await page.getByRole("combobox", { name: "Finalidade" }).selectOption("aluguel");
 	await page.getByRole("textbox", { name: "Bairro" }).fill("Manaíra");
 	await page.getByRole("combobox", { name: "Tipo" }).selectOption("apartamento");
 	await page.getByRole("spinbutton", { name: "Quartos (mínimo)" }).fill("3");
+	await page.getByRole("combobox", { name: "No site" }).selectOption("true");
 	await capturar(page, "3 filtros");
 	await page.getByRole("button", { name: "Aplicar filtros" }).click();
 
 	const resultados = page.getByRole("region", { name: "Imóveis encontrados" });
 	await expect(resultados).toHaveAttribute("aria-busy", "false");
 	const cartao = resultados.getByRole("link", { name: new RegExp(titulo) });
-	await expect(cartao).toBeVisible();
+	await expect(cartao.getByRole("img", { name: "No site" })).toBeVisible();
 	await capturar(page, "4 resultados");
 
 	const ficha = await segurarNaApi(`/api/imoveis/${dados.id}`);
@@ -101,14 +102,10 @@ test("enviar um imóvel: da busca do corretor à página que o cliente abre", as
 	await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
 	await capturar(page, "6 ficha");
 
-	await page.getByRole("heading", { name: "Preços e encargos" }).evaluate((alvo) => {
-		alvo.scrollIntoView();
-	});
-	await capturar(page, "7 precos");
-
-	const copiar = page.getByRole("button", { name: "Copiar link" });
-	await copiar.scrollIntoViewIfNeeded();
-	await copiar.click();
+	await page.getByRole("button", { name: "Compartilhar" }).first().click();
+	await expect(page.getByRole("menuitem", { name: "WhatsApp" })).toBeVisible();
+	await capturar(page, "7 compartilhar");
+	await page.getByRole("menuitem", { name: "Copiar link" }).click();
 	await expect(page.getByText("Link copiado!")).toBeVisible();
 	await capturar(page, "8 link copiado");
 	const link = await page.evaluate(() => navigator.clipboard.readText());

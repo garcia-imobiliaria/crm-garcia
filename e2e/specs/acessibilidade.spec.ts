@@ -241,6 +241,14 @@ test("painel: menu Aparência aberto", async ({ page }) => {
 	await expectAccessible(page);
 });
 
+// Também no projeto `escuro`.
+test("painel: filtros avançados abertos", async ({ page }) => {
+	await entrar(page, "corretor");
+	await page.getByRole("button", { name: "Filtros avançados", exact: true }).click();
+	await expect(page.getByRole("dialog", { name: "Filtros avançados" })).toBeVisible();
+	await expectAccessible(page);
+});
+
 test("listagem com o aviso de falta de permissão", async ({ page }) => {
 	await entrar(page, "marketing");
 	await page.goto("/solicitacoes-edicao");
@@ -249,5 +257,23 @@ test("listagem com o aviso de falta de permissão", async ({ page }) => {
 			.getByRole("status")
 			.filter({ hasText: "Você não tem permissão para acessar aquela página." }),
 	).toBeVisible();
+	await expectAccessible(page);
+});
+
+// Também no projeto `escuro`.
+test("painel: menu Compartilhar aberto", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const { dados } = checked(
+		await gerente.post(
+			"/api/imoveis",
+			buildProperty({ status: "disponivel", publicado_site: true }),
+		),
+		201,
+		propertyCreatedResponse,
+	);
+	await entrar(page, "gerente");
+	await page.goto(`/imovel/${dados.id}`);
+	await page.getByRole("button", { name: "Compartilhar" }).first().click();
+	await expect(page.getByRole("menu", { name: "Compartilhar" })).toBeVisible();
 	await expectAccessible(page);
 });

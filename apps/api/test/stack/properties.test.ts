@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
 import {
+	archiveListResponse,
+	archiveWriteResponse,
 	contactWriteResponse,
 	failureEnvelope,
 	galleryResponse,
@@ -486,6 +488,114 @@ describe("permissões e visibilidade", () => {
 });
 
 describe("busca e filtros", () => {
+	test("bairro e cidade são achados com ou sem acento, em imóveis e no Arquivo", async () => {
+		const sufixo = marca();
+		const local = { bairro: `Manaíra ${sufixo}`, cidade: `João Pessoa ${sufixo}` };
+		const imovel = await novoImovel("corretor", local);
+		const evento = checked(
+			await como("corretor").post("/api/arquivo", {
+				dados: { ...local, tipo_imovel: "terreno", finalidade: "venda", estado: "PB" },
+				data_evento: "2016-06-20",
+				origem: "externo",
+				imovel_id: imovel.id,
+			}),
+			201,
+			archiveWriteResponse,
+		).dados;
+		for (const [campo, termo] of [
+			["bairro", `Manaira ${sufixo}`],
+			["bairro", `MANAÍRA ${sufixo}`],
+			["cidade", `Joao Pessoa ${sufixo}`],
+			["cidade", `joão pessoa ${sufixo}`],
+		] as const) {
+			const query = `${campo}=${encodeURIComponent(termo)}`;
+			expect(
+				(await listar("corretor", query)).dados.map(({ id }) => id),
+				query,
+			).toEqual([imovel.id]);
+			const arquivo = checked(
+				await como("corretor").get(`/api/arquivo?periodo=todos&${query}`),
+				200,
+				archiveListResponse,
+			);
+			expect(
+				arquivo.dados.map(({ id }) => id),
+				query,
+			).toEqual([evento.id]);
+		}
+		// O texto digitado continua literal: % e _ não viram curingas.
+		expect(
+			(await listar("corretor", `bairro=${encodeURIComponent(`Mana%ra ${sufixo}`)}`)).total,
+		).toBe(0);
+	});
+
+	test("No site: Sim segue a regra da vitrine e Não é o complemento exato", async () => {
+		const cidade = `No site ${marca()}`;
+		const criar = async (extra: Parameters<typeof novoImovel>[1], sql?: string) => {
+			const { id } = await novoImovel("gerente", {
+				cidade,
+				publicado_site: true,
+				visivel_corretores: true,
+				...extra,
+			});
+			// Valores que a API não grava, mas que dados importados podem ter.
+			if (sql) await db.query(`UPDATE imoveis SET ${sql} WHERE id = $1`, [id]);
+			return id;
+		};
+		const noSite = [
+			await criar({ status: "disponivel" }),
+			await criar({ status: "reservado" }),
+			await criar({}, "ativo = NULL"),
+		];
+		const fora = [
+			await criar({ status: "vendido" }),
+			await criar({ status: "alugado" }),
+			await criar({ status: "inativo" }),
+			await criar({}, "ativo = FALSE"),
+			await criar({ publicado_site: false }),
+			await criar({}, "publicado_site = NULL"),
+		];
+		const ids = async (perfil: Parameters<typeof como>[0], filtro: string) =>
+			(await listar(perfil, `status=todos&cidade=${encodeURIComponent(cidade)}${filtro}`)).dados
+				.map(({ id }) => id)
+				.sort();
+
+		for (const perfil of PERFIS) {
+			expect(await ids(perfil, "&no_site=true"), perfil).toEqual(noSite.toSorted());
+			expect(await ids(perfil, "&no_site=false"), perfil).toEqual(fora.toSorted());
+			expect(await ids(perfil, "&no_site="), perfil).toEqual([...noSite, ...fora].sort());
+		}
+
+		// O corretor continua sem ver o imóvel que não é dele nem está visível aos corretores.
+		const reservadoAoGerente = await criar({ visivel_corretores: false });
+		expect(await ids("corretor", "&no_site=true")).not.toContain(reservadoAoGerente);
+		expect(await ids("gerente", "&no_site=true")).toContain(reservadoAoGerente);
+
+		const invalido = await como("corretor").get("/api/imoveis?no_site=talvez");
+		expect(checked(invalido, 400, failureEnvelope).mensagem).toBe("Filtro no_site inválido.");
+	});
+
+	test("o Arquivo não filtra por No site", async () => {
+		const cidade = `Arquivo no site ${marca()}`;
+		const evento = checked(
+			await como("corretor").post("/api/arquivo", {
+				dados: { bairro: "Centro", cidade, tipo_imovel: "casa", finalidade: "venda", estado: "PB" },
+				data_evento: "2016-06-20",
+				origem: "externo",
+			}),
+			201,
+			archiveWriteResponse,
+		).dados;
+		const arquivo = checked(
+			await como("corretor").get(
+				`/api/arquivo?periodo=todos&no_site=true&cidade=${encodeURIComponent(cidade)}`,
+			),
+			200,
+			archiveListResponse,
+		);
+		expect(arquivo.dados.map(({ id }) => id)).toEqual([evento.id]);
+	});
+
 	test("filtros, dupla finalidade, ordem estável, totais e paginação limitada", async () => {
 		const sufixo = marca();
 		const cidade = `Cidade ${sufixo}`;

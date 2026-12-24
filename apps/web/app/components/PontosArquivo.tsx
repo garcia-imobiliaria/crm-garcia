@@ -12,8 +12,8 @@ export default function PontosArquivo({ mapa }: { mapa: google.maps.Map }) {
 		const info = new google.maps.InfoWindow();
 		async function marcar() {
 			const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
-			let pagina = 1,
-				total = 1;
+			let pagina = 1;
+			let total: number;
 			const vistos = new Set<string>();
 			do {
 				const dados = await lerPaginaCatalogo(

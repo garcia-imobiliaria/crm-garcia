@@ -2,6 +2,21 @@ import type { Imovel } from "@/lib/tipos";
 
 type DadosImovel = Partial<Imovel>;
 
+/** Tipos cujo nome não sai do valor guardado só trocando `_` por espaço. */
+const ROTULOS_TIPO: Record<string, string> = { galpao: "Galpão" };
+
+/**
+ * Nome de um tipo de imóvel para quem lê, a partir do valor guardado, como `sala_comercial`.
+ *
+ * @param tipo - Valor guardado.
+ *
+ * @returns O nome, com a primeira letra maiúscula.
+ */
+export function rotuloDoTipo(tipo: string) {
+	const nome = ROTULOS_TIPO[tipo] ?? tipo.replaceAll("_", " ");
+	return nome.charAt(0).toUpperCase() + nome.slice(1);
+}
+
 /**
  * Short address of a property; buildings show the condominium and the apartment.
  *

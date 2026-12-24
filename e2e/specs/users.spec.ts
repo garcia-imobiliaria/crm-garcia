@@ -12,6 +12,12 @@ test("administrador convida um usuário, que cria a senha e entra com o menu do 
 	await expect(page.getByLabel(/senha/i)).toHaveCount(0);
 	await page.getByLabel("Nome", { exact: true }).fill(usuario.nome);
 	await page.getByLabel("E-mail").fill(usuario.email);
+	await expect(page.getByLabel("Perfil").getByRole("option")).toHaveText([
+		"Corretor",
+		"Gerente",
+		"Marketing",
+		"Administrador",
+	]);
 	await page.getByLabel("Perfil").selectOption("Corretor");
 	await page.getByRole("button", { name: "Enviar convite" }).click();
 	await expect(page.getByRole("status")).toContainText(`Convite enviado para ${usuario.email}.`);
@@ -54,6 +60,18 @@ test("usuário de marketing vê só imóveis no menu", async ({ page, api }) => 
 	await expect(menu.getByRole("link")).toHaveCount(1);
 });
 
+test("quem já é do financeiro continua com o perfil ao editar a conta", async ({ page, api }) => {
+	const usuario = buildUser("financeiro");
+	await api.contaAceita(usuario);
+	await entrar(page, "administrador");
+	await page.goto("/usuarios");
+	await page.getByRole("link", { name: `Editar ${usuario.nome}`, exact: true }).click();
+	await expect(page.getByLabel("Perfil")).toHaveValue("financeiro");
+	await page.getByRole("button", { name: "Salvar alterações" }).click();
+	await expect(page.getByRole("status")).toHaveText("Alterações salvas.");
+	await expect(page.getByLabel("Perfil")).toHaveValue("financeiro");
+});
+
 test("só o administrador acessa o cadastro de usuários", async ({ page }) => {
 	await entrar(page, "gerente");
 	await page.goto("/usuarios/novo");
@@ -80,6 +98,9 @@ test("administrador encontra um usuário na lista, troca o perfil e desativa a c
 
 	await linha.getByRole("link", { name: `Editar ${usuario.nome}`, exact: true }).click();
 	await expect(page.getByRole("heading", { level: 1, name: usuario.nome })).toBeVisible();
+	await expect(page.getByLabel("Perfil").getByRole("option", { name: "Financeiro" })).toHaveCount(
+		0,
+	);
 	await page.getByLabel("Perfil").selectOption("Gerente");
 	await page.getByLabel("Conta ativa").uncheck();
 	await page.getByRole("button", { name: "Salvar alterações" }).click();

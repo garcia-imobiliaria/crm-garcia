@@ -8,11 +8,10 @@ import { buildContact, buildProperty, checked, cpf, faker } from "@crm/testing";
 
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 
-/** Avisos do campo "Índice de reajuste" quando o documento não sai com um índice. */
-const AVISO_TODOS =
-	"O contrato sairá sem índice definido: o texto do modelo, “(IGPM ou IGP ou IPC, etc.)”, será mantido.";
-const AVISO_SEM_REAJUSTE =
-	"O contrato ainda sairá com a cláusula de reajuste anual do modelo. Revise o texto antes de assinar.";
+/** O que o contrato vai dizer com o índice "Todos". */
+const EXPLICACAO_TODOS =
+	"O contrato aceitará qualquer índice (IGPM, IGP, IPC etc.) ou a livre negociação pelo preço de mercado.";
+const INDICES = ["Todos", "IGP-M", "IPCA", "INPC", "IGP-DI"];
 
 /**
  * Creates a person contact through the API.
@@ -116,15 +115,13 @@ test("gerente cria uma locação com caução, vê o Word e o PDF e exclui", asy
 	await expect(page.getByRole("textbox", { name: /^Término/ })).toHaveValue("10/10/2027");
 	const indice = page.getByRole("combobox", { name: /^Índice de reajuste/ });
 	await expect(indice).toHaveValue("Todos");
-	await expect(indice).toHaveAccessibleDescription(AVISO_TODOS);
-	await indice.selectOption("Sem reajuste");
-	await expect(indice).toHaveAccessibleDescription(AVISO_SEM_REAJUSTE);
-	await expect(page.getByText(AVISO_SEM_REAJUSTE)).toBeVisible();
+	await expect(indice).toHaveAccessibleDescription(EXPLICACAO_TODOS);
+	await expect(indice.getByRole("option")).toHaveText(INDICES);
 	await indice.selectOption("IPCA");
 	await expect(indice).toHaveValue("IPCA");
 	await expect(indice).toHaveAccessibleDescription("");
 	await indice.selectOption("Todos");
-	await expect(page.getByText(AVISO_TODOS)).toBeVisible();
+	await expect(page.getByText(EXPLICACAO_TODOS)).toBeVisible();
 	await page.getByRole("textbox", { name: /^Aluguel mensal/ }).fill("150000");
 	await page.getByLabel("Condomínio incluso").check();
 	await page.getByRole("spinbutton", { name: /^Dia de pagamento/ }).fill("10");
@@ -249,11 +246,10 @@ test("gestão altera a configuração padrão e baixa um modelo base", async ({ 
 	await expect(page.getByRole("heading", { name: "Configuração padrão" })).toBeVisible();
 	const indice = page.getByRole("combobox", { name: "Índice de reajuste" });
 	await indice.selectOption("Todos");
-	await expect(indice).toHaveAccessibleDescription(AVISO_TODOS);
+	await expect(indice).toHaveAccessibleDescription(EXPLICACAO_TODOS);
 	await indice.selectOption("IPCA");
 	await expect(indice).toHaveAccessibleDescription("");
-	await indice.selectOption("Sem reajuste");
-	await expect(indice).toHaveAccessibleDescription(AVISO_SEM_REAJUSTE);
+	await expect(indice.getByRole("option")).toHaveText(INDICES);
 	await expectAccessible(page);
 	await page.goto(`/contratos?modalidade=locacao&contrato=${contrato.id}`);
 	const modelo = page.getByRole("combobox", { name: "Download de documentos base", exact: true });

@@ -1,4 +1,5 @@
 import { finalidadesDoImovel } from "@/lib/finalidades";
+import { estaNoSite } from "@/lib/publicacao";
 
 import type { Imovel } from "@/lib/tipos";
 
@@ -11,14 +12,15 @@ const estados: Record<string, [string, string]> = {
 };
 
 /**
- * Status tag of a catalog card.
+ * Tags of a catalog card: status, purposes and whether it is on the public site.
  *
  * @param props - Component props.
  * @param props.imovel - Property of the card.
+ * @param props.mostrarNoSite - Whether to tag the properties on the site; the archive does not.
  *
  * @returns The rendered element.
  */
-export function TagsImovel({ imovel }: { imovel: Imovel }) {
+export function TagsImovel({ imovel, mostrarNoSite }: { imovel: Imovel; mostrarNoSite: boolean }) {
 	const estado = imovel.ativo === false ? "inativo" : imovel.status;
 	const rotulos = (estado ? estados[estado] : undefined) ?? [estado ?? "", estado ?? ""];
 	return (
@@ -30,11 +32,12 @@ export function TagsImovel({ imovel }: { imovel: Imovel }) {
 					{ venda: "Vnd", aluguel: "Alg.", temporada: "T" }[finalidade.codigo],
 					finalidade.nome,
 				]),
+				...(mostrarNoSite && estaNoSite(imovel) ? [["no-site", "No site", "No site"]] : []),
 			].map(([classe, curto, nome]) => (
 				<span
 					key={classe}
 					className={`crm-mini-tag tag-${classe}`}
-					tabIndex={0}
+					role="img"
 					aria-label={nome}
 					title={nome}
 				>

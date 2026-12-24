@@ -261,6 +261,45 @@ test("locação: cria, completa os contatos, versiona e recusa versão desatuali
 	expect(opcoes.imoveis.find((item) => item.id === imovel.id)?.possui_contrato).toBe(true);
 });
 
+test("locação salva com “Sem reajuste” continua abrindo e baixando, mas uma nova versão exige um índice", async () => {
+	const gerente = como("gerente");
+	const { dados } = await locacao(gerente, "Índice antigo QA");
+	const semReajuste = { ...dados, indice_reajuste: "Sem reajuste" };
+	const recusado = await gerente.post("/api/contratos", { dados: semReajuste });
+	expect(recusado.status).toBe(400);
+	expect(recusado.text).toContain("Selecione o índice.");
+
+	const { id } = checked(
+		await gerente.post("/api/contratos", { dados }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	// Como ficou gravado antes de a opção sair.
+	for (const [tabela, chave] of [
+		["contratos", "id"],
+		["contrato_versoes", "contrato_id"],
+	])
+		await db.query(
+			`UPDATE ${tabela} SET dados = jsonb_set(dados, '{indice_reajuste}', '"Sem reajuste"') WHERE ${chave} = $1`,
+			[id],
+		);
+	const detalhe = checked(
+		await gerente.get(`/api/contratos/${id}`),
+		200,
+		agreementDetailResponse,
+	).dados;
+	expect(detalhe.dados).toMatchObject({ indice_reajuste: "Sem reajuste" });
+	expect((await gerente.get(`/api/contratos/${id}/baixar/docx`)).status).toBe(200);
+	expect(
+		(await gerente.put(`/api/contratos/${id}`, { dados: semReajuste, versao: 1 })).status,
+	).toBe(400);
+	checked(
+		await gerente.put(`/api/contratos/${id}`, { dados, versao: 1 }),
+		200,
+		agreementWriteResponse,
+	);
+});
+
 test("locação: dados inválidos respondem 400 com a mensagem por campo", async () => {
 	const gerente = como("gerente");
 	const { dados } = await locacao(gerente, "Inválida QA");
@@ -626,6 +665,11 @@ test("configuração padrão: perfis, validação e alteração concorrente", as
 		versao: atual.versao,
 	});
 	expect(invalida.status).toBe(400);
+	const semReajuste = await gerente.put("/api/contratos/configuracao", {
+		dados: { ...atual.dados, indice_reajuste: "Sem reajuste" },
+		versao: atual.versao,
+	});
+	expect(semReajuste.status).toBe(400);
 	const nova = { ...atual.dados, multa_atraso: "2", prazo_meses: 30 };
 	const salvas = await Promise.all([
 		gerente.put("/api/contratos/configuracao", { dados: nova, versao: atual.versao }),

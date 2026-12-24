@@ -1,10 +1,15 @@
 // Consultas da vitrine pública. Só imóveis publicados, ativos e disponíveis (ou reservados)
 // entram; a busca sem acento e por faixa de preço fica em SQL, montada a partir dos critérios já
 // validados pelo serviço.
+import { colunaSemAcento } from "../comum/acentos";
+
 import type { Executor, Imovel } from "../comum/tipos";
 
-/** Condição dos imóveis que a vitrine mostra. */
-const ELEGIVEL =
+/**
+ * Condição dos imóveis que a vitrine mostra, sobre `imoveis i`: a regra de "no site", que o filtro
+ * do catálogo também usa. No painel, `apps/web/lib/publicacao.ts`.
+ */
+export const ELEGIVEL =
 	"i.publicado_site=TRUE AND i.ativo IS DISTINCT FROM FALSE AND i.status IN ('disponivel','reservado')";
 
 /** Linha da vitrine: o imóvel com as URLs das fotos e os nomes das características. */
@@ -49,16 +54,13 @@ function filtro(criterios: CriteriosVitrine, comRegiao: boolean) {
 	};
 	if (criterios.busca !== undefined)
 		adicionar(
-			"translate(lower(concat_ws(' ',i.titulo,i.bairro,i.cidade,i.codigo_referencia)), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc') LIKE ?",
+			`${colunaSemAcento("concat_ws(' ',i.titulo,i.bairro,i.cidade,i.codigo_referencia)")} LIKE ?`,
 			`%${criterios.busca}%`,
 		);
 	if (criterios.finalidade)
 		adicionar("? = ANY(string_to_array(i.finalidade,'_'))", criterios.finalidade);
 	if (criterios.tipo !== undefined)
-		adicionar(
-			"translate(replace(lower(i.tipo_imovel),'_',' '),'áàâãéêíóôõúüç','aaaaeeiooouuc') = ?",
-			criterios.tipo,
-		);
+		adicionar(`${colunaSemAcento("replace(i.tipo_imovel,'_',' ')")} = ?`, criterios.tipo);
 	if (criterios.quartos !== undefined) adicionar("i.quartos >= ?", criterios.quartos);
 	if (criterios.maximo !== undefined && criterios.finalidade) {
 		condicoes.push(

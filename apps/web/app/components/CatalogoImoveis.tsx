@@ -22,6 +22,7 @@ import HistoricoLocal from "./HistoricoLocal";
 import MapaImoveis from "./MapaImoveis";
 import { PrecosCard, TagsImovel } from "./ResumoCard";
 import { mensagemDeErro } from "./tipos";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
 
 import type { SubmitEvent } from "react";
 
@@ -75,6 +76,7 @@ export default function CatalogoImoveis({
 		[bounds, setBounds] = useState<LimitesMapa | null>(null),
 		[mapa, setMapa] = useState(true),
 		[avancados, setAvancados] = useState(false),
+		[limpezas, setLimpezas] = useState(0),
 		[visaoGeral, setVisaoGeral] = useState(0);
 	const consulta = new URLSearchParams(filtros);
 	if (mapa && bounds && consulta.get("localizacao") !== "sem")
@@ -247,9 +249,13 @@ export default function CatalogoImoveis({
 		const parametros = new URLSearchParams();
 		for (const [chave, valor] of new FormData(evento.currentTarget))
 			if (typeof valor === "string" && valor) parametros.append(chave, valor);
+		// The modality buttons' choice stands unless Finalidade was changed in the panel.
 		const modalidadesAtuais = params.get("modalidades");
-		if (!parametros.get("finalidade") && modalidadesAtuais !== null)
+		const finalidadeMudou = avancados && (parametros.get("finalidade") ?? "") !== finalidadeExibida;
+		if (modalidadesAtuais !== null && !finalidadeMudou) {
+			parametros.delete("finalidade");
 			parametros.set("modalidades", modalidadesAtuais);
+		}
 		if (!parametros.has("status")) parametros.set("status", arquivo ? "todos" : "disponivel");
 		setFiltros(parametros.toString());
 		setAvancados(false);
@@ -257,6 +263,10 @@ export default function CatalogoImoveis({
 	const params = new URLSearchParams(filtros);
 	const modalidades = params.get("modalidades")?.split(",") ??
 		params.get("finalidade")?.split("_") ?? ["venda", "aluguel", "temporada"];
+	// What the panel's Finalidade shows before the user touches it.
+	const finalidadeExibida =
+		params.get("finalidade") ||
+		(modalidades.length === 1 && modalidades[0] !== "nenhuma" ? modalidades[0] : "");
 	function alternarModalidade(modalidade: string) {
 		const novos =
 			modalidades.includes(modalidade) ?
@@ -269,418 +279,426 @@ export default function CatalogoImoveis({
 	}
 
 	return (
-		<div className={`crm-catalog ${mapa ? "" : "crm-catalog-wide"}`}>
-			{arquivo && (
-				<small className="crm-archive-period">
-					{params.get("periodo") === "todos" ?
-						"Todo o histórico"
-					: params.get("periodo") === "personalizado" ?
-						`Período: ${params.get("data_inicio")} a ${params.get("data_fim")}`
-					:	"Últimos 5 anos"}{" "}
-					· Altere o período nos filtros avançados.
-				</small>
-			)}
-			<form id="filtros-catalogo" onSubmit={aplicar} className="crm-catalog-toolbar">
-				<h1>{arquivo ? "Arquivo" : "Imóveis"}</h1>
-				<input
-					name="busca"
-					aria-label="Pesquisar imóveis"
-					key={params.get("busca") || ""}
-					defaultValue={params.get("busca") || ""}
-					placeholder="Código, bairro, cidade, tipo, finalidade…"
-				/>
-				<button type="submit" className="crm-primary">
-					Aplicar
-				</button>
-				<button
-					type="button"
-					aria-expanded={avancados}
-					aria-controls="filtros-avancados"
-					className="crm-secondary"
-					onClick={() => {
-						setAvancados(!avancados);
-						setMapa(true);
-					}}
-				>
-					Filtros avançados <span className="crm-chevron" aria-hidden="true" />
-				</button>
-				{["administrador", "gerente", "corretor"].includes(usuario.perfil) && (
-					<Link
-						href={arquivo ? "/imovel/novo?tipo=arquivo" : "/imovel/novo"}
-						className="crm-primary"
-					>
-						＋ {arquivo ? "Novo registro" : "Novo imóvel"}
-					</Link>
+		<Sheet open={avancados} onOpenChange={setAvancados}>
+			<div className={`crm-catalog ${mapa ? "" : "crm-catalog-wide"}`}>
+				{arquivo && (
+					<small className="crm-archive-period">
+						{params.get("periodo") === "todos" ?
+							"Todo o histórico"
+						: params.get("periodo") === "personalizado" ?
+							`Período: ${params.get("data_inicio")} a ${params.get("data_fim")}`
+						:	"Últimos 5 anos"}{" "}
+						· Altere o período nos filtros avançados.
+					</small>
 				)}
-			</form>
-			<div className="crm-catalog-meta">
-				<div className="crm-modalidades-rapidas">
-					{[
-						["venda", "Venda"],
-						["aluguel", "Aluguel"],
-						["temporada", "Temporada"],
-					].map(([valor, rotulo]) => (
-						<button
-							type="button"
-							key={valor}
-							className={`crm-modalidade-${valor}`}
-							aria-pressed={modalidades.includes(valor)}
-							onClick={() => alternarModalidade(valor)}
-						>
-							{rotulo}
-						</button>
-					))}
-				</div>
-				<span aria-live="polite">
-					{carregando ?
-						"Atualizando…"
-					:	`${resultado.total || 0} ${resultado.total === 1 ? "imóvel" : "imóveis"}${mapa && bounds && params.get("localizacao") !== "sem" ? " nesta região" : ""}`
-					}
-				</span>
-				<div>
-					{mapa && usuario.perfil !== "marketing" && (
-						<button
-							onClick={() => {
-								setBounds(null);
-								setVisaoGeral((atual) => atual + 1);
-							}}
-						>
-							Visão geral
-						</button>
-					)}
-
-					<button
-						onClick={() => {
-							setMapa(!mapa);
-							setAvancados(false);
-							setBounds(null);
-						}}
-					>
-						{mapa ? "Ocultar mapa" : "Mostrar mapa"}
+				<form id="filtros-catalogo" onSubmit={aplicar} className="crm-catalog-toolbar">
+					<h1>{arquivo ? "Arquivo" : "Imóveis"}</h1>
+					<input
+						name="busca"
+						aria-label="Pesquisar imóveis"
+						key={params.get("busca") || ""}
+						defaultValue={params.get("busca") || ""}
+						placeholder="Código, bairro, cidade, tipo, finalidade…"
+					/>
+					<button type="submit" className="crm-primary">
+						Aplicar
 					</button>
-				</div>
-			</div>
-			<div className="crm-catalog-body">
-				<section
-					ref={lista}
-					className={`crm-catalog-results ${carregando && substituindo ? "crm-substituindo" : ""}`}
-					aria-label="Imóveis encontrados"
-					aria-busy={carregando}
-				>
-					{erro && (
-						<div role="alert" className="crm-notice">
-							{erro} <button onClick={() => carregar()}>Tentar novamente</button>
-						</div>
+					<SheetTrigger asChild>
+						<button type="button" className="crm-secondary">
+							Filtros avançados <span className="crm-chevron" aria-hidden="true" />
+						</button>
+					</SheetTrigger>
+					{["administrador", "gerente", "corretor"].includes(usuario.perfil) && (
+						<Link
+							href={arquivo ? "/imovel/novo?tipo=arquivo" : "/imovel/novo"}
+							className="crm-primary"
+						>
+							＋ {arquivo ? "Novo registro" : "Novo imóvel"}
+						</Link>
 					)}
-					<div className="crm-compact-grid">
-						{(arquivo ?
-							[
-								...recentesPorLocal(resultado.dados.filter((item) => !item.registro_atual)),
-								...resultado.dados.filter((item) => item.registro_atual),
-							]
-						:	resultado.dados
-						).map((item) => (
-							<Link
-								onClick={(evento) => {
-									if (arquivo && !item.registro_atual && !evento.ctrlKey && !evento.metaKey) {
-										evento.preventDefault();
-										abrirLocal(chaveLocal(item));
-									}
-								}}
-								className="crm-property"
-								href={`${arquivo && "registro_atual" in item && item.registro_atual ? "/imovel" : destino}/${item.id}`}
-								key={item.id}
+				</form>
+				<div className="crm-catalog-meta">
+					<div className="crm-modalidades-rapidas">
+						{[
+							["venda", "Venda"],
+							["aluguel", "Aluguel"],
+							["temporada", "Temporada"],
+						].map(([valor, rotulo]) => (
+							<button
+								type="button"
+								key={valor}
+								className={`crm-modalidade-${valor}`}
+								aria-pressed={modalidades.includes(valor)}
+								onClick={() => alternarModalidade(valor)}
 							>
-								{arquivo && !("registro_atual" in item && item.registro_atual) && (
-									<small className="crm-archive-date">
-										{new Date(item.data_evento ?? "").toLocaleDateString("pt-BR", {
-											timeZone: "UTC",
-										})}{" "}
-										· {item.origem}
-									</small>
-								)}
-								<div className="crm-property-image">
-									{item.foto_capa ?
-										<Image
-											src={item.foto_capa}
-											alt={item.titulo ?? ""}
-											width={400}
-											height={240}
-											unoptimized
-										/>
-									:	<div className="crm-no-photo">
-											⌂<small>Sem foto</small>
-										</div>
-									}
-									<TagsImovel imovel={item} />
-									{arquivo && (
-										<span className="crm-registro-origem">
-											{"registro_atual" in item && item.registro_atual ? "Imóvel atual" : "Arquivo"}
-										</span>
-									)}
-								</div>
-								<div className="crm-property-info">
-									<h2 title={tituloImovel(item)}>{tituloImovel(item)}</h2>
-									<p className="crm-card-address">{enderecoCard(item)}</p>
-									<p className="crm-property-location">
-										{[item.bairro, item.cidade].filter(Boolean).join(", ")}
-									</p>
-									<div className="crm-property-value">
-										<PrecosCard imovel={item} />
-									</div>
-									<div className="crm-card-facts">
-										<span>{areaReferencia(item)?.toLocaleString("pt-BR") ?? "—"} m²</span>
-										{(
-											[
-												[item.quartos, "quarto", "quartos", "traco"],
-												[item.suites, "suíte", "suítes", "traco"],
-												[item.banheiros, "banheiro", "banheiros", "traco"],
-												[item.vagas_garagem, "vaga", "vagas", "oculta"],
-											] as const
-										).map(([valor, singular, plural, ausente]) => {
-											const contagem = contagemExibida(valor, ausente);
-											return contagem === null ? null : (
-													<span key={plural}>
-														{contagem} {contagem === 1 ? singular : plural}
-													</span>
-												);
-										})}
-									</div>
-								</div>
-							</Link>
+								{rotulo}
+							</button>
 						))}
 					</div>
-					{!carregando && !resultado.dados.length && (
-						<div className="crm-empty">
-							<h2>Nenhum imóvel encontrado</h2>
-							<p>Ajuste a busca ou retorne à visão geral do mapa.</p>
-						</div>
-					)}
-					<div ref={sentinel} className="crm-scroll-footer">
+					<span aria-live="polite">
 						{carregando ?
-							"Carregando imóveis…"
-						: resultado.page < resultado.total_paginas ?
-							<button onClick={() => carregar(resultado.page + 1)}>Carregar mais imóveis</button>
-						:	"Você chegou ao fim dos resultados."}
+							"Atualizando…"
+						:	`${resultado.total || 0} ${resultado.total === 1 ? "imóvel" : "imóveis"}${mapa && bounds && params.get("localizacao") !== "sem" ? " nesta região" : ""}`
+						}
+					</span>
+					<div>
+						{mapa && usuario.perfil !== "marketing" && (
+							<button
+								onClick={() => {
+									setBounds(null);
+									setVisaoGeral((atual) => atual + 1);
+								}}
+							>
+								Visão geral
+							</button>
+						)}
+
+						<button
+							onClick={() => {
+								setMapa(!mapa);
+								setBounds(null);
+							}}
+						>
+							{mapa ? "Ocultar mapa" : "Mostrar mapa"}
+						</button>
 					</div>
-				</section>
-				{arquivo && local && <HistoricoLocal local={local} fechar={() => abrirLocal(null)} />}
-				{mapa && (!arquivo || !local) && (
-					<aside className="crm-map-pane" aria-label="Mapa de imóveis">
-						<MapaImoveis
-							areaSelecionada={areaSelecionada}
-							onArea={selecionarArea}
-							exibirAtuais={exibirAtuais}
-							onAtuais={arquivo ? alternarAtuais : undefined}
-							permitirAreas={["administrador", "gerente", "corretor"].includes(usuario.perfil)}
-							mapsKey={usuario.perfil === "marketing" ? "" : mapsKey}
-							filtros={filtros}
-							onBounds={setBounds}
-							restrito={usuario.perfil === "marketing"}
-							visaoGeral={visaoGeral}
-							onHistorico={arquivo ? abrirLocal : undefined}
-							endpoint={endpoint}
-							destino={destino}
-						/>
-						{avancados && (
-							<section className="crm-filter-overlay" id="filtros-avancados">
-								<header>
-									<div>
-										<small>REFINE SUA BUSCA</small>
-										<h2>Filtros avançados</h2>
-									</div>
-									<button aria-label="Fechar filtros avançados" onClick={() => setAvancados(false)}>
-										×
-									</button>
-								</header>
-								<div className="crm-advanced-fields" key={filtros}>
-									{arquivo && (
-										<fieldset>
-											<legend>Data do negócio</legend>
-											<select
-												aria-label="Período do Arquivo"
-												form="filtros-catalogo"
-												name="periodo"
-												defaultValue={params.get("periodo") || "5anos"}
-											>
-												<option value="5anos">Últimos 5 anos</option>
-												<option value="todos">Todo o histórico</option>
-												<option value="personalizado">Período personalizado / um ano</option>
-											</select>
-											<div className="crm-range">
-												{[
-													["data_inicio", "De"],
-													["data_fim", "Até"],
-												].map(([campo, rotulo]) => (
-													<label key={campo}>
-														{rotulo}
-														<input
-															type="date"
-															name={campo}
-															form="filtros-catalogo"
-															defaultValue={params.get(campo) || ""}
-														/>
-													</label>
-												))}
-											</div>
-											<small>
-												Para um ano, selecione de 01/01 a 31/12 no período personalizado.
-											</small>
-										</fieldset>
+				</div>
+				<div className="crm-catalog-body">
+					<section
+						ref={lista}
+						className={`crm-catalog-results ${carregando && substituindo ? "crm-substituindo" : ""}`}
+						aria-label="Imóveis encontrados"
+						aria-busy={carregando}
+					>
+						{erro && (
+							<div role="alert" className="crm-notice">
+								{erro} <button onClick={() => carregar()}>Tentar novamente</button>
+							</div>
+						)}
+						<div className="crm-compact-grid">
+							{(arquivo ?
+								[
+									...recentesPorLocal(resultado.dados.filter((item) => !item.registro_atual)),
+									...resultado.dados.filter((item) => item.registro_atual),
+								]
+							:	resultado.dados
+							).map((item) => (
+								<Link
+									onClick={(evento) => {
+										if (arquivo && !item.registro_atual && !evento.ctrlKey && !evento.metaKey) {
+											evento.preventDefault();
+											abrirLocal(chaveLocal(item));
+										}
+									}}
+									className="crm-property"
+									href={`${arquivo && "registro_atual" in item && item.registro_atual ? "/imovel" : destino}/${item.id}`}
+									key={item.id}
+								>
+									{arquivo && !("registro_atual" in item && item.registro_atual) && (
+										<small className="crm-archive-date">
+											{new Date(item.data_evento ?? "").toLocaleDateString("pt-BR", {
+												timeZone: "UTC",
+											})}{" "}
+											· {item.origem}
+										</small>
 									)}
-									{["cidade", "bairro", "estado"].map((campo) => (
+									<div className="crm-property-image">
+										{item.foto_capa ?
+											<Image
+												src={item.foto_capa}
+												alt={item.titulo ?? ""}
+												width={400}
+												height={240}
+												unoptimized
+											/>
+										:	<div className="crm-no-photo">
+												⌂<small>Sem foto</small>
+											</div>
+										}
+										<TagsImovel imovel={item} mostrarNoSite={!arquivo} />
+										{arquivo && (
+											<span className="crm-registro-origem">
+												{"registro_atual" in item && item.registro_atual ?
+													"Imóvel atual"
+												:	"Arquivo"}
+											</span>
+										)}
+									</div>
+									<div className="crm-property-info">
+										<h2 title={tituloImovel(item)}>{tituloImovel(item)}</h2>
+										<p className="crm-card-address">{enderecoCard(item)}</p>
+										<p className="crm-property-location">
+											{[item.bairro, item.cidade].filter(Boolean).join(", ")}
+										</p>
+										<div className="crm-property-value">
+											<PrecosCard imovel={item} />
+										</div>
+										<div className="crm-card-facts">
+											<span>{areaReferencia(item)?.toLocaleString("pt-BR") ?? "—"} m²</span>
+											{(
+												[
+													[item.quartos, "quarto", "quartos", "traco"],
+													[item.suites, "suíte", "suítes", "traco"],
+													[item.banheiros, "banheiro", "banheiros", "traco"],
+													[item.vagas_garagem, "vaga", "vagas", "oculta"],
+												] as const
+											).map(([valor, singular, plural, ausente]) => {
+												const contagem = contagemExibida(valor, ausente);
+												return contagem === null ? null : (
+														<span key={plural}>
+															{contagem} {contagem === 1 ? singular : plural}
+														</span>
+													);
+											})}
+										</div>
+									</div>
+								</Link>
+							))}
+						</div>
+						{!carregando && !resultado.dados.length && (
+							<div className="crm-empty">
+								<h2>Nenhum imóvel encontrado</h2>
+								<p>Ajuste a busca ou retorne à visão geral do mapa.</p>
+							</div>
+						)}
+						<div ref={sentinel} className="crm-scroll-footer">
+							{carregando ?
+								"Carregando imóveis…"
+							: resultado.page < resultado.total_paginas ?
+								<button onClick={() => carregar(resultado.page + 1)}>Carregar mais imóveis</button>
+							:	"Você chegou ao fim dos resultados."}
+						</div>
+					</section>
+					{arquivo && local && <HistoricoLocal local={local} fechar={() => abrirLocal(null)} />}
+					{mapa && (!arquivo || !local) && (
+						<aside className="crm-map-pane" aria-label="Mapa de imóveis">
+							<MapaImoveis
+								areaSelecionada={areaSelecionada}
+								onArea={selecionarArea}
+								exibirAtuais={exibirAtuais}
+								onAtuais={arquivo ? alternarAtuais : undefined}
+								permitirAreas={["administrador", "gerente", "corretor"].includes(usuario.perfil)}
+								mapsKey={usuario.perfil === "marketing" ? "" : mapsKey}
+								filtros={filtros}
+								onBounds={setBounds}
+								restrito={usuario.perfil === "marketing"}
+								visaoGeral={visaoGeral}
+								onHistorico={arquivo ? abrirLocal : undefined}
+								endpoint={endpoint}
+								destino={destino}
+							/>
+						</aside>
+					)}
+				</div>
+				<SheetContent
+					aria-describedby={undefined}
+					showCloseButton={false}
+					className="crm-filter-overlay gap-0"
+					overlayClassName="crm-filter-scrim"
+				>
+					<header>
+						<div>
+							<small>REFINE SUA BUSCA</small>
+							<SheetTitle>Filtros avançados</SheetTitle>
+						</div>
+						<SheetClose asChild>
+							<button type="button" aria-label="Fechar filtros avançados">
+								×
+							</button>
+						</SheetClose>
+					</header>
+					<div className="crm-advanced-fields" key={`${String(limpezas)} ${filtros}`}>
+						{arquivo && (
+							<fieldset className="crm-periodo-filtro">
+								<legend>Data do negócio</legend>
+								<select
+									aria-label="Período do Arquivo"
+									form="filtros-catalogo"
+									name="periodo"
+									defaultValue={params.get("periodo") || "5anos"}
+								>
+									<option value="5anos">Últimos 5 anos</option>
+									<option value="todos">Todo o histórico</option>
+									<option value="personalizado">Período personalizado / um ano</option>
+								</select>
+								<div className="crm-range">
+									{[
+										["data_inicio", "De"],
+										["data_fim", "Até"],
+									].map(([campo, rotulo]) => (
 										<label key={campo}>
-											{{ cidade: "Cidade", bairro: "Bairro", estado: "UF" }[campo]}
+											{rotulo}
 											<input
-												form="filtros-catalogo"
+												type="date"
 												name={campo}
+												form="filtros-catalogo"
 												defaultValue={params.get(campo) || ""}
 											/>
 										</label>
 									))}
-									{(
-										[
-											[
-												"tipo_imovel",
-												"Tipo",
-												catalogo.tipos.map((tipo) => [tipo.valor, tipo.valor.replaceAll("_", " ")]),
-											],
-											["status", "Status", Object.entries(STATUS)],
-											[
-												"finalidade",
-												"Finalidade",
-												[
-													["venda", "Venda"],
-													["aluguel", "Locação"],
-													["temporada", "Temporada"],
-												],
-											],
-											...BOOLEANOS.map(([campo, rotulo]) => [
-												campo,
-												rotulo,
-												[
-													["true", "Sim"],
-													["false", "Não"],
-												],
-											]),
-											["localizacao", "Localização", [["com", "Com coordenadas"]]],
-										] as [string, string, [string, string][]][]
-									).map(([campo, nome, opcoes]) => (
-										<label key={campo}>
-											{nome}
-											<select
-												form="filtros-catalogo"
-												name={campo}
-												defaultValue={
-													params.get(campo) ||
-													(campo === "finalidade" && modalidades.length === 1 ? modalidades[0] : "")
-												}
-												onChange={
-													campo === "finalidade" ?
-														(evento) => {
-															const consulta = new URLSearchParams(filtros);
-															consulta.delete("modalidades");
-															consulta.set("finalidade", evento.target.value);
-															setFiltros(consulta.toString());
-														}
-													:	undefined
-												}
-											>
-												{campo !== "status" && <option value="">Todos</option>}
-												{campo === "finalidade" && params.get(campo)?.includes("_") && (
-													<option value={params.get(campo) ?? ""}>
-														{params.get(campo)?.replaceAll("_", " + ")}
-													</option>
-												)}
-												{opcoes.map(([valor, rotulo]) => (
-													<option value={valor} key={valor}>
-														{rotulo}
-													</option>
-												))}
-											</select>
-										</label>
-									))}
-									{FAIXAS.map(([campo, rotulo]) => (
-										<fieldset key={campo}>
-											<legend>{rotulo}</legend>
-											<div className="crm-range">
-												{["min", "max"].map((limite) => (
-													<input
-														form="filtros-catalogo"
-														key={limite}
-														name={`${campo}_${limite}`}
-														type="number"
-														min="0"
-														step="0.01"
-														placeholder={limite === "min" ? "De" : "Até"}
-														aria-label={`${rotulo} ${limite}`}
-														defaultValue={params.get(`${campo}_${limite}`) || ""}
-													/>
-												))}
-											</div>
-										</fieldset>
-									))}
-									{MINIMOS.map(([campo, rotulo]) => (
-										<label key={campo}>
-											{rotulo} (mínimo)
-											<input
-												form="filtros-catalogo"
-												name={`${campo}_min`}
-												type="number"
-												min="0"
-												defaultValue={params.get(`${campo}_min`) || ""}
-											/>
-										</label>
-									))}
-									<fieldset className="crm-features-filter">
-										<legend>Características</legend>
-										{catalogo.dados
-											.filter(
-												(caracteristica) =>
-													caracteristica.ativo ||
-													params.getAll("caracteristicas").includes(caracteristica.codigo),
-											)
-											.map((caracteristica) => (
-												<label key={caracteristica.codigo}>
-													<input
-														form="filtros-catalogo"
-														name="caracteristicas"
-														type="checkbox"
-														value={caracteristica.codigo}
-														defaultChecked={params
-															.getAll("caracteristicas")
-															.includes(caracteristica.codigo)}
-													/>
-													{caracteristica.nome}
-												</label>
-											))}
-									</fieldset>
 								</div>
-								<footer>
-									<button
-										className="crm-secondary"
-										onClick={() => {
-											setFiltros(padrao);
-											setBounds(null);
-										}}
-									>
-										Limpar filtros
-									</button>
-									<button className="crm-primary" form="filtros-catalogo">
-										Aplicar filtros
-									</button>
-								</footer>
-							</section>
+								<small>Para um ano, selecione de 01/01 a 31/12 no período personalizado.</small>
+							</fieldset>
 						)}
-					</aside>
-				)}
+						{["cidade", "bairro", "estado"].map((campo) => (
+							<label key={campo}>
+								{{ cidade: "Cidade", bairro: "Bairro", estado: "UF" }[campo]}
+								<input
+									form="filtros-catalogo"
+									name={campo}
+									defaultValue={params.get(campo) || ""}
+								/>
+							</label>
+						))}
+						{(
+							[
+								[
+									"tipo_imovel",
+									"Tipo",
+									catalogo.tipos.map((tipo) => [tipo.valor, tipo.valor.replaceAll("_", " ")]),
+								],
+								["status", "Status", Object.entries(STATUS)],
+								...(arquivo ?
+									[]
+								:	[
+										[
+											"no_site",
+											"No site",
+											[
+												["true", "Sim"],
+												["false", "Não"],
+											],
+										],
+									]),
+								[
+									"finalidade",
+									"Finalidade",
+									[
+										["venda", "Venda"],
+										["aluguel", "Locação"],
+										["temporada", "Temporada"],
+									],
+								],
+								...BOOLEANOS.map(([campo, rotulo]) => [
+									campo,
+									rotulo,
+									[
+										["true", "Sim"],
+										["false", "Não"],
+									],
+								]),
+								["localizacao", "Localização", [["com", "Com coordenadas"]]],
+							] as [string, string, [string, string][]][]
+						).map(([campo, nome, opcoes]) => (
+							<label key={campo}>
+								{nome}
+								<select
+									form="filtros-catalogo"
+									name={campo}
+									defaultValue={
+										params.get(campo) || (campo === "finalidade" ? finalidadeExibida : "")
+									}
+								>
+									{campo !== "status" && <option value="">Todos</option>}
+									{campo === "finalidade" && params.get(campo)?.includes("_") && (
+										<option value={params.get(campo) ?? ""}>
+											{params.get(campo)?.replaceAll("_", " + ")}
+										</option>
+									)}
+									{opcoes.map(([valor, rotulo]) => (
+										<option value={valor} key={valor}>
+											{rotulo}
+										</option>
+									))}
+								</select>
+							</label>
+						))}
+						{FAIXAS.map(([campo, rotulo]) => (
+							<fieldset key={campo}>
+								<legend>{rotulo}</legend>
+								<div className="crm-range">
+									{["min", "max"].map((limite) => (
+										<input
+											form="filtros-catalogo"
+											key={limite}
+											name={`${campo}_${limite}`}
+											type="number"
+											min="0"
+											step="0.01"
+											placeholder={limite === "min" ? "De" : "Até"}
+											aria-label={`${rotulo} ${limite}`}
+											defaultValue={params.get(`${campo}_${limite}`) || ""}
+										/>
+									))}
+								</div>
+							</fieldset>
+						))}
+						{MINIMOS.map(([campo, rotulo]) => (
+							<label key={campo}>
+								{rotulo} (mínimo)
+								<input
+									form="filtros-catalogo"
+									name={`${campo}_min`}
+									type="number"
+									min="0"
+									defaultValue={params.get(`${campo}_min`) || ""}
+								/>
+							</label>
+						))}
+						<fieldset className="crm-features-filter">
+							<legend>Características</legend>
+							{catalogo.dados
+								.filter(
+									(caracteristica) =>
+										caracteristica.ativo ||
+										params.getAll("caracteristicas").includes(caracteristica.codigo),
+								)
+								.map((caracteristica) => (
+									<label key={caracteristica.codigo}>
+										<input
+											form="filtros-catalogo"
+											name="caracteristicas"
+											type="checkbox"
+											value={caracteristica.codigo}
+											defaultChecked={params
+												.getAll("caracteristicas")
+												.includes(caracteristica.codigo)}
+										/>
+										{caracteristica.nome}
+									</label>
+								))}
+						</fieldset>
+					</div>
+					<footer>
+						<button
+							className="crm-secondary"
+							onClick={() => {
+								setFiltros(padrao);
+								setBounds(null);
+								// Recreates the fields, so values typed but not applied go away too.
+								setLimpezas((atual) => atual + 1);
+							}}
+						>
+							Limpar filtros
+						</button>
+						<button className="crm-primary" form="filtros-catalogo">
+							Aplicar filtros
+						</button>
+					</footer>
+				</SheetContent>
+				{!avancados &&
+					[...params.entries()]
+						.filter(([chave]) => chave !== "busca")
+						.map(([chave, valor], posicao) => (
+							<input
+								key={posicao}
+								type="hidden"
+								form="filtros-catalogo"
+								name={chave}
+								value={valor}
+							/>
+						))}
 			</div>
-			{!avancados &&
-				[...params.entries()]
-					.filter(([chave]) => chave !== "busca")
-					.map(([chave, valor], posicao) => (
-						<input key={posicao} type="hidden" form="filtros-catalogo" name={chave} value={valor} />
-					))}
-		</div>
+		</Sheet>
 	);
 }

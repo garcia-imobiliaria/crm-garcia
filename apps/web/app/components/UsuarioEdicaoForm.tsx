@@ -71,11 +71,14 @@ export default function UsuarioEdicaoForm({
 			<label>
 				Perfil
 				<select name="perfil" defaultValue={conta.perfil} disabled={propria}>
-					{Object.entries(NOMES_PERFIS).map(([valor, nome]) => (
-						<option key={valor} value={valor}>
-							{nome}
-						</option>
-					))}
+					{/* O financeiro ainda não tem o que ver no CRM: só aparece para quem já o tem. */}
+					{Object.entries(NOMES_PERFIS)
+						.filter(([valor]) => valor !== "financeiro" || conta.perfil === "financeiro")
+						.map(([valor, nome]) => (
+							<option key={valor} value={valor}>
+								{nome}
+							</option>
+						))}
 				</select>
 			</label>
 			<label className="crm-usuario-ativo">

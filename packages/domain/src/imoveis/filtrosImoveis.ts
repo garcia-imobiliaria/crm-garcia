@@ -1,3 +1,6 @@
+import { colunaSemAcento, semAcento } from "../comum/acentos";
+import { ELEGIVEL } from "../vitrine/repositorio";
+
 import { FINALIDADES, STATUS } from "./validacaoImovel";
 
 // Um único predicado para resultados, totais e futuras consultas do mapa.
@@ -57,7 +60,8 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 	const literal = (valor: string): string => valor.replaceAll(/[\\%_]/g, "\\$&");
 	for (const campo of ["cidade", "bairro"]) {
 		const valor = texto(campo);
-		if (valor) adicionar(`i.${campo} ILIKE ?`, `%${literal(valor)}%`);
+		if (valor)
+			adicionar(`${colunaSemAcento(`i.${campo}`)} LIKE ?`, `%${literal(semAcento(valor))}%`);
 	}
 	const estado = texto("estado", 2);
 	if (estado) {
@@ -80,18 +84,11 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 		else adicionar("string_to_array(i.finalidade, '_') && ?::text[]", lista);
 	}
 	const busca = texto("busca");
-	const termos = busca
-		.normalize("NFD")
-		.replaceAll(/[\u0300-\u036f]/g, "")
-		.toLowerCase()
+	const termos = semAcento(busca)
 		.replaceAll(/\bem negociacao\b/g, "reservado")
 		.split(/\s+/);
 	if (busca)
 		for (const termo of termos) {
-			const normal = termo
-				.normalize("NFD")
-				.replaceAll(/[\u0300-\u036f]/g, "")
-				.toLowerCase();
 			const valor =
 				(
 					{
@@ -104,13 +101,15 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 						reservados: "reservado",
 						paraiba: "pb",
 					} as Record<string, string>
-				)[normal] || normal;
+				)[termo] || termo;
 			const endereco =
 				localizacaoExata ? ", i.logradouro, i.numero, i.complemento, i.numero_apartamento" : "";
 			adicionar(
-				`translate(lower(concat_ws(' ', i.titulo, i.codigo_referencia, i.bairro, i.cidade, i.estado, i.tipo_imovel, i.finalidade, i.status, i.nome_condominio${
-					endereco
-				})), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc') ILIKE ?`,
+				`${colunaSemAcento(
+					`concat_ws(' ', i.titulo, i.codigo_referencia, i.bairro, i.cidade, i.estado, i.tipo_imovel, i.finalidade, i.status, i.nome_condominio${
+						endereco
+					})`,
+				)} LIKE ?`,
 				`%${literal(valor)}%`,
 			);
 		}
@@ -167,6 +166,11 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 		if (valor && !["true", "false"].includes(valor)) erros.push(`Filtro ${campo} inválido.`);
 		else if (valor) adicionar(`i.${campo} = ?`, valor === "true");
 	}
+	// Os registros do Arquivo são retratos de negócios: não estão no site.
+	const noSite = historico ? "" : texto("no_site");
+	if (noSite && !["true", "false"].includes(noSite)) erros.push("Filtro no_site inválido.");
+	// `IS NOT TRUE` é o complemento exato: inclui as linhas em que a regra dá nulo.
+	else if (noSite) condicoes.push(`(${ELEGIVEL}) IS ${noSite === "true" ? "TRUE" : "NOT TRUE"}`);
 	const localizacao = texto("localizacao");
 	const localizado = "(i.latitude BETWEEN -90 AND 90 AND i.longitude BETWEEN -180 AND 180) IS TRUE";
 	if (localizacao && !["com", "sem"].includes(localizacao))

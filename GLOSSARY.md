@@ -15,6 +15,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `status` | property status | Availability of the property. | `imoveis.status`, `PROPERTY_STATUSES` |
 | `situacao` | construction stage | Stage of the building (launch, under construction, ready). | `imoveis.situacao`, `PROPERTY_STAGES` |
 | `ativo` | active | Flag kept equal to `status <> 'inativo'`; an inactive property is not closed. | `imoveis.ativo`, `domain/imoveis/alterarImovel.ts` |
+| `no_site` (no site) | on the site | The property shows on the public site: `publicado_site`, not inactive, and `disponivel` or `reservado`. The same rule tags the cards, filters the catalogue and allows sharing. | `?no_site=true\|false`, `ELEGIVEL` in `domain/vitrine/repositorio.ts`, `apps/web/lib/publicacao.ts` |
 | `valor_venda` / `valor_aluguel` / `valor_temporada` | sale / rent / daily value | Asking prices; `valor_temporada` is a per-day reference. | `imoveis` |
 | `valor_condominio` / `valor_iptu` | condo fee / property tax | Recurring charges of the property. | `imoveis` |
 | `area_util` / `area_total` / `area_terreno` | usable / total / lot area | Areas in m². | `imoveis` |
@@ -125,7 +126,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `gerente` | manager | Management: approves requests, closes deals, deletes agreements. | `PERFIS` |
 | `corretor` | broker; agent (`packages/testing`) | Sales staff; sees own and shared properties. | `PERFIS` |
 | `marketing` | marketing | Manages property photos; sees properties without private data. | `PERFIS` |
-| `financeiro` | finance | Finance staff role; no API route grants it access yet. | `PERFIS` |
+| `financeiro` | finance | Finance staff role, on standby: no API route grants it access yet and the panel does not offer it for new accounts. | `PERFIS` |
 | `gestao` | management | `administrador` and `gerente` together. | `domain/acesso/acessoImoveis.ts`, `/administracao` |
 | `acesso` | visibility | Rules for which properties and contacts a user may see. | `domain/acesso/` |
 | `permissao` (`exigirPerfil`, `ErroPermissao`) | permission | The `perfil`s allowed to run a domain operation; any other `perfil` is refused with 403 before the input is read. | `domain/acesso/perfis.ts` |
@@ -204,7 +205,7 @@ Values are exact, as in the Drizzle schema (`check`) or the shared contracts. Se
 - **Agreement `garantia`** (`LEASE_GUARANTEES`, not checked): `fiador`, `seguro`, `caucao`.
 - **Agreement `pagamento`** (`LEASE_PAYMENTS`, not checked): `dinheiro`, `pix`, `cheque`, `boleto`, `transferencia`.
 - **Agreement `repasse_metodo`** (`ADMINISTRATION_PAYMENTS`, not checked): `transferencia`, `pix`, `dinheiro`, `cheque`, `boleto`.
-- **Agreement `indice_reajuste`** (`LEASE_INDEXES`, not checked): `Todos`, `IGP-M`, `IPCA`, `INPC`, `IGP-DI`, `Sem reajuste`; `Todos` (the settings default) keeps the model's list of indexes.
+- **Agreement `indice_reajuste`** (`LEASE_INDEXES`, not checked): `Todos`, `IGP-M`, `IPCA`, `INPC`, `IGP-DI`; `Todos` (the settings default) keeps the model's text: any index, or free negotiation at the market price, as landlord and tenant agree. `Sem reajuste` survives only in agreements saved before 2026-12-24.
 - **Agreement party `tratamento`** (`agreementTreatmentSchema`, not checked): `masculino`, `feminino`, `""`.
 - **`contrato_documentos.categoria`** (`AGREEMENT_DOCUMENT_CATEGORIES`): `contrato`, `administracao`, `vistoria_entrada`, `vistoria_saida`.
 - **`contrato_documentos.mime`** (`AGREEMENT_DOCUMENT_TYPES`): `application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`.

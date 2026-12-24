@@ -11,6 +11,7 @@ import {
 	ilike,
 	inArray,
 	isNotNull,
+	like,
 	lte,
 	ne,
 	or,
@@ -20,6 +21,7 @@ import {
 import { schema } from "@crm/database";
 
 import { contatoVisivel } from "../acesso/acessoContatos";
+import { colunaSemAcento, semAcento } from "../comum/acentos";
 
 import type { SQL } from "drizzle-orm";
 
@@ -91,8 +93,8 @@ export interface FiltroContatos {
 }
 
 /**
- * Condição da lista: acesso, busca por nome, e-mail, telefone ou CPF/CNPJ (com ou sem pontuação),
- * e o recorte escolhido.
+ * Condição da lista: acesso, busca por nome (com ou sem acento), e-mail, telefone ou CPF/CNPJ
+ * (com ou sem pontuação), e o recorte escolhido.
  *
  * @param usuario - Usuário autenticado.
  * @param filtro - Filtros da lista.
@@ -110,7 +112,7 @@ function condicaoLista(usuario: Usuario, filtro: FiltroContatos): SQL | undefine
 		contatoVisivel(usuario),
 		filtro.busca ?
 			or(
-				ilike(contatos.nome, termo),
+				like(sql.raw(colunaSemAcento("contatos.nome")), `%${semAcento(filtro.busca)}%`),
 				ilike(contatos.email, termo),
 				ilike(contatos.telefone, termo),
 				buscaDocumento ? ilike(semPontuacao(contatos.cpf), `%${documento}%`) : undefined,

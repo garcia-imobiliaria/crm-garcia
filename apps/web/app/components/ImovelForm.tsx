@@ -11,6 +11,7 @@ import {
 } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
+import { rotuloDoTipo } from "@/lib/apresentacao-imovel";
 import { FINALIDADES } from "@/lib/finalidades";
 
 import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
@@ -67,7 +68,6 @@ interface EventoForm {
 	origem: string;
 	imovel_id: string;
 }
-const ROTULOS_TIPO: Record<string, string> = { galpao: "Galpão", sala_comercial: "Sala comercial" };
 const textos = [
 	"titulo",
 	"descricao",
@@ -568,11 +568,7 @@ export default function ImovelForm({
 					{select(
 						"tipo_imovel",
 						"Tipo",
-						tipos.map((tipo) => [
-							tipo,
-							ROTULOS_TIPO[tipo] ||
-								tipo.replaceAll("_", " ").replace(/^./, (letra) => letra.toUpperCase()),
-						]),
+						tipos.map((tipo) => [tipo, rotuloDoTipo(tipo)]),
 					)}
 					{select("situacao", "Etapa da construção", [
 						["lancamento", "Lançamento"],
