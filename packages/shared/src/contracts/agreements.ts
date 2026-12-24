@@ -37,7 +37,10 @@ export const ADMINISTRATION_PAYMENTS = [
 ] as const;
 
 /** Rent adjustment indexes. */
-export const LEASE_INDEXES = ["Todos", "IGP-M", "IPCA", "INPC", "IGP-DI", "Sem reajuste"] as const;
+export const LEASE_INDEXES = ["Todos", "IGP-M", "IPCA", "INPC", "IGP-DI"] as const;
+
+/** Index of a saved agreement: "Sem reajuste" is no longer offered, but older versions keep it. */
+const savedLeaseIndex = z.enum([...LEASE_INDEXES, "Sem reajuste"]);
 
 /** Formats accepted for an attached agreement document. */
 export const AGREEMENT_DOCUMENT_TYPES = [
@@ -179,7 +182,7 @@ export const leaseData = z.object({
 	uso: z.string(),
 	encargos: z.string(),
 	pagamento: z.enum(LEASE_PAYMENTS),
-	indice_reajuste: z.enum(LEASE_INDEXES),
+	indice_reajuste: savedLeaseIndex,
 	garantia_descricao: z.string(),
 	garantia_valor: z.string(),
 	clausula_garantia: z.string(),
@@ -373,7 +376,7 @@ export const agreementDocumentResponse = successEnvelope(
 
 /** Default conditions and guarantee clauses for new rental agreements. */
 export const agreementSettingsData = z.object({
-	indice_reajuste: z.enum(LEASE_INDEXES),
+	indice_reajuste: savedLeaseIndex,
 	prazo_meses: z.number().int().min(1).max(120),
 	multa_atraso: z.string(),
 	juros_mensal: z.string(),

@@ -223,7 +223,7 @@ Cada pergunta abaixo é **[HIPÓTESE] / definição pendente**, não regra nova.
 8. **Pagador:** pode diferir do inquilino, assina contrato, recebe boleto e precisa de contato próprio? **Origem: lacuna na definição de partes, S1, 10/10/2026.**
 9. **Contrato ativo:** futuro bloqueia atual; venda e locação coexistem; como diferenciar encerramento, rescisão e exclusão sem perder histórico? **Origem: S2, 13/10; S1, 24/09/2026.**
 10. **Datas:** dia 31 em mês menor vira último dia ou próximo mês; como tratar início em 29 de fevereiro e cobrança proporcional de períodos quebrados? **Origem: S1, 14 e 17/10/2026.** Resposta parcial do código: o dia 31 em mês menor vira o último dia do mês.
-11. **Índice:** “Todos” exige escolha posterior de alguém; existe “Sem reajuste” e qual redação usar? **Origem: S1, 17/10/2026; CONTRATOS.md.**
+11. **Índice (respondido em 24/12/2026):** “Todos” permite qualquer índice ou o preço de mercado, como o proprietário acordar com o inquilino; “Sem reajuste” não existe. Falta saber se, com um índice só, a parte da livre negociação sai do texto. **Origem: S1, 17/10/2026; CONTRATOS.md.**
 12. **Modelos:** qual texto de caução/locação comercial usar quando os enviados não cobrirem; quais vendas além do modelo fornecido serão geradas internamente? **Origem: S1, 09–11/10/2026.**
 13. **Taxa/repasse:** como inserir valor negociado no ADM com cláusula de 10%; quando cobrar os 50% iniciais; qual base líquida/bruta e descontos do repasse? **Origem: S1, 24/09, 19 e 23/10/2026; conflito documental.**
 14. **Próprio parcial:** quando só parte do imóvel pertence ao contato classificado, contar aluguel inteiro ou só fração? **Origem: S1, 17–23/10/2026.**
