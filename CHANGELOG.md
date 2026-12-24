@@ -4,6 +4,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- "Filtros avançados" (Imóveis and Arquivo) opens as a side panel over the page, full screen on a phone, with the title, "Limpar filtros" and "Aplicar filtros" always visible. It opens with the map hidden too, and no longer shows a hidden map. Finalidade now applies with the other fields, on "Aplicar filtros" (#207, #211).
+
+### Fixed
+
+- Choosing Finalidade in the advanced filters no longer erases what was typed in the other fields (#207).
+- The panel's "×" closes it instead of putting the map in full screen (#211).
+- With a keyboard or screen reader, the advanced filters take the focus, keep it, close with Escape and give it back to the button; the tags of the property cards are no longer Tab stops (#212).
+
 ## [0.7.0] - 2026-12-24
 
 ### Changed
