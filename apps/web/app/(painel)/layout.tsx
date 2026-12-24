@@ -15,7 +15,7 @@ import { temaAtual } from "@/lib/tema-servidor";
  * @returns The panel shell with the page.
  */
 export default async function LayoutPainel({ children }: { children: React.ReactNode }) {
-	// The wrapper keeps the page's `<main>` right after the top bar (`.crm-topbar + main` in
+	// The wrapper keeps the page's `<main>` right after the top bar (`.crm-topbar ~ main` in
 	// globals.css). Without it, React inserts the new `<main>` at the end of `<body>`, after the
 	// route announcer, and the content loses its place beside the side menu.
 	return (

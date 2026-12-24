@@ -258,36 +258,36 @@ body {
 	color: var(--texto-426249);
 	font-size: 11px;
 }
-.crm-topbar + main {
+.crm-topbar ~ main {
 	margin-left: 232px;
 	background: var(--fundo-f5f6f1);
 	min-height: calc(100dvh - 82px);
 	padding: var(--recuo-pagina, 34px) var(--recuo-pagina, 36px) var(--recuo-pagina, 48px);
 	color: var(--texto-23382e);
 }
-.crm-topbar + main h1 {
+.crm-topbar ~ main h1 {
 	letter-spacing: -0.9px;
 	font-size: 30px;
 	line-height: 1.25;
 	font-weight: 600;
 }
-.crm-topbar + main .text-blue-600,
-.crm-topbar + main .text-blue-700 {
+.crm-topbar ~ main .text-blue-600,
+.crm-topbar ~ main .text-blue-700 {
 	color: var(--texto-2c6844);
 }
-.crm-topbar + main .bg-blue-600,
-.crm-topbar + main .bg-blue-700 {
+.crm-topbar ~ main .bg-blue-600,
+.crm-topbar ~ main .bg-blue-700 {
 	background: var(--fundo-286144);
 }
-.crm-topbar + main form.bg-white {
+.crm-topbar ~ main form.bg-white {
 	border: 1px solid var(--borda-e2e7dc);
 	border-radius: 16px;
 	box-shadow: 0 3px 16px var(--sombra-273a2510);
 }
 /* O painel de filtros abre fora do <main> (portal) e repete os campos dele. */
-.crm-topbar + main input:not([type="checkbox"]):not([type="file"]),
-.crm-topbar + main select,
-.crm-topbar + main textarea,
+.crm-topbar ~ main input:not([type="checkbox"]):not([type="file"]),
+.crm-topbar ~ main select,
+.crm-topbar ~ main textarea,
 .crm-filter-overlay input:not([type="checkbox"]),
 .crm-filter-overlay select {
 	border: 1px solid var(--borda-dce2d6);
@@ -296,19 +296,19 @@ body {
 	font-size: 14px;
 	padding: 10px 12px;
 }
-.crm-topbar + main input[type="checkbox"],
+.crm-topbar ~ main input[type="checkbox"],
 .crm-filter-overlay input[type="checkbox"] {
 	accent-color: var(--texto-286144);
 }
-.crm-topbar + main button,
+.crm-topbar ~ main button,
 .crm-filter-overlay button {
 	cursor: pointer;
 }
-.crm-topbar + main button:disabled {
+.crm-topbar ~ main button:disabled {
 	cursor: not-allowed;
 	opacity: 0.5;
 }
-.crm-topbar + main :focus-visible,
+.crm-topbar ~ main :focus-visible,
 .crm-filter-overlay :focus-visible {
 	outline: 2px solid var(--borda-45864c);
 	outline-offset: 3px;
@@ -701,7 +701,7 @@ body {
 	line-height: 1.5;
 }
 @media (min-width: 1600px) {
-	.crm-topbar + main {
+	.crm-topbar ~ main {
 		padding-left: var(--recuo-pagina, 48px);
 		padding-right: var(--recuo-pagina, 48px);
 	}
@@ -714,10 +714,10 @@ body {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 	.crm-topbar,
-	.crm-topbar + main {
+	.crm-topbar ~ main {
 		margin-left: 208px;
 	}
-	.crm-topbar + main {
+	.crm-topbar ~ main {
 		padding: var(--recuo-pagina, 28px) var(--recuo-pagina, 24px);
 	}
 }
@@ -731,12 +731,12 @@ body {
 		font-size: 8px;
 		letter-spacing: 1px;
 	}
-	.crm-topbar + main {
+	.crm-topbar ~ main {
 		margin-left: 0;
 		padding: var(--recuo-pagina, 26px) var(--recuo-pagina, 18px);
 		min-height: calc(100dvh - 195px);
 	}
-	.crm-topbar + main h1 {
+	.crm-topbar ~ main h1 {
 		font-size: 25px;
 	}
 	.crm-user {
@@ -824,7 +824,7 @@ body {
 }
 
 /* Catálogo: dois cartões em 40%, mapa em 60%; rolagem independente. */
-.crm-topbar + main.crm-catalog-main {
+.crm-topbar ~ main.crm-catalog-main {
 	padding: var(--recuo-pagina, 22px) var(--recuo-pagina, 24px) 0;
 	height: calc(100dvh - 82px);
 	min-height: 0;
@@ -1009,8 +1009,10 @@ body {
 	height: 0.8em;
 	margin-block: calc((1lh - 0.8em) / 2);
 }
+/* Large blocks in the lighter tone nearly vanish in the dark theme. */
 .crm-esqueleto-texto,
-.crm-esqueleto-contato .crm-esqueleto {
+.crm-esqueleto-contato .crm-esqueleto,
+.crm-esqueleto-pagina .crm-esqueleto {
 	background: var(--fundo-e1e7dc);
 }
 .crm-esqueleto-contato small > .crm-esqueleto {
@@ -1659,7 +1661,7 @@ body {
 	}
 }
 @media (max-width: 760px) {
-	.crm-topbar + main.crm-catalog-main {
+	.crm-topbar ~ main.crm-catalog-main {
 		height: auto;
 		overflow: visible;
 		padding: var(--recuo-pagina, 18px) var(--recuo-pagina, 14px);
@@ -1783,12 +1785,12 @@ body {
 .crm-topbar {
 	display: none;
 }
-.crm-topbar + main {
+.crm-topbar ~ main {
 	margin-left: 0;
 	margin-right: 232px;
 	min-height: 100dvh;
 }
-.crm-topbar + main.crm-catalog-main {
+.crm-topbar ~ main.crm-catalog-main {
 	height: 100dvh;
 }
 
@@ -2004,17 +2006,17 @@ body {
 	font-size: 10px;
 }
 @media (max-width: 1199px) {
-	.crm-topbar + main {
+	.crm-topbar ~ main {
 		margin-left: 0;
 		margin-right: 208px;
 	}
 }
 @media (max-width: 760px) {
-	.crm-topbar + main {
+	.crm-topbar ~ main {
 		margin: 0;
 		min-height: 100dvh;
 	}
-	.crm-topbar + main.crm-catalog-main {
+	.crm-topbar ~ main.crm-catalog-main {
 		height: auto;
 	}
 	.crm-lightbox {
@@ -2031,7 +2033,7 @@ body {
 
 /* Revisão da ficha e cadastro: setembro/2026. */
 
-.crm-topbar + main {
+.crm-topbar ~ main {
 	margin-left: 232px;
 	margin-right: 0;
 	background: var(--fundo-eeeeef);
@@ -2498,7 +2500,7 @@ body {
 	font-size: 14px;
 	color: var(--texto-69737d);
 }
-.crm-topbar + main .crm-money-input input {
+.crm-topbar ~ main .crm-money-input input {
 	padding-left: 39px;
 }
 .crm-modality,
@@ -2567,7 +2569,7 @@ body {
 	font-weight: 600;
 }
 @media (max-width: 1199px) {
-	.crm-topbar + main {
+	.crm-topbar ~ main {
 		margin-left: 208px;
 		margin-right: 0;
 	}
@@ -2582,7 +2584,7 @@ body {
 	}
 }
 @media (max-width: 760px) {
-	.crm-topbar + main {
+	.crm-topbar ~ main {
 		margin: 0;
 	}
 	.crm-detail .crm-hero-gallery {
@@ -6013,7 +6015,7 @@ button:disabled {
 	color: var(--texto-285d47);
 	font-weight: 600;
 }
-.crm-topbar + main .crm-area-opacidade input[type="range"] {
+.crm-topbar ~ main .crm-area-opacidade input[type="range"] {
 	grid-column: 1/-1;
 	appearance: auto;
 	padding: 0;
@@ -6686,7 +6688,7 @@ button:disabled {
 }
 
 /* Ficha cadastral: página pública por link e telas da equipe. A página pública fica fora do painel,
-   então os campos recebem aqui o mesmo visual do painel (`.crm-topbar + main`). */
+   então os campos recebem aqui o mesmo visual do painel (`.crm-topbar ~ main`). */
 .crm-public-shell {
 	min-height: 100vh;
 	padding: 1.5rem 1rem;
@@ -6833,13 +6835,13 @@ button:disabled {
 .crm-painel:has([data-slot="sidebar"][data-state="collapsed"]) {
 	--largura-menu: 4rem;
 }
-.crm-painel .crm-topbar + main {
+.crm-painel .crm-topbar ~ main {
 	margin-left: var(--largura-menu);
 	margin-right: 0;
 }
 /* Só o recolher anima: ao estreitar a janela, a margem some de uma vez. */
 @media (min-width: 768px) {
-	.crm-painel .crm-topbar + main {
+	.crm-painel .crm-topbar ~ main {
 		transition: margin-left 0.2s linear;
 	}
 }
@@ -7126,7 +7128,7 @@ button:disabled {
 		width: 22px;
 		height: 22px;
 	}
-	.crm-painel .crm-topbar + main {
+	.crm-painel .crm-topbar ~ main {
 		margin-left: 0;
 		min-height: calc(100dvh - 56px);
 	}

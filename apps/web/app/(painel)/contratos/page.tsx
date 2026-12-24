@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import {
 	agreementDetailResponse,
@@ -11,10 +12,11 @@ import {
 
 import ContratosPainel from "@/app/components/ContratosPainel";
 import DownloadContratoBase from "@/app/components/DownloadContratoBase";
+import EsqueletoContratos from "@/app/components/EsqueletoContratos";
 import VistoriaEditor from "@/app/components/VistoriaEditor";
 import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
 
-import type { AgreementKind } from "@crm/shared";
+import type { AgreementDetail, AgreementKind } from "@crm/shared";
 
 import type { ParametrosBusca } from "@/lib/tipos";
 
@@ -25,8 +27,113 @@ const MODALIDADES: Record<AgreementKind, string> = {
 };
 
 /**
+ * Contracts of a modality and, when the address points to one of them, its details. A contract
+ * outside the list is not asked for.
+ *
+ * @param modalidade - Modality of the address.
+ * @param contrato - `contrato` of the query string.
+ *
+ * @returns The list, the selected id and its details.
+ */
+async function carregarContratos(modalidade: AgreementKind, contrato: ParametrosBusca[string]) {
+	const lista = await buscarApiObrigatoria(
+		`/contratos?modalidade=${modalidade}`,
+		agreementListResponse,
+	);
+	const selecionado =
+		typeof contrato === "string" && lista.dados.some((item) => item.id === contrato) ?
+			contrato
+		:	null;
+	const inicial =
+		selecionado ? await buscarApi(`/contratos/${selecionado}`, agreementDetailResponse) : null;
+	return { dados: lista.dados, selecionado, inicial };
+}
+
+/**
+ * Property of the selected contract.
+ *
+ * @param contrato - Selected contract, if any.
+ *
+ * @returns The property, or null.
+ */
+async function carregarImovel(contrato: AgreementDetail | undefined) {
+	return contrato ? buscarApi(`/imoveis/${contrato.imovel_id}`, propertyDetailResponse) : null;
+}
+
+/**
+ * Spouses of the participants of an external contract, as the contact records link them.
+ *
+ * @param contrato - Selected contract, if any.
+ *
+ * @returns The spouse's name and id by participant id.
+ */
+async function carregarConjuges(contrato: AgreementDetail | undefined) {
+	const conjuges: Record<string, string> = {},
+		pares: Record<string, string> = {};
+	if (contrato?.dados.externo)
+		await Promise.all(
+			[...contrato.dados.locadores, ...contrato.dados.locatarios].map(async (parte) => {
+				if (!parte.contato_id) return;
+				const vinculo = await buscarApi(
+					`/contatos/${parte.contato_id}/conjuges`,
+					contactSpouseResponse,
+				);
+				if (vinculo?.dados.conjuge_id) {
+					pares[parte.contato_id] = vinculo.dados.conjuge_id;
+					const pessoa = await buscarApi(
+						`/contatos/${vinculo.dados.conjuge_id}`,
+						contactDetailResponse,
+					);
+					if (pessoa) conjuges[parte.contato_id] = pessoa.dados.nome;
+				} else if (vinculo?.dados.sem_acesso) conjuges[parte.contato_id] = "Acesso restrito";
+			}),
+		);
+	return { conjuges, pares };
+}
+
+/**
+ * Month and order fields, contract list and the selected contract of a modality.
+ *
+ * @param props - Component props.
+ * @param props.modalidade - Modality listed.
+ * @param props.contrato - `contrato` of the query string.
+ * @param props.gestor - Management: sees downloads and documents.
+ *
+ * @returns The rendered element.
+ */
+async function ContratosDaModalidade({
+	modalidade,
+	contrato,
+	gestor,
+}: {
+	modalidade: AgreementKind;
+	contrato: ParametrosBusca[string];
+	gestor: boolean;
+}) {
+	const { dados, selecionado, inicial } = await carregarContratos(modalidade, contrato);
+	const [propriedade, { conjuges, pares }] = await Promise.all([
+		carregarImovel(inicial?.dados),
+		carregarConjuges(inicial?.dados),
+	]);
+	return (
+		<ContratosPainel
+			key={`${modalidade}:${selecionado ?? ""}`}
+			dados={dados}
+			modalidade={modalidade}
+			gestor={gestor}
+			inicial={inicial?.dados}
+			imovelInicial={propriedade?.dados}
+			conjugesIniciais={conjuges}
+			paresIniciais={pares}
+		/>
+	);
+}
+
+/**
  * Contracts: the three modalities, and the panel of the chosen one with the selected contract,
- * its documents and downloads; with `vistoria=1`, the inspection rooms of its property.
+ * its documents and downloads; with `vistoria=1`, the inspection rooms of its property. The role is
+ * checked before anything is sent; then the heading and the buttons show at once and only the list
+ * waits for the API, behind an outline that returns when the address changes.
  *
  * @param props - Page props.
  * @param props.searchParams - Query string of the request.
@@ -44,22 +151,12 @@ export default async function Contratos({
 		(chave) => chave === parametros.modalidade,
 	);
 	const gestor = ["administrador", "gerente"].includes(usuario.perfil);
-	const lista =
-		modalidade ?
-			await buscarApiObrigatoria(`/contratos?modalidade=${modalidade}`, agreementListResponse)
-		:	null;
-	const selecionado =
-		(
-			typeof parametros.contrato === "string" &&
-			lista?.dados.some((contrato) => contrato.id === parametros.contrato)
-		) ?
-			parametros.contrato
-		:	null;
-	const inicial =
-		selecionado ? await buscarApi(`/contratos/${selecionado}`, agreementDetailResponse) : null;
-	const propriedade =
-		inicial ? await buscarApi(`/imoveis/${inicial.dados.imovel_id}`, propertyDetailResponse) : null;
 	if (parametros.vistoria === "1") {
+		const { selecionado, inicial } =
+			modalidade ?
+				await carregarContratos(modalidade, parametros.contrato)
+			:	{ selecionado: null, inicial: null };
+		const propriedade = await carregarImovel(inicial?.dados);
 		const retorno =
 			modalidade ?
 				`/contratos?modalidade=${modalidade}${selecionado ? `&contrato=${selecionado}` : ""}`
@@ -90,27 +187,6 @@ export default async function Contratos({
 			</main>
 		);
 	}
-	// Contrato externo: cônjuges dos participantes, como o cadastro os vincula.
-	const conjuges: Record<string, string> = {},
-		pares: Record<string, string> = {};
-	if (inicial?.dados.dados.externo)
-		await Promise.all(
-			[...inicial.dados.dados.locadores, ...inicial.dados.dados.locatarios].map(async (parte) => {
-				if (!parte.contato_id) return;
-				const vinculo = await buscarApi(
-					`/contatos/${parte.contato_id}/conjuges`,
-					contactSpouseResponse,
-				);
-				if (vinculo?.dados.conjuge_id) {
-					pares[parte.contato_id] = vinculo.dados.conjuge_id;
-					const pessoa = await buscarApi(
-						`/contatos/${vinculo.dados.conjuge_id}`,
-						contactDetailResponse,
-					);
-					if (pessoa) conjuges[parte.contato_id] = pessoa.dados.nome;
-				} else if (vinculo?.dados.sem_acesso) conjuges[parte.contato_id] = "Acesso restrito";
-			}),
-		);
 	return (
 		<main>
 			{parametros.vistoriaPendente === "1" && (
@@ -157,17 +233,22 @@ export default async function Contratos({
 					)}
 				</div>
 			</div>
-			{lista && modalidade ?
-				<ContratosPainel
-					key={`${modalidade}:${selecionado ?? ""}`}
-					dados={lista.dados}
-					modalidade={modalidade}
-					gestor={gestor}
-					inicial={inicial?.dados}
-					imovelInicial={propriedade?.dados}
-					conjugesIniciais={conjuges}
-					paresIniciais={pares}
-				/>
+			{modalidade ?
+				<Suspense
+					key={`${modalidade}:${String(parametros.contrato ?? "")}`}
+					fallback={
+						<EsqueletoContratos
+							modalidade={modalidade}
+							comContrato={typeof parametros.contrato === "string"}
+						/>
+					}
+				>
+					<ContratosDaModalidade
+						modalidade={modalidade}
+						contrato={parametros.contrato}
+						gestor={gestor}
+					/>
+				</Suspense>
 			:	<div className="crm-management-grid">
 					{Object.entries(MODALIDADES).map(([valor, rotulo]) => (
 						<Link
