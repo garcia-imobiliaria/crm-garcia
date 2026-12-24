@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -15,6 +16,7 @@ import { PERFIS } from "@crm/shared";
 import { emailTeste, SENHA_TESTE } from "@crm/testing";
 
 import { encaminharTcp } from "./encaminhadorTcp";
+import { comPortao } from "./portao";
 
 import type { Server } from "node:http";
 
@@ -200,7 +202,7 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 				"INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES ($1, $2, $3, $4)",
 				[perfil, emailTeste(perfil), hash, perfil],
 			);
-		const ouvindo = app.listen(0, "127.0.0.1");
+		const ouvindo = http.createServer(comPortao(app)).listen(0, "127.0.0.1");
 		api = ouvindo;
 		await new Promise((resolve) => ouvindo.once("listening", resolve));
 		const apiUrl = `http://127.0.0.1:${String(portaDe(ouvindo))}`;
