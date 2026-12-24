@@ -93,7 +93,10 @@ export function lerTrechos(linha: string): Trecho[] {
 	const trechos: Trecho[] = [];
 	let fim = 0;
 	for (const achado of linha.matchAll(MARCACAO)) {
-		const { codigo, negrito, rotulo, rota } = achado.groups ?? {};
+		// A group that did not take part in the match is absent, which the built-in type omits.
+		const grupos: Partial<Record<"codigo" | "negrito" | "rotulo" | "rota", string>> =
+			achado.groups ?? {};
+		const { codigo, negrito, rotulo, rota } = grupos;
 		if (achado.index > fim) trechos.push({ tipo: "texto", texto: linha.slice(fim, achado.index) });
 		if (codigo !== undefined) trechos.push({ tipo: "codigo", texto: codigo });
 		else if (negrito !== undefined) trechos.push({ tipo: "negrito", trechos: lerTrechos(negrito) });
