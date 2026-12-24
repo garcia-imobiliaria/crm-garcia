@@ -24,7 +24,6 @@ const SEXOS: Record<string, string> = {
 	feminino: "Feminino",
 	masculino: "Masculino",
 	outro: "Outro",
-	nao_informado: "Não informado",
 };
 const VINCULOS_IMOVEL = ["inquilino", "fiador", "interessado", "comprador"];
 

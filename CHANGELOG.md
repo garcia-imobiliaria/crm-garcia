@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - The contact page shows CPF and CNPJ punctuated; a stored value that is not a whole document is shown unchanged (#91).
 - In the contact page's header the name sits beside the photo, with the role badges under it (#92).
 
+### Security
+
+- Next.js 16.5.3, which includes the security fixes of 16.5.2.
+
 ## [0.6.1] - 2026-12-23
 
 ### Fixed

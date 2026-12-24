@@ -447,6 +447,7 @@ test("a ficha mostra só os campos do tipo de pessoa, com CPF e CNPJ pontuados",
 		nome: buildContact({ tipo_pessoa: "juridica" }).nome,
 		tipo_pessoa: "juridica",
 		cnpj: documentoEmpresa,
+		sexo: "nao_informado",
 	});
 	await entrar(page, "gerente");
 	const informacoes = page.getByRole("region", { name: "Informações do contato" });
