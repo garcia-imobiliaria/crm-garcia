@@ -75,27 +75,28 @@ describe("cabecalhosDeIndexacao", () => {
 });
 
 describe("cabecalhosDeSeguranca", () => {
+	const PAGINAS = "/((?!api/|flags/).*)";
 	const regraDe = (source: string, env = {}) => {
 		const regra = cabecalhosDeSeguranca(env).find((item) => item.source === source);
 		return new Map(regra?.headers.map(({ key, value }) => [key, value]));
 	};
 	const observada = (env = {}) =>
-		regraDe("/:path*", env).get("Content-Security-Policy-Report-Only") ?? "";
+		regraDe(PAGINAS, env).get("Content-Security-Policy-Report-Only") ?? "";
 
 	test("nenhum site mostra o painel numa moldura; o site público só se mostra em si mesmo", () => {
-		expect(regraDe("/:path*").get("Content-Security-Policy")).toBe("frame-ancestors 'none'");
+		expect(regraDe(PAGINAS).get("Content-Security-Policy")).toBe("frame-ancestors 'none'");
 		expect(regraDe("/site/:path*").get("Content-Security-Policy")).toBe("frame-ancestors 'self'");
 	});
 
 	test("a regra do site vem depois da geral, porque no Next a última vale", () => {
 		expect(cabecalhosDeSeguranca({}).map(({ source }) => source)).toEqual([
-			"/:path*",
+			PAGINAS,
 			"/site/:path*",
 		]);
 	});
 
 	test("desliga o que o sistema não usa e deixa compartilhar e copiar", () => {
-		const permissoes = regraDe("/:path*").get("Permissions-Policy");
+		const permissoes = regraDe(PAGINAS).get("Permissions-Policy");
 		expect(permissoes).toBe("camera=(), geolocation=(), microphone=(), payment=(), usb=()");
 	});
 

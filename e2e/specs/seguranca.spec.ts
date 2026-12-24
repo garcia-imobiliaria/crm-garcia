@@ -55,7 +55,7 @@ test("as páginas do painel e do site levam os cabeçalhos de segurança", async
 		const resposta = await page.request.get(caminho);
 		return resposta.headers();
 	};
-	for (const caminho of ["/", "/login", "/contatos", "/api/me"])
+	for (const caminho of ["/", "/login", "/contatos"])
 		expect((await cabecalhos(caminho))["content-security-policy"], caminho).toBe(
 			"frame-ancestors 'none'",
 		);
@@ -63,6 +63,10 @@ test("as páginas do painel e do site levam os cabeçalhos de segurança", async
 		expect((await cabecalhos(caminho))["content-security-policy"], caminho).toBe(
 			"frame-ancestors 'self'",
 		);
+	// Arquivos e dados têm a política deles, mais fechada, e o Next não pode trocá-la.
+	expect((await cabecalhos("/flags/BR.svg"))["content-security-policy"]).toContain(
+		"default-src 'none'",
+	);
 	for (const caminho of ["/", "/site"]) {
 		const recebidos = await cabecalhos(caminho);
 		expect(recebidos["permissions-policy"], caminho).toContain("camera=()");

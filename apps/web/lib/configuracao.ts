@@ -119,6 +119,9 @@ function politicaDeConteudo(env: Ambiente): string {
 		.join("; ");
 }
 
+/** Every page. `/api` and `/flags` answer with files and data, under stricter policies of their own. */
+const PAGINAS = "/((?!api/|flags/).*)";
+
 /**
  * Security headers of every page. No other site may show the panel inside a frame, where a click
  * could be tricked; the public site may only frame itself. The full content policy only observes
@@ -132,7 +135,7 @@ function politicaDeConteudo(env: Ambiente): string {
 export function cabecalhosDeSeguranca(env: Ambiente): RegraCabecalho[] {
 	return [
 		{
-			source: "/:path*",
+			source: PAGINAS,
 			headers: [
 				{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
 				{ key: "Content-Security-Policy-Report-Only", value: politicaDeConteudo(env) },
