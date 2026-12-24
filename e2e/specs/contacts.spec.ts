@@ -278,9 +278,10 @@ test("editor: o cônjuge é selecionado entre pessoas físicas livres ou cadastr
 	const criar = async (corpo: Record<string, unknown>) =>
 		checked(await gerente.post("/api/contatos", corpo), 201, contactWriteResponse).dados;
 	const pessoa = await criar({ nome: buildContact({ tipo_pessoa: "fisica" }).nome });
-	const livre = await criar({ nome: buildContact({ tipo_pessoa: "fisica" }).nome });
-	// The test checks these two are not offered: unique names, so no other contact shares them.
+	// The test looks these three up by name: unique names, so no other contact shares them.
 	const unico = faker.string.alphanumeric(6);
+	const nomeLivre = buildContact({ tipo_pessoa: "fisica" }).nome;
+	const livre = await criar({ nome: `${nomeLivre} ${unico}` });
 	const empresa = await criar({
 		nome: `${buildContact({ tipo_pessoa: "juridica" }).nome} ${unico}`,
 		tipo_pessoa: "juridica",

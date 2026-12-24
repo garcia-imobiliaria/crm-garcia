@@ -21,7 +21,7 @@ export default async function PaginaLogin() {
 		versao: "pendente",
 		recuperacao: "/esqueci-senha",
 	};
-	let config: LoginConfig = semConfiguracao;
+	let config: LoginConfig;
 	try {
 		config = (await buscarApiPublica("/login/config", loginConfigResponse)).dados;
 	} catch (erro) {

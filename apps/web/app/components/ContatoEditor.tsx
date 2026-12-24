@@ -310,6 +310,7 @@ export default function ContatoEditor({
 				} catch (falha) {
 					throw new Error(
 						`Contato salvo. ${mensagemDeErro(falha, "Falha no documento. Tente novamente.")}`,
+						{ cause: falha },
 					);
 				}
 				setPendentes((atual) => atual.filter((pendente) => pendente !== item));
