@@ -24,18 +24,18 @@
 		"express": "^5",
 		"jsonwebtoken": "^9.0.2",
 		"jszip": "^3.10.2",
-		"nodemailer": "^10.6.7",
+		"nodemailer": "^10.6.8",
 		"pg": "^8.12.0"
 	},
 	"devDependencies": {
 		"@crm/testing": "workspace:*",
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"@types/cors": "^2.8.19",
 		"@types/express": "^5",
 		"@types/jsonwebtoken": "^9.0.10",
 		"@types/node": "^26.6.12",
 		"@types/nodemailer": "^8.0.2",
 		"@types/pg": "^8.23.1",
-		"bun-types": "1.4.5"
+		"bun-types": "1.5.0"
 	}
 }
