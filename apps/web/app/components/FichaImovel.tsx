@@ -7,7 +7,8 @@ import { propertyDetailResponse, propertyWriteResponse } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
 import { endereco, tituloImovel } from "@/lib/apresentacao-imovel";
-import { formatarValor } from "@/lib/formatacao";
+import { contagemExibida } from "@/lib/contagem";
+import { formatarValor, textoDaArea } from "@/lib/formatacao";
 
 import CanalIcone from "./CanalIcone";
 import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
@@ -181,28 +182,28 @@ export default function FichaImovel({
 					[
 						[
 							"Área do terreno",
-							imovelAtual.area_terreno ?? imovelAtual.area_total ?? imovelAtual.area_util,
-							"m²",
+							textoDaArea(
+								imovelAtual.area_terreno ?? imovelAtual.area_total ?? imovelAtual.area_util,
+							),
 						],
-						["Área total", imovelAtual.area_total, "m²"],
+						["Área total", textoDaArea(imovelAtual.area_total)],
 					]
 				:	[
-						["Área útil", imovelAtual.area_util, "m²"],
-						["Área construída", imovelAtual.dados_complementares?.area_construida, "m²"],
-						["Quartos", imovelAtual.quartos],
-						["Suítes", imovelAtual.suites],
-						["Banheiros", imovelAtual.banheiros],
-						["Vagas", imovelAtual.vagas_garagem],
+						["Área útil", textoDaArea(imovelAtual.area_util)],
+						["Área construída", textoDaArea(imovelAtual.dados_complementares?.area_construida)],
+						["Quartos", contagemExibida(imovelAtual.quartos, "traco")],
+						["Suítes", contagemExibida(imovelAtual.suites, "traco")],
+						["Banheiros", contagemExibida(imovelAtual.banheiros, "traco")],
+						["Vagas", contagemExibida(imovelAtual.vagas_garagem, "traco")],
 					]
-				).map(([rotulo, valor, unidade]) => (
-					<div key={rotulo}>
-						<strong>
-							{valor == null ? "—" : Number(valor).toLocaleString("pt-BR")}{" "}
-							{valor != null ? unidade : ""}
-						</strong>
-						<span>{rotulo}</span>
-					</div>
-				))}
+				)
+					.filter(([, valor]) => valor !== null)
+					.map(([rotulo, valor]) => (
+						<div key={rotulo}>
+							<strong>{valor}</strong>
+							<span>{rotulo}</span>
+						</div>
+					))}
 			</div>
 			<div className="crm-detail-columns">
 				<div className="crm-detail-primary">
@@ -244,7 +245,9 @@ export default function FichaImovel({
 					<DocumentosImovel imovel={imovelAtual} onRefresh={atualizar} />
 					<section className="crm-sheet">
 						<h2>Divulgação e desempenho</h2>
-						<p className="crm-muted">Métricas indisponíveis até a conexão dos canais.</p>
+						<p className="crm-muted">
+							As visitas e os contatos gerados pelo anúncio ainda não são medidos.
+						</p>
 						{["Site da imobiliária", "Grupo OLX · ZAP · VivaReal"].map((canal, posicao) => (
 							<article className="crm-channel" key={canal}>
 								<h3>

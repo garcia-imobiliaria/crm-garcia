@@ -8,7 +8,8 @@ import { createdIdResponse } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
 import { endereco, tituloImovel } from "@/lib/apresentacao-imovel";
-import { formatarValor } from "@/lib/formatacao";
+import { contagemExibida } from "@/lib/contagem";
+import { formatarValor, textoDaArea } from "@/lib/formatacao";
 
 import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
 import GaleriaVisual from "./GaleriaVisual";
@@ -87,22 +88,21 @@ export default function FichaArquivo({ registro }: { registro: RegistroArquivo }
 			</div>
 			<div className="crm-detail-facts crm-archive-facts">
 				{[
-					["Área útil", imovel.area_util, "m²"],
-					["Área construída", imovel.dados_complementares?.area_construida, "m²"],
-					["Área do terreno", imovel.area_terreno ?? imovel.area_total, "m²"],
-					["Quartos", imovel.quartos],
-					["Suítes", imovel.suites],
-					["Banheiros", imovel.banheiros],
-					["Vagas", imovel.vagas_garagem],
-				].map(([rotulo, valor, unidade]) => (
-					<div key={rotulo}>
-						<strong>
-							{valor == null ? "—" : Number(valor).toLocaleString("pt-BR")}{" "}
-							{valor != null ? unidade : ""}
-						</strong>
-						<span>{rotulo}</span>
-					</div>
-				))}
+					["Área útil", textoDaArea(imovel.area_util)],
+					["Área construída", textoDaArea(imovel.dados_complementares?.area_construida)],
+					["Área do terreno", textoDaArea(imovel.area_terreno ?? imovel.area_total)],
+					["Quartos", contagemExibida(imovel.quartos, "traco")],
+					["Suítes", contagemExibida(imovel.suites, "traco")],
+					["Banheiros", contagemExibida(imovel.banheiros, "traco")],
+					["Vagas", contagemExibida(imovel.vagas_garagem, "traco")],
+				]
+					.filter(([, valor]) => valor !== null)
+					.map(([rotulo, valor]) => (
+						<div key={rotulo}>
+							<strong>{valor}</strong>
+							<span>{rotulo}</span>
+						</div>
+					))}
 			</div>
 			<div className="crm-detail-columns">
 				<div className="crm-detail-primary">

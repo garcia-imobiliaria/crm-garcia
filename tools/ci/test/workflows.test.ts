@@ -224,6 +224,19 @@ describe("nightly.yml", () => {
 		);
 		expect(run).toContain("bun audit");
 	});
+
+	test("opens every page slowly, looking for loading defects", () => {
+		const passo = nightly().jobs.flaky?.steps.find((step) => step.run?.includes("noturno-*"));
+		expect(passo?.env?.E2E_NOTURNO).toBe("1");
+	});
+
+	test("reports the night to one issue even when a job fails, and only for the default branch", () => {
+		const { alert, ...outros } = nightly().jobs;
+		expect(needs(alert).toSorted()).toEqual(Object.keys(outros).toSorted());
+		expect(alert?.if).toContain("always()");
+		expect(alert?.if).toContain("default_branch");
+		expect(commands(alert)).toContain("nightly-alert.ts");
+	});
 });
 
 describe("browser jobs", () => {

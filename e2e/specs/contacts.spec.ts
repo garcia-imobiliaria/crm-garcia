@@ -10,6 +10,7 @@ import {
 	buildDocumentPdf,
 	buildProperty,
 	checked,
+	cnpj,
 	cpf,
 	faker,
 	phone,
@@ -18,6 +19,8 @@ import {
 } from "@crm/testing";
 
 import { entrar, expect, test } from "../fixtures";
+
+import type { Locator } from "@playwright/test";
 
 test("nacionalidade permite escolher uma sugestão ou escrever outra e acompanha o sexo", async ({
 	page,
@@ -425,4 +428,171 @@ test("corretor vê contatos compartilhados e não vê os privados de outros usu�
 	await page.getByRole("searchbox", { name: "Buscar contato" }).fill(compartilhado.nome);
 	await page.getByRole("button", { name: "Filtrar" }).click();
 	await expect(page.getByText("1 contato(s) no seu acesso.")).toBeVisible();
+});
+
+test("a ficha mostra só os campos do tipo de pessoa, com CPF e CNPJ pontuados", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const [documentoPessoa, documentoEmpresa] = [cpf(), cnpj()];
+	const criar = async (corpo: Record<string, unknown>) =>
+		checked(await gerente.post("/api/contatos", corpo), 201, contactWriteResponse).dados;
+	const pessoa = await criar({
+		nome: buildContact({ tipo_pessoa: "fisica" }).nome,
+		tipo_pessoa: "fisica",
+		cpf: documentoPessoa,
+	});
+	const empresa = await criar({
+		nome: buildContact({ tipo_pessoa: "juridica" }).nome,
+		tipo_pessoa: "juridica",
+		cnpj: documentoEmpresa,
+		sexo: "nao_informado",
+	});
+	await entrar(page, "gerente");
+	const informacoes = page.getByRole("region", { name: "Informações do contato" });
+
+	await page.goto(`/contatos/${pessoa.id}`);
+	await expect(informacoes.getByRole("term")).toHaveText([
+		"Pessoa",
+		"Telefone",
+		"E-mail",
+		"CPF",
+		"RG",
+		"Nacionalidade",
+		"Estado civil",
+		"Profissão",
+		"Sexo",
+		"Telefones adicionais",
+		"Endereço",
+		"Acesso",
+	]);
+	await expect(
+		informacoes.getByText(
+			`${documentoPessoa.slice(0, 3)}.${documentoPessoa.slice(3, 6)}.${documentoPessoa.slice(6, 9)}-${documentoPessoa.slice(9)}`,
+			{ exact: true },
+		),
+	).toBeVisible();
+
+	await page.goto(`/contatos/${empresa.id}`);
+	await expect(informacoes.getByRole("term")).toHaveText([
+		"Pessoa",
+		"Telefone",
+		"E-mail",
+		"CNPJ",
+		"Telefones adicionais",
+		"Endereço",
+		"Acesso",
+	]);
+	await expect(
+		informacoes.getByText(
+			`${documentoEmpresa.slice(0, 2)}.${documentoEmpresa.slice(2, 5)}.${documentoEmpresa.slice(5, 8)}/${documentoEmpresa.slice(8, 12)}-${documentoEmpresa.slice(12)}`,
+			{ exact: true },
+		),
+	).toBeVisible();
+	// Campos vazios do próprio tipo continuam ditos como vazios.
+	await expect(informacoes.getByText("Não informado", { exact: true })).toHaveCount(4);
+});
+
+test("um dado gravado do outro tipo de pessoa continua à vista na ficha", async ({ page, api }) => {
+	// A importação marcou como empresa todo contato com CNPJ, mesmo os que também tinham CPF.
+	const gerente = await api.como("gerente");
+	const documento = cpf();
+	const contato = checked(
+		await gerente.post("/api/contatos", {
+			nome: buildContact({ tipo_pessoa: "juridica" }).nome,
+			tipo_pessoa: "juridica",
+			cnpj: cnpj(),
+			cpf: documento,
+			profissao: "Arquiteta",
+		}),
+		201,
+		contactWriteResponse,
+	).dados;
+	await entrar(page, "gerente");
+	await page.goto(`/contatos/${contato.id}`);
+	const informacoes = page.getByRole("region", { name: "Informações do contato" });
+	await expect(informacoes.getByRole("term")).toHaveText([
+		"Pessoa",
+		"Telefone",
+		"E-mail",
+		"CPF",
+		"CNPJ",
+		"Profissão",
+		"Telefones adicionais",
+		"Endereço",
+		"Acesso",
+	]);
+	await expect(informacoes.getByText("Arquiteta", { exact: true })).toBeVisible();
+});
+
+/**
+ * Confere que o nome fica ao lado das iniciais, alinhado à esquerda, com o vínculo abaixo dele.
+ *
+ * @param ficha - Região que contém o cabeçalho da ficha.
+ * @param nome - Nome do contato.
+ */
+async function conferirCabecalho(ficha: Locator, nome: string): Promise<void> {
+	const cabecalho = ficha.locator("header");
+	const titulo = cabecalho.getByRole("heading", { level: 1, name: nome });
+	await expect(titulo).toBeVisible();
+	const iniciais = presente(
+		(await cabecalho.getByText(nome.slice(0, 2).toUpperCase(), { exact: true }).boundingBox()) ??
+			undefined,
+		"caixa das iniciais",
+	);
+	// A caixa do título ocupa a coluna inteira; o que se vê é onde o texto começa.
+	const texto = await titulo.evaluate((elemento) => {
+		const intervalo = document.createRange();
+		intervalo.selectNodeContents(elemento);
+		const { left, bottom } = intervalo.getBoundingClientRect();
+		return { left, bottom };
+	});
+	const vinculo = presente(
+		(await cabecalho.getByText("Inquilino", { exact: true }).boundingBox()) ?? undefined,
+		"caixa do vínculo",
+	);
+	const distancia = texto.left - (iniciais.x + iniciais.width);
+	expect(distancia).toBeGreaterThanOrEqual(0);
+	expect(distancia).toBeLessThanOrEqual(32);
+	expect(vinculo.y).toBeGreaterThanOrEqual(texto.bottom);
+	expect(Math.abs(vinculo.x - texto.left)).toBeLessThanOrEqual(2);
+}
+
+test("cabeçalho da ficha: nome ao lado da foto e vínculos abaixo dele, também ao lado da lista", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const contato = checked(
+		await gerente.post("/api/contatos", {
+			nome: `Cabeçalho ${faker.string.alphanumeric(6)}`,
+		}),
+		201,
+		contactWriteResponse,
+	).dados;
+	const imovel = checked(
+		await gerente.post("/api/imoveis", buildProperty({ tipo_imovel: "casa", finalidade: "venda" })),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	checked(
+		await gerente.post(`/api/contatos/${contato.id}/vinculos`, {
+			imovel_id: imovel.id,
+			papel: "inquilino",
+		}),
+		200,
+		acknowledgement,
+	);
+	await entrar(page, "gerente");
+
+	await page.goto(`/contatos/${contato.id}`);
+	await conferirCabecalho(page.getByRole("main"), contato.nome);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await conferirCabecalho(page.getByRole("main"), contato.nome);
+
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto(`/contatos?busca=${encodeURIComponent(contato.nome)}`);
+	await page.getByRole("button", { name: contato.nome, exact: true }).click();
+	await conferirCabecalho(page.getByRole("region", { name: "Detalhes do contato" }), contato.nome);
 });

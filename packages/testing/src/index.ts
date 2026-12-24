@@ -14,3 +14,4 @@ export * from "./stack-client";
 export * from "./seed";
 export * from "./route-coverage";
 export * from "./servidor-de-teste";
+export * from "./vigia-visual";
