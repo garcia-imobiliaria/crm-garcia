@@ -10,6 +10,9 @@ export const PORTA_BASE_E2E = 3201;
 /** Linha que `servidor-e2e.ts` escreve quando o ambiente está pronto, com a URL do painel. */
 const PRONTO = /Ambiente de teste pronto em (\S+)/;
 
+/** Linha com a URL da API, escrita antes da linha de pronto. */
+const API = /API de teste em (\S+)/;
+
 /** Tempo para o processo sair depois do SIGTERM antes de ser morto. */
 const PRAZO_ENCERRAR_MS = 20_000;
 
@@ -17,6 +20,9 @@ const PRAZO_ENCERRAR_MS = 20_000;
 export interface ServidorDeTeste {
 	/** URL do painel, como `http://localhost:3201`. */
 	base: string;
+
+	/** URL da API, só para os testes segurarem respostas dela; ausente se o servidor não a informou. */
+	api: string | undefined;
 
 	/**
 	 * Encerra o processo (SIGTERM; SIGKILL se não sair a tempo).
@@ -107,12 +113,14 @@ export async function subirServidorDeTeste(
 		return saida;
 	};
 
+	let api: string | undefined;
 	const pronto = new Promise<string>((resolve, reject) => {
 		const prazo = setTimeout(() => {
 			reject(new Error(`O servidor de teste não ficou pronto em ${String(opcoes.prazoMs)} ms.`));
 		}, opcoes.prazoMs);
 		linhas.on("line", (linha) => {
 			repassar(linha, process.stdout);
+			api ??= API.exec(linha)?.[1];
 			const [, url] = PRONTO.exec(linha) ?? [];
 			if (url) {
 				clearTimeout(prazo);
@@ -133,5 +141,5 @@ export async function subirServidorDeTeste(
 		await encerrar();
 		throw erro;
 	}
-	return { base, encerrar };
+	return { base, api, encerrar };
 }

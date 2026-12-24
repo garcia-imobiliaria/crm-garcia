@@ -4,9 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- Contatos opens at once: the menu, the heading and the filters show while the contacts load, with an outline in the place of the cards and of the count. Filtering, searching and changing page no longer reload the whole page.
+
 ### Fixed
 
 - Tapping a menu item while Imóveis (or Arquivo) is still loading opens the chosen page; on a slow connection the tap could be ignored.
+- "Tentar novamente" on the panel's error page asks the server for the page again; it used to show the same error until the page was reloaded.
 
 ## [0.6.2] - 2026-12-24
 

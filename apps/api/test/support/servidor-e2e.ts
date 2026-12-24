@@ -13,6 +13,8 @@ if (process.env.E2E_SEED === "1") {
 		`Dados de exemplo criados em ${String(Date.now() - inicio)} ms:\n${summarizeSeed(manifesto)}`,
 	);
 }
+// Os testes seguram respostas da API por este endereço (`portao.ts`).
+console.log(`API de teste em ${ambiente.apiUrl}`);
 console.log(`Ambiente de teste pronto em ${ambiente.base} (Ctrl+C encerra e limpa os dados).`);
 
 let encerrando = false;

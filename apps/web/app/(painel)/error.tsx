@@ -7,11 +7,11 @@ import { useRelatarErro } from "../components/useRelatarErro";
  *
  * @param props - Component props.
  * @param props.error - Error thrown; reported, not shown: the message stays generic.
- * @param props.reset - Renders the segment again.
+ * @param props.retry - Asks the server for the page again (`reset` would only show the same error).
  *
  * @returns The rendered element.
  */
-export default function ErroPainel({ error, reset }: { error: Error; reset: () => void }) {
+export default function ErroPainel({ error, retry }: { error: Error; retry: () => void }) {
 	useRelatarErro(error);
 	return (
 		<main>
@@ -19,7 +19,7 @@ export default function ErroPainel({ error, reset }: { error: Error; reset: () =
 			<p role="alert" className="mb-4">
 				Verifique se a API e o banco estão disponíveis e tente novamente.
 			</p>
-			<button onClick={reset} className="crm-primary">
+			<button onClick={retry} className="crm-primary">
 				Tentar novamente
 			</button>
 		</main>
