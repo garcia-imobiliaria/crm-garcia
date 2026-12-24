@@ -24,8 +24,8 @@ import { useEffect } from "react";
 import { NOMES_PERFIS } from "@/lib/perfis";
 import { VERSAO } from "@/lib/versao";
 
+import MenuAparencia, { useAparencia } from "./MenuAparencia";
 import Sair from "./Sair";
-import SeletorTema from "./SeletorTema";
 import {
 	Sidebar,
 	SidebarContent,
@@ -46,8 +46,9 @@ import type { MouseEvent } from "react";
 
 import type { Perfil } from "@crm/shared";
 
-import type { Tema } from "@/lib/tema";
 import type { Usuario } from "@/lib/tipos";
+
+import type { Aparencia } from "./MenuAparencia";
 
 type ItemMenu = [href: string, rotulo: string, Icone: LucideIcon];
 
@@ -57,7 +58,7 @@ interface PropsMenu {
 	perfil: Perfil;
 	pendentes: number;
 	exclusoes: number;
-	tema: Tema;
+	aparencia: Aparencia;
 }
 
 /**
@@ -224,11 +225,12 @@ function BarraCelular() {
  * @param props.perfil - Role of the user.
  * @param props.pendentes - Pending edit requests.
  * @param props.exclusoes - Pending deletion requests.
- * @param props.tema - Colour theme chosen in this browser.
+ * @param props.aparencia - Tema and densidade chosen in this browser.
  *
  * @returns The rendered element.
  */
-function ConteudoMenu({ usuario, perfil, pendentes, exclusoes, tema }: PropsMenu) {
+function ConteudoMenu({ usuario, perfil, pendentes, exclusoes, aparencia: inicial }: PropsMenu) {
+	const aparencia = useAparencia(inicial);
 	const pathname = usePathname();
 	const router = useRouter();
 	const { setOpenMobile } = useSidebar();
@@ -305,11 +307,13 @@ function ConteudoMenu({ usuario, perfil, pendentes, exclusoes, tema }: PropsMenu
 					</SidebarGroup>
 				</SidebarContent>
 				<SidebarFooter className="crm-menu-rodape">
-					<Link href="/site" target="_blank" className="crm-menu-site">
-						<ExternalLink aria-hidden="true" />
-						<span>Abrir site público</span>
-					</Link>
-					<SeletorTema inicial={tema} />
+					<div className="crm-menu-atalhos">
+						<Link href="/site" target="_blank" className="crm-menu-site">
+							<ExternalLink aria-hidden="true" />
+							<span>Abrir site público</span>
+						</Link>
+						<MenuAparencia aparencia={aparencia} />
+					</div>
 					<Sair />
 				</SidebarFooter>
 			</Sidebar>
@@ -327,7 +331,7 @@ function ConteudoMenu({ usuario, perfil, pendentes, exclusoes, tema }: PropsMenu
  * @param props.perfil - Role of the user.
  * @param props.pendentes - Pending edit requests.
  * @param props.exclusoes - Pending deletion requests.
- * @param props.tema - Colour theme chosen in this browser.
+ * @param props.aparencia - Tema and densidade chosen in this browser.
  * @param props.aberto - Whether this browser left the menu open (cookie).
  *
  * @returns The rendered element.

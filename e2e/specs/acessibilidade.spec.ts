@@ -233,6 +233,14 @@ test("painel do administrador: usuários", async ({ page, api }) => {
 	}
 });
 
+// Roda também no projeto `escuro`, que confere o contraste no tema escuro.
+test("painel: menu Aparência aberto", async ({ page }) => {
+	await entrar(page, "corretor");
+	await page.getByRole("button", { name: "Aparência" }).click();
+	await expect(page.getByRole("menu", { name: "Aparência" })).toBeVisible();
+	await expectAccessible(page);
+});
+
 test("listagem com o aviso de falta de permissão", async ({ page }) => {
 	await entrar(page, "marketing");
 	await page.goto("/solicitacoes-edicao");
