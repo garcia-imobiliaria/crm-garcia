@@ -20,6 +20,20 @@ test("novidades: o aviso de atualização leva às Novidades e some", async ({ p
 	await expect(page.getByRole("heading", { level: 1, name: "Novidades" })).toBeVisible();
 	await capturar(page, "página de novidades");
 
+	await page
+		.getByRole("navigation", { name: "Filtrar por área" })
+		.getByRole("link", { name: "Site" })
+		.click();
+	await expect(page).toHaveURL(/area=site/);
+	await capturar(page, "filtro do site");
+
+	await page.goto("/novidades#0.2.5");
+	await expect(page.getByRole("group", { name: /^Versão 0\.2\.5 / })).toHaveJSProperty(
+		"open",
+		true,
+	);
+	await capturar(page, "versão aberta pelo endereço");
+
 	await page.goto("/");
 	await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
 	await expect(aviso).toBeHidden();
