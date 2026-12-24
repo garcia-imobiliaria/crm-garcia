@@ -435,7 +435,7 @@ export default function FichaImovel({
 							:	"Não informada"}
 						</p>
 					</section>
-					<LinkPublicoImovel imovel={imovelAtual} />
+					<LinkPublicoImovel imovel={imovelAtual} podePublicar={podeEditar} />
 					<section className="crm-sheet">
 						<h2>Corretor responsável / Captador</h2>
 						<dl className="crm-unit-info">

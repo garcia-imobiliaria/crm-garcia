@@ -15,6 +15,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `status` | property status | Availability of the property. | `imoveis.status`, `PROPERTY_STATUSES` |
 | `situacao` | construction stage | Stage of the building (launch, under construction, ready). | `imoveis.situacao`, `PROPERTY_STAGES` |
 | `ativo` | active | Flag kept equal to `status <> 'inativo'`; an inactive property is not closed. | `imoveis.ativo`, `domain/imoveis/alterarImovel.ts` |
+| `no_site` (no site) | on the site | The property shows on the public site: `publicado_site`, not inactive, and `disponivel` or `reservado`. The same rule tags the cards, filters the catalogue and allows sharing. | `?no_site=true\|false`, `ELEGIVEL` in `domain/vitrine/repositorio.ts`, `apps/web/lib/publicacao.ts` |
 | `valor_venda` / `valor_aluguel` / `valor_temporada` | sale / rent / daily value | Asking prices; `valor_temporada` is a per-day reference. | `imoveis` |
 | `valor_condominio` / `valor_iptu` | condo fee / property tax | Recurring charges of the property. | `imoveis` |
 | `area_util` / `area_total` / `area_terreno` | usable / total / lot area | Areas in m². | `imoveis` |

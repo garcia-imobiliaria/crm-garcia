@@ -1842,6 +1842,10 @@ body {
 	background: var(--fundo-fff0d5);
 	color: var(--texto-865500);
 }
+.tag-no-site {
+	background: var(--fundo-286144);
+	color: var(--texto-ffffff);
+}
 .tag-temporada {
 	background: var(--fundo-f0e3ff);
 	color: var(--texto-763dac);
@@ -3753,6 +3757,11 @@ button:disabled {
 	padding: 8px 12px;
 	color: var(--texto-5a6c65);
 	font-size: 11px;
+}
+.crm-public-link ul {
+	list-style: disc;
+	padding-left: 18px;
+	margin: 8px 0;
 }
 .crm-public-link-actions {
 	display: flex;

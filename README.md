@@ -131,6 +131,8 @@ Omitir um preço na edição preserva o valor anterior; desmarcar uma finalidade
 
 `GET /api/imoveis?finalidade=temporada` inclui todas as combinações com Temporada; venda/aluguel seguem a mesma regra. Sem finalidade, todas são incluídas. URLs antigas com combinações (por exemplo, `venda_aluguel`) mantêm correspondência exata.
 
+`GET /api/imoveis?no_site=true` devolve só os imóveis no site (publicados, ativos e disponíveis ou em negociação, a mesma regra da vitrine pública) e `no_site=false`, todos os outros; outro valor responde 400. O Arquivo ignora o parâmetro.
+
 O importador atual não conhece Temporada: ao encontrar um imóvel existente com essa finalidade, rejeita a atualização desse registro antes de alterar dados ou fotos e registra a falha para revisão manual. Não é executada importação automática nem inferida diária a partir do aluguel.
 
 ## Verificação
