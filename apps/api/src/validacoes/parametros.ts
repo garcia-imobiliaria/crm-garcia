@@ -6,7 +6,7 @@ import type { Request } from "express";
  */
 export function parametro(req: Request, nome: string): string {
 	const valor = req.params[nome];
-	if (typeof valor !== "string") throw new Error(`Parâmetro de rota ausente: ${nome}`);
+	if (typeof valor !== "string") throw new TypeError(`Parâmetro de rota ausente: ${nome}`);
 	return valor;
 }
 

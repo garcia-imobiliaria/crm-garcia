@@ -49,8 +49,8 @@ export async function carregarAcervo(
 			parametros.set("status", "disponivel");
 			for (const campo of ["periodo", "data_inicio", "data_fim"]) parametros.delete(campo);
 		}
-		let pagina = 1,
-			total = 1;
+		let pagina = 1;
+		let total: number;
 		do {
 			parametros.set("page", String(pagina));
 			const resposta = await fetch(`${origem}?${parametros}`, { signal });

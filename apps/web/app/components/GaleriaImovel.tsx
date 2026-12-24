@@ -121,6 +121,7 @@ export default function GaleriaImovel({
 					: mensagemDeErro(falha, "a conexão com o servidor caiu.");
 				throw new Error(
 					`Envio interrompido: ${String(enviadas)} de ${String(selecionadas.length)} fotos confirmadas. Motivo: ${motivo} Confira a galeria antes de tentar novamente.`,
+					{ cause: falha },
 				);
 			}
 		}, `${selecionadas.length} foto(s) adicionada(s).`);
