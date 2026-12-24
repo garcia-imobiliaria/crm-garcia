@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-24
+
 ### Changed
 
 - One "Aparência" button in the side menu replaces the three theme buttons: it chooses the tema (Sistema, Claro, Escuro) and the new densidade (Confortável or Compacta, which tightens lists, tables, cards and page margins), per browser. It also works with the menu folded to icons.
@@ -234,6 +236,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.7.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.7.0
 [0.6.3]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.3
 [0.6.2]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.2
 [0.6.1]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.1
