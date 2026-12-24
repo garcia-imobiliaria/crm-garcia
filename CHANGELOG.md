@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Fixed
 
 - Choosing Finalidade in the advanced filters no longer erases what was typed in the other fields (#207).
+- "Limpar filtros" also clears what was typed and not applied yet.
 - The panel's "×" closes it instead of putting the map in full screen (#211).
 - With a keyboard or screen reader, the advanced filters take the focus, keep it, close with Escape and give it back to the button; the tags of the property cards are no longer Tab stops (#212).
 

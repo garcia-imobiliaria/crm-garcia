@@ -67,6 +67,21 @@ test("escolher a Finalidade mantém o que já foi digitado e tudo é aplicado ju
 	expect(parametro(page, "quartos_min")).toBe("3");
 });
 
+test("Limpar filtros também limpa o que foi preenchido e ainda não foi aplicado", async ({
+	page,
+}) => {
+	await entrar(page, "corretor");
+	await botaoFiltros(page).click();
+	const bairro = page.getByRole("textbox", { name: "Bairro" });
+	const finalidade = page.getByRole("combobox", { name: "Finalidade" });
+	await bairro.fill("Manaíra");
+	await finalidade.selectOption("aluguel");
+	await page.getByRole("button", { name: "Limpar filtros" }).click();
+	await expect(bairro).toHaveValue("");
+	await expect(finalidade).toHaveValue("");
+	await expect(painel(page)).toBeVisible();
+});
+
 test("os botões de modalidade valem na hora e a escolha continua depois de outro filtro", async ({
 	page,
 	api,

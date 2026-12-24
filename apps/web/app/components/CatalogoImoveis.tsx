@@ -76,6 +76,7 @@ export default function CatalogoImoveis({
 		[bounds, setBounds] = useState<LimitesMapa | null>(null),
 		[mapa, setMapa] = useState(true),
 		[avancados, setAvancados] = useState(false),
+		[limpezas, setLimpezas] = useState(0),
 		[visaoGeral, setVisaoGeral] = useState(0);
 	const consulta = new URLSearchParams(filtros);
 	if (mapa && bounds && consulta.get("localizacao") !== "sem")
@@ -506,7 +507,7 @@ export default function CatalogoImoveis({
 							</button>
 						</SheetClose>
 					</header>
-					<div className="crm-advanced-fields" key={filtros}>
+					<div className="crm-advanced-fields" key={`${String(limpezas)} ${filtros}`}>
 						{arquivo && (
 							<fieldset className="crm-periodo-filtro">
 								<legend>Data do negócio</legend>
@@ -662,6 +663,8 @@ export default function CatalogoImoveis({
 							onClick={() => {
 								setFiltros(padrao);
 								setBounds(null);
+								// Recreates the fields, so values typed but not applied go away too.
+								setLimpezas((atual) => atual + 1);
 							}}
 						>
 							Limpar filtros
