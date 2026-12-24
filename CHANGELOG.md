@@ -4,8 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- The property page shows an outline of itself (toolbar, photos, title and facts) while it loads, instead of "Carregando…" (#148).
+- Contratos shows the heading and the buttons at once; only the list and the selected contract wait, behind an outline (#148).
+
 ### Fixed
 
+- Opening a panel page by its address draws the loading outline beside the side menu, not under it.
 - An average price per m² taken from one listing says "1 anúncio comparável" instead of "1 anúncios".
 
 ## [0.8.0] - 2026-12-24
