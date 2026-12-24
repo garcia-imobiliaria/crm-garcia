@@ -6,6 +6,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- O CRM ficou mais protegido: outro site não consegue mais mostrar o painel dentro da página dele.
 - A **página do imóvel** já mostra o desenho dela (foto, título e dados) enquanto carrega.
 - Em **Contratos**, o título e os botões aparecem na hora; só a lista fica carregando.
 - Ao abrir uma página pelo endereço, o carregamento não fica mais escondido atrás do menu lateral.
