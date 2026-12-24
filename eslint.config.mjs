@@ -123,7 +123,7 @@ const qualityRules = {
 			exceptions: ["_", "z", "id", "db", "fs", "os", "ok", "de", "ip", "UF"],
 		},
 	],
-	"unicorn/prevent-abbreviations": [
+	"unicorn/name-replacements": [
 		"error",
 		{
 			allowList: ALLOWED_ABBREVIATIONS,
@@ -134,9 +134,13 @@ const qualityRules = {
 				...Object.fromEntries(Object.keys(ALLOWED_ABBREVIATIONS).map((short) => [short, false])),
 				// English abbreviations that are pt-BR words ("ver" is "to see", as in `podeVer`).
 				ver: false,
-				// pt-BR abbreviations.
+				// Full words the plugin would rather see shortened: names here are written out.
+				application: false,
+				applications: false,
+				configuration: false,
+				// pt-BR abbreviations (`cfg` also drops the plugin's English suggestion).
 				qtd: { quantidade: true },
-				cfg: { configuracao: true },
+				cfg: { config: false, configuracao: true },
 			},
 		},
 	],
@@ -165,8 +169,8 @@ const qualityRules = {
 	"unicorn/no-lonely-if": "error",
 	"unicorn/throw-new-error": "error",
 	"unicorn/prefer-type-error": "error",
-	"unicorn/no-instanceof-array": "error",
-	"unicorn/no-array-push-push": "error",
+	"unicorn/no-instanceof-builtins": "error",
+	"unicorn/prefer-single-call": "error",
 	"unicorn/no-useless-spread": "error",
 	"unicorn/prefer-number-properties": "error",
 

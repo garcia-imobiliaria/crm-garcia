@@ -12,7 +12,7 @@ function workspaces(): string[] {
 	if (typeof manifest !== "object" || manifest === null || !("workspaces" in manifest))
 		throw new Error("Root package.json without workspaces.");
 	const declared = manifest.workspaces;
-	if (!Array.isArray(declared)) throw new Error("Root workspaces is not a list.");
+	if (!Array.isArray(declared)) throw new TypeError("Root workspaces is not a list.");
 	return declared.flatMap((entry: unknown) => {
 		if (typeof entry !== "string") return [];
 		if (!entry.endsWith("/*")) return [entry];
@@ -29,7 +29,7 @@ const ERROR = 2;
 /** Quality rules every TypeScript file must get as errors. */
 const QUALITY_RULES = [
 	"id-length",
-	"unicorn/prevent-abbreviations",
+	"unicorn/name-replacements",
 	"unicorn/catch-error-name",
 	"no-restricted-syntax",
 	"eqeqeq",
@@ -45,6 +45,61 @@ describe("shared ESLint rules", () => {
 	beforeAll(async () => {
 		await eslint.calculateConfigForFile("probe.ts");
 	}, 60_000);
+
+	/** Messages of the naming rule for a probe source, linted as an existing file of this workspace. */
+	async function namingMessages(source: string): Promise<string[]> {
+		const [result] = await eslint.lintText(source, {
+			filePath: join(import.meta.dirname, "lint-config.test.ts"),
+		});
+		return (result?.messages ?? [])
+			.filter((message) => message.ruleId === "unicorn/name-replacements")
+			.map((message) => message.message);
+	}
+
+	test.each([
+		["err", "`error`"],
+		["btn", "`button`"],
+		["qtd", "`quantidade`"],
+		["cfg", "`configuracao`"],
+	])(
+		"rejects the abbreviation %s and suggests %s",
+		async (name, suggestion) => {
+			const messages = await namingMessages(`export const ${name} = 1;\n`);
+			expect(messages).toHaveLength(1);
+			expect(messages[0]).toContain(suggestion);
+		},
+		60_000,
+	);
+
+	test("suggests only the pt-BR word for cfg", async () => {
+		const [message] = await namingMessages("export const cfg = 1;\n");
+		expect(message).not.toContain("`config`");
+	}, 60_000);
+
+	test.each([
+		"req",
+		"res",
+		"props",
+		"params",
+		"ref",
+		"refs",
+		"ctx",
+		"db",
+		"env",
+		"args",
+		"ver",
+		"reqBody",
+		"capaDbId",
+		"configuration",
+		"application",
+		"applications",
+	])(
+		"keeps the name %s",
+		async (name) => {
+			await expect(namingMessages(`export const ${name} = 1;\n`)).resolves.toEqual([]);
+		},
+		60_000,
+	);
 
 	test.each(workspaces())(
 		"%s applies the quality rules and the inline-disable ban",
