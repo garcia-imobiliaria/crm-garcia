@@ -918,6 +918,19 @@ body {
 .crm-esqueleto-cartao .crm-property-info > .crm-esqueleto:last-child {
 	width: 60%;
 }
+/* One line of text: the bar is shorter than the line but takes its whole height. */
+.crm-esqueleto-texto {
+	height: 0.8em;
+	margin-block: calc((1lh - 0.8em) / 2);
+}
+.crm-esqueleto-texto,
+.crm-esqueleto-contato .crm-esqueleto {
+	background: var(--fundo-e1e7dc);
+}
+.crm-esqueleto-contato small > .crm-esqueleto {
+	display: inline-block;
+	margin-block: 0;
+}
 @keyframes crm-esqueleto-pulso {
 	50% {
 		opacity: 0.5;

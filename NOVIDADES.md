@@ -4,6 +4,9 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- A página Contatos abre na hora: o título e os filtros aparecem enquanto a lista carrega, e filtrar, buscar ou trocar de página não recarrega mais a tela inteira.
+- Quando uma página não carrega, o botão "Tentar novamente" agora busca os dados de novo.
+
 ## [0.6.2] - 2026-12-24
 
 - Quartos, suítes, banheiros e vagas com zero não aparecem mais nos imóveis. Um campo deixado em branco no cadastro conta como zero.
