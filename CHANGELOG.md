@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Changed
 
+- One "Aparência" button in the side menu replaces the three theme buttons: it chooses the tema (Sistema, Claro, Escuro) and the new densidade (Confortável or Compacta, which tightens lists, tables, cards and page margins), per browser. It also works with the menu folded to icons.
 - Novidades reads like a document: one column, each version folds (the newest starts open), `/novidades#0.2.5` opens a version, and a Tudo · Painel · Site filter, kept in the address (`?area=site`), shows only one part. `NOVIDADES.md` groups each version under `### Painel` and `### Site` and accepts code, bold and internal links.
 
 ## [0.6.3] - 2026-12-24

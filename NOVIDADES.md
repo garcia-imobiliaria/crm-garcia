@@ -6,6 +6,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- No menu lateral, o botão **Aparência** agora reúne o tema e a densidade: escolha **Compacta** para ver listas, tabelas e cartões mais juntos.
 - A página **Novidades** agora se lê como um documento: cada versão abre e fecha, e dá para ver só o que mudou no painel ou no site.
 
 ## [0.6.3] - 2026-12-24

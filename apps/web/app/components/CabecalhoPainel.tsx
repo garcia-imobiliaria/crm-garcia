@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
 
 import { buscarApi, obterUsuario } from "@/lib/api-server";
+import { densidadeAtual } from "@/lib/densidade-servidor";
 import { COOKIE_MENU, menuAbertoDoCookie } from "@/lib/menu-lateral";
 import { temaAtual } from "@/lib/tema-servidor";
 import { NOVIDADES, VERSAO } from "@/lib/versao";
@@ -19,7 +20,7 @@ import MenuPainel from "./MenuPainel";
  */
 export default async function CabecalhoPainel() {
 	const usuario = await obterUsuario();
-	const [[pedidos, exclusoes], tema, cookiesDoNavegador] = await Promise.all([
+	const [[pedidos, exclusoes], tema, densidade, cookiesDoNavegador] = await Promise.all([
 		["administrador", "gerente", "corretor"].includes(usuario.perfil) ?
 			Promise.all([
 				buscarApi("/solicitacoes-edicao", editRequestListResponse),
@@ -27,6 +28,7 @@ export default async function CabecalhoPainel() {
 			])
 		:	Promise.resolve([]),
 		temaAtual(),
+		densidadeAtual(),
 		cookies(),
 	]);
 	return (
@@ -37,7 +39,7 @@ export default async function CabecalhoPainel() {
 				perfil={usuario.perfil}
 				pendentes={pedidos?.total || 0}
 				exclusoes={exclusoes?.total || 0}
-				tema={tema}
+				aparencia={{ tema, densidade }}
 				aberto={menuAbertoDoCookie(cookiesDoNavegador.get(COOKIE_MENU)?.value)}
 			/>
 			<header className="crm-topbar">
