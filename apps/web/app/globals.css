@@ -1855,12 +1855,10 @@ body {
 .tag-full {
 	display: none;
 }
-.crm-mini-tag:hover .tag-short,
-.crm-mini-tag:focus .tag-short {
+.crm-mini-tag:hover .tag-short {
 	display: none;
 }
-.crm-mini-tag:hover .tag-full,
-.crm-mini-tag:focus .tag-full {
+.crm-mini-tag:hover .tag-full {
 	display: inline;
 }
 .crm-gallery-footer {

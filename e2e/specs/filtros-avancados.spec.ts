@@ -210,6 +210,16 @@ test("pelo teclado: o foco entra no painel, fica nele e volta ao botão", async 
 	await expect(filtros).toBeFocused();
 });
 
+test("as etiquetas dos cartões têm nome, mas não são paradas de Tab", async ({ page }) => {
+	await entrar(page, "corretor");
+	const cartao = page
+		.getByRole("region", { name: "Imóveis encontrados" })
+		.getByRole("link")
+		.first();
+	await expect(cartao.getByRole("img", { name: "Disponível" })).toBeVisible();
+	await expect(cartao.locator("[tabindex]")).toHaveCount(0);
+});
+
 test("os campos do painel têm a mesma moldura dos campos da página", async ({ page }) => {
 	await entrar(page, "corretor");
 	const moldura = (campo: Locator) =>
