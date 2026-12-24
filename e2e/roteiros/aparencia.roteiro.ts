@@ -1,3 +1,6 @@
+import { propertyCreatedResponse } from "@crm/shared";
+import { buildProperty, checked } from "@crm/testing";
+
 import { capturar, entrar, expect, test } from "./apoio";
 
 import type { Page } from "@playwright/test";
@@ -29,7 +32,15 @@ async function escolher(page: Page, opcao: string): Promise<void> {
 	await expect(page.getByRole("dialog")).toBeHidden();
 }
 
-test("menu Aparência: tema e densidade na lista de contatos", async ({ page }) => {
+test("menu Aparência: tema e densidade nos contatos e na ficha do imóvel", async ({
+	page,
+	api,
+}) => {
+	const { dados } = checked(
+		await (await api.como("gerente")).post("/api/imoveis", buildProperty()),
+		201,
+		propertyCreatedResponse,
+	);
 	await page.emulateMedia({ colorScheme: "light" });
 	await entrar(page, "gerente");
 	const aviso = page.getByRole("button", { name: "Fechar aviso" });
@@ -54,4 +65,17 @@ test("menu Aparência: tema e densidade na lista de contatos", async ({ page }) 
 
 	await abrirAparencia(page);
 	await capturar(page, "menu aberto escuro");
+	await page.getByRole("menuitemradio", { name: "Claro" }).click();
+
+	await page.goto(`/imovel/${dados.id}`);
+	const cartao = page.locator(".crm-detail .crm-sheet").first();
+	const mostrarCartoes = () =>
+		cartao.evaluate((alvo) => {
+			alvo.scrollIntoView();
+		});
+	await mostrarCartoes();
+	await capturar(page, "ficha confortavel");
+	await escolher(page, "Compacta");
+	await mostrarCartoes();
+	await capturar(page, "ficha compacta");
 });
