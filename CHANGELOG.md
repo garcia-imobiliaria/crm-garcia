@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Security
+
+- No other site can show the panel or the public site inside a frame, and the browser features the system does not use (camera, location, microphone, payment, USB) are off. A full Content-Security-Policy is sent in report-only mode: violations show in the browser console and block nothing yet (#76).
+
 ### Changed
 
 - The property page shows an outline of itself (toolbar, photos, title and facts) while it loads, instead of "Carregando…" (#148).

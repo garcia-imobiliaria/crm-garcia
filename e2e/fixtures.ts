@@ -127,6 +127,7 @@ export async function navegadorDoCliente(browser: Browser): Promise<BrowserConte
 export const test = base.extend<
 	{
 		redeLocal: undefined;
+		politicaRespeitada: undefined;
 		novidadesVistas: boolean;
 		marcarNovidadesVistas: undefined;
 		segurarNaApi: (caminho: string) => Promise<ApiSegurada>;
@@ -228,6 +229,24 @@ export const test = base.extend<
 					{ chave: CHAVE_NOVIDADES_VISTAS, versao: VERSAO_ATUAL },
 				);
 			await use(undefined);
+		},
+		{ auto: true },
+	],
+	// A política de conteúdo completa ainda só observa (`cabecalhosDeSeguranca`): um recurso fora
+	// dela aparece no console e reprova o teste, antes de ela passar a bloquear.
+	politicaRespeitada: [
+		async ({ context }, use) => {
+			const violacoes: string[] = [];
+			context.on("console", (mensagem) => {
+				if (
+					/violates the following.*report.only|report.only.*violates the following/is.test(
+						mensagem.text(),
+					)
+				)
+					violacoes.push(mensagem.text());
+			});
+			await use(undefined);
+			expect(violacoes).toEqual([]);
 		},
 		{ auto: true },
 	],

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { cabecalhosDeIndexacao } from "./lib/configuracao";
+import { cabecalhosDeIndexacao, cabecalhosDeSeguranca } from "./lib/configuracao";
 
 import type { NextConfig } from "next";
 
@@ -25,7 +25,9 @@ const nextConfig: NextConfig = {
 	// deploy/web.Dockerfile ships .next/standalone: the server and only the files it traces.
 	output: "standalone",
 	// Vercel deployments are previews and staging: kept out of search engines.
-	headers: () => Promise.resolve(cabecalhosDeIndexacao(process.env)),
+	// Every page also says who may frame it and what it may load.
+	headers: () =>
+		Promise.resolve([...cabecalhosDeIndexacao(process.env), ...cabecalhosDeSeguranca(process.env)]),
 };
 
 export default nextConfig;
