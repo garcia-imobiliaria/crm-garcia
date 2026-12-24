@@ -34,7 +34,7 @@ export function TagsImovel({ imovel }: { imovel: Imovel }) {
 				<span
 					key={classe}
 					className={`crm-mini-tag tag-${classe}`}
-					tabIndex={0}
+					role="img"
 					aria-label={nome}
 					title={nome}
 				>

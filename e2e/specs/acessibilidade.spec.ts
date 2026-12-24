@@ -241,6 +241,14 @@ test("painel: menu Aparência aberto", async ({ page }) => {
 	await expectAccessible(page);
 });
 
+// Também no projeto `escuro`.
+test("painel: filtros avançados abertos", async ({ page }) => {
+	await entrar(page, "corretor");
+	await page.getByRole("button", { name: "Filtros avançados", exact: true }).click();
+	await expect(page.getByRole("dialog", { name: "Filtros avançados" })).toBeVisible();
+	await expectAccessible(page);
+});
+
 test("listagem com o aviso de falta de permissão", async ({ page }) => {
 	await entrar(page, "marketing");
 	await page.goto("/solicitacoes-edicao");

@@ -25,7 +25,12 @@ test("filtros por busca, status e finalidade reduzem a listagem @smoke", async (
 	await expect(page.getByText("2 imóveis", { exact: true })).toBeVisible();
 
 	// O nome acessível é só o texto: a seta é desenho, fora da leitura de tela.
-	const filtros = page.getByRole("button", { name: "Filtros avançados", exact: true });
+	// Com o painel aberto (modal), o resto da página sai da árvore de acessibilidade.
+	const filtros = page.getByRole("button", {
+		name: "Filtros avançados",
+		exact: true,
+		includeHidden: true,
+	});
 	await expect(filtros).toHaveAttribute("aria-expanded", "false");
 	await filtros.click();
 	await expect(filtros).toHaveAttribute("aria-expanded", "true");

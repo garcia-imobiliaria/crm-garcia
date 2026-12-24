@@ -18,6 +18,28 @@ function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
 }
 
 /**
+ * Button that opens the drawer and gets the focus back when it closes.
+ *
+ * @param props - Props of the underlying element.
+ *
+ * @returns The rendered element.
+ */
+function SheetTrigger({ ...props }: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
+	return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
+}
+
+/**
+ * Button that closes the drawer.
+ *
+ * @param props - Props of the underlying element.
+ *
+ * @returns The rendered element.
+ */
+function SheetClose({ ...props }: React.ComponentProps<typeof SheetPrimitive.Close>) {
+	return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
+}
+
+/**
  * Renders the drawer outside the page flow.
  *
  * @param props - Props of the underlying element.
@@ -60,6 +82,7 @@ function SheetOverlay({
  * @param props.children - Content.
  * @param props.side - Side it opens from.
  * @param props.showCloseButton - Whether to show the close button.
+ * @param props.overlayClassName - Extra classes of the backdrop.
  *
  * @returns The rendered element.
  */
@@ -68,14 +91,16 @@ function SheetContent({
 	children,
 	side = "right",
 	showCloseButton = true,
+	overlayClassName,
 	...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
 	side?: "top" | "right" | "bottom" | "left";
 	showCloseButton?: boolean;
+	overlayClassName?: string;
 }) {
 	return (
 		<SheetPortal>
-			<SheetOverlay />
+			<SheetOverlay className={overlayClassName} />
 			<SheetPrimitive.Content
 				data-slot="sheet-content"
 				className={juntarClasses(
@@ -161,4 +186,4 @@ function SheetDescription({
 	);
 }
 
-export { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription };
+export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetDescription };

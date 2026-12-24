@@ -284,26 +284,32 @@ body {
 	border-radius: 16px;
 	box-shadow: 0 3px 16px var(--sombra-273a2510);
 }
+/* O painel de filtros abre fora do <main> (portal) e repete os campos dele. */
 .crm-topbar + main input:not([type="checkbox"]):not([type="file"]),
 .crm-topbar + main select,
-.crm-topbar + main textarea {
+.crm-topbar + main textarea,
+.crm-filter-overlay input:not([type="checkbox"]),
+.crm-filter-overlay select {
 	border: 1px solid var(--borda-dce2d6);
 	border-radius: 8px;
 	background: var(--fundo-fcfdf9);
 	font-size: 14px;
 	padding: 10px 12px;
 }
-.crm-topbar + main input[type="checkbox"] {
+.crm-topbar + main input[type="checkbox"],
+.crm-filter-overlay input[type="checkbox"] {
 	accent-color: var(--texto-286144);
 }
-.crm-topbar + main button {
+.crm-topbar + main button,
+.crm-filter-overlay button {
 	cursor: pointer;
 }
 .crm-topbar + main button:disabled {
 	cursor: not-allowed;
 	opacity: 0.5;
 }
-.crm-topbar + main :focus-visible {
+.crm-topbar + main :focus-visible,
+.crm-filter-overlay :focus-visible {
 	outline: 2px solid var(--borda-45864c);
 	outline-offset: 3px;
 }
@@ -1107,13 +1113,14 @@ body {
 	font-size: 11px;
 	box-shadow: 0 2px 6px var(--sombra-00000044);
 }
+/* Painel lateral acima do mapa e dos avisos flutuantes; no celular, a tela inteira. */
+.crm-filter-scrim,
 .crm-filter-overlay {
-	position: absolute;
-	inset: 0;
-	z-index: 2;
-	background: var(--fundo-ffffff);
-	display: flex;
-	flex-direction: column;
+	z-index: 70;
+}
+.crm-filter-overlay {
+	width: min(560px, 100%);
+	max-width: none;
 }
 .crm-filter-overlay header,
 .crm-filter-overlay footer {
@@ -1135,6 +1142,8 @@ body {
 	margin-top: 4px;
 }
 .crm-filter-overlay header > button {
+	min-width: 44px;
+	min-height: 44px;
 	font-size: 26px;
 }
 .crm-filter-overlay footer {
@@ -1150,6 +1159,7 @@ body {
 	gap: 18px;
 	align-content: start;
 	flex: 1;
+	min-height: 0;
 }
 .crm-advanced-fields label,
 .crm-advanced-fields legend {
@@ -1165,6 +1175,10 @@ body {
 .crm-range {
 	display: flex;
 	gap: 6px;
+}
+/* O período do Arquivo tem um seletor e duas datas: não cabe em meia largura. */
+.crm-periodo-filtro {
+	grid-column: 1/-1;
 }
 .crm-features-filter {
 	grid-column: 1/-1;
@@ -1637,12 +1651,6 @@ body {
 	.crm-catalog-wide .crm-compact-grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
-	.crm-advanced-fields {
-		grid-template-columns: 1fr;
-	}
-	.crm-features-filter {
-		grid-template-columns: 1fr;
-	}
 	.crm-detail-columns {
 		grid-template-columns: 1fr;
 	}
@@ -1709,8 +1717,9 @@ body {
 		margin-top: 8px;
 		font-size: 10px;
 	}
-	.crm-advanced-fields {
-		grid-template-columns: 1fr 1fr;
+	.crm-filter-overlay {
+		width: 100%;
+		border-left: 0;
 	}
 	.crm-filter-overlay header,
 	.crm-filter-overlay footer {
@@ -1723,8 +1732,11 @@ body {
 		padding: 12px;
 		gap: 12px;
 	}
-	.crm-features-filter {
-		grid-template-columns: 1fr 1fr;
+	.crm-advanced-fields input:not([type="checkbox"]),
+	.crm-advanced-fields select,
+	.crm-features-filter label,
+	.crm-filter-overlay footer button {
+		min-height: 44px;
 	}
 	.crm-detail-facts {
 		grid-template-columns: repeat(3, 1fr);
@@ -1843,12 +1855,10 @@ body {
 .tag-full {
 	display: none;
 }
-.crm-mini-tag:hover .tag-short,
-.crm-mini-tag:focus .tag-short {
+.crm-mini-tag:hover .tag-short {
 	display: none;
 }
-.crm-mini-tag:hover .tag-full,
-.crm-mini-tag:focus .tag-full {
+.crm-mini-tag:hover .tag-full {
 	display: inline;
 }
 .crm-gallery-footer {
