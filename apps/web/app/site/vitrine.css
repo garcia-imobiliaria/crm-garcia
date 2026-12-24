@@ -414,6 +414,31 @@
 .g-detail-title .g-eyebrow {
 	margin-bottom: 0;
 }
+.g-title-aside {
+	display: grid;
+	justify-items: end;
+	gap: 14px;
+	flex-shrink: 0;
+}
+.g-title-prices {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 12px 28px;
+}
+.g-title-prices p {
+	display: grid;
+	gap: 3px;
+}
+.g-title-prices span {
+	font-size: 12px;
+	color: #5e6a5f;
+}
+.g-title-prices strong {
+	color: var(--g-ink);
+	font-size: 27px;
+	white-space: nowrap;
+}
 .g-gallery {
 	height: 530px;
 	position: relative;
@@ -725,8 +750,12 @@
 	.g-detail-title h1 {
 		font-size: 32px;
 	}
-	.g-detail-title > .g-button {
-		margin-top: 20px;
+	.g-title-aside {
+		justify-items: start;
+		margin-top: 16px;
+	}
+	.g-title-prices {
+		justify-content: flex-start;
 	}
 	.g-gallery {
 		height: 310px;
