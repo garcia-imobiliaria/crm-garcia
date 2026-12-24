@@ -1,3 +1,5 @@
+import { LEASE_INDEXES } from "@crm/shared";
+
 import { mascaraTelefone } from "./contato";
 import { ajustarNacionalidade } from "./nacionalidade";
 
@@ -7,20 +9,27 @@ import type { AgreementParty, ContactDetail, LeaseData } from "@crm/shared";
 export { LEASE_INDEXES as INDICES } from "@crm/shared";
 
 /**
- * Aviso para um índice que não chega ao documento gerado (`minutaLocacao.ts` do domínio): com
- * "Todos" e com "Sem reajuste" o texto do modelo é mantido.
+ * O que o contrato vai dizer quando a escolha não é um índice só (`minutaLocacao.ts` do domínio).
  *
  * @param indice - Índice escolhido no formulário.
  *
- * @returns O aviso, ou null quando o documento sai com o índice escolhido.
+ * @returns A explicação, ou null quando o documento sai só com o índice escolhido.
  */
-export function avisoDoIndice(indice: string): string | null {
-	if (indice === "Todos")
-		return "O contrato sairá sem índice definido: o texto do modelo, “(IGPM ou IGP ou IPC, etc.)”, será mantido.";
-	if (indice === "Sem reajuste")
-		return "O contrato ainda sairá com a cláusula de reajuste anual do modelo. Revise o texto antes de assinar.";
-	return null;
-}
+export const explicacaoDoIndice = (indice: string): string | null =>
+	indice === "Todos" ?
+		"O contrato aceitará qualquer índice (IGPM, IGP, IPC etc.) ou a livre negociação pelo preço de mercado."
+	:	null;
+
+/**
+ * Índice com que o formulário abre: o gravado, ou vazio, para escolher de novo, quando a opção não
+ * existe mais ("Sem reajuste").
+ *
+ * @param indice - Índice gravado.
+ *
+ * @returns O índice, ou vazio.
+ */
+export const indiceEscolhido = (indice: string): string =>
+	LEASE_INDEXES.find((opcao) => opcao === indice) ?? "";
 
 /** Estados civis do formulário: valor guardado e texto exibido (a API ajusta o gênero). */
 export const ESTADOS_CIVIS = [

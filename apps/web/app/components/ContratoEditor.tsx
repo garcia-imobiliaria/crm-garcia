@@ -20,6 +20,7 @@ import {
 	dataBR,
 	dataISO,
 	hoje,
+	indiceEscolhido,
 	INDICES,
 	mascaraData,
 	moeda,
@@ -31,7 +32,7 @@ import {
 } from "@/lib/contrato";
 import { pagamentoNoMes } from "@/lib/contratos-painel";
 
-import AvisoIndice from "./AvisoIndice";
+import ExplicacaoIndice from "./ExplicacaoIndice";
 import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
@@ -132,7 +133,7 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 				) ?? "");
 		return {
 			...base,
-			...(completo ? dados : {}),
+			...(completo ? { ...dados, indice_reajuste: indiceEscolhido(dados.indice_reajuste) } : {}),
 			administracao_valor: dados.administracao_valor,
 			titulo: dados.titulo,
 			imovel_id: dados.imovel_id,
@@ -160,6 +161,7 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 	if (salvo)
 		return {
 			...salvo,
+			indice_reajuste: indiceEscolhido(salvo.indice_reajuste),
 			dia_pagamento: salvo.dia_pagamento ?? Number(salvo.vencimento.slice(-2)),
 			com_administracao: !!salvo.com_administracao,
 			descricao_imovel: salvo.descricao_imovel,
@@ -178,7 +180,7 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 		uso: "Residencial",
 		encargos: "",
 		pagamento: "boleto",
-		indice_reajuste: config.indice_reajuste,
+		indice_reajuste: indiceEscolhido(config.indice_reajuste),
 		garantia_descricao: "",
 		garantia_valor: "",
 		clausula_garantia: "",
@@ -775,10 +777,11 @@ export default function ContratoEditor({
 										<span>Índice de reajuste {aviso("indice_reajuste")}</span>
 										<select
 											aria-invalid={!!invalidos.indice_reajuste}
-											aria-describedby="contrato-aviso-indice"
+											aria-describedby="contrato-explicacao-indice"
 											value={formulario.indice_reajuste}
 											onChange={(evento) => mudar("indice_reajuste", evento.target.value)}
 										>
+											{!formulario.indice_reajuste && <option value="">Selecione</option>}
 											{INDICES.map((indice) => (
 												<option key={indice}>{indice}</option>
 											))}
@@ -786,7 +789,10 @@ export default function ContratoEditor({
 									</label>
 									{/* O CRM não gera o documento de um contrato externo. */}
 									{!externo && (
-										<AvisoIndice id="contrato-aviso-indice" indice={formulario.indice_reajuste} />
+										<ExplicacaoIndice
+											id="contrato-explicacao-indice"
+											indice={formulario.indice_reajuste}
+										/>
 									)}
 								</div>
 								<label className="crm-field">

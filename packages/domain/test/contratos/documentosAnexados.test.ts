@@ -64,6 +64,7 @@ test("configuração padrão: índice, prazo, percentuais e as três cláusulas"
 	expect(validarConfiguracao(ok)).toMatchObject({ prazo_meses: 30, clausula_fiador: "Fiança" });
 	for (const ruim of [
 		{ ...ok, indice_reajuste: "IGP" },
+		{ ...ok, indice_reajuste: "Sem reajuste" },
 		{ ...ok, prazo_meses: 0 },
 		{ ...ok, multa_atraso: "dois" },
 		{ ...ok, clausula_seguro: " " },

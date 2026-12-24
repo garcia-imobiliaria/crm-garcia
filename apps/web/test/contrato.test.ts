@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
 
 import {
-	avisoDoIndice,
 	dataBR,
 	dataISO,
 	estadoCivilValor,
+	explicacaoDoIndice,
+	indiceEscolhido,
 	mascaraCPF,
 	mascaraData,
 	moeda,
@@ -134,9 +135,16 @@ test("validação da locação aponta cada campo, antes de enviar", () => {
 	expect(validarLocacao(semProfissao)).toHaveProperty(["locadores.0.profissao"]);
 });
 
-test("o aviso do índice aparece só quando o documento sai sem um índice", () => {
-	expect(avisoDoIndice("Todos")).toContain("sem índice definido");
-	expect(avisoDoIndice("Sem reajuste")).toContain("cláusula de reajuste anual do modelo");
+test("só “Todos” explica o que o contrato vai dizer sobre o reajuste", () => {
+	expect(explicacaoDoIndice("Todos")).toBe(
+		"O contrato aceitará qualquer índice (IGPM, IGP, IPC etc.) ou a livre negociação pelo preço de mercado.",
+	);
 	for (const indice of ["IGP-M", "IPCA", "INPC", "IGP-DI", ""])
-		expect(avisoDoIndice(indice)).toBeNull();
+		expect(explicacaoDoIndice(indice)).toBeNull();
+});
+
+test("um índice que não existe mais precisa ser escolhido de novo", () => {
+	expect(indiceEscolhido("Sem reajuste")).toBe("");
+	expect(indiceEscolhido("Todos")).toBe("Todos");
+	expect(indiceEscolhido("IPCA")).toBe("IPCA");
 });

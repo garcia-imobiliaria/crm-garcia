@@ -2460,11 +2460,11 @@ body {
 	resize: vertical;
 	min-height: 90px;
 }
-.crm-field-warning {
+.crm-field-hint {
 	margin-top: 7px;
 	font-size: 12px;
 	line-height: 1.5;
-	color: var(--texto-865500);
+	color: var(--texto-66705f);
 }
 .crm-span-2 {
 	grid-column: span 2;
