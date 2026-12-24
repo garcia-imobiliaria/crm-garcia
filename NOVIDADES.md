@@ -4,6 +4,10 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- Os filtros **Bairro** e **Cidade** e a busca por nome em **Contatos** agora funcionam com ou sem acento: "Manaira" acha Manaíra e "Jose" acha José.
+
 ## [0.7.0] - 2026-12-24
 
 ### Painel
