@@ -6,6 +6,10 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- O CRM ficou mais protegido: outro site não consegue mais mostrar o painel dentro da página dele.
+
+### Painel
+
 - Os **Filtros avançados** de Imóveis e do Arquivo agora abrem num painel ao lado da página (no celular, na tela inteira), com o **×** e o botão **Aplicar filtros** sempre à vista.
 - Escolher a **Finalidade** nos filtros não apaga mais o que você já preencheu: tudo é aplicado junto em **Aplicar filtros**.
 - Pelo teclado, os filtros recebem o foco ao abrir, fecham com **Esc** e devolvem o foco ao botão.

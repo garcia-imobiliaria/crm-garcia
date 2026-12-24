@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { cabecalhosDaApi, cabecalhosDeIndexacao, problemasDoPainel } from "../lib/configuracao";
+import {
+	cabecalhosDaApi,
+	cabecalhosDeIndexacao,
+	cabecalhosDeSeguranca,
+	problemasDoPainel,
+} from "../lib/configuracao";
 
 /** Ambiente de produção completo e válido; cada teste remove ou troca uma variável. */
 const producao = {
@@ -66,5 +71,49 @@ describe("cabecalhosDeIndexacao", () => {
 		expect(cabecalhosDeIndexacao({ VERCEL: "1" })).toEqual([
 			{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
 		]);
+	});
+});
+
+describe("cabecalhosDeSeguranca", () => {
+	const regraDe = (source: string, env = {}) => {
+		const regra = cabecalhosDeSeguranca(env).find((item) => item.source === source);
+		return new Map(regra?.headers.map(({ key, value }) => [key, value]));
+	};
+	const observada = (env = {}) =>
+		regraDe("/:path*", env).get("Content-Security-Policy-Report-Only") ?? "";
+
+	test("nenhum site mostra o painel numa moldura; o site público só se mostra em si mesmo", () => {
+		expect(regraDe("/:path*").get("Content-Security-Policy")).toBe("frame-ancestors 'none'");
+		expect(regraDe("/site/:path*").get("Content-Security-Policy")).toBe("frame-ancestors 'self'");
+	});
+
+	test("a regra do site vem depois da geral, porque no Next a última vale", () => {
+		expect(cabecalhosDeSeguranca({}).map(({ source }) => source)).toEqual([
+			"/:path*",
+			"/site/:path*",
+		]);
+	});
+
+	test("desliga o que o sistema não usa e deixa compartilhar e copiar", () => {
+		const permissoes = regraDe("/:path*").get("Permissions-Policy");
+		expect(permissoes).toBe("camera=(), geolocation=(), microphone=(), payment=(), usb=()");
+	});
+
+	test("a política completa só observa e não envia relatos a ninguém", () => {
+		expect(observada()).toContain("default-src 'self'");
+		expect(observada()).toContain("object-src 'none'");
+		expect(observada()).not.toMatch(/report-(uri|to)/);
+	});
+
+	test("libera o Google Maps e a busca de CEP", () => {
+		expect(observada()).toMatch(/script-src [^;]*https:\/\/\*\.googleapis\.com/);
+		expect(observada()).toMatch(/connect-src [^;]*https:\/\/viacep\.com\.br/);
+	});
+
+	test("libera o Sentry só quando ele está configurado, sem expor a chave", () => {
+		const com = observada({ NEXT_PUBLIC_SENTRY_DSN: "https://chave@o1.ingest.us.sentry.io/2" });
+		expect(com).toMatch(/connect-src [^;]*https:\/\/o1\.ingest\.us\.sentry\.io/);
+		expect(com).not.toContain("chave");
+		expect(observada()).not.toContain("sentry");
 	});
 });

@@ -66,3 +66,85 @@ export function cabecalhosDeIndexacao(env: Ambiente): RegraCabecalho[] {
 	if (env.VERCEL !== "1") return [];
 	return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
 }
+
+/** Browser features the system never uses. Sharing and the clipboard are left out on purpose. */
+const RECURSOS_DESLIGADOS = ["camera", "geolocation", "microphone", "payment", "usb"];
+
+/**
+ * Where the pages may load things from. The Google part is the list its documentation gives for
+ * the Maps JavaScript API. Next's inline scripts carry no nonce, because a nonce would make every
+ * page render on request: that is why `'unsafe-inline'` is there.
+ *
+ * @param env - Environment variables; `NEXT_PUBLIC_SENTRY_DSN` allows its own server.
+ *
+ * @returns The value of the policy header.
+ */
+function politicaDeConteudo(env: Ambiente): string {
+	const google = [
+		"https://*.googleapis.com",
+		"https://*.gstatic.com",
+		"https://*.google.com",
+		"https://*.googleusercontent.com",
+	];
+	const sentry = urlHttp(env.NEXT_PUBLIC_SENTRY_DSN)?.origin;
+	const diretivas: Record<string, string[]> = {
+		"default-src": ["'self'"],
+		"base-uri": ["'self'"],
+		"object-src": ["'none'"],
+		"form-action": ["'self'"],
+		"script-src": [
+			"'self'",
+			"'unsafe-inline'",
+			"'unsafe-eval'",
+			"blob:",
+			...google,
+			"https://*.ggpht.com",
+		],
+		"style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+		"font-src": ["'self'", "https://fonts.gstatic.com"],
+		"img-src": ["'self'", "data:", "blob:", ...google, "https://*.ggpht.com"],
+		"connect-src": [
+			"'self'",
+			"data:",
+			"blob:",
+			...google,
+			"https://viacep.com.br",
+			...(sentry ? [sentry] : []),
+		],
+		"frame-src": ["https://*.google.com"],
+		"worker-src": ["'self'", "blob:"],
+	};
+	return Object.entries(diretivas)
+		.map(([nome, origens]) => [nome, ...origens].join(" "))
+		.join("; ");
+}
+
+/**
+ * Security headers of every page. No other site may show the panel inside a frame, where a click
+ * could be tricked; the public site may only frame itself. The full content policy only observes
+ * for now (#76): violations show in the browser console and are sent nowhere, because the address
+ * of a page can carry the name someone searched for.
+ *
+ * @param env - Environment variables.
+ *
+ * @returns The rules; for the same header the last one that matches wins, so the site comes last.
+ */
+export function cabecalhosDeSeguranca(env: Ambiente): RegraCabecalho[] {
+	return [
+		{
+			source: "/:path*",
+			headers: [
+				{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+				{ key: "Content-Security-Policy-Report-Only", value: politicaDeConteudo(env) },
+				{
+					key: "Permissions-Policy",
+					value: RECURSOS_DESLIGADOS.map((recurso) => `${recurso}=()`).join(", "),
+				},
+			],
+		},
+		{
+			source: "/site/:path*",
+			headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }],
+		},
+	];
+}

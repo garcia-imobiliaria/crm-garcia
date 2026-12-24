@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Security
+
+- No other site can show the panel or the public site inside a frame, and the browser features the system does not use (camera, location, microphone, payment, USB) are off. A full Content-Security-Policy is sent in report-only mode: violations show in the browser console and block nothing yet (#76).
+
 ### Changed
 
 - "Filtros avançados" (Imóveis and Arquivo) opens as a side panel over the page, full screen on a phone, with the title, "Limpar filtros" and "Aplicar filtros" always visible. It opens with the map hidden too, and no longer shows a hidden map. Finalidade now applies with the other fields, on "Aplicar filtros" (#207, #211).
