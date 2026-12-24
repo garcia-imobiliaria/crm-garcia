@@ -10,6 +10,7 @@ import {
 	buildDocumentPdf,
 	buildProperty,
 	checked,
+	cnpj,
 	cpf,
 	faker,
 	phone,
@@ -425,4 +426,52 @@ test("corretor vê contatos compartilhados e não vê os privados de outros usu�
 	await page.getByRole("searchbox", { name: "Buscar contato" }).fill(compartilhado.nome);
 	await page.getByRole("button", { name: "Filtrar" }).click();
 	await expect(page.getByText("1 contato(s) no seu acesso.")).toBeVisible();
+});
+
+test("a ficha mostra só os campos do tipo de pessoa", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const [documentoPessoa, documentoEmpresa] = [cpf(), cnpj()];
+	const criar = async (corpo: Record<string, unknown>) =>
+		checked(await gerente.post("/api/contatos", corpo), 201, contactWriteResponse).dados;
+	const pessoa = await criar({
+		nome: buildContact({ tipo_pessoa: "fisica" }).nome,
+		tipo_pessoa: "fisica",
+		cpf: documentoPessoa,
+	});
+	const empresa = await criar({
+		nome: buildContact({ tipo_pessoa: "juridica" }).nome,
+		tipo_pessoa: "juridica",
+		cnpj: documentoEmpresa,
+	});
+	await entrar(page, "gerente");
+	const informacoes = page.getByRole("region", { name: "Informações do contato" });
+
+	await page.goto(`/contatos/${pessoa.id}`);
+	await expect(informacoes.getByRole("term")).toHaveText([
+		"Pessoa",
+		"Telefone",
+		"E-mail",
+		"CPF",
+		"RG",
+		"Nacionalidade",
+		"Estado civil",
+		"Profissão",
+		"Sexo",
+		"Telefones adicionais",
+		"Endereço",
+		"Acesso",
+	]);
+
+	await page.goto(`/contatos/${empresa.id}`);
+	await expect(informacoes.getByRole("term")).toHaveText([
+		"Pessoa",
+		"Telefone",
+		"E-mail",
+		"CNPJ",
+		"Telefones adicionais",
+		"Endereço",
+		"Acesso",
+	]);
+	// Campos vazios do próprio tipo continuam ditos como vazios.
+	await expect(informacoes.getByText("Não informado", { exact: true })).toHaveCount(4);
 });

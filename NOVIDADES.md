@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Na página do contato, empresa não mostra mais campos de pessoa (CPF, RG, estado civil e outros), e pessoa não mostra CNPJ.
+
 ## [0.6.1] - 2026-12-23
 
 - Ao abrir Imóveis, a lista não some mais enquanto o mapa carrega, e os mapas não piscam em branco no tema escuro.

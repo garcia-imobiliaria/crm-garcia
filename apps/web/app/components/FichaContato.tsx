@@ -66,6 +66,7 @@ export default function FichaContato({
 		[papel, setPapel] = useState("inquilino"),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
+	const empresa = contato?.tipo_pessoa === "juridica";
 	const recarregar = () => {
 		if (onRefresh) onRefresh();
 		else router.refresh();
@@ -160,19 +161,23 @@ export default function FichaContato({
 							<h2 id={idInformacoes}>Informações do contato</h2>
 							<dl className="crm-unit-info crm-contact-info">
 								{[
-									["Pessoa", contato.tipo_pessoa === "juridica" ? "Jurídica" : "Física"],
+									["Pessoa", empresa ? "Jurídica" : "Física"],
 									["Telefone", telefoneExibicao(contato.telefone)],
 									["E-mail", contato.email],
-									["CPF", contato.cpf],
-									["CNPJ", contato.cnpj],
-									[
-										"RG",
-										contato.rg && [contato.rg, contato.orgao_expedidor].filter(Boolean).join(" "),
-									],
-									["Nacionalidade", contato.nacionalidade],
-									["Estado civil", contato.estado_civil],
-									["Profissão", contato.profissao],
-									["Sexo", contato.sexo ? SEXOS[contato.sexo] : null],
+									...(empresa ?
+										[["CNPJ", contato.cnpj]]
+									:	[
+											["CPF", contato.cpf],
+											[
+												"RG",
+												contato.rg &&
+													[contato.rg, contato.orgao_expedidor].filter(Boolean).join(" "),
+											],
+											["Nacionalidade", contato.nacionalidade],
+											["Estado civil", contato.estado_civil],
+											["Profissão", contato.profissao],
+											["Sexo", contato.sexo ? SEXOS[contato.sexo] : null],
+										]),
 									[
 										"Telefones adicionais",
 										(contato.telefones ?? [])
@@ -199,7 +204,7 @@ export default function FichaContato({
 						<FichaCadastralContato
 							key={`ficha-${contato.id}`}
 							contatoId={contato.id}
-							empresa={contato.tipo_pessoa === "juridica"}
+							empresa={empresa}
 						/>
 						<section className="crm-sheet">
 							<h2>Imóveis vinculados</h2>
