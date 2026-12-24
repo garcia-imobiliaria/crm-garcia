@@ -27,6 +27,7 @@ export const ROTULOS: Record<string, string> = {
 	status: "Status",
 	finalidade: "Finalidade",
 	localizacao: "Localização",
+	no_site: "No site",
 	...Object.fromEntries(BOOLEANOS),
 	...Object.fromEntries(MINIMOS.map(([campo, rotulo]) => [`${campo}_min`, `${rotulo} mín.`])),
 	...Object.fromEntries(

@@ -241,3 +241,103 @@ test("se a página do imóvel falha, tentar de novo o busca outra vez", async ({
 	await expect(page.getByText(`CÓD. ${presente(dados.codigo_referencia)}`)).toBeVisible();
 	await expect(erro).toBeHidden();
 });
+
+for (const tela of [
+	{ width: 1280, height: 800 },
+	{ width: 390, height: 844 },
+])
+	test(`o cliente vê os preços antes das fotos, sem rolar, em ${String(tela.width)} px`, async ({
+		page,
+		api,
+	}) => {
+		const gerente = await api.como("gerente");
+		const { dados } = checked(
+			await gerente.post("/api/imoveis", {
+				...buildProperty({
+					finalidade: "venda_aluguel",
+					valor_venda: 620_000,
+					valor_aluguel: 2_800,
+					mostrar_valor_site: true,
+				}),
+				publicado_site: true,
+			}),
+			201,
+			propertyCreatedResponse,
+		);
+		expect(
+			(await gerente.upload(`/api/imoveis/${dados.id}/fotos`, png(), "image/png")).status,
+		).toBe(201);
+		await page.setViewportSize(tela);
+		await page.goto(`/site/imovel/${dados.id}`);
+
+		const preco = page.getByRole("group", { name: "Preço" });
+		await expect(preco.getByText(/^R\$\s620\.000$/)).toBeInViewport({ ratio: 1 });
+		await expect(preco.getByText(/^R\$\s2\.800$/)).toBeInViewport({ ratio: 1 });
+		const fundoDoPreco = await preco.boundingBox();
+		const fotos = await page.getByRole("img", { name: /— foto 1$/ }).boundingBox();
+		if (!fundoDoPreco || !fotos) throw new Error("preço ou foto fora da página");
+		expect(fundoDoPreco.y + fundoDoPreco.height).toBeLessThanOrEqual(fotos.y);
+	});
+
+test("preço oculto ou não informado aparece como Sob consulta, sem o valor na página", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const oculto = checked(
+		await gerente.post("/api/imoveis", {
+			...buildProperty({
+				finalidade: "venda",
+				valor_venda: 731_000,
+				valor_condominio: 0,
+				mostrar_valor_site: false,
+			}),
+			publicado_site: true,
+		}),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	// Só temporada: o topo não fica sem resposta sobre o preço.
+	const temporada = checked(
+		await gerente.post("/api/imoveis", {
+			...buildProperty({ finalidade: "temporada", valor_temporada: 350 }),
+			publicado_site: true,
+		}),
+		201,
+		propertyCreatedResponse,
+	).dados;
+
+	for (const { id } of [oculto, temporada]) {
+		await page.goto(`/site/imovel/${id}`);
+		await expect(
+			page.getByRole("group", { name: "Preço" }).getByText("Sob consulta"),
+		).toBeVisible();
+	}
+	await page.goto(`/site/imovel/${oculto.id}`);
+	expect(await page.content()).not.toMatch(/731[.,]?000/);
+});
+
+test("a prévia do link traz o tipo, os quartos e o lugar, sem preço", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const { dados } = checked(
+		await gerente.post("/api/imoveis", {
+			...buildProperty({
+				tipo_imovel: "sala_comercial",
+				finalidade: "venda",
+				valor_venda: 480_000,
+				mostrar_valor_site: true,
+				quartos: 1,
+				bairro: "Tambaú",
+				cidade: "João Pessoa",
+			}),
+			publicado_site: true,
+		}),
+		201,
+		propertyCreatedResponse,
+	);
+	await page.goto(`/site/imovel/${dados.id}`);
+	const previa =
+		"Sala comercial com 1 quarto em Tambaú, João Pessoa. Conheça os detalhes e fale com a Garcia.";
+	for (const meta of ['meta[name="description"]', 'meta[property="og:description"]'])
+		await expect(page.locator(meta)).toHaveAttribute("content", previa);
+});

@@ -1,4 +1,5 @@
 import { colunaSemAcento, semAcento } from "../comum/acentos";
+import { ELEGIVEL } from "../vitrine/repositorio";
 
 import { FINALIDADES, STATUS } from "./validacaoImovel";
 
@@ -165,6 +166,11 @@ function construirFiltros(query: ConsultaImoveis, localizacaoExata = true, histo
 		if (valor && !["true", "false"].includes(valor)) erros.push(`Filtro ${campo} inválido.`);
 		else if (valor) adicionar(`i.${campo} = ?`, valor === "true");
 	}
+	// Os registros do Arquivo são retratos de negócios: não estão no site.
+	const noSite = historico ? "" : texto("no_site");
+	if (noSite && !["true", "false"].includes(noSite)) erros.push("Filtro no_site inválido.");
+	// `IS NOT TRUE` é o complemento exato: inclui as linhas em que a regra dá nulo.
+	else if (noSite) condicoes.push(`(${ELEGIVEL}) IS ${noSite === "true" ? "TRUE" : "NOT TRUE"}`);
 	const localizacao = texto("localizacao");
 	const localizado = "(i.latitude BETWEEN -90 AND 90 AND i.longitude BETWEEN -180 AND 180) IS TRUE";
 	if (localizacao && !["com", "sem"].includes(localizacao))

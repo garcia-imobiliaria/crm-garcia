@@ -415,7 +415,7 @@ export default function CatalogoImoveis({
 												⌂<small>Sem foto</small>
 											</div>
 										}
-										<TagsImovel imovel={item} />
+										<TagsImovel imovel={item} mostrarNoSite={!arquivo} />
 										{arquivo && (
 											<span className="crm-registro-origem">
 												{"registro_atual" in item && item.registro_atual ?
@@ -558,6 +558,18 @@ export default function CatalogoImoveis({
 									catalogo.tipos.map((tipo) => [tipo.valor, tipo.valor.replaceAll("_", " ")]),
 								],
 								["status", "Status", Object.entries(STATUS)],
+								...(arquivo ?
+									[]
+								:	[
+										[
+											"no_site",
+											"No site",
+											[
+												["true", "Sim"],
+												["false", "Não"],
+											],
+										],
+									]),
 								[
 									"finalidade",
 									"Finalidade",

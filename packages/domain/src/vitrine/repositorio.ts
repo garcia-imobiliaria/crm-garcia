@@ -5,8 +5,11 @@ import { colunaSemAcento } from "../comum/acentos";
 
 import type { Executor, Imovel } from "../comum/tipos";
 
-/** Condição dos imóveis que a vitrine mostra. */
-const ELEGIVEL =
+/**
+ * Condição dos imóveis que a vitrine mostra, sobre `imoveis i`: a regra de "no site", que o filtro
+ * do catálogo também usa. No painel, `apps/web/lib/publicacao.ts`.
+ */
+export const ELEGIVEL =
 	"i.publicado_site=TRUE AND i.ativo IS DISTINCT FROM FALSE AND i.status IN ('disponivel','reservado')";
 
 /** Linha da vitrine: o imóvel com as URLs das fotos e os nomes das características. */

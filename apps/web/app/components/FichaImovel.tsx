@@ -9,9 +9,11 @@ import { enviarApi } from "@/lib/api-client";
 import { endereco, tituloImovel } from "@/lib/apresentacao-imovel";
 import { contagemExibida } from "@/lib/contagem";
 import { formatarValor, textoDaArea } from "@/lib/formatacao";
+import { estaNoSite } from "@/lib/publicacao";
 
 import CanalIcone from "./CanalIcone";
 import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
+import CompartilharImovel from "./CompartilharImovel";
 import DocumentosImovel from "./DocumentosImovel";
 import ExcluirImovel from "./ExcluirImovel";
 import GaleriaVisual from "./GaleriaVisual";
@@ -176,6 +178,11 @@ export default function FichaImovel({
 							.join(" · ")}
 					</p>
 				</div>
+				{estaNoSite(imovelAtual) && (
+					<div className="crm-compartilhar">
+						<CompartilharImovel imovel={imovelAtual} className="crm-primary" />
+					</div>
+				)}
 			</div>
 			<div className="crm-detail-facts">
 				{(/terreno|lote/i.test(imovelAtual.tipo_imovel || "") ?
@@ -435,7 +442,7 @@ export default function FichaImovel({
 							:	"Não informada"}
 						</p>
 					</section>
-					<LinkPublicoImovel imovel={imovelAtual} />
+					<LinkPublicoImovel imovel={imovelAtual} podePublicar={podeEditar} />
 					<section className="crm-sheet">
 						<h2>Corretor responsável / Captador</h2>
 						<dl className="crm-unit-info">

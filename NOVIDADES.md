@@ -12,6 +12,13 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - Os filtros **Bairro** e **Cidade** e a busca por nome em **Contatos** agora funcionam com ou sem acento: "Manaira" acha Manaíra e "Jose" acha José.
 - No contrato de locação, a opção **Sem reajuste** saiu, e **Todos** agora explica o que o contrato vai dizer. Contratos já salvos não mudam.
 - O perfil **Financeiro** não aparece mais ao criar um usuário, porque ainda não há telas para ele.
+- A lista de **Imóveis** marca com **No site** o que já pode ser enviado, e os **Filtros avançados** filtram por isso. Quando um imóvel não está no site, a ficha diz por quê e a quem pedir.
+- A ficha de um imóvel que está no site ganhou o botão **Compartilhar**, perto do título: no celular ele abre o compartilhamento do aparelho; no computador, oferece **WhatsApp** e **Copiar link**.
+
+### Site
+
+- Na página do imóvel, o preço agora aparece ao lado do título, antes das fotos.
+- A prévia do link enviado mostra o tipo, os quartos, o bairro e a cidade, sem o preço.
 
 ## [0.7.0] - 2026-12-24
 

@@ -5,6 +5,7 @@ import { showcaseDetailResponse } from "@crm/shared";
 
 import { contagemExibida } from "@/lib/contagem";
 import { formatarArea } from "@/lib/formatacao";
+import { descricaoDaPrevia } from "@/lib/previa-imovel";
 import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
 
 import Galeria from "../../Galeria";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 	if (!resposta) return { title: "Imóvel", description: "Imóvel indisponível" };
 	const imovel = resposta.dados;
 	const titulo = imovel.titulo || "Imóvel";
-	const descricao = `${imovel.tipo_imovel} em ${imovel.bairro || ""}, ${imovel.cidade || "Paraíba"}. Conheça os detalhes e fale com a Garcia.`;
+	const descricao = descricaoDaPrevia(imovel);
 	return {
 		title: titulo,
 		description: descricao,
@@ -51,6 +52,14 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 	if (!resposta) notFound();
 	const imovel = resposta.dados;
 	const titulo = imovel.titulo || `${imovel.tipo_imovel} · ${imovel.codigo_referencia}`;
+	// Um preço oculto chega nulo da API, como o não informado.
+	const precos = (["venda", "aluguel"] as const)
+		.filter((finalidade) => imovel.finalidade.includes(finalidade))
+		.map((finalidade) => ({
+			finalidade,
+			rotulo: finalidade === "venda" ? "Valor de venda" : "Aluguel mensal",
+			valor: imovel[`valor_${finalidade}`] ? moeda(imovel[`valor_${finalidade}`]) : "Sob consulta",
+		}));
 	return (
 		<main id="conteudo" className="g-detail">
 			<Link href="/site#imoveis" className="g-back">
@@ -64,16 +73,31 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 					<h1>{titulo}</h1>
 					<p>{[imovel.bairro, imovel.cidade, imovel.estado].filter(Boolean).join(" · ")}</p>
 				</div>
-				<a
-					className="g-button"
-					href={contato(
-						`Olá! Tenho interesse no imóvel ${imovel.codigo_referencia}: ${titulo}. Gostaria de mais informações e de agendar uma visita.`,
-					)}
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					Tenho interesse ↗
-				</a>
+				<div className="g-title-aside">
+					<div className="g-title-prices" role="group" aria-label="Preço">
+						{precos.length ?
+							precos.map(({ finalidade, rotulo, valor }) => (
+								<p key={finalidade}>
+									<span>{rotulo}</span>
+									<strong>{valor}</strong>
+								</p>
+							))
+						:	<p>
+								<strong>Sob consulta</strong>
+							</p>
+						}
+					</div>
+					<a
+						className="g-button"
+						href={contato(
+							`Olá! Tenho interesse no imóvel ${imovel.codigo_referencia}: ${titulo}. Gostaria de mais informações e de agendar uma visita.`,
+						)}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						Tenho interesse ↗
+					</a>
+				</div>
 			</div>
 			<Galeria fotos={imovel.fotos} titulo={titulo} />
 			<div className="g-detail-columns">
@@ -120,18 +144,12 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 				</article>
 				<aside className="g-interest">
 					<span className="g-eyebrow">SEU PRÓXIMO ENDEREÇO</span>
-					{(["venda", "aluguel"] as const)
-						.filter((finalidade) => imovel.finalidade.includes(finalidade))
-						.map((finalidade) => (
-							<div className="g-detail-price" key={finalidade}>
-								<span>{finalidade === "venda" ? "Valor de venda" : "Aluguel mensal"}</span>
-								<strong>
-									{imovel[`valor_${finalidade}`] ?
-										moeda(imovel[`valor_${finalidade}`])
-									:	"Sob consulta"}
-								</strong>
-							</div>
-						))}
+					{precos.map(({ finalidade, rotulo, valor }) => (
+						<div className="g-detail-price" key={finalidade}>
+							<span>{rotulo}</span>
+							<strong>{valor}</strong>
+						</div>
+					))}
 					{Number(imovel.valor_condominio) > 0 && (
 						<p>
 							Condomínio <b>{moeda(imovel.valor_condominio)}</b>
