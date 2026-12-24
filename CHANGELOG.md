@@ -7,9 +7,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Changed
 
 - "Filtros avançados" (Imóveis and Arquivo) opens as a side panel over the page, full screen on a phone, with the title, "Limpar filtros" and "Aplicar filtros" always visible. It opens with the map hidden too, and no longer shows a hidden map. Finalidade now applies with the other fields, on "Aplicar filtros" (#207, #211).
+- "Todos" under "Índice de reajuste" now says what the contract will state: any index, or free negotiation at the market price (#93).
+- The Financeiro role is no longer offered when creating or editing a user, unless the account already has it: there is nothing for it to see yet (#96).
+
+### Removed
+
+- The "Sem reajuste" index, for new rental contracts and in Configuração padrão. Contracts saved with it open and download as before; saving a new version asks for another index (#93).
 
 ### Fixed
 
+- The Bairro and Cidade filters (Imóveis and Arquivo) and the name search in Contatos ignore accents: "Manaira" finds Manaíra and "Jose" finds José (#206).
 - Choosing Finalidade in the advanced filters no longer erases what was typed in the other fields (#207).
 - "Limpar filtros" also clears what was typed and not applied yet.
 - The panel's "×" closes it instead of putting the map in full screen (#211).

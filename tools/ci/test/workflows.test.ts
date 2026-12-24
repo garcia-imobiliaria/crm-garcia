@@ -138,6 +138,7 @@ describe("ci.yml stages", () => {
 	test("pulls every service and container image from outside Docker Hub", () => {
 		// Docker Hub refused the runners' pulls (unauthorized, then too many failed logins) on
 		// 2026-12-16, failing CI before any test ran. An image name with no registry host is Docker Hub.
+		// ECR Public refused them three times on 2026-12-24 ("toomanyrequests: Data limit exceeded").
 		for (const arquivo of [".github/workflows/ci.yml", ".github/workflows/nightly.yml"]) {
 			const raw = text(arquivo);
 			const imagens = [
@@ -147,8 +148,11 @@ describe("ci.yml stages", () => {
 				),
 			];
 			expect(imagens.length, arquivo).toBeGreaterThan(0);
-			for (const imagem of imagens)
-				expect(imagem?.split("/")[0], `${arquivo}: ${String(imagem)}`).toMatch(/\./);
+			for (const imagem of imagens) {
+				const registro = imagem?.split("/")[0];
+				expect(registro, `${arquivo}: ${String(imagem)}`).toMatch(/\./);
+				expect(registro, `${arquivo}: ${String(imagem)}`).not.toBe("public.ecr.aws");
+			}
 		}
 	});
 

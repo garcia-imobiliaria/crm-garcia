@@ -189,8 +189,9 @@ export function gerarLocacao(dados: LeaseData): ConteudoDocumento {
 			const consumo = inclusos.length > 0 ? ` (${inclusos.join(" e ")})` : "";
 			conteudo = `Como aluguel mensal, a LOCATÁRIA se obrigará a pagar, no dia ${String(dados.dia_pagamento ?? Number(dados.vencimento.slice(-2)))} de todo mês mediante ${PAGAMENTOS[dados.pagamento]}, o valor de ${moeda(dados.aluguel)}, ${condominio}${consumo}. Caso o condomínio sofra algum reajuste, o valor será repassado a LOCATÁRIA.`;
 		}
-		// O índice escolhido substitui a lista de exemplos do modelo. "Sem reajuste" mantém o texto
-		// original até a imobiliária definir a redação.
+		// O índice escolhido substitui a lista de exemplos do modelo. "Todos" mantém a lista: qualquer
+		// índice vale, como o proprietário acordar com o inquilino. "Sem reajuste" só existe em versões
+		// antigas, que continuam saindo como foram geradas.
 		if (dados.indice_reajuste !== "Sem reajuste" && dados.indice_reajuste !== "Todos")
 			conteudo = conteudo.replace("(IGPM ou IGP ou IPC, etc.)", dados.indice_reajuste);
 		if (dados.padroes.multa_atraso)

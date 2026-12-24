@@ -60,7 +60,6 @@ export default function UsuarioForm() {
 					<option value="corretor">Corretor</option>
 					<option value="gerente">Gerente</option>
 					<option value="marketing">Marketing</option>
-					<option value="financeiro">Financeiro</option>
 					<option value="administrador">Administrador</option>
 				</select>
 			</label>

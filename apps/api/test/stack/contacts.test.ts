@@ -476,6 +476,26 @@ test("a busca encontra o contato pelo CPF ou CNPJ, com ou sem pontuação, respe
 	expect(await buscar("gerente", reservado.cpf ?? "")).toContain(reservado.id);
 });
 
+test("a busca encontra o contato pelo nome com ou sem acento, respeitando o acesso", async () => {
+	const contato = await criarContato("gerente", {
+		nome: "José Araújo Conceição Muñoz QA",
+		privado: false,
+	});
+	const reservado = await criarContato("gerente", { nome: "José Araújo Reservado QA" });
+	const buscar = async (perfil: "gerente" | "corretor", termo: string) =>
+		checked(
+			await como(perfil).get(`/api/contatos?busca=${encodeURIComponent(termo)}`),
+			200,
+			contactListResponse,
+		).dados.map((encontrado) => encontrado.id);
+
+	for (const termo of ["Jose Araujo Conceicao", "JOSÉ ARAÚJO CONCEIÇÃO", "Araujo Conceicao Munoz"])
+		expect(await buscar("gerente", termo), termo).toContain(contato.id);
+	expect(await buscar("gerente", "Josefa Araujo Conceicao")).not.toContain(contato.id);
+	expect(await buscar("corretor", "Jose Araujo Conceicao")).toContain(contato.id);
+	expect(await buscar("corretor", "Jose Araujo Reservado")).not.toContain(reservado.id);
+});
+
 test("contatos completos rejeitam dados inválidos", async () => {
 	const gerente = como("gerente");
 	const idMarketing = await idDe("marketing");

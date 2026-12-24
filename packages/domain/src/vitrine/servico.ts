@@ -1,6 +1,7 @@
 // Vitrine pública: busca e ficha dos imóveis publicados, sem dados privados nem endereço exato
 // (a localização sai como região aproximada).
 import * as armazenamento from "../armazenamento/servico";
+import { semAcento } from "../comum/acentos";
 import { conexaoPadrao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
 import { campoDe } from "../comum/registro";
@@ -39,15 +40,6 @@ const CAMPOS = [
 
 /** Filtros aceitos na URL da vitrine. */
 const FILTROS = ["busca", "finalidade", "tipo", "quartos", "max", "page", "regiao"];
-
-/**
- * Texto sem acento e em minúsculas, como a busca o compara.
- *
- * @param texto - Texto recebido.
- *
- * @returns O texto normalizado.
- */
-const semAcento = (texto: string) => texto.normalize("NFD").replaceAll(/[̀-ͯ]/g, "").toLowerCase();
 
 /**
  * Reduz o imóvel aos campos que a vitrine pode expor. Preços ocultos saem nulos; fotos locais

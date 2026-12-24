@@ -7,8 +7,9 @@ import { useState } from "react";
 import { agreementSettingsResponse, LEASE_INDEXES } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
+import { indiceEscolhido } from "@/lib/contrato";
 
-import AvisoIndice from "./AvisoIndice";
+import ExplicacaoIndice from "./ExplicacaoIndice";
 import { mensagemDeErro } from "./tipos";
 
 import type { AgreementSettings, AgreementSettingsData } from "@crm/shared";
@@ -98,19 +99,23 @@ export default function ConfiguracaoContrato({
 							<label className="crm-field">
 								Índice de reajuste
 								<select
-									value={dados.indice_reajuste}
-									aria-describedby="configuracao-aviso-indice"
+									value={indiceEscolhido(dados.indice_reajuste)}
+									aria-describedby="configuracao-explicacao-indice"
 									onChange={(evento) => {
 										const indice = LEASE_INDEXES.find((opcao) => opcao === evento.target.value);
 										if (indice) setDados((atual) => ({ ...atual, indice_reajuste: indice }));
 									}}
 								>
+									{!indiceEscolhido(dados.indice_reajuste) && <option value="">Selecione</option>}
 									{LEASE_INDEXES.map((indice) => (
 										<option key={indice}>{indice}</option>
 									))}
 								</select>
 							</label>
-							<AvisoIndice id="configuracao-aviso-indice" indice={dados.indice_reajuste} />
+							<ExplicacaoIndice
+								id="configuracao-explicacao-indice"
+								indice={dados.indice_reajuste}
+							/>
 						</div>
 						{NUMEROS.map(([campo, rotulo]) => (
 							<label className="crm-field" key={campo}>

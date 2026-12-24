@@ -125,7 +125,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `gerente` | manager | Management: approves requests, closes deals, deletes agreements. | `PERFIS` |
 | `corretor` | broker; agent (`packages/testing`) | Sales staff; sees own and shared properties. | `PERFIS` |
 | `marketing` | marketing | Manages property photos; sees properties without private data. | `PERFIS` |
-| `financeiro` | finance | Finance staff role; no API route grants it access yet. | `PERFIS` |
+| `financeiro` | finance | Finance staff role, on standby: no API route grants it access yet and the panel does not offer it for new accounts. | `PERFIS` |
 | `gestao` | management | `administrador` and `gerente` together. | `domain/acesso/acessoImoveis.ts`, `/administracao` |
 | `acesso` | visibility | Rules for which properties and contacts a user may see. | `domain/acesso/` |
 | `permissao` (`exigirPerfil`, `ErroPermissao`) | permission | The `perfil`s allowed to run a domain operation; any other `perfil` is refused with 403 before the input is read. | `domain/acesso/perfis.ts` |
@@ -204,7 +204,7 @@ Values are exact, as in the Drizzle schema (`check`) or the shared contracts. Se
 - **Agreement `garantia`** (`LEASE_GUARANTEES`, not checked): `fiador`, `seguro`, `caucao`.
 - **Agreement `pagamento`** (`LEASE_PAYMENTS`, not checked): `dinheiro`, `pix`, `cheque`, `boleto`, `transferencia`.
 - **Agreement `repasse_metodo`** (`ADMINISTRATION_PAYMENTS`, not checked): `transferencia`, `pix`, `dinheiro`, `cheque`, `boleto`.
-- **Agreement `indice_reajuste`** (`LEASE_INDEXES`, not checked): `Todos`, `IGP-M`, `IPCA`, `INPC`, `IGP-DI`, `Sem reajuste`; `Todos` (the settings default) keeps the model's list of indexes.
+- **Agreement `indice_reajuste`** (`LEASE_INDEXES`, not checked): `Todos`, `IGP-M`, `IPCA`, `INPC`, `IGP-DI`; `Todos` (the settings default) keeps the model's text: any index, or free negotiation at the market price, as landlord and tenant agree. `Sem reajuste` survives only in agreements saved before 2026-12-24.
 - **Agreement party `tratamento`** (`agreementTreatmentSchema`, not checked): `masculino`, `feminino`, `""`.
 - **`contrato_documentos.categoria`** (`AGREEMENT_DOCUMENT_CATEGORIES`): `contrato`, `administracao`, `vistoria_entrada`, `vistoria_saida`.
 - **`contrato_documentos.mime`** (`AGREEMENT_DOCUMENT_TYPES`): `application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`.
