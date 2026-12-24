@@ -60,6 +60,30 @@ function DropdownMenuContent({
 }
 
 /**
+ * One action of the menu.
+ *
+ * @param props - Props of the underlying element.
+ * @param props.className - Extra classes.
+ *
+ * @returns The rendered element.
+ */
+function DropdownMenuItem({
+	className,
+	...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Item>) {
+	return (
+		<DropdownMenuPrimitive.Item
+			data-slot="dropdown-menu-item"
+			className={juntarClasses(
+				"relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground max-md:min-h-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+				className,
+			)}
+			{...props}
+		/>
+	);
+}
+
+/**
  * Heading of a set of items.
  *
  * @param props - Props of the underlying element.
@@ -151,6 +175,7 @@ export {
 	DropdownMenu,
 	DropdownMenuTrigger,
 	DropdownMenuContent,
+	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,

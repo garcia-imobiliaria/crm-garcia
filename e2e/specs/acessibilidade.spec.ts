@@ -259,3 +259,21 @@ test("listagem com o aviso de falta de permissão", async ({ page }) => {
 	).toBeVisible();
 	await expectAccessible(page);
 });
+
+// Também no projeto `escuro`.
+test("painel: menu Compartilhar aberto", async ({ page, api }) => {
+	const gerente = await api.como("gerente");
+	const { dados } = checked(
+		await gerente.post(
+			"/api/imoveis",
+			buildProperty({ status: "disponivel", publicado_site: true }),
+		),
+		201,
+		propertyCreatedResponse,
+	);
+	await entrar(page, "gerente");
+	await page.goto(`/imovel/${dados.id}`);
+	await page.getByRole("button", { name: "Compartilhar" }).first().click();
+	await expect(page.getByRole("menu", { name: "Compartilhar" })).toBeVisible();
+	await expectAccessible(page);
+});

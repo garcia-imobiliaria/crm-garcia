@@ -13,6 +13,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - No contrato de locação, a opção **Sem reajuste** saiu, e **Todos** agora explica o que o contrato vai dizer. Contratos já salvos não mudam.
 - O perfil **Financeiro** não aparece mais ao criar um usuário, porque ainda não há telas para ele.
 - A lista de **Imóveis** marca com **No site** o que já pode ser enviado, e os **Filtros avançados** filtram por isso. Quando um imóvel não está no site, a ficha diz por quê e a quem pedir.
+- A ficha de um imóvel que está no site ganhou o botão **Compartilhar**, perto do título: no celular ele abre o compartilhamento do aparelho; no computador, oferece **WhatsApp** e **Copiar link**.
 
 ### Site
 

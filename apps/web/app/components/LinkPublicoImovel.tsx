@@ -1,13 +1,11 @@
-"use client";
-
-import { useState } from "react";
-
 import { motivosForaDoSite } from "@/lib/publicacao";
+
+import CompartilharImovel from "./CompartilharImovel";
 
 import type { Imovel } from "@/lib/tipos";
 
 /**
- * Public link of a property: open or copy it when the property is on the site; otherwise, why it
+ * Public link of a property: open or share it when the property is on the site; otherwise, why it
  * cannot be sent and who to ask.
  *
  * @param props - Component props.
@@ -20,23 +18,12 @@ export default function LinkPublicoImovel({
 	imovel,
 	podePublicar,
 }: {
-	imovel: Imovel;
+	imovel: Imovel & { id: string };
 	podePublicar: boolean;
 }) {
-	const [mensagem, setMensagem] = useState("");
 	const motivos = motivosForaDoSite(imovel);
 	const base = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
 	const caminho = `${base}/site/imovel/${imovel.id}`;
-	async function copiar() {
-		try {
-			await navigator.clipboard.writeText(new URL(caminho, window.location.origin).href);
-			setMensagem("Link copiado!");
-		} catch {
-			setMensagem(
-				"Não foi possível copiar automaticamente. Copie o endereço pelo link “Abrir no site”.",
-			);
-		}
-	}
 	return (
 		<section className="crm-sheet crm-public-link" aria-labelledby="imovel-no-site">
 			<h2 id="imovel-no-site">Imóvel no site</h2>
@@ -47,13 +34,8 @@ export default function LinkPublicoImovel({
 						<a className="crm-primary" href={caminho} target="_blank" rel="noopener noreferrer">
 							Abrir no site ↗
 						</a>
-						<button className="crm-secondary" onClick={copiar}>
-							Copiar link
-						</button>
+						<CompartilharImovel imovel={imovel} className="crm-secondary" />
 					</div>
-					<p role="status" aria-live="polite">
-						{mensagem}
-					</p>
 					{!base && (
 						<small className="crm-muted">
 							Na versão local, o link só abre em um computador com acesso a este servidor.

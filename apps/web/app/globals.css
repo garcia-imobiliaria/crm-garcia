@@ -3769,14 +3769,31 @@ button:disabled {
 	flex-wrap: wrap;
 	margin: 14px 0;
 }
+.crm-compartilhar {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	flex-shrink: 0;
+	max-width: 300px;
+}
+@media (max-width: 767px) {
+	.crm-compartilhar {
+		align-items: flex-start;
+	}
+}
+.crm-compartilhar-aviso:not(:empty) {
+	margin-top: 8px;
+	font-size: 12px;
+}
+.crm-public-link-actions .crm-compartilhar-aviso {
+	flex-basis: 100%;
+	margin: 0;
+}
 .crm-public-link-actions a,
 .crm-public-link-actions button {
 	flex: 1;
 	text-align: center;
 	white-space: nowrap;
-}
-.crm-public-link [role="status"]:empty {
-	display: none;
 }
 
 /* Complete contacts (ported from 2bad5b9) */

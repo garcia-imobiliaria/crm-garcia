@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - The Financeiro role is no longer offered when creating or editing a user, unless the account already has it: there is nothing for it to see yet (#96).
 - The public property page shows the sale and rent prices beside the title, above the photos ("Sob consulta" when hidden or missing). The link preview names the type, bedrooms, neighbourhood and city, without the price (#208).
 - Imóveis tags the properties that are on the public site ("No site") and "Filtros avançados" filters by it. A property that is not on the site says why it cannot be sent and, to who cannot publish it, whom to ask (#210).
+- A "Compartilhar" button near the title of a property that is on the site: on a phone it opens the phone's share menu, on a computer a menu with WhatsApp and "Copiar link". It replaces "Copiar link" in "Imóvel no site" (#209).
 
 ### Removed
 
