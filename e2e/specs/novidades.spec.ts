@@ -163,7 +163,7 @@ test("só a versão mais nova começa aberta, e cada uma abre e fecha pelo títu
 }) => {
 	await entrar(page, "corretor");
 	await page.goto("/novidades");
-	await expect(page.getByRole("group")).toHaveCount(versoes.length);
+	await expect(page.getByRole("main").getByRole("group")).toHaveCount(versoes.length);
 	await expect(page.locator("main details[open]")).toHaveCount(1);
 	const antiga = bloco(page, "0.2.5");
 	await expect(antiga.getByRole("listitem")).toHaveCount(0);
@@ -183,7 +183,7 @@ test("o filtro Site mostra só as linhas do site, e o endereço guarda a escolha
 	await entrar(page, "marketing");
 	await page.goto("/novidades?area=site");
 	await expect(filtro(page, "Site")).toHaveAttribute("aria-current", "page");
-	await expect(page.getByRole("group")).toHaveCount(comSite.length);
+	await expect(page.getByRole("main").getByRole("group")).toHaveCount(comSite.length);
 	await expect(page.locator("main li")).toHaveText(linhasDaArea("site"));
 	await expect(bloco(page, comSite[0]?.versao ?? "")).toHaveJSProperty("open", true);
 	await expect(page.locator("main details[open]")).toHaveCount(1);
@@ -193,14 +193,14 @@ test("o filtro Site mostra só as linhas do site, e o endereço guarda a escolha
 	await expect(page.locator("main li")).toHaveText(linhasDaArea("painel"));
 	await filtro(page, "Tudo").click();
 	await expect(page).toHaveURL(/\/novidades$/);
-	await expect(page.getByRole("group")).toHaveCount(versoes.length);
+	await expect(page.getByRole("main").getByRole("group")).toHaveCount(versoes.length);
 });
 
 test("uma área desconhecida no endereço mostra Tudo", async ({ page }) => {
 	await entrar(page, "corretor");
 	await page.goto("/novidades?area=outra");
 	await expect(filtro(page, "Tudo")).toHaveAttribute("aria-current", "page");
-	await expect(page.getByRole("group")).toHaveCount(versoes.length);
+	await expect(page.getByRole("main").getByRole("group")).toHaveCount(versoes.length);
 });
 
 test("o endereço com a versão a abre, ao carregar e quando muda", async ({ page }) => {
