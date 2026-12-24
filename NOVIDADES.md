@@ -9,6 +9,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - Os **Filtros avançados** de Imóveis e do Arquivo agora abrem num painel ao lado da página (no celular, na tela inteira), com o **×** e o botão **Aplicar filtros** sempre à vista.
 - Escolher a **Finalidade** nos filtros não apaga mais o que você já preencheu: tudo é aplicado junto em **Aplicar filtros**.
 - Pelo teclado, os filtros recebem o foco ao abrir, fecham com **Esc** e devolvem o foco ao botão.
+- Ao abrir uma página pelo endereço, o carregamento não fica mais escondido atrás do menu lateral.
 - Os filtros **Bairro** e **Cidade** e a busca por nome em **Contatos** agora funcionam com ou sem acento: "Manaira" acha Manaíra e "Jose" acha José.
 - No contrato de locação, a opção **Sem reajuste** saiu, e **Todos** agora explica o que o contrato vai dizer. Contratos já salvos não mudam.
 - O perfil **Financeiro** não aparece mais ao criar um usuário, porque ainda não há telas para ele.

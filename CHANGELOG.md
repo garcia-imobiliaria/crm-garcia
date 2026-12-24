@@ -19,6 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Fixed
 
+- Opening a panel page by its address draws the loading outline beside the side menu, not under it.
 - The Bairro and Cidade filters (Imóveis and Arquivo) and the name search in Contatos ignore accents: "Manaira" finds Manaíra and "Jose" finds José (#206).
 - Choosing Finalidade in the advanced filters no longer erases what was typed in the other fields (#207).
 - "Limpar filtros" also clears what was typed and not applied yet.
