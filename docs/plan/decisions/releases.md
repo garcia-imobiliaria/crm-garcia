@@ -12,8 +12,8 @@ Status: on 2026-11-24 the user asked for versions below 1.0.0 and for the releas
 
 ## How to release
 
-1. On a branch from `dev`: `bun run release:prepare minor` (or `patch`). It bumps the version and dates the Unreleased section of `CHANGELOG.md` and `NOVIDADES.md`. Merge it into `dev`.
-2. Open the `dev` → `main` pull request titled `release X.Y.Z`. CI fails if the version has no dated section, entries or link in the changelog, or no dated section in `NOVIDADES.md`, or any released version there without lines.
+1. On a branch from `dev`: `bun run release:prepare minor` (or `patch`). It bumps the version and dates the Unreleased section of `CHANGELOG.md` and `NOVIDADES.md`. Name the branch `release/X.Y.Z` and merge it into `dev`. When those three files are all it changes, CI skips the browser and stack tests (`tools/ci/src/release-diff.ts`); the next step runs them on the same code.
+2. Open the `dev` → `main` pull request titled `release X.Y.Z`. CI fails if the version has no dated section, entries or link in the changelog, or no dated section in `NOVIDADES.md`, or any released version there without lines. This pull request always runs every check: it is the last full run before production, and nothing repeats on the push to `main`.
 3. Merge it with a merge commit. `.github/workflows/release.yml` tags the merge as `vX.Y.Z` and publishes the section as a GitHub Release. A merge that does not change the version publishes nothing.
 
 ## Runtime and framework upgrades

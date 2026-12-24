@@ -59,7 +59,22 @@ jobs:
       - run: |
           npm install --prefix "$HOME/.bun-npm" --no-save --no-audit --no-fund "bun@$(cat .bun-version)"
           echo "$HOME/.bun-npm/node_modules/.bin" >> "$GITHUB_PATH"
+      # The same two caches as ci.yml's e2e job: a pull request reads only those of its base and of
+      # `main`, and this is the run that keeps them there.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          # Not the host jobs' cache: its paths are relative to the runner's home and unpack
+          # outside the container's.
+          key: bun-playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-playwright-${{ runner.os }}-
       - run: bun install --frozen-lockfile
+      # Next's build cache: this job is the slowest, so its build is worth keeping between runs.
+      - uses: actions/cache@v6
+        with:
+          path: apps/web/.next/cache
+          key: next-e2e-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('apps/web/**/*.ts', 'apps/web/**/*.tsx', 'apps/web/**/*.css') }}
+          restore-keys: next-e2e-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
       # The specs replace Google Maps with a local fake (e2e/support/mapa-local.ts); the key only
       # turns the map code on in the build.
       - run: bun run build

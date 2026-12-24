@@ -1,11 +1,9 @@
 name: CI
 
 # The three test jobs run side by side: none uses another's output, and waiting on each other
-# made a PR wait about 14 minutes instead of the slowest job alone. A push to `dev` is a merged
-# PR that already ran here; `main` keeps its push run because it is what goes to production.
+# made a PR wait about 14 minutes instead of the slowest job alone. Nothing runs on a push: `dev`
+# and `main` only take pull requests, which must be up to date and ran here on the same code.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main, dev]
 
@@ -41,6 +39,28 @@ jobs:
           GUARD_BASE: origin/${{ github.base_ref }}
           GUARD_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
 
+  # The pull request that prepares a release changes only the version and the notes, and the one
+  # from `dev` to `main` runs everything on that code before production. Any other pull request
+  # skips this job at once. If it fails, the slow jobs run.
+  mudanca:
+    name: Only release notes?
+    if: github.base_ref == 'dev' && startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      so_notas: ${{ steps.diff.outputs.so_notas }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - id: diff
+        run: bun tools/ci/src/cli/release-diff.ts | tee -a "$GITHUB_OUTPUT"
+        env:
+          DIFF_BASE: origin/${{ github.base_ref }}
+
   verify:
     name: Format, lint, types, unit tests, build
     runs-on: ubuntu-24.04
@@ -73,6 +93,8 @@ jobs:
 
   integration:
     name: Stack, in-process and smoke tests
+    needs: mudanca
+    if: ${{ !cancelled() && needs.mudanca.outputs.so_notas != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -175,6 +197,8 @@ jobs:
 
   e2e:
     name: Browser tests (Playwright)
+    needs: mudanca
+    if: ${{ !cancelled() && needs.mudanca.outputs.so_notas != 'true' }}
     runs-on: ubuntu-24.04
     # The browsers and their system libraries come in the image, of the same version as
     # @playwright/test in bun.lock: no `playwright install --with-deps` and no apt mirror.
