@@ -8,6 +8,7 @@ import { agreementSettingsResponse, LEASE_INDEXES } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
 
+import AvisoIndice from "./AvisoIndice";
 import { mensagemDeErro } from "./tipos";
 
 import type { AgreementSettings, AgreementSettingsData } from "@crm/shared";
@@ -93,20 +94,24 @@ export default function ConfiguracaoContrato({
 						pela imobiliária.
 					</p>
 					<div className="crm-form-grid">
-						<label className="crm-field">
-							Índice de reajuste
-							<select
-								value={dados.indice_reajuste}
-								onChange={(evento) => {
-									const indice = LEASE_INDEXES.find((opcao) => opcao === evento.target.value);
-									if (indice) setDados((atual) => ({ ...atual, indice_reajuste: indice }));
-								}}
-							>
-								{LEASE_INDEXES.map((indice) => (
-									<option key={indice}>{indice}</option>
-								))}
-							</select>
-						</label>
+						<div>
+							<label className="crm-field">
+								Índice de reajuste
+								<select
+									value={dados.indice_reajuste}
+									aria-describedby="configuracao-aviso-indice"
+									onChange={(evento) => {
+										const indice = LEASE_INDEXES.find((opcao) => opcao === evento.target.value);
+										if (indice) setDados((atual) => ({ ...atual, indice_reajuste: indice }));
+									}}
+								>
+									{LEASE_INDEXES.map((indice) => (
+										<option key={indice}>{indice}</option>
+									))}
+								</select>
+							</label>
+							<AvisoIndice id="configuracao-aviso-indice" indice={dados.indice_reajuste} />
+						</div>
 						{NUMEROS.map(([campo, rotulo]) => (
 							<label className="crm-field" key={campo}>
 								{rotulo}

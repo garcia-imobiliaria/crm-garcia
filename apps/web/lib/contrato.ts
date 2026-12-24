@@ -6,6 +6,22 @@ import type { AgreementParty, ContactDetail, LeaseData } from "@crm/shared";
 /** Índices de reajuste, como a API os aceita. */
 export { LEASE_INDEXES as INDICES } from "@crm/shared";
 
+/**
+ * Aviso para um índice que não chega ao documento gerado (`minutaLocacao.ts` do domínio): com
+ * "Todos" e com "Sem reajuste" o texto do modelo é mantido.
+ *
+ * @param indice - Índice escolhido no formulário.
+ *
+ * @returns O aviso, ou null quando o documento sai com o índice escolhido.
+ */
+export function avisoDoIndice(indice: string): string | null {
+	if (indice === "Todos")
+		return "O contrato sairá sem índice definido: o texto do modelo, “(IGPM ou IGP ou IPC, etc.)”, será mantido.";
+	if (indice === "Sem reajuste")
+		return "O contrato ainda sairá com a cláusula de reajuste anual do modelo. Revise o texto antes de assinar.";
+	return null;
+}
+
 /** Estados civis do formulário: valor guardado e texto exibido (a API ajusta o gênero). */
 export const ESTADOS_CIVIS = [
 	["solteiro", "Solteiro(a)"],

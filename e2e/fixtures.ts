@@ -58,6 +58,21 @@ export interface Api {
 	contaAceita: (usuario: TestUser) => ReturnType<typeof contaAceita>;
 }
 
+/** Um caminho da API que o teste mantém sem resposta. */
+export interface ApiSegurada {
+	/** Espera o primeiro pedido chegar à API e parar. */
+	chegou: () => Promise<void>;
+
+	/**
+	 * Deixa os pedidos seguirem; os próximos já não param.
+	 *
+	 * @param status - Quando informado, os pedidos parados recebem essa falha.
+	 *
+	 * @returns Quantos pedidos estavam parados.
+	 */
+	liberar: (status?: number) => Promise<number>;
+}
+
 // Uma sessão por perfil e por worker. O limitador de login da API é por IP (20 por 15 minutos) e
 // por servidor, então os testes entram pela API e só os testes de login usam o formulário.
 const sessoes = new Map<Perfil, Session>();
@@ -110,7 +125,12 @@ export async function navegadorDoCliente(browser: Browser): Promise<BrowserConte
  * fontes de terceiros não podem tornar o resultado dependente da internet.
  */
 export const test = base.extend<
-	{ redeLocal: undefined; novidadesVistas: boolean; marcarNovidadesVistas: undefined },
+	{
+		redeLocal: undefined;
+		novidadesVistas: boolean;
+		marcarNovidadesVistas: undefined;
+		segurarNaApi: (caminho: string) => Promise<ApiSegurada>;
+	},
 	{ api: Api; servidor: ServidorDeTeste }
 >({
 	// Cada worker tem o próprio ambiente de teste (painel compilado + API + banco descartável com
@@ -161,6 +181,35 @@ export const test = base.extend<
 			return resposta;
 		};
 		await use(page);
+	},
+	// `page.route` só vê os pedidos do navegador. O que o painel busca no servidor (as listas) para
+	// aqui, num portão do servidor de teste (`apps/api/test/support/portao.ts`), por caminho exato,
+	// como `/api/contatos`. O que o teste não liberar é liberado no fim.
+	segurarNaApi: async ({ servidor }, use) => {
+		const abertos = new Set<string>();
+		const controlar = async (metodo: string, caminho: string, status?: number) => {
+			const url = new URL("/__portao", presente(servidor.api, "URL da API de teste"));
+			url.searchParams.set("caminho", caminho);
+			if (status !== undefined) url.searchParams.set("status", String(status));
+			const resposta = await fetch(url, { method: metodo });
+			if (!resposta.ok) throw new Error(`O portão respondeu ${String(resposta.status)}.`);
+			return resposta.text();
+		};
+		const liberar = async (caminho: string, status?: number) => {
+			if (!abertos.delete(caminho)) return 0;
+			return Number(await controlar("DELETE", caminho, status));
+		};
+		await use(async (caminho) => {
+			await controlar("POST", caminho);
+			abertos.add(caminho);
+			return {
+				chegou: async () => {
+					await controlar("GET", caminho);
+				},
+				liberar: (status) => liberar(caminho, status),
+			};
+		});
+		for (const caminho of abertos) await liberar(caminho);
 	},
 	// O aviso de atualização flutua sobre o painel na primeira visita; para não cobrir os outros
 	// testes, o navegador já começa tendo visto a versão. Só o teste do aviso desliga isto.

@@ -28,6 +28,7 @@ describe("subirServidorDeTeste", () => {
 		const servidor = await subirServidorDeTeste({
 			comando: script(`
 				console.log("Dados de exemplo criados em 5 ms");
+				console.log("API de teste em http://127.0.0.1:4000");
 				setTimeout(() => console.log("Ambiente de teste pronto em http://localhost:4321 (Ctrl+C encerra)."), 50);
 				process.on("SIGTERM", () => { console.log("encerrado"); process.exit(0); });
 				setInterval(() => {}, 1000);
@@ -35,6 +36,7 @@ describe("subirServidorDeTeste", () => {
 			prazoMs: 5000,
 		});
 		expect(servidor.base).toBe("http://localhost:4321");
+		expect(servidor.api).toBe("http://127.0.0.1:4000");
 		const codigo = await servidor.encerrar();
 		expect(codigo).toBe(0);
 	});
@@ -50,6 +52,7 @@ describe("subirServidorDeTeste", () => {
 			prazoMs: 5000,
 		});
 		expect(servidor.base).toBe("http://localhost:3999");
+		expect(servidor.api).toBeUndefined();
 		await servidor.encerrar();
 	});
 
