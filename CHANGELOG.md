@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- A company's contact page no longer lists empty CPF, RG, nationality, marital status, profession or sex, and a person's no longer lists an empty CNPJ; a value that is recorded always shows (#90).
+- The contact page shows CPF and CNPJ punctuated; a stored value that is not a whole document is shown unchanged (#91).
+- In the contact page's header the name sits beside the photo, with the role badges under it (#92).
+
 ### Security
 
 - Next.js 16.5.3, which includes the security fixes of 16.5.2.
