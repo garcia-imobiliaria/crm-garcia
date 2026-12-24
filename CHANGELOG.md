@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- Tapping a menu item while Imóveis (or Arquivo) is still loading opens the chosen page; on a slow connection the tap could be ignored.
+
 ## [0.6.2] - 2026-12-24
 
 ### Changed

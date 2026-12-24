@@ -91,6 +91,7 @@ export default function CatalogoImoveis({
 		lista = useRef<HTMLElement>(null),
 		request = useRef<AbortController | null>(null),
 		atual = useRef(filtrosIniciais),
+		filtrosNoEndereco = useRef(filtrosIniciais),
 		busy = useRef(false);
 	// Where the list was when the user left it (read once, on arrival), the scroll still to apply
 	// once those pages are back, and what to save on leaving.
@@ -235,6 +236,10 @@ export default function CatalogoImoveis({
 		} catch {
 			// Storage is unavailable (private mode, quota); the URL still keeps the filters.
 		}
+		// Only a filter chosen here changes the address. Rewriting it on arrival would make Next
+		// discard a page the user has just opened from the menu.
+		if (filtrosNoEndereco.current === filtros) return;
+		filtrosNoEndereco.current = filtros;
 		window.history.replaceState(null, "", `${base}?${filtros}`);
 	}, [filtros, base, arquivo]);
 	function aplicar(evento: SubmitEvent<HTMLFormElement>) {

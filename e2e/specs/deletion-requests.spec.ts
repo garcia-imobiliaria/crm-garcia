@@ -67,7 +67,6 @@ test("o gerente exclui direto, sem pedido", async ({ page, api }) => {
 	await page.goto(`/imovel/${imovel.id}`);
 	page.once("dialog", (dialogo) => void dialogo.accept());
 	await page.getByRole("button", { name: "Excluir imóvel" }).click();
-	// A listagem acrescenta os filtros padrão (`?status=disponivel`) à URL ao montar.
 	await expect(page).toHaveURL((url) => url.pathname === "/");
 	await expect(page.getByRole("heading", { level: 1, name: "Imóveis" })).toBeVisible();
 	await expect(page.getByRole("link", { name: imovel.titulo ?? "" })).toBeHidden();

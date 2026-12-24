@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+- Tocar em um item do menu enquanto a lista de imóveis ainda carrega agora sempre abre a página escolhida.
+
 ## [0.6.2] - 2026-12-24
 
 - Quartos, suítes, banheiros e vagas com zero não aparecem mais nos imóveis. Um campo deixado em branco no cadastro conta como zero.
