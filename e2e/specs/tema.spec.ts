@@ -150,8 +150,8 @@ test("a densidade Compacta aperta a lista, continua depois de recarregar e a Con
 	checked(await gerente.post("/api/contatos", buildContact()), 201, contactWriteResponse);
 	await entrar(page, "gerente");
 	await page.goto("/contatos");
-	const original = { pagina: "34px 36px 48px", cartao: "14px", vao: "10px" };
-	const compacta = { pagina: "16px", cartao: "10px", vao: "6px" };
+	const original = { pagina: "34px 36px 48px", cartao: "7px", vao: "5px" };
+	const compacta = { pagina: "16px", cartao: "5px", vao: "3px" };
 	expect(await espacamentos(page)).toEqual(original);
 	await esperarMarcada(page, "Densidade", "Confortável");
 

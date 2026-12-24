@@ -84,7 +84,8 @@ export default function MenuAparencia({
 	const { isMobile, state } = useSidebar();
 	const recolhido = !isMobile && state === "collapsed";
 	return (
-		<DropdownMenu>
+		// Não modal: o menu modal esconde o resto da página com `aria-hidden`, que ainda teria foco.
+		<DropdownMenu modal={false}>
 			<DropdownMenuTrigger className="crm-menu-aparencia" aria-label="Aparência" title="Aparência">
 				<SunMoon aria-hidden="true" />
 			</DropdownMenuTrigger>

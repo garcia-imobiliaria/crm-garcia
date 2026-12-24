@@ -104,9 +104,11 @@ body {
 .crm-painel[data-densidade="compacta"] {
 	--recuo-pagina: 16px;
 	--recuo-cartao: 10px;
+	--recuo-cartao-curto: 5px;
 	--recuo-linha: 5px;
 	--vao-lista: 10px;
 	--vao-curto: 6px;
+	--vao-minimo: 3px;
 	--vao-secao: 14px;
 }
 @media (max-width: 760px) {
@@ -4310,10 +4312,10 @@ button:disabled {
 }
 .crm-contacts-split .crm-contacts-grid {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 5px;
+	gap: var(--vao-minimo, 5px);
 }
 .crm-contacts-split .crm-contact-card {
-	padding: 7px;
+	padding: var(--recuo-cartao-curto, 7px);
 	gap: 4px;
 	min-width: 0;
 	text-align: left;
