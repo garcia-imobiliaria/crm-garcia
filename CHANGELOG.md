@@ -20,6 +20,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - Trying again after the connection drops, or a second tap, no longer answers "this property already has a contract" about the contract just saved. The form picks the id, and a repeated `POST /api/contratos` answers 200 with `repetido`; people the first attempt registered as contacts are recognised instead of registered again.
 - When the contract is saved but its file is not sent, the form says so, stays open and the next attempt sends only the file.
 - A tap made right after typing a photo's position is no longer lost: the new order is saved and the action happens (#243).
+- An edit request lists every changed field on its own line, with the labels and values of the property form, instead of "[object Object]" and stored codes. Features, nearby places and inspection furniture show only what is added and removed (#254).
 
 ## [0.10.0] - 2026-12-25
 
