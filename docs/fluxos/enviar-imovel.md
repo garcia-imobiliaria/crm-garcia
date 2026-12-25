@@ -38,4 +38,4 @@ Roteiro: `e2e/roteiros/enviar-imovel.roteiro.ts`.
 
 Revisão com dados de exemplo, perfil corretor, em 1280 e 390 px. O mapa do ambiente de teste é um substituto local, então o mapa real não foi revisado.
 
-1. **A ficha carrega como uma tela vazia com "Carregando…".** A lista tem um esqueleto parecido com a página pronta; a ficha troca tudo por uma linha de texto e depois o conteúdo aparece de uma vez. Passo 3, 1280 e 390. Causa: não há `loading.tsx` em `apps/web/app/(painel)/imovel/[id]`; vale o genérico `apps/web/app/(painel)/loading.tsx`. (#148)
+Nenhum item em aberto. A tela vazia com "Carregando…" ao abrir um imóvel foi resolvida: a página do imóvel mostra o desenho dela (foto, título e dados) enquanto carrega (#148).

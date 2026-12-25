@@ -126,6 +126,26 @@ for (const { rotulo, caminho } of [
 	});
 }
 
+test("abrir pelo endereço já desenha o carregamento ao lado do menu", async ({
+	page,
+	segurarNaApi,
+}) => {
+	await mapaLocal(page);
+	await entrar(page, "gerente");
+	const lista = await segurarNaApi("/api/imoveis");
+	const abertura = page.goto("/");
+	await lista.chegou();
+	const principal = page.getByRole("main");
+	await expect(principal.getByRole("status")).toHaveText("Carregando imóveis…");
+	const esperando = await principal.boundingBox();
+
+	await lista.liberar();
+	await abertura;
+	await expect(principal.locator(".crm-esqueleto-cartao")).toHaveCount(0);
+	const pronta = await principal.boundingBox();
+	expect(esperando?.x).toBe(pronta?.x);
+});
+
 test("um toque no menu no instante em que a lista aparece abre a página escolhida", async ({
 	page,
 }) => {
