@@ -352,6 +352,20 @@ test("o aviso do título aparece onde a pessoa está, e a falha dele não se per
 		page.getByRole("alert").filter({ hasText: "Falha ao gravar o título." }),
 	).toBeInViewport();
 	expect((await fotos())[0]?.titulo).toBe("Quintal");
-	await page.getByRole("button", { name: "Fechar aviso" }).click();
+
+	// Salvar de novo o mesmo título tira a falha dele da tela.
+	await page.unrouteAll();
+	const mesmoTitulo = cartao(page, 1).getByRole("textbox", { name: "Título da foto" });
+	await expect(mesmoTitulo).toHaveValue("Jardim");
+	await mesmoTitulo.focus();
+	await mesmoTitulo.blur();
+	await expect(page.getByRole("status").filter({ hasText: "Título salvo." })).toBeInViewport();
 	await expect(page.getByText("Falha ao gravar o título.")).toHaveCount(0);
+	expect((await fotos())[0]?.titulo).toBe("Jardim");
+
+	await page.route("**/fotos/ordem", (rota) => rota.abort("connectionreset"));
+	await cartao(page, 2).getByRole("button", { name: "Definir capa" }).click();
+	await expect(page.getByText("A conexão com o servidor caiu.", { exact: true })).toBeInViewport();
+	await page.getByRole("button", { name: "Fechar aviso" }).click();
+	await expect(page.getByText("A conexão com o servidor caiu.")).toHaveCount(0);
 });

@@ -128,7 +128,8 @@ export default function GaleriaImovel({
 				}
 			} catch (erro) {
 				setMensagem("");
-				setFalha({ texto: motivoDaFalha(erro) });
+				const motivo = motivoDaFalha(erro);
+				setFalha({ texto: motivo.charAt(0).toUpperCase() + motivo.slice(1) });
 			} finally {
 				iniciarAtualizacao(() => router.refresh());
 				setOcupado(false);
@@ -152,8 +153,12 @@ export default function GaleriaImovel({
 					body: JSON.stringify({ titulo: texto }),
 				});
 				setMensagem("Título salvo.");
+				setFalha((atual) => (atual?.tituloDe === fotoId ? null : atual));
 			} catch (erro) {
-				setFalha({ texto: `O título não foi salvo: ${motivoDaFalha(erro)}` });
+				setFalha({
+					texto: `O título não foi salvo: ${motivoDaFalha(erro)}`,
+					tituloDe: fotoId,
+				});
 			} finally {
 				router.refresh();
 			}

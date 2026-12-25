@@ -7,6 +7,9 @@ export interface FalhaGaleria {
 	/** Arquivos que não chegaram a ser enviados porque a conexão parou o envio. */
 	faltam?: string[];
 	recusadas?: Recusa[];
+
+	/** Foto cujo título não foi salvo; salvá-lo depois tira esta falha da tela. */
+	tituloDe?: string;
 }
 
 /**
