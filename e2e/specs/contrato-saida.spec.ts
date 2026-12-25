@@ -365,6 +365,8 @@ test("contrato externo de temporada: arquivo que não vai também se envia depoi
 	).toBeVisible();
 	await salvar.click();
 	await expect(page).toHaveURL(/\/contratos\?modalidade=temporada/);
+	await expect(page.getByText("Contrato salvo.", { exact: true })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Temporada revisada" })).toBeVisible();
 	const contrato = await contratoDo(gerente, gravado.imovel_id);
 	expect(contrato.titulo).toBe("Temporada revisada");
 	expect(contrato.versoes).toHaveLength(2);

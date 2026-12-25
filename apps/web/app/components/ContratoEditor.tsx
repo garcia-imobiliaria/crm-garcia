@@ -499,7 +499,7 @@ export default function ContratoEditor({
 			}
 			// O botão segue desativado até a página trocar.
 			setSalvo(true);
-			router.push("/contratos?modalidade=locacao");
+			router.push(`/contratos?modalidade=locacao&contrato=${id}&salvo=1`);
 			router.refresh();
 		} catch (falha) {
 			const recusa = falha instanceof ErroApi ? falha : undefined;

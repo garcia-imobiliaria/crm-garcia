@@ -1,5 +1,7 @@
 import { somarMeses } from "./contrato";
 
+import type { AgreementDetail, AgreementDocument } from "@crm/shared";
+
 interface Previsao {
 	inicio: string;
 	fim: string;
@@ -136,4 +138,19 @@ export function valorAdministracao(contrato: Previsao): number {
 			Number(dadosGestao.administracao_valor)
 		:	(Number(contrato.valor) * Number(dadosGestao?.administracao_percentual ?? 0)) / 100;
 	return Number.isFinite(valor) && valor >= 0 ? Math.round(valor * 100) / 100 : 0;
+}
+
+/**
+ * Arquivo do contrato que ficou em uma versão anterior, quando a atual não tem nenhum. O contrato
+ * externo não gera documento: o arquivo dele vale para qualquer versão.
+ *
+ * @param contrato - Contrato aberto, com os arquivos do mais novo ao mais antigo.
+ *
+ * @returns O arquivo mais recente, ou nada.
+ */
+export function arquivoDeOutraVersao(
+	contrato: Pick<AgreementDetail, "versao" | "documentos"> & { dados: { externo?: boolean } },
+): AgreementDocument | undefined {
+	const recente = contrato.documentos.find((anexo) => anexo.categoria === "contrato");
+	return contrato.dados.externo || recente?.versao === contrato.versao ? undefined : recente;
 }

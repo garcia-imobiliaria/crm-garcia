@@ -186,13 +186,10 @@ test("criar uma locação, gerar o documento, anexar o assinado e editar", async
 	await profissao.fill("Professor");
 	await salvar.click();
 	await expect(page).toHaveURL(/\/contratos\?modalidade=locacao/);
-	// O primeiro pagamento é no mês que vem, então o contrato não entra na lista deste mês.
-	const foraDoMes = page.getByRole("checkbox", { name: "Visualizar fora do mês" });
-	await expect(page.getByText("Nenhum contrato neste período.")).toBeVisible();
-	await capturar(page, "07 salvo mas fora do mes");
+	// O primeiro pagamento é no mês que vem, mas o contrato volta aberto na lista.
+	await expect(page.getByText("Contrato salvo.", { exact: true })).toBeVisible();
+	await capturar(page, "07 contrato salvo");
 
-	await foraDoMes.check();
-	await page.getByRole("button", { name: new RegExp(inquilino.nome) }).click();
 	const documentos = page.getByRole("heading", { name: "Documentos" });
 	await expect(page.getByRole("button", { name: /^Download Word de / })).toBeVisible();
 	await centralizar(page.getByRole("button", { name: /^Download Word de / }));
@@ -218,10 +215,14 @@ test("criar uma locação, gerar o documento, anexar o assinado e editar", async
 	await page.getByRole("textbox", { name: /^Aluguel mensal/ }).fill("270000");
 	await salvar.click();
 	await expect(page).toHaveURL(/\/contratos\?modalidade=locacao/);
+	const anexado = page.getByText("Arquivo anexado da versão 1");
+	await expect(anexado).toBeVisible();
+	await centralizar(anexado);
+	await capturar(page, "11 arquivo da versao anterior");
 	await page.goto(editor);
 	await expect(page.getByText(/^Versão 2 ·/).last()).toBeVisible();
 	await centralizar(versoes);
-	await capturar(page, "11 versoes");
+	await capturar(page, "12 versoes");
 
 	const antiga = await criarCasa(gerente, "Casa na Rua das Flores", proprietaria.id);
 	const { id } = await contratoIncompleto(gerente, antiga.id);
@@ -229,5 +230,5 @@ test("criar uma locação, gerar o documento, anexar o assinado e editar", async
 	const pendencias = page.getByText("Pendências para gerar");
 	await expect(pendencias).toBeVisible();
 	await centralizar(pendencias);
-	await capturar(page, "12 pendencias para gerar");
+	await capturar(page, "13 pendencias para gerar");
 });

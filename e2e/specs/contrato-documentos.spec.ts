@@ -1,7 +1,9 @@
 import { agreementWriteResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
-import { buildContact, buildProperty, checked, faker } from "@crm/testing";
+import { buildContact, buildDocumentPdf, buildProperty, checked, cpf, faker } from "@crm/testing";
 
 import { entrar, expect, test } from "../fixtures";
+
+import type { Page } from "@playwright/test";
 
 import type { Session } from "@crm/testing";
 
@@ -11,13 +13,22 @@ const CPF_ERRADO = "529.982.247-24";
 const CPF_INVALIDO = "CPF inválido. Confira os números.";
 
 /**
- * Rascunho de locação gerada, com duas pessoas cadastradas sem CPF.
+ * Locação gerada, com duas pessoas cadastradas. Só a completa pode ser salva pelo formulário: o
+ * rascunho não tem CPF nem cláusula de garantia.
  *
  * @param sessao - Sessão que o cadastra.
+ * @param mudancas - Campos do contrato que o teste precisa diferentes.
+ * @param civis - Estado civil da dona e da inquilina.
+ * @param completo - Com CPF e cláusula.
  *
  * @returns O contrato.
  */
-async function rascunho(sessao: Session) {
+async function rascunho(
+	sessao: Session,
+	mudancas: Record<string, unknown> = {},
+	civis: [string, string] = ["solteiro", "solteiro"],
+	completo = false,
+) {
 	const imovel = checked(
 		await sessao.post(
 			"/api/imoveis",
@@ -26,7 +37,7 @@ async function rascunho(sessao: Session) {
 		201,
 		propertyCreatedResponse,
 	).dados;
-	const pessoa = async (papel: string) => {
+	const pessoa = async (papel: string, estadoCivil: string) => {
 		const contato = checked(
 			await sessao.post(
 				"/api/contatos",
@@ -44,14 +55,14 @@ async function rascunho(sessao: Session) {
 			nome: contato.nome,
 			tipo_pessoa: "fisica",
 			tratamento: "feminino",
-			cpf: "",
+			cpf: completo ? cpf() : "",
 			cnpj: "",
 			rg: "",
 			orgao_expedidor: "",
 			telefone: "",
 			email: "",
 			nacionalidade: "Brasileira",
-			estado_civil: "solteiro",
+			estado_civil: estadoCivil,
 			profissao: "Professora",
 			endereco: "Rua Exemplo, 10",
 			representante: "",
@@ -66,8 +77,8 @@ async function rascunho(sessao: Session) {
 				imovel_id: imovel.id,
 				garantia: "caucao",
 				uso: "Residencial",
-				locadores: [await pessoa("Dona")],
-				locatarios: [await pessoa("Inquilina")],
+				locadores: [await pessoa("Dona", civis[0])],
+				locatarios: [await pessoa("Inquilina", civis[1])],
 				fiadores: [],
 				endereco_imovel: "Rua do Imóvel, 1, João Pessoa/PB",
 				descricao_imovel: "",
@@ -86,9 +97,10 @@ async function rascunho(sessao: Session) {
 				indice_reajuste: "IGP-M",
 				garantia_valor: "4500.00",
 				garantia_descricao: "",
-				clausula_garantia: "",
+				clausula_garantia: completo ? "Caução em dinheiro." : "",
 				testemunhas: [],
 				observacoes: "",
+				...mudancas,
 			},
 		}),
 		201,
@@ -135,4 +147,126 @@ test("venda com CPF errado marca o campo da pessoa e não envia", async ({ page 
 	await expect(campo).toHaveAttribute("aria-invalid", "true");
 	await expect(page.getByRole("alert").filter({ hasText: CPF_INVALIDO })).toBeVisible();
 	expect(envios).toBe(0);
+});
+
+/** Datas de uma locação que ainda não paga nada neste mês. */
+const NO_FUTURO = {
+	inicio: "2040-01-10",
+	fim: "2041-01-10",
+	vencimento: "2040-02-10",
+	assinatura: "2040-01-10",
+};
+
+/**
+ * Cartão do contrato na lista lateral.
+ *
+ * @param page - Página dos contratos.
+ * @param inquilina - Nome da inquilina.
+ *
+ * @returns O cartão.
+ */
+const cartao = (page: Page, inquilina: string) =>
+	page
+		.getByRole("complementary", { name: "Lista de contratos" })
+		.getByRole("button", { name: new RegExp(inquilina) });
+
+test("salvar volta à lista com o contrato aberto, mesmo fora do mês, e diz que salvou", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const contrato = await rascunho(gerente, NO_FUTURO, undefined, true);
+	const inquilina = contrato.dados.locatarios[0]?.nome ?? "";
+	await entrar(page, "gerente");
+	await page.goto(`/contratos/${contrato.id}`);
+	await page.getByRole("textbox", { name: /^Aluguel mensal/ }).fill("160000");
+	await page.getByRole("button", { name: "Salvar contrato" }).click();
+
+	await expect(page.getByText("Contrato salvo.", { exact: true })).toBeVisible();
+	await expect(cartao(page, inquilina)).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("heading", { name: contrato.titulo })).toBeVisible();
+});
+
+test("a lista diz quantos contratos o mês esconde e os mostra", async ({ page, api }) => {
+	const contrato = await rascunho(await api.como("gerente"), NO_FUTURO);
+	const inquilina = contrato.dados.locatarios[0]?.nome ?? "";
+	await entrar(page, "gerente");
+	await page.goto("/contratos?modalidade=locacao");
+	await expect(page.getByText(/^\d+ contratos? fora deste mês\.$/)).toBeVisible();
+	await expect(cartao(page, inquilina)).toBeHidden();
+	await page.getByRole("button", { name: "Mostrar todos" }).click();
+	await expect(cartao(page, inquilina)).toBeVisible();
+	await expect(page.getByRole("checkbox", { name: "Visualizar fora do mês" })).toBeChecked();
+	await expect(page.getByText(/fora deste mês/)).toBeHidden();
+});
+
+test("o estado civil gravado aparece ao reabrir, e abrir não conta como alteração", async ({
+	page,
+	api,
+}) => {
+	const { id } = await rascunho(await api.como("gerente"), {}, ["casado", "Desquitada"]);
+	await entrar(page, "gerente");
+	await page.goto("/contratos?modalidade=locacao");
+	await page.goto(`/contratos/${id}`);
+	const campos = page.getByRole("combobox", { name: /^Estado civil/ });
+	await expect(campos.first()).toHaveValue("casado");
+	// Um valor antigo, fora da lista, aparece como foi escrito.
+	await expect(campos.last().locator("option:checked")).toHaveText("Desquitada");
+	const perguntas: string[] = [];
+	page.on("dialog", (dialogo) => {
+		perguntas.push(dialogo.message());
+		void dialogo.accept();
+	});
+	await page.getByRole("link", { name: "Voltar aos contratos" }).click();
+	await expect(page).toHaveURL(/\/contratos\?modalidade=locacao/);
+	expect(perguntas).toEqual([]);
+});
+
+test("o arquivo de uma versão anterior continua à vista e abre dos documentos anteriores", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const { id } = await rascunho(gerente, {}, undefined, true);
+	for (const nome of ["primeiro.pdf", "segundo.pdf"])
+		expect(
+			(
+				await gerente.upload(
+					`/api/contratos/${id}/documentos?categoria=contrato`,
+					buildDocumentPdf(),
+					"application/pdf",
+					nome,
+				)
+			).status,
+		).toBe(201);
+	await entrar(page, "gerente");
+	await page.goto(`/contratos/${id}`);
+	await page.getByRole("textbox", { name: /^Aluguel mensal/ }).fill("170000");
+	await page.getByRole("button", { name: "Salvar contrato" }).click();
+	await expect(
+		page.getByText("Contrato salvo. O arquivo anexado continua na versão 1."),
+	).toBeVisible();
+
+	// O cartão abre com o documento da versão atual e, abaixo, o arquivo da anterior.
+	const contrato = page
+		.getByRole("article")
+		.filter({ has: page.getByRole("heading", { name: "Contrato", exact: true }) });
+	await expect(contrato.getByRole("link", { name: /^Visualizar/ }).first()).toHaveAttribute(
+		"href",
+		`/contratos/${id}/visualizar`,
+	);
+	await expect(contrato.getByText("Arquivo anexado da versão 1")).toBeVisible();
+	await expect(contrato.getByRole("link", { name: "Visualizar segundo.pdf" })).toHaveAttribute(
+		"href",
+		/\/visualizar\?documento=/,
+	);
+
+	await page.getByText("Documentos anteriores").click();
+	const anteriores = page.getByRole("group").filter({ hasText: "Documentos anteriores" });
+	await expect(anteriores.getByText("Contrato · versão 1")).toBeVisible();
+	await expect(anteriores.getByRole("link", { name: "Visualizar primeiro.pdf" })).toBeVisible();
+	const baixado = page.waitForEvent("download");
+	await anteriores.getByRole("button", { name: "Download PDF de primeiro.pdf" }).click();
+	expect((await baixado).suggestedFilename()).toBe("primeiro.pdf");
+	await expect(anteriores.getByText("segundo.pdf")).toBeHidden();
 });

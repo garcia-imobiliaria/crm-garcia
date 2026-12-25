@@ -309,7 +309,7 @@ export default function ContratoExternoEditor({
 			}
 			// O botão segue desativado até a página trocar.
 			setSalvo(true);
-			router.push(voltar);
+			router.push(`/contratos?modalidade=${modalidade}&contrato=${id}&salvo=1`);
 			router.refresh();
 		} catch (falha) {
 			setInvalidos(falha instanceof ErroApi ? (falha.campos ?? {}) : {});
