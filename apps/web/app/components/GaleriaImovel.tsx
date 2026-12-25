@@ -2,15 +2,27 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { galleryAnswer } from "@crm/shared";
 
+import ConfirmarExclusaoFotos from "./ConfirmarExclusaoFotos";
 import { mensagemDeErro } from "./tipos";
 
 import type { ChangeEvent } from "react";
 
 import type { Foto } from "@/lib/tipos";
+
+/** A removal waiting for confirmation, and where the focus goes afterwards. */
+interface Exclusao {
+	ids: string[];
+
+	/** Button that asked; it gets the focus back while its photos still exist. */
+	origem: HTMLElement;
+
+	/** Position of the first photo to remove: whatever takes its place gets the focus. */
+	indice: number;
+}
 
 /**
  * Photo manager of a property: upload, order, cover, titles and deletion.
@@ -36,17 +48,33 @@ export default function GaleriaImovel({
 }) {
 	const router = useRouter();
 	const seletorFotos = useRef<HTMLInputElement>(null);
+	const botaoAdicionar = useRef<HTMLButtonElement>(null);
+	const grade = useRef<HTMLDivElement>(null);
+	const retornoDoFoco = useRef<Exclusao | null>(null);
 	const [enviando, setOcupado] = useState(false);
 	const [atualizando, iniciarAtualizacao] = useTransition();
 	const ocupado = enviando || atualizando;
 	const [mensagem, setMensagem] = useState("");
 	const [erro, setErro] = useState("");
-	const [excluir, setExcluir] = useState<string[] | null>(null);
+	const [excluir, setExcluir] = useState<Exclusao | null>(null);
 	const [selecao, setSelecao] = useState<string[]>([]),
 		[arrastada, setArrastada] = useState<number | null>(null);
 	const selecionadas = selecao.filter((id) => fotos.some((foto) => foto.id === id));
 	const botao =
 		"rounded border border-(--borda-d1d5dc) bg-(--fundo-ffffff) px-2 py-1 text-sm disabled:opacity-40";
+
+	// After the dialog closes and the gallery is up to date, put the focus back.
+	useEffect(() => {
+		const retorno = retornoDoFoco.current;
+		if (!retorno || excluir || ocupado) return;
+		retornoDoFoco.current = null;
+		if (retorno.ids.every((pedida) => fotos.some((foto) => foto.id === pedida))) {
+			retorno.origem.focus();
+			return;
+		}
+		const cartoes = grade.current?.querySelectorAll("article");
+		(cartoes?.[Math.min(retorno.indice, cartoes.length - 1)] ?? botaoAdicionar.current)?.focus();
+	}, [excluir, fotos, ocupado]);
 
 	async function executar(acao: () => Promise<unknown>, sucesso: string) {
 		if (ocupado) return;
@@ -56,7 +84,6 @@ export default function GaleriaImovel({
 		try {
 			await acao();
 			setMensagem(sucesso);
-			setExcluir(null);
 			setSelecao([]);
 		} catch (falha) {
 			setErro(mensagemDeErro(falha, "Não foi possível concluir."));
@@ -145,6 +172,22 @@ export default function GaleriaImovel({
 		);
 	}
 
+	function remover(ids: string[]) {
+		void executar(
+			() =>
+				chamar(`/api/imoveis/${id}/fotos/remover`, {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ ids }),
+				}),
+			"Fotos removidas.",
+		);
+	}
+	function fecharConfirmacao() {
+		retornoDoFoco.current = excluir;
+		setExcluir(null);
+	}
+
 	return (
 		<section
 			className="mb-8 rounded-lg bg-(--fundo-ffffff) p-4 shadow-sm"
@@ -158,6 +201,7 @@ export default function GaleriaImovel({
 				{podeEditar && (
 					<>
 						<button
+							ref={botaoAdicionar}
 							type="button"
 							className="crm-primary"
 							disabled={ocupado || fotos.length >= 60}
@@ -212,41 +256,34 @@ export default function GaleriaImovel({
 					<button
 						className="crm-danger-button"
 						disabled={ocupado || !selecionadas.length}
-						onClick={() => setExcluir(selecionadas)}
+						onClick={(evento) =>
+							setExcluir({
+								ids: selecionadas,
+								origem: evento.currentTarget,
+								indice: fotos.findIndex((foto) => selecionadas.includes(foto.id)),
+							})
+						}
 					>
 						Excluir selecionadas
 					</button>
 				</div>
 			)}
 			{excluir && (
-				<div className="crm-media-confirm" role="alert">
-					<p>Excluir {excluir.length} foto(s)? Esta ação remove as fotos da galeria.</p>
-					<button
-						className="crm-danger-button"
-						disabled={ocupado}
-						onClick={() =>
-							executar(
-								() =>
-									chamar(`/api/imoveis/${id}/fotos/remover`, {
-										method: "POST",
-										headers: { "Content-Type": "application/json" },
-										body: JSON.stringify({ ids: excluir }),
-									}),
-								"Fotos removidas.",
-							)
-						}
-					>
-						Confirmar exclusão
-					</button>
-					<button className={botao} disabled={ocupado} onClick={() => setExcluir(null)}>
-						Cancelar
-					</button>
-				</div>
+				<ConfirmarExclusaoFotos
+					quantidade={excluir.ids.length}
+					onCancelar={fecharConfirmacao}
+					onConfirmar={() => {
+						fecharConfirmacao();
+						remover(excluir.ids);
+					}}
+				/>
 			)}
-			<div className="crm-media-grid">
+			<div ref={grade} className="crm-media-grid">
 				{fotos.map((foto, indice) => (
 					<article
 						key={foto.id}
+						tabIndex={-1}
+						aria-label={`Foto ${indice + 1}`}
 						className={`crm-media-card ${selecionadas.includes(foto.id) ? "is-selected" : ""}`}
 						onDragOver={(evento) => {
 							if (podeEditar && !ocupado) evento.preventDefault();
@@ -361,7 +398,9 @@ export default function GaleriaImovel({
 									<button
 										className="crm-danger-button"
 										disabled={ocupado}
-										onClick={() => setExcluir([foto.id])}
+										onClick={(evento) =>
+											setExcluir({ ids: [foto.id], origem: evento.currentTarget, indice })
+										}
 									>
 										Excluir
 									</button>

@@ -3,6 +3,46 @@ import { buildProperty, checked, png, presente } from "@crm/testing";
 
 import { entrar, expect, test } from "../fixtures";
 
+import type { Locator, Page } from "@playwright/test";
+
+import type { Api } from "../fixtures";
+
+/** Imóvel do corretor com a quantidade pedida de fotos, enviadas pela API. */
+async function imovelComFotos(api: Api, quantidade: number) {
+	const corretor = await api.como("corretor");
+	const { id } = checked(
+		await corretor.post("/api/imoveis", buildProperty({ tipo_imovel: "casa" })),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	for (let numero = 1; numero <= quantidade; numero++)
+		expect(
+			(
+				await corretor.upload(
+					`/api/imoveis/${id}/fotos`,
+					png({ rgb: [numero * 40, 90, 90] }),
+					"image/png",
+				)
+			).status,
+		).toBe(201);
+	const fotos = async () =>
+		checked(await corretor.get(`/api/imoveis/${id}`), 200, propertyDetailResponse).dados.fotos;
+	return { id, fotos };
+}
+
+/** Abre a mídia do imóvel no celular, onde a galeria fica mais longa. */
+async function abrirGaleria(page: Page, id: string, quantidade: number) {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await entrar(page, "corretor");
+	await page.goto(`/imovel/${id}/midia`);
+	await expect(
+		page.getByRole("heading", { name: `Fotos do imóvel (${String(quantidade)})` }),
+	).toBeVisible();
+}
+
+/** A foto na posição pedida, a partir de 1. */
+const cartao = (page: Page, posicao: number): Locator => page.getByRole("article").nth(posicao - 1);
+
 test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ page, api }) => {
 	const corretor = await api.como("corretor");
 	const imovel = checked(
@@ -58,8 +98,10 @@ test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ 
 
 	// Exclusão de uma foto.
 	await page.getByRole("article").first().getByRole("button", { name: "Excluir" }).click();
-	await expect(page.getByRole("alert").filter({ hasText: "Excluir 1 foto(s)?" })).toBeVisible();
-	await page.getByRole("button", { name: "Confirmar exclusão" }).click();
+	await page
+		.getByRole("dialog", { name: "Excluir 1 foto(s)?" })
+		.getByRole("button", { name: "Confirmar exclusão" })
+		.click();
 	await expect(page.getByRole("heading", { name: "Fotos do imóvel (1)" })).toBeVisible();
 	expect(await fotos()).toHaveLength(1);
 });
@@ -101,3 +143,55 @@ for (const [caso, resposta, motivo] of [
 		await expect(alerta).toContainText(motivo);
 	});
 }
+
+test("a exclusão é confirmada num diálogo à vista, que devolve o foco", async ({ page, api }) => {
+	const { id, fotos } = await imovelComFotos(api, 4);
+	await abrirGaleria(page, id, 4);
+	const excluir = cartao(page, 4).getByRole("button", { name: "Excluir" });
+	const dialogo = page.getByRole("dialog", { name: "Excluir 1 foto(s)?" });
+	const cancelar = dialogo.getByRole("button", { name: "Cancelar" });
+
+	await excluir.click();
+	await expect(dialogo).toBeInViewport();
+	await expect(cancelar).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(dialogo).toBeHidden();
+	await expect(excluir).toBeFocused();
+
+	await excluir.click();
+	await cancelar.click();
+	await expect(dialogo).toBeHidden();
+	await expect(excluir).toBeFocused();
+	expect(await fotos()).toHaveLength(4);
+
+	// A última foto some: o foco vai para a que ficou no fim, sem rolar até o topo.
+	await excluir.click();
+	await dialogo.getByRole("button", { name: "Confirmar exclusão" }).click();
+	await expect(page.getByRole("heading", { name: "Fotos do imóvel (3)" })).toBeVisible();
+	await expect(page.getByRole("article", { name: "Foto 3" })).toBeFocused();
+	await expect(page.getByRole("article", { name: "Foto 3" })).toBeInViewport();
+});
+
+test("excluir selecionadas também pede confirmação no diálogo", async ({ page, api }) => {
+	const { id, fotos } = await imovelComFotos(api, 3);
+	await abrirGaleria(page, id, 3);
+	await page.getByRole("checkbox", { name: "Selecionar foto 1" }).check();
+	await page.getByRole("checkbox", { name: "Selecionar foto 2" }).check();
+	const excluir = page.getByRole("button", { name: "Excluir selecionadas" });
+	const dialogo = page.getByRole("dialog", { name: "Excluir 2 foto(s)?" });
+
+	await excluir.click();
+	await page.keyboard.press("Escape");
+	await expect(excluir).toBeFocused();
+
+	await excluir.click();
+	await dialogo.getByRole("button", { name: "Confirmar exclusão" }).click();
+	await expect(page.getByRole("heading", { name: "Fotos do imóvel (1)" })).toBeVisible();
+	await expect(page.getByRole("article", { name: "Foto 1" })).toBeFocused();
+
+	// Sem nenhuma foto, o foco vai para o botão de adicionar.
+	await cartao(page, 1).getByRole("button", { name: "Excluir" }).click();
+	await page.getByRole("button", { name: "Confirmar exclusão" }).click();
+	await expect(page.getByRole("button", { name: "Adicionar fotos" })).toBeFocused();
+	expect(await fotos()).toHaveLength(0);
+});

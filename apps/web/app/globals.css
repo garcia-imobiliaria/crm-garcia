@@ -3032,14 +3032,31 @@ body {
 	padding: 7px 10px;
 }
 .crm-media-confirm {
-	background: var(--fundo-fff3ed);
+	width: min(380px, calc(100vw - 32px));
+	max-height: 85dvh;
+	overflow: auto;
+	margin: auto;
+	padding: 22px;
 	border: 1px solid var(--borda-e3c4b4);
-	padding: 18px;
-	border-radius: 12px;
-	margin-bottom: 20px;
+	border-radius: 14px;
+	background: var(--fundo-ffffff);
+	color: var(--texto-263b43);
+}
+.crm-media-confirm::backdrop {
+	background: var(--fundo-12251ccc);
+}
+.crm-media-confirm h2 {
+	font-size: 18px;
+	font-weight: 700;
 }
 .crm-media-confirm p {
-	margin-bottom: 12px;
+	margin: 10px 0 18px;
+}
+.crm-media-confirm > div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 10px;
 }
 .crm-media-confirm button {
 	margin-right: 12px;
