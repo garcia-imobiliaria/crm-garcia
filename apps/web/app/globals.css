@@ -3032,14 +3032,68 @@ body {
 	padding: 7px 10px;
 }
 .crm-media-confirm {
-	background: var(--fundo-fff3ed);
+	width: min(380px, calc(100vw - 32px));
+	max-height: 85dvh;
+	overflow: auto;
+	margin: auto;
+	padding: 22px;
 	border: 1px solid var(--borda-e3c4b4);
-	padding: 18px;
-	border-radius: 12px;
-	margin-bottom: 20px;
+	border-radius: 14px;
+	background: var(--fundo-ffffff);
+	color: var(--texto-263b43);
+}
+.crm-media-confirm::backdrop {
+	background: var(--fundo-12251ccc);
+}
+.crm-media-confirm h2 {
+	font-size: 18px;
+	font-weight: 700;
 }
 .crm-media-confirm p {
-	margin-bottom: 12px;
+	margin: 10px 0 18px;
+}
+.crm-media-confirm > div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 10px;
+}
+/* Sticks to the bottom of the screen while the gallery is in view; at its end, takes its place. */
+.crm-media-aviso {
+	position: sticky;
+	bottom: 12px;
+	z-index: 5;
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	max-height: 50dvh;
+	overflow-y: auto;
+	margin-top: 16px;
+	padding: 12px 14px;
+	border: 1px solid var(--borda-d8e0dc);
+	border-radius: 12px;
+	background: var(--fundo-ffffff);
+	box-shadow: 0 6px 20px var(--sombra-193f2010);
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+.crm-media-aviso > div {
+	flex: 1;
+	min-width: 0;
+}
+.crm-media-aviso ul {
+	list-style: disc;
+	padding-left: 20px;
+}
+.crm-media-aviso p + p,
+.crm-media-aviso ul + p {
+	margin-top: 8px;
+}
+.crm-media-aviso > button {
+	flex-shrink: 0;
+	width: 32px;
+	height: 32px;
+	font-size: 20px;
 }
 .crm-media-confirm button {
 	margin-right: 12px;

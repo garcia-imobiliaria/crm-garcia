@@ -11,8 +11,8 @@ Como corretor, quero cadastrar o imóvel que captei, com as fotos, para poder mo
 3. Toque em **Salvar imóvel**. CEP ou UF inválidos são apontados no próprio campo; os outros avisos aparecem junto do botão. Salvo, abre a página do imóvel. Tocar de novo, ou tentar outra vez depois de uma queda da internet, não cadastra em dobro.
 4. As fotos só entram depois de salvar: toque em **Editar mídia**, abaixo do espaço das fotos.
 5. Toque em **Adicionar fotos** e escolha várias de uma vez (JPEG, PNG ou WebP, até 10 MB cada, 60 por imóvel). A primeira é a capa.
-6. Se um arquivo tiver formato ou tamanho não aceito, nada é enviado. Se o servidor recusar um deles, o envio para ali: as fotos anteriores ficam e as seguintes não vão.
-7. Para trocar a capa, toque em **Definir capa** na foto desejada. A ordem também muda pelo campo **Posição** ou arrastando. Cada foto pode ter um título.
+6. Se um arquivo for recusado (formato, tamanho, vazio, corrompido ou sem vaga), os outros são enviados, e o aviso na parte de baixo da tela diz o nome de cada um que ficou de fora e o motivo. Se a conexão cair, o envio para e o aviso diz quais fotos faltam.
+7. Para trocar a capa, toque em **Definir capa** na foto desejada. A ordem também muda pelo campo **Posição** ou arrastando. Cada foto pode ter um título, salvo ao sair do campo. Para apagar, toque em **Excluir** (ou marque várias e toque em **Excluir selecionadas**) e confirme.
 
 A gestão (administrador e gerente) vê todos os imóveis, compartilhados ou não, e pode mexer nas fotos de qualquer um; o corretor, só nas dos imóveis que cadastrou.
 
@@ -39,7 +39,4 @@ Roteiro: `e2e/roteiros/cadastrar-imovel.roteiro.ts`.
 
 Revisão com dados de exemplo, perfil corretor, em 1280 e 390 px. O mapa e a busca de endereço não foram revisados.
 
-1. **"Excluir" numa foto parece não fazer nada** (passo 7). A confirmação abre no alto da galeria, fora da tela quando a foto está mais abaixo (já acontece com quatro fotos no celular e cinco no computador). Os avisos do envio e do título aparecem no mesmo lugar. Causa: em `apps/web/app/components/GaleriaImovel.tsx` a confirmação fica antes da grade, sem rolar até ela nem receber o foco. (#233)
-2. **Foto recusada: não se sabe qual, nem o que foi enviado** (passo 6). Um `.gif` junto de uma foto boa barra as duas, sem citar o arquivo. Já uma imagem corrompida no meio de três deixa "Enviando 2 de 3…" na tela ao lado de "Envio interrompido: 1 de 3 fotos confirmadas", sem dizer qual falhou; a terceira precisa ser escolhida de novo. Causa: `enviar` em `GaleriaImovel.tsx` valida o lote inteiro, para no primeiro erro e não limpa a mensagem de andamento. (#235)
-3. **Digitar o título e tocar em "Definir capa" não troca a capa** (passo 7). O primeiro toque só salva o título ("Título salvo.") e o pedido da capa se perde; é preciso tocar de novo. Causa: o título é salvo ao sair do campo e, nesse momento, `GaleriaImovel.tsx` desativa os botões. (#236)
-4. **"Editar mídia" não reage ao toque** (passo 4). Enquanto a galeria carrega, a página do imóvel continua igual, sem desenho nem "Carregando…". Entra no trabalho de carregamento já aberto. (#148)
+1. **"Editar mídia" não reage ao toque** (passo 4). Enquanto a galeria carrega, a página do imóvel continua igual, sem desenho nem "Carregando…". Entra no trabalho de carregamento já aberto. (#148)
