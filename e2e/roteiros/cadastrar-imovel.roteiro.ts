@@ -66,27 +66,35 @@ test("cadastrar um imóvel com fotos: do formulário à capa escolhida", async (
 	await seletor.setInputFiles([
 		foto("fachada.png", [120, 150, 175]),
 		{ name: "animacao.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") },
+		{ name: "quebrada.jpg", mimeType: "image/jpeg", buffer: Buffer.from("sem imagem") },
 	]);
-	await expect(page.getByRole("alert").filter({ hasText: "Selecione fotos" })).toBeVisible();
+	await expect(page.getByRole("alert").filter({ hasText: "quebrada.jpg" })).toBeVisible();
+	await expect(page.getByRole("img", { name: /foto 1$/ })).toHaveJSProperty("complete", true);
 	await capturar(page, "5 tipo recusado");
 
+	// A conexão cai no segundo envio.
+	const envios = `**/api/imoveis/${id}/fotos`;
+	let pedidos = 0;
+	await page.route(envios, (rota) =>
+		++pedidos === 2 ? rota.abort("connectionreset") : rota.continue(),
+	);
 	await seletor.setInputFiles([
 		foto("sala.png", [180, 150, 120]),
-		{ name: "quebrada.jpg", mimeType: "image/jpeg", buffer: Buffer.from("sem imagem") },
 		foto("quarto.png", [110, 160, 120]),
 	]);
 	await expect(page.getByRole("alert").filter({ hasText: "Envio interrompido" })).toBeVisible();
 	await capturar(page, "6 envio interrompido");
+	await page.unroute(envios);
 
-	await seletor.setInputFiles([
-		foto("fachada.png", [120, 150, 175]),
-		foto("quarto.png", [110, 160, 120]),
-	]);
+	await seletor.setInputFiles([foto("quarto.png", [110, 160, 120])]);
 	await expect(page.getByRole("heading", { name: "Fotos do imóvel (3)" })).toBeVisible();
 	await capturar(page, "7 galeria");
 
 	const ultima = page.getByRole("article").nth(2);
+	await ultima.getByRole("textbox", { name: "Título da foto" }).fill("Quarto");
 	await ultima.getByRole("button", { name: "Definir capa" }).click();
 	await expect(page.getByText("Ordem e capa atualizadas.")).toBeVisible();
+	const capa = page.getByRole("article").first().getByRole("textbox", { name: "Título da foto" });
+	await expect(capa).toHaveValue("Quarto");
 	await capturar(page, "8 capa escolhida");
 });

@@ -4,6 +4,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- Deleting property photos, one or several, is confirmed in a dialog, wherever the gallery is scrolled (#233).
+- Adding photos sends every file that can be sent and names each refused one with the reason. If the connection drops, it says which files are still missing (#235).
+
+### Fixed
+
+- Tapping "Definir capa", "Excluir", "Posição" or "Arrastar" right after typing a photo title does both: the title is saved and the action happens (#236).
+- The messages of the photo gallery stay visible where the page is scrolled and are announced to screen readers (#233).
+
 ## [0.9.0] - 2026-12-25
 
 ### Security

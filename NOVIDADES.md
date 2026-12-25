@@ -4,6 +4,13 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- Ao excluir fotos de um imóvel, a confirmação agora abre no meio da tela, onde quer que você esteja na galeria.
+- Se uma das fotos escolhidas for recusada, as outras são enviadas e o painel diz qual ficou de fora e por quê. Se a conexão cair, ele diz quais fotos faltam enviar.
+- Digitar o título de uma foto e tocar direto em **Definir capa** (ou em outro botão) agora faz as duas coisas.
+- Os avisos das fotos aparecem na parte de baixo da tela, sem precisar voltar ao topo.
+
 ## [0.9.0] - 2026-12-25
 
 ### Painel
