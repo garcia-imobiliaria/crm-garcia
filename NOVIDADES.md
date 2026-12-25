@@ -4,6 +4,12 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- Tocar duas vezes em **Salvar imóvel**, ou tentar de novo quando a internet cai, não cadastra mais o imóvel em dobro.
+- Ao sair do cadastro de um imóvel sem salvar, o painel pergunta antes de descartar o que foi preenchido.
+- CEP ou UF inválidos são apontados no próprio campo do cadastro do imóvel.
+
 ## [0.9.0] - 2026-12-25
 
 ### Painel

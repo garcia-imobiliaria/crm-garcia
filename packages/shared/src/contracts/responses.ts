@@ -140,7 +140,11 @@ export const galleryResponse = successEnvelope(z.array(photoRecord));
 /** Gallery endpoints answer with the gallery or with a failure message. */
 export const galleryAnswer = z.union([galleryResponse, failureEnvelope]);
 
-/** `POST /api/imoveis` (201): the created property, always with its id. */
+/**
+ * `POST /api/imoveis` (201): the created property, always with its id. When the form picked the id
+ * and an earlier submission already stored it, the answer is 200 with `repetido` and only the id:
+ * the stored property is left as it was.
+ */
 export const propertyCreatedResponse = successEnvelope(
 	propertyRecord.partial().extend({ id: z.uuid() }),
-);
+).extend({ repetido: z.literal(true).optional() });

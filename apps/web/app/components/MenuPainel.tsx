@@ -308,7 +308,7 @@ function ConteudoMenu({ usuario, perfil, pendentes, exclusoes, aparencia: inicia
 				</SidebarContent>
 				<SidebarFooter className="crm-menu-rodape">
 					<div className="crm-menu-atalhos">
-						<Link href="/site" target="_blank" className="crm-menu-site">
+						<Link href="/site" prefetch={false} target="_blank" className="crm-menu-site">
 							<ExternalLink aria-hidden="true" />
 							<span>Abrir site público</span>
 						</Link>

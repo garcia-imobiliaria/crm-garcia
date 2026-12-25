@@ -16,6 +16,22 @@ async function inicioDoConteudo(page: Page): Promise<number> {
 		.evaluate((main) => main.getBoundingClientRect().left);
 }
 
+test("o painel não busca o site público antes do clique: em produção ele é outro domínio", async ({
+	page,
+}) => {
+	const buscas: string[] = [];
+	page.on("request", (pedido) => {
+		if (new URL(pedido.url()).pathname === "/site") buscas.push(pedido.url());
+	});
+	await entrar(page, "corretor");
+	await page.goto("/contatos");
+	const link = page.getByRole("link", { name: "Abrir site público" });
+	await expect(link).toHaveAttribute("href", "/site");
+	await link.hover();
+	await page.waitForLoadState("networkidle");
+	expect(buscas).toEqual([]);
+});
+
 test.describe("computador", () => {
 	test.use({ viewport: { width: 1280, height: 800 } });
 

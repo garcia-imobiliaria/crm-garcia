@@ -5,7 +5,7 @@ import * as acesso from "../acesso/acessoImoveis";
 import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
-import { ErroDominio } from "../comum/erros";
+import { ErroDominio, restricaoUnicaViolada } from "../comum/erros";
 import * as contatosRepositorio from "../contatos/repositorio";
 import * as solicitacoes from "../solicitacoes/servico";
 
@@ -96,13 +96,30 @@ export async function opcoesCadastro(usuario: Usuario) {
 }
 
 /**
+ * Imóvel que um envio anterior do mesmo formulário já cadastrou.
+ *
+ * @param usuario - Quem cadastra.
+ * @param id - Id escolhido pelo formulário.
+ *
+ * @returns O id do imóvel, ou `undefined` se ele ainda não existe.
+ */
+async function jaCadastrado(usuario: Usuario, id: string) {
+	const autor = await repositorio.autorDoImovel(conexaoPadrao().banco, id);
+	if (!autor) return undefined;
+	if (autor.criado_por !== usuario.id)
+		throw new ErroDominio("Não foi possível cadastrar. Recarregue a página e tente de novo.", 409);
+	return { dados: { id }, repetido: true as const };
+}
+
+/**
  * Cadastra um imóvel com fotos, características e proprietários; o autor passa a ser o
- * responsável.
+ * responsável. Quando o formulário escolhe o id, repetir o envio devolve o imóvel já gravado, sem
+ * alterá-lo.
  *
  * @param usuario - Quem cadastra.
  * @param entrada - Corpo do formulário.
  *
- * @returns O imóvel gravado, com os códigos das características.
+ * @returns O imóvel gravado, com os códigos das características, e se ele já existia.
  */
 export async function criarImovel(usuario: Usuario, entrada: unknown) {
 	exigirPerfil(usuario, ...EQUIPE);
@@ -112,29 +129,41 @@ export async function criarImovel(usuario: Usuario, entrada: unknown) {
 		proprietarios,
 		...dados
 	} = validarEntrada(entrada, false);
-	return emTransacao(async ({ banco, executor }) => {
-		const erros = [
-			...(await validarCaracteristicas(banco, caracteristicas, dados)),
-			...(await complementosImovel.validarVinculos(banco, dados.dados_complementares)),
-			...(await contatosVinculados.validar(
-				banco,
-				{ proprietarios, dados_complementares: dados.dados_complementares },
-				usuario,
-			)),
-		];
-		if (erros.length) throw invalido(erros);
-		const criado = await repositorio.inserirImovel(executor, {
-			...dados,
-			meta_descricao_site: complementosImovel.metaDescricao(dados),
-			codigo_referencia: `IMV-${randomBytes(8).toString("hex").toUpperCase()}`,
-			criado_por: usuario.id,
-			ativo: dados.status !== "inativo",
+	const { id } = dados;
+	const anterior = id && (await jaCadastrado(usuario, id));
+	if (anterior) return anterior;
+	try {
+		const criado = await emTransacao(async ({ banco, executor }) => {
+			const erros = [
+				...(await validarCaracteristicas(banco, caracteristicas, dados)),
+				...(await complementosImovel.validarVinculos(banco, dados.dados_complementares)),
+				...(await contatosVinculados.validar(
+					banco,
+					{ proprietarios, dados_complementares: dados.dados_complementares },
+					usuario,
+				)),
+			];
+			if (erros.length) throw invalido(erros);
+			const imovel = await repositorio.inserirImovel(executor, {
+				...dados,
+				meta_descricao_site: complementosImovel.metaDescricao(dados),
+				codigo_referencia: `IMV-${randomBytes(8).toString("hex").toUpperCase()}`,
+				criado_por: usuario.id,
+				ativo: dados.status !== "inativo",
+			});
+			await repositorio.inserirFotos(banco, imovel.id, fotos);
+			await salvarCaracteristicas(banco, imovel.id, caracteristicas);
+			await contatosVinculados.salvarProprietarios(banco, imovel.id, proprietarios);
+			return { ...imovel, caracteristicas };
 		});
-		await repositorio.inserirFotos(banco, criado.id, fotos);
-		await salvarCaracteristicas(banco, criado.id, caracteristicas);
-		await contatosVinculados.salvarProprietarios(banco, criado.id, proprietarios);
-		return { ...criado, caracteristicas };
-	});
+		return { dados: criado, repetido: false as const };
+	} catch (erro) {
+		// O mesmo envio chegou duas vezes ao mesmo tempo e o outro gravou primeiro.
+		const gravado =
+			id && restricaoUnicaViolada(erro) === "imoveis_pkey" && (await jaCadastrado(usuario, id));
+		if (gravado) return gravado;
+		throw erro;
+	}
 }
 
 /**
