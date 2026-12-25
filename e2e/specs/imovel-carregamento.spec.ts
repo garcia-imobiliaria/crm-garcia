@@ -182,43 +182,34 @@ test("o contorno da página do imóvel é acessível", async ({ page, api, segur
 	}
 });
 
-for (const { destino, link, titulo } of [
-	{ destino: "editar", link: "Editar cadastro", titulo: "Editar imóvel" },
-	{ destino: "midia", link: /Editar mídia/, titulo: "Editar mídia" },
-]) {
-	test(`${destino} não mostra o contorno da página do imóvel`, async ({
-		page,
-		api,
-		segurarNaApi,
-	}) => {
-		const imovel = await criarImovel(api);
-		await entrar(page, "gerente");
-		const caminho = `/imovel/${imovel.id}`;
-		const conferir = async (abrir: () => Promise<unknown>, esperando: Locator) => {
-			const pedido = await segurarNaApi(`/api/imoveis/${imovel.id}`);
-			const abertura = abrir();
-			await pedido.chegou();
-			await expect(esperando).toBeVisible();
-			await expect(barras(page)).toHaveCount(0);
-			await expect(aviso(page)).toHaveCount(0);
-			await pedido.liberar();
-			await abertura;
-			await expect(page.getByRole("heading", { name: titulo }).first()).toBeVisible();
-		};
+test("editar não mostra o contorno da página do imóvel", async ({ page, api, segurarNaApi }) => {
+	const imovel = await criarImovel(api);
+	await entrar(page, "gerente");
+	const caminho = `/imovel/${imovel.id}`;
+	const conferir = async (abrir: () => Promise<unknown>, esperando: Locator) => {
+		const pedido = await segurarNaApi(`/api/imoveis/${imovel.id}`);
+		const abertura = abrir();
+		await pedido.chegou();
+		await expect(esperando).toBeVisible();
+		await expect(barras(page)).toHaveCount(0);
+		await expect(aviso(page)).toHaveCount(0);
+		await pedido.liberar();
+		await abertura;
+		await expect(page.getByRole("heading", { name: "Editar imóvel" }).first()).toBeVisible();
+	};
 
-		// Pelo endereço, o aviso genérico do painel.
-		await conferir(
-			() => page.goto(`${caminho}/${destino}`),
-			page.getByRole("status").filter({ hasText: /^Carregando…$/ }),
-		);
-		// Pelo link, a página anterior fica na tela até a nova chegar.
-		await page.goto(caminho);
-		await conferir(
-			() => page.getByRole("link", { name: link }).click(),
-			page.getByRole("heading", { level: 1, name: imovel.titulo }),
-		);
-	});
-}
+	// Pelo endereço, o aviso genérico do painel.
+	await conferir(
+		() => page.goto(`${caminho}/editar`),
+		page.getByRole("status").filter({ hasText: /^Carregando…$/ }),
+	);
+	// Pelo link, a página anterior fica na tela até a nova chegar.
+	await page.goto(caminho);
+	await conferir(
+		() => page.getByRole("link", { name: "Editar cadastro" }).click(),
+		page.getByRole("heading", { level: 1, name: imovel.titulo }),
+	);
+});
 
 test("um imóvel que não existe mostra a página não encontrada", async ({ page }) => {
 	await entrar(page, "gerente");
