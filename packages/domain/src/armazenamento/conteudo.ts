@@ -12,6 +12,16 @@ const TAMANHO_MAXIMO = 1.5 * 1024 * 1024;
 /** Qualidade do JPEG gerado. */
 const QUALIDADE_JPEG = 82;
 
+/**
+ * Marcas dos blocos em que câmeras e editores gravam posição, aparelho, autor e textos, por tipo.
+ * Achar uma delas por acaso no meio da imagem só faz a foto ser recodificada sem precisar.
+ */
+const MARCAS_DE_METADADOS = {
+	"image/jpeg": ["Exif\0\0", "http://ns.adobe.com/", "Photoshop 3.0\0"],
+	"image/png": ["eXIf", "iTXt", "tEXt", "zTXt"],
+	"image/webp": ["EXIF", "XMP "],
+};
+
 /** Tipos de imagem aceitos. */
 export type TipoImagem = "image/jpeg" | "image/png" | "image/webp";
 
@@ -100,8 +110,23 @@ export function documentoValido(
 }
 
 /**
- * Foto pronta para guardar. Acima de 2560 px ou de 1,5 MB vira JPEG de qualidade 82, com no
- * máximo 2560 px no lado maior e sem metadados; abaixo disso fica como veio.
+ * Se a imagem traz metadados, que o site entregaria a qualquer visitante junto com a foto.
+ *
+ * @param bytes - Imagem já conferida por `tipoDaImagem`.
+ * @param tipo - Tipo da imagem.
+ *
+ * @returns Verdadeiro quando há ao menos um bloco de metadados.
+ */
+function temMetadados(bytes: Uint8Array, tipo: TipoImagem): boolean {
+	const conteudo = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
+	return MARCAS_DE_METADADOS[tipo].some((marca) => conteudo.includes(marca, 0, "latin1"));
+}
+
+/**
+ * Foto pronta para guardar, sempre sem metadados: a posição gravada pelo celular revelaria o
+ * endereço que o site esconde. Com metadados, acima de 2560 px ou de 1,5 MB, vira JPEG de
+ * qualidade 82, já girada como a câmera marcou e com no máximo 2560 px no lado maior; nos outros
+ * casos fica como veio.
  *
  * @param bytes - Imagem já conferida por `tipoDaImagem`.
  * @param tipo - Tipo da imagem.
@@ -113,7 +138,11 @@ export async function prepararFoto(
 	tipo: TipoImagem,
 ): Promise<{ bytes: Uint8Array; tipo: TipoImagem }> {
 	const { width: largura, height: altura } = await new Bun.Image(bytes).metadata();
-	if (bytes.length <= TAMANHO_MAXIMO && Math.max(largura, altura) <= LADO_MAXIMO)
+	if (
+		bytes.length <= TAMANHO_MAXIMO &&
+		Math.max(largura, altura) <= LADO_MAXIMO &&
+		!temMetadados(bytes, tipo)
+	)
 		return { bytes, tipo };
 	const jpeg = await new Bun.Image(bytes)
 		.resize(LADO_MAXIMO, LADO_MAXIMO, { fit: "inside", withoutEnlargement: true })

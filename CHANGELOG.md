@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Security
 
+- Property photos are always stored without the data cameras and phones write in them (location, device, author). Until now only photos over 1.5 MB or 2560 px lost it.
 - No other site can show the panel or the public site inside a frame, and the browser features the system does not use (camera, location, microphone, payment, USB) are off. A full Content-Security-Policy is sent in report-only mode: violations show in the browser console and block nothing yet (#76).
 
 ### Changed

@@ -165,7 +165,7 @@ Integração, smoke, e2e e o ambiente manual criam um schema `crm_teste_<aleató
 
 Abra o detalhe de um imóvel salvo para adicionar fotos, escolher capa, mudar ordem e remover com confirmação. JPEG, PNG e WebP, até 10 MB por arquivo e 60 fotos por imóvel. A primeira foto da ordem é a capa. Envios múltiplos são sequenciais: se um falhar, os anteriores permanecem salvos e a tela informa quantos foram confirmados.
 
-Uma foto acima de 2560 px ou de 1,5 MB é guardada como JPEG de qualidade 82, com no máximo 2560 px no lado maior e sem metadados; o original não é guardado. Fotos menores ficam como vieram. Os bytes são conferidos por assinatura; SVG e HTML não são aceitos.
+Uma foto com metadados (posição, aparelho, autor), acima de 2560 px ou de 1,5 MB é guardada como JPEG de qualidade 82, com no máximo 2560 px no lado maior e sem metadados; o original não é guardado. As outras ficam como vieram. Os bytes são conferidos por assinatura; SVG e HTML não são aceitos.
 
 Cada arquivo enviado é um **objeto** do armazenamento (tabela `objetos`, decisão [D9](docs/plan/decisions/storage.md)). Uma foto aponta para um objeto ou para um link externo (fotos importadas). O painel serve a foto em `/api/fotos/:id` a quem vê um imóvel ou um registro do Arquivo que a usa, com cache privado de um dia; o site público, em `/site/fotos/:id`, só para imóveis publicados. O fechamento copia as fotos para o Arquivo apontando para os mesmos objetos: remover a foto da galeria não a apaga do registro. Um objeto é apagado quando nada mais o usa, e uma limpeza apaga objetos sem uso há mais de uma hora.
 
