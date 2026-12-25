@@ -4,6 +4,10 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- **Editar mídia** mostra o título e o contorno da galeria enquanto as fotos carregam.
+
 ## [0.10.0] - 2026-12-25
 
 ### Painel

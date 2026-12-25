@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- "Editar mídia" shows its heading and an outline of the gallery while the photos load (#148).
+
 ## [0.10.0] - 2026-12-25
 
 ### Changed
