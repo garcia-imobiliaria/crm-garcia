@@ -61,6 +61,38 @@ export async function buscarContrato(banco: Banco, id: string, travar = false) {
 }
 
 /**
+ * Contrato ativo que ocupa um imóvel.
+ *
+ * @param banco - Conexão ou transação.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns O contrato, ou `undefined`.
+ */
+export async function contratoDoImovel(banco: Banco, imovelId: string) {
+	const [contrato] = await banco
+		.select(colunasContrato)
+		.from(contratos)
+		.where(and(eq(contratos.imovel_id, imovelId), isNull(contratos.excluido_em)));
+	return contrato;
+}
+
+/**
+ * Quem criou o contrato com este id, mesmo já excluído.
+ *
+ * @param banco - Conexão ou transação.
+ * @param id - Id do contrato.
+ *
+ * @returns O criador e se o contrato continua ativo, ou `undefined` quando o id está livre.
+ */
+export async function origemDoContrato(banco: Banco, id: string) {
+	const [contrato] = await banco
+		.select({ criado_por: contratos.criado_por, excluido_em: contratos.excluido_em })
+		.from(contratos)
+		.where(eq(contratos.id, id));
+	return contrato && { criado_por: contrato.criado_por, ativo: contrato.excluido_em === null };
+}
+
+/**
  * Contratos ativos, os atualizados por último primeiro (até 500).
  *
  * @param banco - Conexão.
@@ -185,7 +217,7 @@ export async function dadosDaVersao(banco: Banco, contratoId: string, versao: nu
  */
 export async function inserirContrato(
 	banco: Banco,
-	novo: Pick<typeof contratos.$inferInsert, "criado_por" | "imovel_id" | "titulo" | "dados">,
+	novo: Pick<typeof contratos.$inferInsert, "id" | "criado_por" | "imovel_id" | "titulo" | "dados">,
 ) {
 	const [criado] = await banco.insert(contratos).values(novo).returning(colunasContrato);
 	if (!criado) throw new Error("Contrato não gravado.");

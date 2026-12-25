@@ -807,8 +807,11 @@ test("administração: snapshot, download, validação e concorrência", async (
 		failureEnvelope,
 	);
 	const results = await Promise.all(
-		[1, 2].map(() =>
-			gerente.put(`/api/contratos/${contrato.id}`, { dados: payload, versao: contrato.versao }),
+		["1600.00", "1700.00"].map((aluguel) =>
+			gerente.put(`/api/contratos/${contrato.id}`, {
+				dados: { ...payload, aluguel },
+				versao: contrato.versao,
+			}),
 		),
 	);
 	expect(results.map((resposta) => resposta.status).sort()).toEqual([200, 409]);

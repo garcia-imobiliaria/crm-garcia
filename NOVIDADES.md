@@ -4,6 +4,14 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- Se a internet cair ao salvar um contrato, é só tentar de novo: o painel abre o contrato já salvo, sem repetir contrato, versão nem contatos.
+- Quando o contrato é salvo mas o arquivo não vai, o painel avisa e a próxima tentativa envia só o arquivo.
+- Ao sair de um contrato ou da **Configuração padrão** sem salvar, o painel pergunta antes de descartar o que foi preenchido.
+- Se o imóvel já tem contrato, o aviso diz qual é e abre em outra aba. Se você não tiver acesso a ele, procure a gestão.
+- Salvar um contrato sem mudar nada não cria mais uma versão nova.
+
 ## [0.10.0] - 2026-12-25
 
 ### Painel

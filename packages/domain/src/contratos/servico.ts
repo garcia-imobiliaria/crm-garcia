@@ -1,5 +1,7 @@
 // Operações dos contratos de locação, venda e temporada: quem pode o quê, versões, anexos e
 // documentos. A camada HTTP só lê a requisição e escreve a resposta.
+import { isDeepStrictEqual } from "node:util";
+
 import { AGREEMENT_DOCUMENTS_MAX, AGREEMENT_KINDS, agreementDocumentCategory } from "@crm/shared";
 
 import { gestao } from "../acesso/acessoImoveis";
@@ -23,6 +25,7 @@ import * as documentos from "./documentoContrato";
 import { documentoValido, nomeArquivo } from "./documentosAnexados";
 import { carregarProprios, idsProprios } from "./imoveisProprios";
 import { prepararModeloBase } from "./modeloBaseContrato";
+import { reconhecerPessoas } from "./pessoasGravadas";
 import { renderizar } from "./preenchimentoDocx";
 import * as repositorio from "./repositorio";
 import { ErroContrato, pendencias, validarContrato } from "./validacaoContrato";
@@ -87,33 +90,92 @@ async function obter(
 }
 
 /**
+ * Contrato como a gravação o devolve: o que o usuário pode ver e as pendências.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param contrato - Contrato gravado.
+ *
+ * @returns A resposta.
+ */
+function respostaDe(usuario: Usuario, contrato: Contrato) {
+	return {
+		...contrato,
+		dados: dadosVisiveis(usuario, contrato.dados),
+		pendencias: pendencias(contrato.dados),
+	};
+}
+
+/**
+ * Recusa de um imóvel que já tem contrato. Diz qual é só a quem pode vê-lo.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param imovelId - Imóvel ocupado.
+ * @param cause - Erro do banco.
+ *
+ * @returns O erro a lançar.
+ */
+async function recusaDeImovelOcupado(usuario: Usuario, imovelId: string, cause: unknown) {
+	// A transação que falhou já foi desfeita: a busca é feita fora dela.
+	const conexao = conexaoPadrao();
+	const ocupante = await repositorio.contratoDoImovel(conexao.banco, imovelId);
+	let existente: Contrato | undefined;
+	try {
+		existente = ocupante && (await obter(conexao, usuario, ocupante.id));
+	} catch (erro) {
+		if (!(erro instanceof ErroContrato && erro.status === 404)) throw erro;
+	}
+	return new ErroContrato(
+		existente ?
+			`Este imóvel já possui um contrato: ${existente.titulo}.`
+		:	"Este imóvel já possui um contrato. Procure a gestão.",
+		409,
+		{
+			campos: { imovel_id: "Imóvel já possui contrato." },
+			...(existente ? { contratoExistente: { id: existente.id, titulo: existente.titulo } } : {}),
+			cause,
+		},
+	);
+}
+
+/**
  * Traduz as restrições de unicidade que a gravação pode violar em mensagens para a pessoa.
  *
+ * @param usuario - Usuário autenticado.
+ * @param imovelId - Imóvel do contrato.
  * @param erro - Erro capturado.
  *
  * @returns O erro de contrato correspondente, ou o erro original.
  */
-function erroDeGravacao(erro: unknown): unknown {
+async function erroDeGravacao(usuario: Usuario, imovelId: string, erro: unknown): Promise<unknown> {
 	const restricao = restricaoUnicaViolada(erro);
-	if (restricao === "contratos_imovel_ativo")
-		return new ErroContrato(
-			"Este imóvel já possui um contrato. Edite ou exclua o contrato existente antes de criar outro.",
-			409,
-			{ campos: { imovel_id: "Imóvel já possui contrato." }, cause: erro },
-		);
+	if (restricao === "contratos_imovel_ativo") return recusaDeImovelOcupado(usuario, imovelId, erro);
 	if (restricao === "contato_conjuges_pkey")
 		return new ErroContrato("Uma das pessoas já possui cônjuge.", 409, { cause: erro });
 	return erro;
 }
 
 /**
+ * Se os dados são os já gravados, sem diferenças que o JSON do banco não guarda (ordem dos campos e
+ * campos ausentes).
+ *
+ * @param novos - Dados validados.
+ * @param gravados - Dados da versão atual.
+ *
+ * @returns Verdadeiro quando não há o que gravar.
+ */
+function semMudancas(novos: AgreementData, gravados: AgreementData): boolean {
+	return isDeepStrictEqual(JSON.parse(JSON.stringify(novos)), gravados);
+}
+
+/**
  * Grava uma versão nova: valida, completa os contatos, captura a administração e guarda a cópia
- * da versão.
+ * da versão. Salvar o que já está gravado não cria versão.
  *
  * @param usuario - Usuário autenticado.
  * @param entrada - Dados recebidos.
  * @param id - Contrato a editar; sem ele, cria.
  * @param versao - Versão que o editor viu, obrigatória ao editar.
+ * @param novoId - Id do contrato a criar, quando o formulário o escolhe.
  *
  * @returns O contrato gravado, com o que o usuário pode ver e as pendências.
  */
@@ -122,6 +184,7 @@ export async function salvarContrato(
 	entrada: unknown,
 	id?: string,
 	versao?: unknown,
+	novoId?: string,
 ) {
 	exigirPerfil(usuario, ...EQUIPE);
 	if (id && !Number.isInteger(versao)) throw new ErroContrato("Informe a versão do contrato.");
@@ -130,8 +193,7 @@ export async function salvarContrato(
 		const gravado = await emTransacao(async (conexao) => {
 			await conferirAcesso(conexao.banco, usuario, validado);
 			const atual = id ? await obter(conexao, usuario, id, true) : undefined;
-			if (atual && versao !== atual.versao)
-				throw new ErroContrato("Este contrato foi atualizado. Reabra a versão mais recente.", 409);
+			if (atual) reconhecerPessoas(validado, atual.dados);
 			// Os dados importados do sistema de origem não mudam por este formulário.
 			if (atual?.dados.gestao) validado.gestao = atual.dados.gestao;
 			await sincronizarContatos(conexao.banco, usuario, validado);
@@ -140,11 +202,20 @@ export async function salvarContrato(
 				validado.administracao = await capturarAdministracao(conexao.banco, validado);
 				await conferirAcesso(conexao.banco, usuario, validado);
 			}
+			// Antes de conferir a versão: a resposta de uma edição pode se perder, e repeti-la não é
+			// disputar com outra pessoa.
+			if (atual && semMudancas(validado, atual.dados)) return atual;
+			if (atual && versao !== atual.versao)
+				throw new ErroContrato("Este contrato foi atualizado. Reabra a versão mais recente.", 409);
 			const campos = { imovel_id: validado.imovel_id, titulo: validado.titulo, dados: validado };
 			const contrato =
 				atual ?
 					await repositorio.atualizarContrato(conexao.banco, atual.id, campos)
-				:	await repositorio.inserirContrato(conexao.banco, { ...campos, criado_por: usuario.id });
+				:	await repositorio.inserirContrato(conexao.banco, {
+						...campos,
+						...(novoId ? { id: novoId } : {}),
+						criado_por: usuario.id,
+					});
 			await repositorio.inserirVersao(conexao.banco, {
 				contrato_id: contrato.id,
 				versao: contrato.versao,
@@ -153,13 +224,61 @@ export async function salvarContrato(
 			});
 			return contrato;
 		});
-		return {
-			...gravado,
-			dados: dadosVisiveis(usuario, gravado.dados),
-			pendencias: pendencias(gravado.dados),
-		};
+		return respostaDe(usuario, gravado);
 	} catch (erro) {
-		throw erroDeGravacao(erro);
+		throw await erroDeGravacao(usuario, validado.imovel_id, erro);
+	}
+}
+
+/**
+ * Resposta de um cadastro repetido: o contrato que o mesmo formulário já gravou.
+ *
+ * @param usuario - Quem cadastra.
+ * @param id - Id que o formulário escolheu.
+ *
+ * @returns O contrato, ou `undefined` se o id ainda está livre.
+ */
+async function jaCriado(usuario: Usuario, id: string) {
+	const conexao = conexaoPadrao();
+	const origem = await repositorio.origemDoContrato(conexao.banco, id);
+	if (!origem) return undefined;
+	if (!origem.ativo || origem.criado_por !== usuario.id)
+		throw new ErroContrato(
+			"Não foi possível salvar o contrato. Recarregue a página e tente de novo.",
+			409,
+		);
+	return {
+		dados: respostaDe(usuario, await obter(conexao, usuario, id)),
+		repetido: true as const,
+	};
+}
+
+/**
+ * Cria um contrato. Quando o formulário escolhe o id, repetir o envio devolve o contrato já
+ * gravado, sem alterá-lo.
+ *
+ * @param usuario - Quem cadastra.
+ * @param corpo - Corpo da requisição (`dados` e, opcional, `id`).
+ *
+ * @returns O contrato, com o que o usuário pode ver, e se ele já existia.
+ */
+export async function criarContrato(usuario: Usuario, corpo: Record<string, unknown>) {
+	exigirPerfil(usuario, ...EQUIPE);
+	const escolhido = corpo.id;
+	if (escolhido !== undefined && !(typeof escolhido === "string" && UUID.test(escolhido)))
+		throw new ErroContrato("Identificador do contrato inválido.");
+	const novoId = escolhido?.toLowerCase();
+	const anterior = novoId && (await jaCriado(usuario, novoId));
+	if (anterior) return anterior;
+	try {
+		const dados = await salvarContrato(usuario, corpo.dados, undefined, undefined, novoId);
+		return { dados, repetido: false as const };
+	} catch (erro) {
+		// O mesmo envio chegou duas vezes ao mesmo tempo e o outro gravou primeiro: a recusa pode ser
+		// pelo id, pelo imóvel ou pelo documento de uma pessoa que ele acabou de cadastrar.
+		const gravado = novoId && (await jaCriado(usuario, novoId));
+		if (gravado) return gravado;
+		throw erro;
 	}
 }
 
