@@ -71,7 +71,7 @@ export default function RegistrarFechamento({
 			try {
 				await onRefresh();
 			} catch {
-				setErro("Fechamento salvo. Recarregue a página para atualizar a ficha.");
+				setErro("Fechamento salvo. Recarregue a página para ver os dados atualizados.");
 			}
 		} catch (falha) {
 			setErro(mensagemDeErro(falha));
