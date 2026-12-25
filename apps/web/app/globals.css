@@ -4181,7 +4181,8 @@ button:disabled {
 		flex: 1;
 		min-width: 150px;
 	}
-	.crm-contact-editor .crm-contact-email {
+	.crm-contact-editor .crm-contact-email,
+	.crm-contact-editor .crm-contact-email ~ .crm-small-select {
 		grid-column: 1/-1;
 	}
 }

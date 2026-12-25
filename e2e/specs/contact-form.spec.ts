@@ -193,4 +193,7 @@ test("no celular, o e-mail ocupa a largura toda", async ({ page }) => {
 	const largura = async (rotulo: RegExp) =>
 		presente((await page.getByRole("textbox", { name: rotulo }).boundingBox()) ?? undefined).width;
 	expect(Math.abs((await largura(/^E-mail/)) - (await largura(/^CPF/)))).toBeLessThanOrEqual(2);
+	// O campo vizinho não pode ficar na coluna estreita, com a opção cortada.
+	const sexo = presente((await page.getByLabel("Sexo").boundingBox()) ?? undefined);
+	expect(sexo.width).toBeGreaterThanOrEqual(140);
 });
