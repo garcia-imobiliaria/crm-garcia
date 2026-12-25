@@ -59,11 +59,11 @@ Roteiro: `e2e/roteiros/criar-contrato.roteiro.ts`.
 
 Revisão com dados de exemplo, perfis gerente e corretor, em 1280 e 390 px, no tema claro. Em ordem de importância:
 
-1. (#) **O contrato recém-salvo some da lista.** A lista de locação abre no mês atual e só mostra quem paga nele; como o primeiro pagamento é no mês seguinte, o contrato novo não aparece e não há mensagem de que foi salvo. A pessoa pode achar que perdeu o trabalho. Sugestão: voltar com o contrato selecionado e avisar "Contrato salvo".
-2. (#) **O estado civil aparece vazio ao reabrir o contrato.** Acontece com mulheres ("solteira", "casada") e com "união estável": o campo mostra "Selecione", embora o dado esteja gravado. Quem tentar consertar pode escolher a opção errada.
-3. (#) **O contrato assinado sai de vista depois de qualquer alteração.** O cartão volta a mostrar o documento gerado, sem avisar que existe um assinado, e **Documentos anteriores** só oferece **Excluir**, sem abrir nem baixar (a leitura fica no **Histórico**, no fim da tela).
-4. (#) **"+ Novo contrato" e "Editar" não mostram que estão carregando.** Com o servidor lento, a tela fica igual por alguns instantes. Depois de escolher o imóvel, o botão de salvar mostra "Processando…" enquanto os dados ainda estão sendo buscados.
-5. (#) **"Dia de pagamento" mostra uma data do mês atual**, mesmo antes de a locação começar (início em 01/01/2027 aparece como 01/12/2026).
-6. (#) **Mensagens difíceis de entender.** "Complete profissao de…" (sem acento); a pendência "Complete nome, tratamento, documento, endereço e representante quando PJ" não diz qual deles falta.
-7. (#) **Textos sobre quem pode baixar e anexar.** O corretor lê "Downloads disponíveis para anexo gestão.", não vê as **Pendências para gerar** e só consegue anexar o assinado pela caixa chamada **Contrato externo**.
-8. #251: locação externa recusa uma pessoa digitada à mão.
+1. **O contrato recém-salvo some da lista.** A lista de locação abre no mês atual e só mostra quem paga nele; como o primeiro pagamento é no mês seguinte, o contrato novo não aparece e não há mensagem de que foi salvo. A pessoa pode achar que perdeu o trabalho. Sugestão: voltar com o contrato selecionado e avisar "Contrato salvo". (#264)
+2. **O estado civil aparece vazio ao reabrir o contrato.** Acontece com mulheres ("solteira", "casada") e com "união estável": o campo mostra "Selecione", embora o dado esteja gravado. Quem tentar consertar pode escolher a opção errada. (#265)
+3. **O contrato assinado sai de vista depois de qualquer alteração.** O cartão volta a mostrar o documento gerado, sem avisar que existe um assinado, e **Documentos anteriores** só oferece **Excluir**, sem abrir nem baixar (a leitura fica no **Histórico**, no fim da tela). (#266)
+4. **"+ Novo contrato" e "Editar" não mostram que estão carregando.** Com o servidor lento, a tela fica igual por alguns instantes. Depois de escolher o imóvel, o botão de salvar mostra "Processando…" enquanto os dados ainda estão sendo buscados. (#267)
+5. **"Dia de pagamento" mostra uma data do mês atual**, mesmo antes de a locação começar (início em 01/01/2027 aparece como 01/12/2026). (#268)
+6. **Mensagens difíceis de entender.** "Complete profissao de…" (sem acento); a pendência "Complete nome, tratamento, documento, endereço e representante quando PJ" não diz qual deles falta. (#269)
+7. **Textos sobre quem pode baixar e anexar.** O corretor lê "Downloads disponíveis para anexo gestão.", não vê as **Pendências para gerar** e só consegue anexar o assinado pela caixa chamada **Contrato externo**. (#270)
+8. **A locação externa recusa uma pessoa digitada à mão.** (#251)
