@@ -1,5 +1,7 @@
 // Participantes do contrato e o cadastro de contatos: acesso, contatos novos, dados ausentes
 // completados e vínculo de cônjuge. O contrato guarda sua própria cópia dos dados.
+import { cnpjValido, cpfValido, telefoneValido } from "@crm/shared";
+
 import { podeVer } from "../acesso/acessoImoveis";
 import { restricaoUnicaViolada } from "../comum/erros";
 import { validarExtras } from "../contatos/cadastroContato";
@@ -34,6 +36,21 @@ const IDENTIFICADORES: Record<string, string> = {
 	cnpj: "O CNPJ",
 	rg: "O RG",
 };
+
+/**
+ * Se o dado do contrato pode completar o contato. Um contrato antigo ainda pode trazer CPF ou CNPJ
+ * errado: ele fica no contrato, e o contato continua vazio.
+ *
+ * @param campo - Campo a completar.
+ * @param valor - Valor no contrato.
+ *
+ * @returns Falso para vazio e para documento que não passa na conferência.
+ */
+function completa(campo: (typeof COMPLETAVEIS)[number], valor: string): boolean {
+	if (campo === "cpf") return cpfValido(valor);
+	if (campo === "cnpj") return cnpjValido(valor);
+	return !!valor.trim();
+}
 
 /**
  * Traduz o identificador repetido ao completar um contato numa mensagem com o nome da pessoa.
@@ -128,10 +145,10 @@ export async function sincronizarContatos(banco: Banco, usuario: Usuario, dados:
 		const campos: CamposContato = {};
 		for (const campo of COMPLETAVEIS) {
 			const atual = contato[campo];
-			if ((typeof atual !== "string" || !atual.trim()) && pessoa[campo].trim())
+			if ((typeof atual !== "string" || !atual.trim()) && completa(campo, pessoa[campo]))
 				campos[campo] = pessoa[campo].trim();
 		}
-		if (!contato.telefone && pessoa.telefone) {
+		if (!contato.telefone && telefoneValido(pessoa.telefone)) {
 			const telefones = validarExtras({ telefones: [{ numero: pessoa.telefone }] });
 			if (!telefones.ok)
 				throw new ErroContrato(`Revise o telefone de ${pessoa.nome} antes de completar o contato.`);
@@ -141,14 +158,9 @@ export async function sincronizarContatos(banco: Banco, usuario: Usuario, dados:
 			campos.sexo = pessoa.tratamento;
 		if (
 			(typeof campos.email === "string" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(campos.email)) ||
-			(typeof campos.cpf === "string" && !/^\d{11}$/.test(campos.cpf.replaceAll(/\D/g, ""))) ||
-			(typeof campos.cnpj === "string" &&
-				!/^[A-Z0-9]{14}$/i.test(campos.cnpj.replaceAll(/[^a-z0-9]/gi, ""))) ||
 			(typeof campos.rg === "string" && campos.rg.length > 30)
 		)
-			throw new ErroContrato(
-				`Revise e-mail, CPF, CNPJ ou RG de ${pessoa.nome} antes de completar o contato.`,
-			);
+			throw new ErroContrato(`Revise e-mail ou RG de ${pessoa.nome} antes de completar o contato.`);
 		pessoa.telefone ||= contato.telefone ?? "";
 		pessoa.email ||= contato.email ?? "";
 		const chaves = Object.keys(campos);

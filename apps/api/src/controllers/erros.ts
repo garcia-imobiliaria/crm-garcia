@@ -39,6 +39,7 @@ export function tratarErroDominio(erro: unknown, res: Response, next: NextFuncti
 			...(erro.campos ? { campos: erro.campos } : {}),
 			...(erro.erros ? { erros: erro.erros } : {}),
 			...(erro.contatoExistente ? { contato_existente: erro.contatoExistente } : {}),
+			...(erro.contratoExistente ? { contrato_existente: erro.contratoExistente } : {}),
 		});
 		return;
 	}
