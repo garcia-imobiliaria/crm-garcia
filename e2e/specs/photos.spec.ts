@@ -195,3 +195,101 @@ test("excluir selecionadas também pede confirmação no diálogo", async ({ pag
 	await expect(page.getByRole("button", { name: "Adicionar fotos" })).toBeFocused();
 	expect(await fotos()).toHaveLength(0);
 });
+
+for (const [caso, agir, conferir] of [
+	[
+		"Definir capa",
+		(page: Page) => cartao(page, 3).getByRole("button", { name: "Definir capa" }).click(),
+		(ids: string[], originais: string[]) => {
+			expect(ids).toEqual([originais[2], originais[0], originais[1]]);
+		},
+	],
+	[
+		"Posição",
+		async (page: Page) => {
+			const posicao = page.getByRole("spinbutton", { name: "Posição da foto 3" });
+			await posicao.scrollIntoViewIfNeeded();
+			// Um toque de verdade: `locator.click` esperaria o campo desativado voltar, a pessoa não.
+			const caixa = presente((await posicao.boundingBox()) ?? undefined);
+			await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+			await page.keyboard.press("Control+A");
+			await page.keyboard.type("1");
+			await page.keyboard.press("Enter");
+		},
+		(ids: string[], originais: string[]) => {
+			expect(ids).toEqual([originais[2], originais[0], originais[1]]);
+		},
+	],
+	[
+		"Arrastar",
+		(page: Page) => page.getByRole("button", { name: /^Arrastar foto 3/ }).dragTo(cartao(page, 2)),
+		(ids: string[], originais: string[]) => {
+			expect(ids).toEqual([originais[0], originais[2], originais[1]]);
+		},
+	],
+] as const) {
+	test(`digitar o título e usar ${caso} faz as duas coisas`, async ({ page, api }) => {
+		const { id, fotos } = await imovelComFotos(api, 3);
+		const originais = (await fotos()).map((foto) => foto.id);
+		await abrirGaleria(page, id, 3);
+		// Arrastar é do computador, com as fotos lado a lado.
+		if (caso === "Arrastar") await page.setViewportSize({ width: 1280, height: 800 });
+		await cartao(page, 3).getByRole("textbox", { name: "Título da foto" }).fill("Varanda");
+		await agir(page);
+		await expect
+			.poll(async () => (await fotos()).map((foto) => foto.id).join())
+			.not.toBe(originais.join());
+		const depois = await fotos();
+		conferir(
+			depois.map((foto) => foto.id),
+			originais,
+		);
+		expect(depois.find((foto) => foto.id === originais[2])?.titulo).toBe("Varanda");
+	});
+}
+
+test("digitar o título e tocar em Excluir salva o título e pede confirmação", async ({
+	page,
+	api,
+}) => {
+	const { id, fotos } = await imovelComFotos(api, 3);
+	await abrirGaleria(page, id, 3);
+	await cartao(page, 3).getByRole("textbox", { name: "Título da foto" }).fill("Varanda");
+	await cartao(page, 3).getByRole("button", { name: "Excluir" }).click();
+	await expect(page.getByRole("dialog", { name: "Excluir 1 foto(s)?" })).toBeVisible();
+	await expect.poll(async () => (await fotos())[2]?.titulo).toBe("Varanda");
+});
+
+test("o aviso do título aparece onde a pessoa está, e a falha dele não se perde", async ({
+	page,
+	api,
+}) => {
+	const { id, fotos } = await imovelComFotos(api, 4);
+	await abrirGaleria(page, id, 4);
+	const titulo = cartao(page, 4).getByRole("textbox", { name: "Título da foto" });
+	await titulo.fill("Quintal");
+	await titulo.blur();
+	await expect(page.getByRole("status").filter({ hasText: "Título salvo." })).toBeInViewport();
+
+	// O título falha, a troca de capa seguinte dá certo: os dois resultados ficam na tela.
+	await page.route(`**/api/imoveis/${id}/fotos/*`, (rota) =>
+		/\/fotos\/[0-9a-f-]{36}$/.test(rota.request().url()) ?
+			rota.fulfill({
+				status: 500,
+				contentType: "application/json",
+				body: JSON.stringify({ sucesso: false, mensagem: "Falha ao gravar o título." }),
+			})
+		:	rota.continue(),
+	);
+	await titulo.fill("Jardim");
+	await cartao(page, 4).getByRole("button", { name: "Definir capa" }).click();
+	await expect(
+		page.getByRole("status").filter({ hasText: "Ordem e capa atualizadas." }),
+	).toBeInViewport();
+	await expect(
+		page.getByRole("alert").filter({ hasText: "Falha ao gravar o título." }),
+	).toBeInViewport();
+	expect((await fotos())[0]?.titulo).toBe("Quintal");
+	await page.getByRole("button", { name: "Fechar aviso" }).click();
+	await expect(page.getByText("Falha ao gravar o título.")).toHaveCount(0);
+});

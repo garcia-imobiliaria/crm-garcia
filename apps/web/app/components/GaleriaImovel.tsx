@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { galleryAnswer } from "@crm/shared";
 
+import AvisoGaleria from "./AvisoGaleria";
 import ConfirmarExclusaoFotos from "./ConfirmarExclusaoFotos";
 import { mensagemDeErro } from "./tipos";
 
@@ -50,6 +51,9 @@ export default function GaleriaImovel({
 	const seletorFotos = useRef<HTMLInputElement>(null);
 	const botaoAdicionar = useRef<HTMLButtonElement>(null);
 	const grade = useRef<HTMLDivElement>(null);
+
+	/** Last request made: each new one waits for it, so none is lost or overtakes another. */
+	const fila = useRef<Promise<void>>(Promise.resolve());
 	const retornoDoFoco = useRef<Exclusao | null>(null);
 	const [enviando, setOcupado] = useState(false);
 	const [atualizando, iniciarAtualizacao] = useTransition();
@@ -76,21 +80,57 @@ export default function GaleriaImovel({
 		(cartoes?.[Math.min(retorno.indice, cartoes.length - 1)] ?? botaoAdicionar.current)?.focus();
 	}, [excluir, fotos, ocupado]);
 
+	function naFila(tarefa: () => Promise<void>) {
+		const anterior = fila.current;
+		fila.current = (async () => {
+			await anterior;
+			await tarefa();
+		})();
+		return fila.current;
+	}
+
 	async function executar(acao: () => Promise<unknown>, sucesso: string) {
 		if (ocupado) return;
 		setOcupado(true);
-		setErro("");
 		setMensagem("");
-		try {
-			await acao();
-			setMensagem(sucesso);
-			setSelecao([]);
-		} catch (falha) {
-			setErro(mensagemDeErro(falha, "Não foi possível concluir."));
-		} finally {
-			iniciarAtualizacao(() => router.refresh());
-			setOcupado(false);
-		}
+		setErro("");
+		await naFila(async () => {
+			try {
+				await acao();
+				setMensagem(sucesso);
+				setSelecao([]);
+			} catch (falha) {
+				setMensagem("");
+				setErro(mensagemDeErro(falha, "Não foi possível concluir."));
+			} finally {
+				iniciarAtualizacao(() => router.refresh());
+				setOcupado(false);
+			}
+		});
+	}
+
+	/**
+	 * Saves a title without locking the gallery: leaving the field is often a tap on another
+	 * button, which a disabled button would swallow.
+	 *
+	 * @param fotoId - Photo being renamed.
+	 * @param texto - New title.
+	 */
+	function salvarTitulo(fotoId: string, texto: string) {
+		void naFila(async () => {
+			try {
+				await chamar(`/api/imoveis/${id}/fotos/${fotoId}`, {
+					method: "PUT",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ titulo: texto }),
+				});
+				setMensagem("Título salvo.");
+			} catch (falha) {
+				setErro(`O título não foi salvo: ${mensagemDeErro(falha)}`);
+			} finally {
+				router.refresh();
+			}
+		});
 	}
 	async function chamar(url: string, opcoes: RequestInit) {
 		const resposta = await fetch(url, { ...opcoes, signal: AbortSignal.timeout(60000) });
@@ -228,16 +268,6 @@ export default function GaleriaImovel({
 					adicionar fotos a um novo imóvel.
 				</p>
 			)}
-			{mensagem && (
-				<p role="status" className="mb-3 text-sm text-(--texto-1447e6)">
-					{mensagem}
-				</p>
-			)}
-			{erro && (
-				<p role="alert" className="mb-3 text-sm text-(--texto-bd0913)">
-					{erro}
-				</p>
-			)}
 			{!fotos.length && <p className="text-(--texto-6a7282)">Sem fotos cadastradas.</p>}
 			{podeEditar && !!fotos.length && (
 				<div className="crm-media-toolbar">
@@ -333,16 +363,7 @@ export default function GaleriaImovel({
 										disabled={ocupado}
 										onBlur={(evento) => {
 											const texto = evento.target.value.trim();
-											if (texto !== (foto.titulo || ""))
-												void executar(
-													() =>
-														chamar(`/api/imoveis/${id}/fotos/${foto.id}`, {
-															method: "PUT",
-															headers: { "Content-Type": "application/json" },
-															body: JSON.stringify({ titulo: texto }),
-														}),
-													"Título salvo.",
-												);
+											if (texto !== (foto.titulo || "")) salvarTitulo(foto.id, texto);
 										}}
 									/>
 								</label>
@@ -410,6 +431,14 @@ export default function GaleriaImovel({
 					</article>
 				))}
 			</div>
+			<AvisoGaleria
+				mensagem={mensagem}
+				erro={erro}
+				onFechar={() => {
+					setMensagem("");
+					setErro("");
+				}}
+			/>
 		</section>
 	);
 }

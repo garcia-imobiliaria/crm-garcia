@@ -3058,6 +3058,35 @@ body {
 	justify-content: flex-end;
 	gap: 10px;
 }
+/* Sticks to the bottom of the screen while the gallery is in view; at its end, takes its place. */
+.crm-media-aviso {
+	position: sticky;
+	bottom: 12px;
+	z-index: 5;
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	max-height: 50dvh;
+	overflow-y: auto;
+	margin-top: 16px;
+	padding: 12px 14px;
+	border: 1px solid var(--borda-d8e0dc);
+	border-radius: 12px;
+	background: var(--fundo-ffffff);
+	box-shadow: 0 6px 20px var(--sombra-193f2010);
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+.crm-media-aviso > div {
+	flex: 1;
+	min-width: 0;
+}
+.crm-media-aviso > button {
+	flex-shrink: 0;
+	width: 32px;
+	height: 32px;
+	font-size: 20px;
+}
 .crm-media-confirm button {
 	margin-right: 12px;
 }
