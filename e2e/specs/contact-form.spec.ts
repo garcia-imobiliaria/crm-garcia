@@ -60,8 +60,11 @@ test("contato repetido e visível: o aviso diz quem é e abre em outra aba sem p
 	const aviso = page.getByRole("alert").filter({ hasText: "Já existe um contato" });
 	await expect(aviso).toContainText(`Já existe um contato com este CPF: ${contato.nome}.`);
 	await expect(campoCpf).toHaveAttribute("aria-invalid", "true");
+	const link = aviso.getByRole("link", { name: "Abrir contato em nova aba" });
+	// Sublinhado: sem isso o link não se distingue do resto do aviso.
+	await expect(link).toHaveCSS("text-decoration-line", "underline");
 	const aba = page.waitForEvent("popup");
-	await aviso.getByRole("link", { name: "Abrir contato em nova aba" }).click();
+	await link.click();
 	const outra = await aba;
 	await expect(outra.getByRole("heading", { level: 1, name: contato.nome })).toBeVisible();
 	await expect(page.getByRole("textbox", { name: /^Nome completo/ })).toHaveValue(nome);
