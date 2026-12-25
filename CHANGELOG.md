@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - "Editar mídia" shows its heading and an outline of the gallery while the photos load (#148).
 
+### Fixed
+
+- A tap made right after typing a photo's position is no longer lost: the new order is saved and the action happens (#243).
+
 ## [0.10.0] - 2026-12-25
 
 ### Changed
