@@ -39,6 +39,9 @@ export const failureEnvelope = z.object({
 
 	/** The contact that already has the identifier, only when the user may see it. */
 	contato_existente: z.object({ id: z.uuid(), nome: z.string() }).optional(),
+
+	/** The agreement that already occupies the property, only when the user may see it. */
+	contrato_existente: z.object({ id: z.uuid(), titulo: z.string() }).optional(),
 });
 
 /** Failure envelope type returned by every API error. */
