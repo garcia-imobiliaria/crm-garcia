@@ -15,6 +15,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - Salvar um contrato sem mudar nada não cria mais uma versão nova.
 - **Editar mídia** mostra o título e o contorno da galeria enquanto as fotos carregam.
 - Digitar a posição de uma foto e tocar direto em outro botão agora faz as duas coisas.
+- Em **Pedidos de alteração**, cada campo aparece com o nome e o valor do formulário. Nas características, o pedido mostra só o que entra e o que sai.
 - Depois de salvar um contrato, a lista volta com ele aberto e o aviso **Contrato salvo**, mesmo que o pagamento seja só no mês que vem.
 - A lista de locação diz quantos contratos estão fora do mês e tem um botão para mostrá-los.
 - O **Estado civil** gravado volta a aparecer ao reabrir um contrato.

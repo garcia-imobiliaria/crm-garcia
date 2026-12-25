@@ -21,6 +21,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - Trying again after the connection drops, or a second tap, no longer answers "this property already has a contract" about the contract just saved. The form picks the id, and a repeated `POST /api/contratos` answers 200 with `repetido`; people the first attempt registered as contacts are recognised instead of registered again.
 - When the contract is saved but its file is not sent, the form says so, stays open and the next attempt sends only the file.
 - A tap made right after typing a photo's position is no longer lost: the new order is saved and the action happens (#243).
+- An edit request lists every changed field on its own line, with the labels and values of the property form, instead of "[object Object]" and stored codes. Features, nearby places and inspection furniture show only what is added and removed (#254).
 - Saving a contract returns to the list with it open, even outside the reference month, and says "Contrato salvo" (#264).
 - Reopening a contract shows the saved marital status when it was stored in the feminine or as "união estável"; an old value outside the list is shown as written (#265).
 - After a new version, the documents card still shows the file attached to the earlier one, and "Documentos anteriores" opens and downloads each file (#266).
