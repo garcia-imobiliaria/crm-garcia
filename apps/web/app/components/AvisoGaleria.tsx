@@ -1,34 +1,71 @@
+import type { Recusa } from "@/lib/envio-de-fotos";
+
+/** O que deu errado na última ação da galeria. */
+export interface FalhaGaleria {
+	texto: string;
+
+	/** Arquivos que não chegaram a ser enviados porque a conexão parou o envio. */
+	faltam?: string[];
+	recusadas?: Recusa[];
+}
+
 /**
  * Result of the last action of the photo gallery. It sticks to the bottom of the screen while the
  * gallery is in view, and its live regions stay mounted so screen readers announce changes.
  *
  * @param props - Component props.
  * @param props.mensagem - Progress or success text.
- * @param props.erro - What went wrong, if anything.
+ * @param props.falha - What went wrong, if anything.
  * @param props.onFechar - Dismisses both.
  *
  * @returns The rendered element.
  */
 export default function AvisoGaleria({
 	mensagem,
-	erro,
+	falha,
 	onFechar,
 }: {
 	mensagem: string;
-	erro: string;
+	falha: FalhaGaleria | null;
 	onFechar: () => void;
 }) {
 	return (
-		<div className={mensagem || erro ? "crm-media-aviso" : undefined}>
+		<div className={mensagem || falha ? "crm-media-aviso" : undefined}>
 			<div>
 				<div role="status" className="text-(--texto-1447e6)">
 					{mensagem}
 				</div>
 				<div role="alert" className="text-(--texto-bd0913)">
-					{erro}
+					{falha && (
+						<>
+							<p>{falha.texto}</p>
+							{!!falha.faltam?.length && (
+								<>
+									<p>Faltam enviar:</p>
+									<ul aria-label="Faltam enviar">
+										{falha.faltam.map((nome, posicao) => (
+											<li key={posicao}>{nome}</li>
+										))}
+									</ul>
+								</>
+							)}
+							{!!falha.recusadas?.length && (
+								<>
+									<p>Recusadas:</p>
+									<ul aria-label="Recusadas">
+										{falha.recusadas.map((recusa, posicao) => (
+											<li key={posicao}>
+												{recusa.nome}: {recusa.motivo}
+											</li>
+										))}
+									</ul>
+								</>
+							)}
+						</>
+					)}
 				</div>
 			</div>
-			{(mensagem || erro) && (
+			{(mensagem || falha) && (
 				<button type="button" aria-label="Fechar aviso" onClick={onFechar}>
 					×
 				</button>

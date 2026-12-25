@@ -43,6 +43,10 @@ async function abrirGaleria(page: Page, id: string, quantidade: number) {
 /** A foto na posição pedida, a partir de 1. */
 const cartao = (page: Page, posicao: number): Locator => page.getByRole("article").nth(posicao - 1);
 
+/** Arquivo como o seletor de arquivos o recebe. */
+const arquivo = (name: string, mimeType: string, buffer: Buffer) => ({ name, mimeType, buffer });
+const fotoValida = (name: string) => arquivo(name, "image/png", Buffer.from(png()));
+
 test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ page, api }) => {
 	const corretor = await api.como("corretor");
 	const imovel = checked(
@@ -194,6 +198,64 @@ test("excluir selecionadas também pede confirmação no diálogo", async ({ pag
 	await page.getByRole("button", { name: "Confirmar exclusão" }).click();
 	await expect(page.getByRole("button", { name: "Adicionar fotos" })).toBeFocused();
 	expect(await fotos()).toHaveLength(0);
+});
+
+test("um lote com arquivos recusados envia os bons e nomeia os outros", async ({ page, api }) => {
+	const { id, fotos } = await imovelComFotos(api, 0);
+	await abrirGaleria(page, id, 0);
+	await page
+		.getByLabel("Selecionar fotos")
+		.setInputFiles([
+			fotoValida("sala.png"),
+			arquivo("animacao.gif", "image/gif", Buffer.from("GIF89a")),
+			arquivo("vazia.png", "image/png", Buffer.alloc(0)),
+			arquivo("enorme.jpg", "image/jpeg", Buffer.alloc(10 * 1024 * 1024 + 1)),
+			arquivo("quebrada.jpg", "image/jpeg", Buffer.from("sem imagem")),
+			fotoValida("quarto.png"),
+		]);
+	await expect(page.getByRole("heading", { name: "Fotos do imóvel (2)" })).toBeVisible();
+	const alerta = page.getByRole("alert").filter({ hasText: "fotos confirmadas" });
+	await expect(alerta).toBeInViewport();
+	await expect(alerta).toContainText("2 de 6 fotos confirmadas");
+	await expect(alerta.getByRole("listitem")).toHaveText([
+		/^animacao\.gif: formato não aceito/,
+		/^vazia\.png: arquivo vazio/,
+		/^enorme\.jpg: passa de 10 MB/,
+		/^quebrada\.jpg: Envie uma imagem|^quebrada\.jpg: A imagem está corrompida/,
+	]);
+	await expect(page.getByText(/Enviando \d+ de \d+/)).toHaveCount(0);
+	expect(await fotos()).toHaveLength(2);
+});
+
+test("a conexão que cai para o envio e diz quais fotos faltam", async ({ page, api }) => {
+	const { id, fotos } = await imovelComFotos(api, 0);
+	let pedidos = 0;
+	await page.route(`**/api/imoveis/${id}/fotos`, (rota) => {
+		if (rota.request().method() !== "POST") return rota.continue();
+		pedidos++;
+		return pedidos === 2 ? rota.abort("connectionreset") : rota.continue();
+	});
+	await abrirGaleria(page, id, 0);
+	await page
+		.getByLabel("Selecionar fotos")
+		.setInputFiles([
+			fotoValida("um.png"),
+			fotoValida("dois.png"),
+			arquivo("animacao.gif", "image/gif", Buffer.from("GIF89a")),
+			fotoValida("tres.png"),
+		]);
+	const alerta = page.getByRole("alert").filter({ hasText: "Envio interrompido" });
+	await expect(alerta).toContainText("1 de 4 fotos confirmadas");
+	await expect(alerta).toContainText("a conexão com o servidor caiu");
+	await expect(
+		alerta.getByRole("list", { name: "Faltam enviar" }).getByRole("listitem"),
+	).toHaveText(["dois.png", "tres.png"]);
+	await expect(alerta.getByRole("list", { name: "Recusadas" }).getByRole("listitem")).toHaveText([
+		/^animacao\.gif: formato não aceito/,
+	]);
+	await expect(page.getByText(/Enviando \d+ de \d+/)).toHaveCount(0);
+	expect(pedidos).toBe(2);
+	expect(await fotos()).toHaveLength(1);
 });
 
 for (const [caso, agir, conferir] of [

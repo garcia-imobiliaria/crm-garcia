@@ -3081,6 +3081,14 @@ body {
 	flex: 1;
 	min-width: 0;
 }
+.crm-media-aviso ul {
+	list-style: disc;
+	padding-left: 20px;
+}
+.crm-media-aviso p + p,
+.crm-media-aviso ul + p {
+	margin-top: 8px;
+}
 .crm-media-aviso > button {
 	flex-shrink: 0;
 	width: 32px;
