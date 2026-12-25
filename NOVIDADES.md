@@ -13,6 +13,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - Ao sair de um contrato ou da **Configuração padrão** sem salvar, o painel pergunta antes de descartar o que foi preenchido.
 - Se o imóvel já tem contrato, o aviso diz qual é e abre em outra aba. Se você não tiver acesso a ele, procure a gestão.
 - Salvar um contrato sem mudar nada não cria mais uma versão nova.
+- **Editar mídia** mostra o título e o contorno da galeria enquanto as fotos carregam.
+- Digitar a posição de uma foto e tocar direto em outro botão agora faz as duas coisas.
 
 ## [0.10.0] - 2026-12-25
 

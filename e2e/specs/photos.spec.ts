@@ -43,6 +43,46 @@ async function abrirGaleria(page: Page, id: string, quantidade: number) {
 /** A foto na posição pedida, a partir de 1. */
 const cartao = (page: Page, posicao: number): Locator => page.getByRole("article").nth(posicao - 1);
 
+/**
+ * Um toque de verdade no meio do elemento: `locator.click` esperaria um botão desativado voltar,
+ * a pessoa não.
+ */
+async function tocar(page: Page, alvo: Locator) {
+	await alvo.scrollIntoViewIfNeeded();
+	const caixa = presente((await alvo.boundingBox()) ?? undefined);
+	await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+}
+
+/** Digita a nova posição e deixa o cursor no campo, como quem vai tocar em outra coisa. */
+async function digitarPosicao(page: Page, foto: number, posicao: number) {
+	await tocar(page, page.getByRole("spinbutton", { name: `Posição da foto ${String(foto)}` }));
+	await page.keyboard.press("Control+A");
+	await page.keyboard.type(String(posicao));
+}
+
+/** Segura o primeiro pedido de nova ordem, como numa rede lenta, até `liberar`. */
+async function segurarOrdem(page: Page) {
+	const portao = Promise.withResolvers<undefined>();
+	let pedidos = 0;
+	await page.route("**/fotos/ordem", async (rota) => {
+		if (++pedidos === 1) await portao.promise;
+		await rota.continue();
+	});
+	return () => {
+		portao.resolve(undefined);
+	};
+}
+
+/** Galeria de três fotos no computador, onde as três aparecem lado a lado. */
+async function tresFotosLadoALado(page: Page, api: Api) {
+	const { id, fotos } = await imovelComFotos(api, 3);
+	const originais = (await fotos()).map((foto) => foto.id);
+	await abrirGaleria(page, id, 3);
+	await page.setViewportSize({ width: 1280, height: 900 });
+	const ordem = async () => (await fotos()).map((foto) => foto.id);
+	return { originais, ordem };
+}
+
 /** Arquivo como o seletor de arquivos o recebe. */
 const arquivo = (name: string, mimeType: string, buffer: Buffer) => ({ name, mimeType, buffer });
 const fotoValida = (name: string) => arquivo(name, "image/png", Buffer.from(png()));
@@ -270,10 +310,7 @@ for (const [caso, agir, conferir] of [
 		"Posição",
 		async (page: Page) => {
 			const posicao = page.getByRole("spinbutton", { name: "Posição da foto 3" });
-			await posicao.scrollIntoViewIfNeeded();
-			// Um toque de verdade: `locator.click` esperaria o campo desativado voltar, a pessoa não.
-			const caixa = presente((await posicao.boundingBox()) ?? undefined);
-			await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+			await tocar(page, posicao);
 			await page.keyboard.press("Control+A");
 			await page.keyboard.type("1");
 			await page.keyboard.press("Enter");
@@ -368,4 +405,85 @@ test("o aviso do título aparece onde a pessoa está, e a falha dele não se per
 	await expect(page.getByText("A conexão com o servidor caiu.", { exact: true })).toBeInViewport();
 	await page.getByRole("button", { name: "Fechar aviso" }).click();
 	await expect(page.getByText("A conexão com o servidor caiu.")).toHaveCount(0);
+});
+
+test("digitar a posição e tocar em Definir capa faz as duas coisas", async ({ page, api }) => {
+	const {
+		originais: [primeira, segunda, terceira],
+		ordem,
+	} = await tresFotosLadoALado(page, api);
+	const liberar = await segurarOrdem(page);
+	await digitarPosicao(page, 3, 1);
+	await tocar(page, cartao(page, 2).getByRole("button", { name: "Definir capa" }));
+	liberar();
+	// A terceira vai para a frente e depois a segunda vira a capa.
+	await expect.poll(ordem).toEqual([segunda, terceira, primeira]);
+	await expect(page.getByRole("status").filter({ hasText: "Ordem e capa" })).toBeVisible();
+});
+
+test("digitar a posição e tocar em Excluir salva a ordem e pede confirmação", async ({
+	page,
+	api,
+}) => {
+	const {
+		originais: [primeira, , terceira],
+		ordem,
+	} = await tresFotosLadoALado(page, api);
+	const liberar = await segurarOrdem(page);
+	await digitarPosicao(page, 3, 1);
+	await tocar(page, cartao(page, 2).getByRole("button", { name: "Excluir" }));
+	const dialogo = page.getByRole("dialog", { name: "Excluir 1 foto(s)?" });
+	await expect(dialogo).toBeVisible();
+	await dialogo.getByRole("button", { name: "Confirmar exclusão" }).click();
+	liberar();
+	// Sai a foto do cartão tocado, e a nova ordem vale para as que ficam.
+	await expect.poll(ordem).toEqual([terceira, primeira]);
+});
+
+test("digitar a posição e tocar noutro campo ou numa caixa não perde o toque", async ({
+	page,
+	api,
+}) => {
+	const {
+		originais: [primeira, segunda, terceira],
+		ordem,
+	} = await tresFotosLadoALado(page, api);
+	let liberar = await segurarOrdem(page);
+	await digitarPosicao(page, 3, 1);
+	const titulo = cartao(page, 2).getByRole("textbox", { name: "Título da foto" });
+	await tocar(page, titulo);
+	await expect(titulo).toBeFocused();
+	liberar();
+	await expect.poll(ordem).toEqual([terceira, primeira, segunda]);
+	await expect(cartao(page, 1).getByRole("button", { name: "Definir capa" })).toBeDisabled();
+
+	await page.unrouteAll();
+	liberar = await segurarOrdem(page);
+	await digitarPosicao(page, 3, 2);
+	const caixa = page.getByRole("checkbox", { name: "Selecionar foto 1" });
+	await tocar(page, caixa);
+	await expect(caixa).toBeChecked();
+	liberar();
+	await expect.poll(ordem).toEqual([terceira, segunda, primeira]);
+	// Salvar a posição não desfaz a seleção que a pessoa fez.
+	await expect(cartao(page, 2).getByRole("textbox", { name: "Título da foto" })).toBeVisible();
+	await expect(caixa).toBeChecked();
+});
+
+test("a posição que não foi salva é avisada e não volta na ação seguinte", async ({
+	page,
+	api,
+}) => {
+	const {
+		originais: [primeira, segunda, terceira],
+		ordem,
+	} = await tresFotosLadoALado(page, api);
+	let pedidos = 0;
+	await page.route("**/fotos/ordem", (rota) =>
+		++pedidos === 1 ? rota.abort("connectionreset") : rota.continue(),
+	);
+	await digitarPosicao(page, 3, 1);
+	await tocar(page, cartao(page, 2).getByRole("button", { name: "Definir capa" }));
+	await expect.poll(ordem).toEqual([segunda, primeira, terceira]);
+	await expect(page.getByRole("alert").filter({ hasText: "A ordem não foi salva" })).toBeVisible();
 });
