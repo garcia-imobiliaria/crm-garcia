@@ -71,6 +71,22 @@ function camposDaFalha(json: unknown): Record<string, string> | undefined {
 }
 
 /**
+ * `fetch` below `/api` whose network failure carries a message for the person.
+ *
+ * @param caminho - Path below `/api`, starting with `/`.
+ * @param opcoes - Request options.
+ *
+ * @returns The response, whatever its status.
+ */
+async function pedir(caminho: string, opcoes: RequestInit): Promise<Response> {
+	try {
+		return await fetch(`/api${caminho}`, opcoes);
+	} catch (erro) {
+		throw new Error(MENSAGEM_REDE, { cause: erro });
+	}
+}
+
+/**
  * Sends a JSON request to the API and parses the body with `schema`.
  * Throws with the API message on failure, and redirects to login when the session expired.
  *
@@ -87,7 +103,7 @@ export async function enviarApi<S extends z.ZodType>(
 	schema: S,
 	{ method = "POST", body }: { method?: string; body?: unknown } = {},
 ): Promise<z.output<S> | null> {
-	const resposta = await fetch(`/api${caminho}`, {
+	const resposta = await pedir(caminho, {
 		method,
 		headers: { "Content-Type": "application/json" },
 		...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -122,7 +138,7 @@ export async function enviarArquivo<S extends z.ZodType>(
 	arquivo: File,
 	method = "POST",
 ): Promise<z.output<S>> {
-	const resposta = await fetch(`/api${caminho}`, {
+	const resposta = await pedir(caminho, {
 		method,
 		headers: {
 			"Content-Type": arquivo.type,
