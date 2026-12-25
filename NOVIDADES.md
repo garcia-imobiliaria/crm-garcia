@@ -15,6 +15,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - Salvar um contrato sem mudar nada não cria mais uma versão nova.
 - **Editar mídia** mostra o título e o contorno da galeria enquanto as fotos carregam.
 - Digitar a posição de uma foto e tocar direto em outro botão agora faz as duas coisas.
+- Em **Pedidos de alteração**, cada campo aparece com o nome e o valor do formulário. Nas características, o pedido mostra só o que entra e o que sai.
 
 ## [0.10.0] - 2026-12-25
 
