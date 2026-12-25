@@ -29,10 +29,9 @@ const erroCom = (status: number) => (erro: unknown) =>
 async function imovelComPedidoDeTitulo() {
 	const gerente = await novoUsuario("gerente");
 	const corretor = await novoUsuario("corretor");
-	const imovel = await imoveis.criarImovel(gerente, {
-		...buildProperty(),
-		visivel_corretores: true,
-	});
+	const cadastro = buildProperty({ visivel_corretores: true });
+	const { dados } = await imoveis.criarImovel(gerente, cadastro);
+	const imovel = { id: dados.id, titulo: cadastro.titulo };
 	const pedido = await imoveis.atualizarImovel(corretor, imovel.id, {
 		titulo: "Título proposto pelo corretor",
 	});
@@ -84,7 +83,8 @@ test("aprovação é recusada se o campo mudou depois do pedido, e o pedido segu
 
 test("edição direta inválida é recusada com os erros e não grava nada", async () => {
 	const gerente = await novoUsuario("gerente");
-	const imovel = await imoveis.criarImovel(gerente, buildProperty());
+	const cadastro = buildProperty();
+	const { dados: imovel } = await imoveis.criarImovel(gerente, cadastro);
 
 	await expect(
 		imoveis.atualizarImovel(gerente, imovel.id, { titulo: "Novo título", destaque: true }),
@@ -95,5 +95,5 @@ test("edição direta inválida é recusada com os erros e não grava nada", asy
 			(erro.erros ?? []).some((mensagem) => mensagem.startsWith("Destaque indisponível")),
 	);
 
-	expect((await imoveis.fichaDoImovel(gerente, imovel.id)).titulo).toBe(imovel.titulo);
+	expect((await imoveis.fichaDoImovel(gerente, imovel.id)).titulo).toBe(cadastro.titulo);
 });
