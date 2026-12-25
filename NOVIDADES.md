@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
 ### Painel
 
 - As fotos dos imóveis são guardadas sem os dados que o celular grava nelas, como o local onde foram tiradas.
