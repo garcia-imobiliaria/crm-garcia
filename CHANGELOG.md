@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
 ### Security
 
 - Property photos are always stored without the data cameras and phones write in them (location, device, author). Until now only photos over 1.5 MB or 2560 px lost it.
@@ -274,6 +276,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.9.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.9.0
 [0.8.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.8.0
 [0.7.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.7.0
 [0.6.3]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.6.3
