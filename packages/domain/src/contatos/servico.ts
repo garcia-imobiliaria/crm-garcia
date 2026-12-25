@@ -130,6 +130,17 @@ export async function detalharContato(usuario: Usuario, id: string) {
 	};
 }
 
+/** Identificadores que nenhum contato repete, como a recusa os chama. */
+const ROTULO_IDENTIFICADOR = {
+	telefone: "telefone",
+	email: "e-mail",
+	cpf: "CPF",
+	cnpj: "CNPJ",
+	rg: "RG",
+} as const;
+
+type Identificador = keyof typeof ROTULO_IDENTIFICADOR;
+
 /**
  * Lê e valida os campos do formulário de contato.
  *
@@ -176,6 +187,45 @@ function validarContato(entrada: unknown): CamposContato & { nome: string } {
 }
 
 /**
+ * Recusa de um identificador repetido. Diz qual é o outro contato só a quem pode vê-lo.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param identificador - Campo repetido.
+ * @param campos - O que se tentou gravar.
+ * @param id - Contato em edição, se houver.
+ * @param cause - Erro do banco.
+ *
+ * @returns O erro a lançar.
+ */
+async function recusaDeRepetido(
+	usuario: Usuario,
+	identificador: Identificador,
+	campos: CamposContato,
+	id: string | undefined,
+	cause: unknown,
+) {
+	// A transação que falhou já foi desfeita: a busca é feita fora dela.
+	const { banco } = conexaoPadrao();
+	const valores = (
+		identificador === "telefone" ?
+			[campos.telefone, ...(campos.telefones ?? []).map((telefone) => telefone.numero)]
+		:	[campos[identificador]]).filter((valor): valor is string => typeof valor === "string");
+	let existente: ContatoGravado | undefined;
+	for (const outro of await repositorio.donosDoIdentificador(banco, identificador, valores)) {
+		if (outro === id) continue;
+		existente = await repositorio.buscarAcessivel(banco, usuario, outro);
+		if (existente) break;
+	}
+	const repetido = `Já existe um contato com este ${ROTULO_IDENTIFICADOR[identificador]}`;
+	const mensagem = existente ? `${repetido}: ${existente.nome}.` : `${repetido}. Procure a gestão.`;
+	return new ErroDominio(mensagem, 409, {
+		campos: { [identificador]: mensagem },
+		...(existente ? { contatoExistente: { id: existente.id, nome: existente.nome } } : {}),
+		cause,
+	});
+}
+
+/**
  * Cria ou edita um contato, recusando duplicidades normalizadas. Privacidade, acessos e dados
  * bancários só mudam pela gestão ou pelo criador.
  *
@@ -209,12 +259,11 @@ export async function salvarContato(usuario: Usuario, entrada: unknown, id?: str
 		return visivel(usuario, gravado);
 	} catch (erro) {
 		const restricao = restricaoUnicaViolada(erro);
-		if (restricao?.startsWith("contatos_duplicado_"))
-			throw new ErroDominio(
-				`Já existe um contato com este ${restricao.replace("contatos_duplicado_", "")}. Revise o contato existente com a gestão.`,
-				409,
-				{ cause: erro },
-			);
+		const repetido = Object.keys(ROTULO_IDENTIFICADOR).find(
+			(identificador): identificador is Identificador =>
+				restricao === `contatos_duplicado_${identificador}`,
+		);
+		if (repetido) throw await recusaDeRepetido(usuario, repetido, campos, id, erro);
 		throw erro;
 	}
 }

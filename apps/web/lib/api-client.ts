@@ -4,10 +4,31 @@ import { failureEnvelope } from "@crm/shared";
 
 import type * as z from "zod";
 
+import type { FailureEnvelope } from "@crm/shared";
+
 const MENSAGEM_PADRAO = "Não foi possível concluir a operação.";
 const MENSAGEM_INESPERADA = "O servidor respondeu de forma inesperada. Tente novamente.";
 const MENSAGEM_TIMEOUT = "O serviço demorou a responder. Tente novamente.";
 const MENSAGEM_REDE = "Não foi possível conectar. Verifique sua conexão e tente novamente.";
+
+/** Error of a refused request, with what the API says about the fields. */
+export class ErroApi extends Error {
+	/** Message per form field, when the API names fields. */
+	readonly campos?: Record<string, string>;
+
+	/** The contact that already has the refused identifier, when the user may see it. */
+	readonly contatoExistente?: FailureEnvelope["contato_existente"];
+
+	/**
+	 * @param message - Message for the person.
+	 * @param falha - Failure body, when the response has one.
+	 */
+	constructor(message: string, falha?: FailureEnvelope) {
+		super(message);
+		this.campos = falha?.campos;
+		this.contatoExistente = falha?.contato_existente;
+	}
+}
 
 /**
  * Validates a response body against its contract. A mismatch is a server/contract
@@ -79,7 +100,8 @@ export async function enviarApi<S extends z.ZodType>(
 	if (resposta.status === 204) return null;
 	const json: unknown = await resposta.json();
 	const mensagem = mensagemDaFalha(json);
-	if (!resposta.ok || mensagem !== undefined) throw new Error(mensagem ?? MENSAGEM_PADRAO);
+	if (!resposta.ok || mensagem !== undefined)
+		throw new ErroApi(mensagem ?? MENSAGEM_PADRAO, failureEnvelope.safeParse(json).data);
 	return interpretar(schema, json);
 }
 

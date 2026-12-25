@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -11,7 +12,7 @@ import {
 	contactWriteResponse,
 } from "@crm/shared";
 
-import { enviarApi, enviarArquivo } from "@/lib/api-client";
+import { enviarApi, enviarArquivo, ErroApi } from "@/lib/api-client";
 import bancos from "@/lib/bancos.json";
 import {
 	ajustarAgencia,
@@ -180,6 +181,7 @@ export default function ContatoEditor({
 		[usuarios, setUsuarios] = useState<ContactAccessUser[]>([]),
 		[carregandoAcessos, setCarregandoAcessos] = useState(true),
 		[erro, setErro] = useState(""),
+		[existente, setExistente] = useState<ErroApi["contatoExistente"]>(),
 		[busy, setBusy] = useState(false);
 	const gerenciar = !formulario.id || inicial.gerenciar_acesso !== false;
 	const enderecoSet = useCallback(
@@ -259,7 +261,12 @@ export default function ContatoEditor({
 			/>
 		</label>
 	);
-	function mostrarErro(mensagem: string, campos: Record<string, string>) {
+	function mostrarErro(
+		mensagem: string,
+		campos: Record<string, string>,
+		contatoExistente?: ErroApi["contatoExistente"],
+	) {
+		setExistente(contatoExistente);
 		setErro(mensagem);
 		setInvalidos(campos);
 		window.scrollTo({ top: 0, behavior: "smooth" });
@@ -272,6 +279,7 @@ export default function ContatoEditor({
 		}
 		setBusy(true);
 		setErro("");
+		setExistente(undefined);
 		setInvalidos({});
 		try {
 			const body = corpoContato(formulario, telefones, { compacto, gerenciar });
@@ -318,15 +326,17 @@ export default function ContatoEditor({
 			onSalvar(resposta.dados);
 		} catch (falha) {
 			const mensagem = mensagemDeErro(falha);
-			const campos: Record<string, string> = {};
-			const minusculas = mensagem.toLowerCase();
+			const recusa = falha instanceof ErroApi ? falha : undefined;
+			const campos: Record<string, string> = { ...recusa?.campos };
+			// Sem os campos na resposta, a mensagem diz quais marcar.
+			const minusculas = recusa?.campos ? "" : mensagem.toLowerCase();
 			for (const campo of ["nome", "email", "cpf", "cnpj", "rg", "pix"])
 				if (minusculas.includes(campo)) campos[campo] = mensagem;
-			if (minusculas.includes("telefone"))
+			if (campos.telefone || minusculas.includes("telefone"))
 				telefones.forEach((_, posicao) => {
 					campos[`telefone${String(posicao)}`] = mensagem;
 				});
-			mostrarErro(mensagem, campos);
+			mostrarErro(mensagem, campos, recusa?.contatoExistente);
 		} finally {
 			setBusy(false);
 		}
@@ -363,6 +373,14 @@ export default function ContatoEditor({
 			{erro && (
 				<div className="crm-error-banner" role="alert">
 					⚠ {erro}
+					{existente && (
+						<>
+							{" "}
+							<Link href={`/contatos/${existente.id}`} target="_blank" prefetch={false}>
+								Abrir contato em nova aba
+							</Link>
+						</>
+					)}
 				</div>
 			)}
 			{!compacto && (
