@@ -49,11 +49,15 @@ export function separarTelefone(numero = "", ddiSalvo?: string): TelefoneForm {
 	const internacional = numero.startsWith("+");
 	const ddi = ddiSalvo || lido?.countryCallingCode || (internacional ? "" : "55");
 	const pais = lido?.country ?? PAISES_TELEFONE.find((pais) => pais.ddi === ddi)?.iso ?? "outro";
+	// Some old numbers were stored with the 55 but without the `+`.
+	const comDdi =
+		internacional ||
+		(ddi === "55" && digitos.startsWith("55") && [12, 13].includes(digitos.length));
 	return {
 		pais,
 		ddi: pais === "outro" ? "outro" : ddi,
 		codigo: ddi,
-		numero: internacional ? digitos.slice(ddi.length) : digitos,
+		numero: comDdi ? digitos.slice(ddi.length) : digitos,
 	};
 }
 

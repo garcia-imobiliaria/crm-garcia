@@ -32,6 +32,10 @@ test("telefone salvo é separado em país, DDI e número local", () => {
 	});
 	// Telefones antigos, sem DDI, são brasileiros.
 	expect(separarTelefone("(83) 98888-1122")).toMatchObject({ pais: "BR", numero: "83988881122" });
+	// O DDI 55 gravado sem o "+" não entra duas vezes no número.
+	expect(separarTelefone("5583988881122")).toMatchObject({ pais: "BR", numero: "83988881122" });
+	expect(separarTelefone("558332261188")).toMatchObject({ pais: "BR", numero: "8332261188" });
+	expect(separarTelefone("55988881122")).toMatchObject({ pais: "BR", numero: "55988881122" });
 	expect(separarTelefone("")).toEqual({ pais: "BR", ddi: "55", codigo: "55", numero: "" });
 	// DDI sem país conhecido vira "outro"; os dígitos do número continuam completos.
 	expect(separarTelefone("+999123456789")).toMatchObject({ pais: "outro", ddi: "outro" });
