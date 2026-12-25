@@ -5486,6 +5486,25 @@ button:disabled {
 	justify-content: space-between;
 	gap: 12px;
 	flex-wrap: wrap;
+	padding: 10px 0;
+}
+.crm-document-history small {
+	display: block;
+	color: var(--texto-687561);
+}
+.crm-document-previous {
+	border-top: 1px solid var(--borda-dce5de);
+	margin-top: 12px;
+	padding-top: 12px;
+}
+.crm-document-previous h4 {
+	font-size: 13px;
+	margin: 0 0 8px;
+}
+.crm-agreements-hidden {
+	padding: 12px;
+	font-size: 13px;
+	text-align: center;
 }
 
 .crm-sale-form {

@@ -12,6 +12,7 @@ import {
 
 import { enviarApi } from "@/lib/api-client";
 import { rotuloDoTipo } from "@/lib/apresentacao-imovel";
+import { OPCOES_CAMPOS } from "@/lib/campos-imovel";
 import { FINALIDADES } from "@/lib/finalidades";
 import { useAvisoDeSaida } from "@/lib/saida";
 
@@ -569,37 +570,17 @@ export default function ImovelForm({
 					</div>
 				</header>
 				<div className="crm-form-grid crm-general-grid">
-					{select(
-						"uso",
-						"Finalidade",
-						[
-							["residencial", "Residencial"],
-							["comercial", "Comercial"],
-							["residencial_comercial", "Residencial e comercial"],
-							["rural", "Rural"],
-						],
-						true,
-					)}
+					{select("uso", "Finalidade", OPCOES_CAMPOS.uso, true)}
 					{select(
 						"tipo_imovel",
 						"Tipo",
 						tipos.map((tipo) => [tipo, rotuloDoTipo(tipo)]),
 					)}
-					{select("situacao", "Etapa da construção", [
-						["lancamento", "Lançamento"],
-						["em_construcao", "Em construção"],
-						["pronto", "Pronto"],
-					])}
+					{select("situacao", "Etapa da construção", OPCOES_CAMPOS.situacao)}
 					{select(
 						"status",
 						"Status",
-						[
-							["disponivel", "Disponível"],
-							["reservado", "Em negociação"],
-							["vendido", "Vendido"],
-							["alugado", "Alugado"],
-							["inativo", "Inativo"],
-						].filter(
+						OPCOES_CAMPOS.status.filter(
 							([valor]) =>
 								arquivo ||
 								!imovelId ||
@@ -695,14 +676,7 @@ export default function ImovelForm({
 				<div className="crm-structure-box">
 					<h3>Posição e unidade</h3>
 					<div className="crm-form-grid crm-unit-grid">
-						{select(
-							"orientacao_solar",
-							"☀ Posição do sol",
-							["norte", "sul", "leste", "oeste", "nordeste", "noroeste", "sudeste", "sudoeste"].map(
-								(face) => [face, `Face ${face}`],
-							),
-							true,
-						)}
+						{select("orientacao_solar", "☀ Posição do sol", OPCOES_CAMPOS.orientacao_solar, true)}
 						{!terreno && (
 							<>
 								{campo("numero_apartamento", "Apartamento/unidade")}
@@ -783,19 +757,7 @@ export default function ImovelForm({
 						{campo("horarios_visita", "Dias e horários para visita", "text", true, {
 							maxLength: 1000,
 						})}
-						{select(
-							"chave_local",
-							"Localização da chave",
-							["imobiliaria", "portaria", "proprietario", "caseiro", "vizinho", "outros"].map(
-								(item) => [
-									item,
-									item === "imobiliaria" ? "Imobiliária"
-									: item === "proprietario" ? "Proprietário"
-									: item.charAt(0).toUpperCase() + item.slice(1),
-								],
-							),
-							true,
-						)}
+						{select("chave_local", "Localização da chave", OPCOES_CAMPOS.chave_local, true)}
 						{complementos.chave_local && complementos.chave_local !== "imobiliaria" && (
 							<>
 								{campo("chave_nome", "Responsável pela chave", "text", true, { maxLength: 160 })}

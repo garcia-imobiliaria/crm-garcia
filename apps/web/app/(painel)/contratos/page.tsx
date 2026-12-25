@@ -98,6 +98,7 @@ async function carregarConjuges(contrato: AgreementDetail | undefined) {
  * @param props.modalidade - Modality listed.
  * @param props.contrato - `contrato` of the query string.
  * @param props.gestor - Management: sees downloads and documents.
+ * @param props.salvo - The contract was just saved.
  *
  * @returns The rendered element.
  */
@@ -105,10 +106,12 @@ async function ContratosDaModalidade({
 	modalidade,
 	contrato,
 	gestor,
+	salvo,
 }: {
 	modalidade: AgreementKind;
 	contrato: ParametrosBusca[string];
 	gestor: boolean;
+	salvo: boolean;
 }) {
 	const { dados, selecionado, inicial } = await carregarContratos(modalidade, contrato);
 	const [propriedade, { conjuges, pares }] = await Promise.all([
@@ -117,10 +120,11 @@ async function ContratosDaModalidade({
 	]);
 	return (
 		<ContratosPainel
-			key={`${modalidade}:${selecionado ?? ""}`}
+			key={`${modalidade}:${selecionado ?? ""}:${String(salvo)}`}
 			dados={dados}
 			modalidade={modalidade}
 			gestor={gestor}
+			salvo={salvo}
 			inicial={inicial?.dados}
 			imovelInicial={propriedade?.dados}
 			conjugesIniciais={conjuges}
@@ -247,6 +251,7 @@ export default async function Contratos({
 						modalidade={modalidade}
 						contrato={parametros.contrato}
 						gestor={gestor}
+						salvo={parametros.salvo === "1"}
 					/>
 				</Suspense>
 			:	<div className="crm-management-grid">

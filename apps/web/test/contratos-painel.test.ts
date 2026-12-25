@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
 import {
+	arquivoDeOutraVersao,
 	diasRestantes,
 	mesesRestantes,
 	pagamentoNoMes,
@@ -122,4 +123,25 @@ test("valor negociado prevalece sem alterar percentual, inclusive isenção", ()
 		),
 	).toMatchObject({ administracao: 0, total: 0 });
 	expect(contrato.gestao.administracao_percentual).toBe("10");
+});
+
+test("o arquivo de uma versão anterior só aparece quando a atual não tem o seu", () => {
+	const anexo = (id: string, versao: number, categoria: "contrato" | "administracao") => ({
+		id,
+		versao,
+		categoria,
+		nome: `${id}.pdf`,
+		mime: "application/pdf" as const,
+		criado_em: "2026-12-01T12:00:00Z",
+	});
+	const dados = { externo: false };
+	const documentos = [
+		anexo("adm", 3, "administracao"),
+		anexo("segundo", 2, "contrato"),
+		anexo("primeiro", 1, "contrato"),
+	];
+	expect(arquivoDeOutraVersao({ versao: 3, documentos, dados })?.id).toBe("segundo");
+	expect(arquivoDeOutraVersao({ versao: 2, documentos, dados })).toBeUndefined();
+	expect(arquivoDeOutraVersao({ versao: 1, documentos: [], dados })).toBeUndefined();
+	expect(arquivoDeOutraVersao({ versao: 3, documentos, dados: { externo: true } })).toBeUndefined();
 });
