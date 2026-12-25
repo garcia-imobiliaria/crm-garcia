@@ -99,7 +99,7 @@ test("o endereço pede CEP com 8 dígitos e a sigla de um estado", () => {
 });
 
 test("um CPF incompleto é apontado mesmo com outros campos por preencher", () => {
-	expect(validarEnvio({ cpf: "123" }, []).cpf).toBe("Informe um CPF com 11 dígitos.");
+	expect(validarEnvio({ cpf: "123" }, []).cpf).toBe("CPF inválido. Confira os números.");
 });
 
 test("casado exige o cônjuge, os documentos dele e a certidão de casamento", () => {

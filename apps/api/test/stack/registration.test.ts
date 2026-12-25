@@ -532,6 +532,27 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 		});
 	});
 
+	test("CPF, CNPJ e telefone impossíveis são recusados no envio, para o cliente corrigir", async () => {
+		const link = await criarLink(como("gerente"));
+		const conjuge = pessoa({ cpf: "11111111111", telefone: "(00) 00000-0000" });
+		const dados = pessoa({
+			cpf: "12345678900",
+			cnpj: "11222333000100",
+			telefone: "2099998888",
+			estado_civil: "União estável",
+			conjuge,
+		});
+		checked(await pedir(link, "PUT", "", { dados }), 200, registrationSubmissionResponse);
+		const recusa = checked(await pedir(link, "POST", "/enviar", {}), 400, failureEnvelope);
+		expect(recusa.campos).toMatchObject({
+			"cpf": "CPF inválido. Confira os números.",
+			"cnpj": "CNPJ inválido. Confira os caracteres.",
+			"telefone": "Telefone inválido. Confira o DDD e o número.",
+			"conjuge.cpf": "CPF inválido. Confira os números.",
+			"conjuge.telefone": "Telefone inválido. Confira o DDD e o número.",
+		});
+	});
+
 	test("casado precisa do cônjuge, dos documentos dele e da certidão; depois de enviar nada muda", async () => {
 		const link = await criarLink(como("corretor"));
 		const dados = pessoa({ estado_civil: "Casado(a)" });
@@ -968,9 +989,9 @@ describe("duplicidade na revisão", () => {
 		expect(final.dados.contato_id).toBe(existente.id);
 	});
 
-	test("um CPF inválido do cônjuge recusa a aprovação sem gravar a pessoa", async () => {
+	test("um CPF inválido do cônjuge, de um envio antigo, recusa a aprovação sem gravar a pessoa", async () => {
 		const link = await criarLink(como("gerente"));
-		const conjuge = pessoa({ cpf: "11111111111" });
+		const conjuge = pessoa();
 		const dados = pessoa({ estado_civil: "União estável", conjuge });
 		checked(await pedir(link, "PUT", "", { dados }), 200, registrationSubmissionResponse);
 		for (const quem of ["principal", "conjuge"])
@@ -980,6 +1001,11 @@ describe("duplicidade na revisão", () => {
 			200,
 			registrationSubmissionResponse,
 		).dados.id;
+		// Enviado antes de o envio conferir os dígitos.
+		await db.query(
+			`UPDATE cadastro_envios SET dados = jsonb_set(dados, '{conjuge,cpf}', '"11111111111"') WHERE id = $1`,
+			[envioId],
+		);
 		const recusa = await como("gerente").post(`/api/cadastro/envios/${envioId}/revisao`, {
 			acao: "aprovar",
 		});
