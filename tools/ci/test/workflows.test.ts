@@ -152,6 +152,17 @@ describe("ci.yml stages", () => {
 		expect(run).toContain("Acquire::Retries");
 	});
 
+	test("integration converts with the same LibreOffice packages as the production image", () => {
+		// Production had Writer only, so the vistoria spreadsheet never became a PDF there.
+		const pacotes = (arquivo: string) =>
+			[...new Set(text(arquivo).match(/libreoffice-[a-z]+-nogui/g))].sort();
+		expect(pacotes("deploy/api.Dockerfile")).toEqual([
+			"libreoffice-calc-nogui",
+			"libreoffice-writer-nogui",
+		]);
+		expect(pacotes(".github/workflows/ci.yml")).toEqual(pacotes("deploy/api.Dockerfile"));
+	});
+
 	test("pulls every service and container image from outside Docker Hub", () => {
 		// Docker Hub refused the runners' pulls (unauthorized, then too many failed logins) on
 		// 2026-12-16, failing CI before any test ran. An image name with no registry host is Docker Hub.
