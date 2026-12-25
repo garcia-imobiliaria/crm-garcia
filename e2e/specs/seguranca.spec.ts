@@ -56,12 +56,12 @@ test("as páginas do painel e do site levam os cabeçalhos de segurança", async
 		return resposta.headers();
 	};
 	for (const caminho of ["/", "/login", "/contatos"])
-		expect((await cabecalhos(caminho))["content-security-policy"], caminho).toBe(
-			"frame-ancestors 'none'",
+		expect((await cabecalhos(caminho))["content-security-policy"], caminho).toMatch(
+			/^default-src 'self'; .*object-src 'none'; .*frame-ancestors 'none'$/,
 		);
 	for (const caminho of ["/site", "/site/quem-somos", "/site/imovel/nao-existe"])
-		expect((await cabecalhos(caminho))["content-security-policy"], caminho).toBe(
-			"frame-ancestors 'self'",
+		expect((await cabecalhos(caminho))["content-security-policy"], caminho).toMatch(
+			/^default-src 'self'; .*object-src 'none'; .*frame-ancestors 'self'$/,
 		);
 	// Arquivos e dados têm a política deles, mais fechada, e o Next não pode trocá-la.
 	expect((await cabecalhos("/flags/BR.svg"))["content-security-policy"]).toContain(
@@ -70,8 +70,25 @@ test("as páginas do painel e do site levam os cabeçalhos de segurança", async
 	for (const caminho of ["/", "/site"]) {
 		const recebidos = await cabecalhos(caminho);
 		expect(recebidos["permissions-policy"], caminho).toContain("camera=()");
-		expect(recebidos["content-security-policy-report-only"], caminho).toContain(
-			"default-src 'self'",
-		);
+		expect(recebidos, caminho).not.toHaveProperty("content-security-policy-report-only");
 	}
+});
+
+test("um recurso fora da política é bloqueado e reprova o teste", async ({
+	page,
+	politicaRespeitada,
+}) => {
+	await page.goto("/login");
+	const bloqueio = page.waitForEvent("console", (mensagem) =>
+		mensagem.text().includes("violates the following"),
+	);
+	await page.evaluate(() => {
+		const imagem = document.createElement("img");
+		imagem.src = "https://fora-da-politica.example/imagem.png";
+		document.body.append(imagem);
+	});
+	await bloqueio;
+	expect(politicaRespeitada).toEqual([expect.stringContaining("fora-da-politica.example")]);
+	// Provocada de propósito: a conferência do fim do teste não deve reprovar este.
+	politicaRespeitada.length = 0;
 });

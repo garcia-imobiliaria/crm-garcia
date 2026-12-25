@@ -4,6 +4,10 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- O navegador agora bloqueia qualquer programa ou imagem de endereço que o CRM não usa. Nada muda no dia a dia.
+
 ## [0.10.0] - 2026-12-25
 
 ### Painel
