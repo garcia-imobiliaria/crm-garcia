@@ -51,7 +51,7 @@ Contratos de locação, gerados ou externos, podem sair **com administração** 
 
 O PDF é convertido do Word pelo **LibreOffice** (`soffice --headless`), localmente: nenhum documento sai do servidor. Uma conversão por vez, com cache dos últimos 20 resultados; a primeira pode levar alguns segundos. `LIBREOFFICE_BIN` indica outro executável.
 
-- Desenvolvimento e CI: `sudo apt install libreoffice-writer-nogui fonts-liberation poppler-utils` (sem o LibreOffice o PDF responde 503 com mensagem em português e o Word continua funcionando; `poppler-utils` traz o `pdftotext` usado pelo teste de PDF).
+- Desenvolvimento e CI: `sudo apt install libreoffice-writer-nogui libreoffice-calc-nogui fonts-liberation poppler-utils` (sem o LibreOffice o PDF responde 503 com mensagem em português e o Word continua funcionando; `poppler-utils` traz o `pdftotext` usado pelo teste de PDF).
 - Testes de pilha e e2e usam um `soffice` de mentira (`apps/api/test/support/soffice-falso.sh`). O teste de integração `contratosPdfLibreOffice.test.ts` converte com o LibreOffice real e confere o texto do PDF de cada modalidade e garantia.
 - A imagem de produção da API (`deploy/api.Dockerfile`) instala o LibreOffice e as fontes; os modelos (`packages/domain/modelos/`) entram no contexto de build. Medida em 2026-10-15: 801 MB (antes 273 MB).
 - A diagramação do LibreOffice é próxima da do Word, mas não idêntica: conferir um PDF de cada modelo.

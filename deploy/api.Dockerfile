@@ -30,9 +30,11 @@ COPY apps/api/src apps/api/src
 COPY apps/api/scripts apps/api/scripts
 COPY packages/domain/src packages/domain/src
 COPY packages/domain/modelos packages/domain/modelos
-# LibreOffice converte os contratos em PDF (`soffice`, ver conversaoPdf.ts); as fontes são as dos modelos.
+# LibreOffice converte em PDF os contratos (Writer) e a planilha de vistoria (Calc), com `soffice` (ver
+# conversaoPdf.ts); as fontes são as dos modelos.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation \
+    && apt-get install -y --no-install-recommends \
+        libreoffice-writer-nogui libreoffice-calc-nogui fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 # O volume de fotos e documentos herda este dono na primeira montagem.
 RUN mkdir -p /dados/uploads /dados/contratos-pdf \

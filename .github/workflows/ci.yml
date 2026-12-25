@@ -151,7 +151,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/apt-pacotes
-          key: apt-libreoffice-${{ steps.imagem.outputs.versao }}-v1
+          key: apt-libreoffice-${{ steps.imagem.outputs.versao }}-v2
       - name: LibreOffice e pdftotext (PDF dos contratos)
         run: |
           pasta="$HOME/apt-pacotes"
@@ -160,7 +160,8 @@ jobs:
             mkdir -p "$pasta/partial"
             sudo apt-get "${opcoes[@]}" update
             sudo apt-get "${opcoes[@]}" install -y --no-install-recommends --download-only \
-              -o Dir::Cache::Archives="$pasta" libreoffice-writer-nogui fonts-liberation poppler-utils
+              -o Dir::Cache::Archives="$pasta" \
+              libreoffice-writer-nogui libreoffice-calc-nogui fonts-liberation poppler-utils
             sudo rm -rf "$pasta/partial" "$pasta/lock"
             sudo chown -R "$USER" "$pasta"
           fi
@@ -170,7 +171,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ~/apt-pacotes
-          key: apt-libreoffice-${{ steps.imagem.outputs.versao }}-v1
+          key: apt-libreoffice-${{ steps.imagem.outputs.versao }}-v2
       # The unit job runs the storage driver suite on disk only; here it also runs on S3, against
       # SeaweedFS (the same server as `bun run db:up`).
       - name: SeaweedFS for the S3 driver

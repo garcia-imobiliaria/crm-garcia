@@ -25,6 +25,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - Saving a contract returns to the list with it open, even outside the reference month, and says "Contrato salvo" (#264).
 - Reopening a contract shows the saved marital status when it was stored in the feminine or as "união estável"; an old value outside the list is shown as written (#265).
 - After a new version, the documents card still shows the file attached to the earlier one, and "Documentos anteriores" opens and downloads each file (#266).
+- The inspection sheet ("Vistoria base") opens as a PDF in production: the API image now has LibreOffice Calc, not only Writer.
 
 ## [0.10.0] - 2026-12-25
 
