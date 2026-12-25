@@ -9,7 +9,9 @@ import { promisify } from "node:util";
 import { expect, test } from "vitest";
 
 import { documentoBaseCadastro } from "@crm/domain/src/cadastro/documentos";
+import { pdfDePlanilha } from "@crm/domain/src/contratos/conversaoPdf";
 import * as documento from "@crm/domain/src/contratos/documentoContrato";
+import { planilhaVistoria } from "@crm/domain/src/contratos/vistoria";
 
 import { locacao, venda } from "../../../../packages/domain/test/apoio/contratos";
 
@@ -71,4 +73,17 @@ test("compra e venda de herdeiros: PDF real traz as partes e nenhuma variável",
 	expect(texto).toContain("Pessoa A");
 	expect(texto).toContain("Pessoa B");
 	expect(texto).not.toMatch(/\{[a-z_]+\}/);
+});
+
+test("vistoria: a planilha vira um PDF real com o endereço, as partes e o ambiente", async () => {
+	const planilha = await planilhaVistoria(
+		{
+			modelo: "Casa mobiliada",
+			ambientes: [{ nome: "Sala de estar", grupo: "Sala", itens: ["Pintura"] }],
+		},
+		{ endereco: "Rua das Acácias, 40", locadores: "Pessoa A", locatarios: "Pessoa B" },
+	);
+	const texto = await textoDo(await pdfDePlanilha(planilha));
+	for (const trecho of ["Rua das Acácias, 40", "Pessoa A", "Pessoa B", "Sala de estar", "Pintura"])
+		expect(texto).toContain(trecho);
 });

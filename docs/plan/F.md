@@ -84,7 +84,7 @@ Revised on 2026-11-24 with the user. The design and its reasons are in [storage.
 
 ### F-04 PDF conversion as a service
 
-- **Problem:** LibreOffice inside the API image makes it 801 MB (273 MB without), ties PDF conversion to the API's memory, and CI installs LibreOffice with apt (cached per runner image since PR #8). The image has Writer only, so the vistoria PDF (an `.xlsx` through `pdfDePlanilha`) fails there with a 503; local runs work because a full LibreOffice has Calc.
+- **Problem:** LibreOffice inside the API image makes it 801 MB (273 MB without), ties PDF conversion to the API's memory, and CI installs LibreOffice with apt (cached per runner image since PR #8). The vistoria PDF (an `.xlsx`) also needs Calc; until 0.11.0 the image had Writer only and answered 503.
 - **Acceptance:**
   - A Gotenberg container (LibreOffice behind HTTP) implements the existing `Conversor` seam (`services/conversaoPdf.ts`, in `packages/domain` after F-14); the local `soffice` converter stays for development without containers.
   - No app image carries LibreOffice. CI runs the real-conversion integration test against a Gotenberg service container.
