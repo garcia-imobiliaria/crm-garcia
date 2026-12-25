@@ -179,6 +179,23 @@ async function conferirConjuges(
 }
 
 /**
+ * Confere os dados de uma pessoa do envio como o cadastro de contato os conferirá, sem gravar, e
+ * diz de quem é o dado recusado.
+ *
+ * @param usuario - Quem revisa.
+ * @param rotulo - De quem são os dados.
+ * @param pessoa - Dados e contato que os receberá.
+ */
+async function conferirPessoa(usuario: Usuario, rotulo: string, pessoa: PessoaResolvida) {
+	try {
+		await contatos.conferirContato(usuario, pessoa.dados, pessoa.contatoId);
+	} catch (erro) {
+		if (!(erro instanceof ErroDominio)) throw erro;
+		throw new ErroDominio(`${rotulo}: ${erro.message}`, erro.status, { cause: erro });
+	}
+}
+
+/**
  * Leva os documentos do envio para os contatos e os apaga do envio. Um a um, para que uma nova
  * tentativa depois de uma falha continue de onde parou. Documentos de um cônjuge que a ficha não
  * tem são descartados.
@@ -279,6 +296,8 @@ async function aprovar(
 		contatoId: contatoConjuge?.id,
 	};
 	if (conjuge) await conferirConjuges(usuario, principal.contatoId, conjuge.contatoId);
+	await conferirPessoa(usuario, "Dados da pessoa", principal);
+	if (conjuge) await conferirPessoa(usuario, "Dados do cônjuge", conjuge);
 	if (!(await repositorio.reservarAprovacao(banco, envio.id)))
 		throw new ErroDominio("Este envio já está sendo aprovado ou já foi revisado.", 409);
 	try {

@@ -2,5 +2,7 @@
 // Only schemas and constants; no Node, Bun or DOM APIs.
 export * from "./contracts";
 
+export * from "./identificadores";
+
 export * from "./inspection";
 export * from "./mapeamento";

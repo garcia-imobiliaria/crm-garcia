@@ -3,6 +3,50 @@ import { buildProperty, checked, png, presente } from "@crm/testing";
 
 import { entrar, expect, test } from "../fixtures";
 
+import type { Locator, Page } from "@playwright/test";
+
+import type { Api } from "../fixtures";
+
+/** Imóvel do corretor com a quantidade pedida de fotos, enviadas pela API. */
+async function imovelComFotos(api: Api, quantidade: number) {
+	const corretor = await api.como("corretor");
+	const { id } = checked(
+		await corretor.post("/api/imoveis", buildProperty({ tipo_imovel: "casa" })),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	for (let numero = 1; numero <= quantidade; numero++)
+		expect(
+			(
+				await corretor.upload(
+					`/api/imoveis/${id}/fotos`,
+					png({ rgb: [numero * 40, 90, 90] }),
+					"image/png",
+				)
+			).status,
+		).toBe(201);
+	const fotos = async () =>
+		checked(await corretor.get(`/api/imoveis/${id}`), 200, propertyDetailResponse).dados.fotos;
+	return { id, fotos };
+}
+
+/** Abre a mídia do imóvel no celular, onde a galeria fica mais longa. */
+async function abrirGaleria(page: Page, id: string, quantidade: number) {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await entrar(page, "corretor");
+	await page.goto(`/imovel/${id}/midia`);
+	await expect(
+		page.getByRole("heading", { name: `Fotos do imóvel (${String(quantidade)})` }),
+	).toBeVisible();
+}
+
+/** A foto na posição pedida, a partir de 1. */
+const cartao = (page: Page, posicao: number): Locator => page.getByRole("article").nth(posicao - 1);
+
+/** Arquivo como o seletor de arquivos o recebe. */
+const arquivo = (name: string, mimeType: string, buffer: Buffer) => ({ name, mimeType, buffer });
+const fotoValida = (name: string) => arquivo(name, "image/png", Buffer.from(png()));
+
 test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ page, api }) => {
 	const corretor = await api.como("corretor");
 	const imovel = checked(
@@ -58,8 +102,10 @@ test("corretor envia, titula, reordena, define a capa e exclui fotos", async ({ 
 
 	// Exclusão de uma foto.
 	await page.getByRole("article").first().getByRole("button", { name: "Excluir" }).click();
-	await expect(page.getByRole("alert").filter({ hasText: "Excluir 1 foto(s)?" })).toBeVisible();
-	await page.getByRole("button", { name: "Confirmar exclusão" }).click();
+	await page
+		.getByRole("dialog", { name: "Excluir 1 foto(s)?" })
+		.getByRole("button", { name: "Confirmar exclusão" })
+		.click();
 	await expect(page.getByRole("heading", { name: "Fotos do imóvel (1)" })).toBeVisible();
 	expect(await fotos()).toHaveLength(1);
 });
@@ -101,3 +147,225 @@ for (const [caso, resposta, motivo] of [
 		await expect(alerta).toContainText(motivo);
 	});
 }
+
+test("a exclusão é confirmada num diálogo à vista, que devolve o foco", async ({ page, api }) => {
+	const { id, fotos } = await imovelComFotos(api, 4);
+	await abrirGaleria(page, id, 4);
+	const excluir = cartao(page, 4).getByRole("button", { name: "Excluir" });
+	const dialogo = page.getByRole("dialog", { name: "Excluir 1 foto(s)?" });
+	const cancelar = dialogo.getByRole("button", { name: "Cancelar" });
+
+	await excluir.click();
+	await expect(dialogo).toBeInViewport();
+	await expect(cancelar).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(dialogo).toBeHidden();
+	await expect(excluir).toBeFocused();
+
+	await excluir.click();
+	await cancelar.click();
+	await expect(dialogo).toBeHidden();
+	await expect(excluir).toBeFocused();
+	expect(await fotos()).toHaveLength(4);
+
+	// A última foto some: o foco vai para a que ficou no fim, sem rolar até o topo.
+	await excluir.click();
+	await dialogo.getByRole("button", { name: "Confirmar exclusão" }).click();
+	await expect(page.getByRole("heading", { name: "Fotos do imóvel (3)" })).toBeVisible();
+	await expect(page.getByRole("article", { name: "Foto 3" })).toBeFocused();
+	await expect(page.getByRole("article", { name: "Foto 3" })).toBeInViewport();
+});
+
+test("excluir selecionadas também pede confirmação no diálogo", async ({ page, api }) => {
+	const { id, fotos } = await imovelComFotos(api, 3);
+	await abrirGaleria(page, id, 3);
+	await page.getByRole("checkbox", { name: "Selecionar foto 1" }).check();
+	await page.getByRole("checkbox", { name: "Selecionar foto 2" }).check();
+	const excluir = page.getByRole("button", { name: "Excluir selecionadas" });
+	const dialogo = page.getByRole("dialog", { name: "Excluir 2 foto(s)?" });
+
+	await excluir.click();
+	await page.keyboard.press("Escape");
+	await expect(excluir).toBeFocused();
+
+	await excluir.click();
+	await dialogo.getByRole("button", { name: "Confirmar exclusão" }).click();
+	await expect(page.getByRole("heading", { name: "Fotos do imóvel (1)" })).toBeVisible();
+	await expect(page.getByRole("article", { name: "Foto 1" })).toBeFocused();
+
+	// Sem nenhuma foto, o foco vai para o botão de adicionar.
+	await cartao(page, 1).getByRole("button", { name: "Excluir" }).click();
+	await page.getByRole("button", { name: "Confirmar exclusão" }).click();
+	await expect(page.getByRole("button", { name: "Adicionar fotos" })).toBeFocused();
+	expect(await fotos()).toHaveLength(0);
+});
+
+test("um lote com arquivos recusados envia os bons e nomeia os outros", async ({ page, api }) => {
+	const { id, fotos } = await imovelComFotos(api, 0);
+	await abrirGaleria(page, id, 0);
+	await page
+		.getByLabel("Selecionar fotos")
+		.setInputFiles([
+			fotoValida("sala.png"),
+			arquivo("animacao.gif", "image/gif", Buffer.from("GIF89a")),
+			arquivo("vazia.png", "image/png", Buffer.alloc(0)),
+			arquivo("enorme.jpg", "image/jpeg", Buffer.alloc(10 * 1024 * 1024 + 1)),
+			arquivo("quebrada.jpg", "image/jpeg", Buffer.from("sem imagem")),
+			fotoValida("quarto.png"),
+		]);
+	await expect(page.getByRole("heading", { name: "Fotos do imóvel (2)" })).toBeVisible();
+	const alerta = page.getByRole("alert").filter({ hasText: "fotos confirmadas" });
+	await expect(alerta).toBeInViewport();
+	await expect(alerta).toContainText("2 de 6 fotos confirmadas");
+	await expect(alerta.getByRole("listitem")).toHaveText([
+		/^animacao\.gif: formato não aceito/,
+		/^vazia\.png: arquivo vazio/,
+		/^enorme\.jpg: passa de 10 MB/,
+		/^quebrada\.jpg: Envie uma imagem|^quebrada\.jpg: A imagem está corrompida/,
+	]);
+	await expect(page.getByText(/Enviando \d+ de \d+/)).toHaveCount(0);
+	expect(await fotos()).toHaveLength(2);
+});
+
+test("a conexão que cai para o envio e diz quais fotos faltam", async ({ page, api }) => {
+	const { id, fotos } = await imovelComFotos(api, 0);
+	let pedidos = 0;
+	await page.route(`**/api/imoveis/${id}/fotos`, (rota) => {
+		if (rota.request().method() !== "POST") return rota.continue();
+		pedidos++;
+		return pedidos === 2 ? rota.abort("connectionreset") : rota.continue();
+	});
+	await abrirGaleria(page, id, 0);
+	await page
+		.getByLabel("Selecionar fotos")
+		.setInputFiles([
+			fotoValida("um.png"),
+			fotoValida("dois.png"),
+			arquivo("animacao.gif", "image/gif", Buffer.from("GIF89a")),
+			fotoValida("tres.png"),
+		]);
+	const alerta = page.getByRole("alert").filter({ hasText: "Envio interrompido" });
+	await expect(alerta).toContainText("1 de 4 fotos confirmadas");
+	await expect(alerta).toContainText("a conexão com o servidor caiu");
+	await expect(
+		alerta.getByRole("list", { name: "Faltam enviar" }).getByRole("listitem"),
+	).toHaveText(["dois.png", "tres.png"]);
+	await expect(alerta.getByRole("list", { name: "Recusadas" }).getByRole("listitem")).toHaveText([
+		/^animacao\.gif: formato não aceito/,
+	]);
+	await expect(page.getByText(/Enviando \d+ de \d+/)).toHaveCount(0);
+	expect(pedidos).toBe(2);
+	expect(await fotos()).toHaveLength(1);
+});
+
+for (const [caso, agir, conferir] of [
+	[
+		"Definir capa",
+		(page: Page) => cartao(page, 3).getByRole("button", { name: "Definir capa" }).click(),
+		(ids: string[], originais: string[]) => {
+			expect(ids).toEqual([originais[2], originais[0], originais[1]]);
+		},
+	],
+	[
+		"Posição",
+		async (page: Page) => {
+			const posicao = page.getByRole("spinbutton", { name: "Posição da foto 3" });
+			await posicao.scrollIntoViewIfNeeded();
+			// Um toque de verdade: `locator.click` esperaria o campo desativado voltar, a pessoa não.
+			const caixa = presente((await posicao.boundingBox()) ?? undefined);
+			await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+			await page.keyboard.press("Control+A");
+			await page.keyboard.type("1");
+			await page.keyboard.press("Enter");
+		},
+		(ids: string[], originais: string[]) => {
+			expect(ids).toEqual([originais[2], originais[0], originais[1]]);
+		},
+	],
+	[
+		"Arrastar",
+		(page: Page) => page.getByRole("button", { name: /^Arrastar foto 3/ }).dragTo(cartao(page, 2)),
+		(ids: string[], originais: string[]) => {
+			expect(ids).toEqual([originais[0], originais[2], originais[1]]);
+		},
+	],
+] as const) {
+	test(`digitar o título e usar ${caso} faz as duas coisas`, async ({ page, api }) => {
+		const { id, fotos } = await imovelComFotos(api, 3);
+		const originais = (await fotos()).map((foto) => foto.id);
+		await abrirGaleria(page, id, 3);
+		// Arrastar é do computador, com as fotos lado a lado.
+		if (caso === "Arrastar") await page.setViewportSize({ width: 1280, height: 800 });
+		await cartao(page, 3).getByRole("textbox", { name: "Título da foto" }).fill("Varanda");
+		await agir(page);
+		await expect
+			.poll(async () => (await fotos()).map((foto) => foto.id).join())
+			.not.toBe(originais.join());
+		const depois = await fotos();
+		conferir(
+			depois.map((foto) => foto.id),
+			originais,
+		);
+		expect(depois.find((foto) => foto.id === originais[2])?.titulo).toBe("Varanda");
+	});
+}
+
+test("digitar o título e tocar em Excluir salva o título e pede confirmação", async ({
+	page,
+	api,
+}) => {
+	const { id, fotos } = await imovelComFotos(api, 3);
+	await abrirGaleria(page, id, 3);
+	await cartao(page, 3).getByRole("textbox", { name: "Título da foto" }).fill("Varanda");
+	await cartao(page, 3).getByRole("button", { name: "Excluir" }).click();
+	await expect(page.getByRole("dialog", { name: "Excluir 1 foto(s)?" })).toBeVisible();
+	await expect.poll(async () => (await fotos())[2]?.titulo).toBe("Varanda");
+});
+
+test("o aviso do título aparece onde a pessoa está, e a falha dele não se perde", async ({
+	page,
+	api,
+}) => {
+	const { id, fotos } = await imovelComFotos(api, 4);
+	await abrirGaleria(page, id, 4);
+	const titulo = cartao(page, 4).getByRole("textbox", { name: "Título da foto" });
+	await titulo.fill("Quintal");
+	await titulo.blur();
+	await expect(page.getByRole("status").filter({ hasText: "Título salvo." })).toBeInViewport();
+
+	// O título falha, a troca de capa seguinte dá certo: os dois resultados ficam na tela.
+	await page.route(`**/api/imoveis/${id}/fotos/*`, (rota) =>
+		/\/fotos\/[0-9a-f-]{36}$/.test(rota.request().url()) ?
+			rota.fulfill({
+				status: 500,
+				contentType: "application/json",
+				body: JSON.stringify({ sucesso: false, mensagem: "Falha ao gravar o título." }),
+			})
+		:	rota.continue(),
+	);
+	await titulo.fill("Jardim");
+	await cartao(page, 4).getByRole("button", { name: "Definir capa" }).click();
+	await expect(
+		page.getByRole("status").filter({ hasText: "Ordem e capa atualizadas." }),
+	).toBeInViewport();
+	await expect(
+		page.getByRole("alert").filter({ hasText: "Falha ao gravar o título." }),
+	).toBeInViewport();
+	expect((await fotos())[0]?.titulo).toBe("Quintal");
+
+	// Salvar de novo o mesmo título tira a falha dele da tela.
+	await page.unrouteAll();
+	const mesmoTitulo = cartao(page, 1).getByRole("textbox", { name: "Título da foto" });
+	await expect(mesmoTitulo).toHaveValue("Jardim");
+	await mesmoTitulo.focus();
+	await mesmoTitulo.blur();
+	await expect(page.getByRole("status").filter({ hasText: "Título salvo." })).toBeInViewport();
+	await expect(page.getByText("Falha ao gravar o título.")).toHaveCount(0);
+	expect((await fotos())[0]?.titulo).toBe("Jardim");
+
+	await page.route("**/fotos/ordem", (rota) => rota.abort("connectionreset"));
+	await cartao(page, 2).getByRole("button", { name: "Definir capa" }).click();
+	await expect(page.getByText("A conexão com o servidor caiu.", { exact: true })).toBeInViewport();
+	await page.getByRole("button", { name: "Fechar aviso" }).click();
+	await expect(page.getByText("A conexão com o servidor caiu.")).toHaveCount(0);
+});

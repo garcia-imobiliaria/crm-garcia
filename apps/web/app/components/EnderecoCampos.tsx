@@ -23,6 +23,15 @@ export interface CamposEndereco {
 /** Text fields this component edits. */
 type CampoTexto = "complemento" | "cidade" | "bairro" | "estado" | "cep";
 
+/** Campos com formato próprio, conferidos pelo navegador antes do envio. */
+const FORMATOS: Partial<Record<CampoTexto, { pattern: string; aviso: string }>> = {
+	estado: {
+		pattern: "A[CLMP]|BA|CE|DF|ES|GO|M[AGST]|P[ABEIR]|R[JNORS]|S[CEP]|TO",
+		aviso: "UF inválida: use a sigla do estado, como PB.",
+	},
+	cep: { pattern: String.raw`\d{5}-?\d{3}`, aviso: "CEP inválido: use 8 dígitos." },
+};
+
 /**
  * Splits "street, number" as the user types it in one field.
  *
@@ -44,6 +53,7 @@ export function separarNumero(texto: string): { logradouro: string; numero: stri
  * @param props.valor - Current values; other fields of the object are kept.
  * @param props.setValor - Updates the object holding the address.
  * @param props.obrigatorio - Street and CEP, city, neighbourhood and state are required.
+ * @param props.erroCep - Why the CEP was refused, to mark the field.
  *
  * @returns The rendered element.
  */
@@ -51,10 +61,12 @@ export default function EnderecoCampos<T extends CamposEndereco>({
 	valor,
 	setValor,
 	obrigatorio = false,
+	erroCep,
 }: {
 	valor: T;
 	setValor: (atualizar: (atual: T) => T) => void;
 	obrigatorio?: boolean;
+	erroCep?: string;
 }) {
 	const [mensagem, setMensagem] = useState(""),
 		[busy, setBusy] = useState(false),
@@ -161,21 +173,40 @@ export default function EnderecoCampos<T extends CamposEndereco>({
 			abort.abort();
 		};
 	}, [limpo, setValor]);
-	const campo = (chave: CampoTexto, rotulo: string, max = 100) => (
-		<label className="crm-field" key={chave}>
-			<span>{rotulo}</span>
-			<input
-				required={obrigatorio && ["cidade", "bairro", "estado", "cep"].includes(chave)}
-				maxLength={max}
-				value={valor[chave] ?? ""}
-				onChange={(evento) => {
-					const texto =
-						chave === "estado" ? evento.target.value.toUpperCase() : evento.target.value;
-					setValor((atual) => ({ ...atual, [chave]: texto }));
-				}}
-			/>
-		</label>
-	);
+	const [original] = useState(valor);
+	const campo = (chave: CampoTexto, rotulo: string, max = 100) => {
+		// Um cadastro antigo com o campo fora do formato continua editável.
+		const formato = valor[chave] === original[chave] ? undefined : FORMATOS[chave];
+		return (
+			<label className="crm-field" key={chave}>
+				<span>
+					{rotulo}
+					{chave === "cep" && erroCep && (
+						<b className="crm-field-error-icon" title={erroCep} aria-hidden="true">
+							!
+						</b>
+					)}
+				</span>
+				<input
+					aria-invalid={chave === "cep" && erroCep ? true : undefined}
+					required={obrigatorio && ["cidade", "bairro", "estado", "cep"].includes(chave)}
+					pattern={formato?.pattern}
+					onInvalid={(evento) => {
+						if (evento.currentTarget.validity.patternMismatch)
+							evento.currentTarget.setCustomValidity(formato?.aviso ?? "");
+					}}
+					maxLength={max}
+					value={valor[chave] ?? ""}
+					onChange={(evento) => {
+						evento.target.setCustomValidity("");
+						const texto =
+							chave === "estado" ? evento.target.value.toUpperCase() : evento.target.value;
+						setValor((atual) => ({ ...atual, [chave]: texto }));
+					}}
+				/>
+			</label>
+		);
+	};
 	const opcaoAtiva = aberto ? opcoes[ativo] : undefined;
 	return (
 		<>

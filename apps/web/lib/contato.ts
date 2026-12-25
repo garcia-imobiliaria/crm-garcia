@@ -1,5 +1,14 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 
+import {
+	CONTACT_DOCUMENT_MAX_BYTES,
+	CONTACT_DOCUMENT_TYPES,
+	CONTACT_DOCUMENTS_MAX,
+	CONTACT_PHOTO_ORIGINAL_MAX_BYTES,
+	CONTACT_PHOTO_TYPES,
+	errosDeIdentificadores,
+} from "@crm/shared";
+
 import paisesTelefone from "./paises-telefone.json";
 
 import type { CONTACT_ADDRESS_FIELDS, CONTACT_BANK_FIELDS } from "@crm/shared";
@@ -40,11 +49,15 @@ export function separarTelefone(numero = "", ddiSalvo?: string): TelefoneForm {
 	const internacional = numero.startsWith("+");
 	const ddi = ddiSalvo || lido?.countryCallingCode || (internacional ? "" : "55");
 	const pais = lido?.country ?? PAISES_TELEFONE.find((pais) => pais.ddi === ddi)?.iso ?? "outro";
+	// Some old numbers were stored with the 55 but without the `+`.
+	const comDdi =
+		internacional ||
+		(ddi === "55" && digitos.startsWith("55") && [12, 13].includes(digitos.length));
 	return {
 		pais,
 		ddi: pais === "outro" ? "outro" : ddi,
 		codigo: ddi,
-		numero: internacional ? digitos.slice(ddi.length) : digitos,
+		numero: comDdi ? digitos.slice(ddi.length) : digitos,
 	};
 }
 
@@ -230,6 +243,67 @@ export function documentoExibicao(
 	return completo.test(semPontuacao) ? formatarCampo(semPontuacao, tipo) : valor;
 }
 
+/**
+ * Why a chosen photo cannot be opened for framing. The framed result, not the original, has to fit
+ * the upload limit.
+ *
+ * @param arquivo - Chosen file.
+ *
+ * @returns The message, or null when the file can be opened.
+ */
+export function recusaFoto(arquivo: Pick<File, "size" | "type">): string | null {
+	if (!CONTACT_PHOTO_TYPES.some((tipo) => tipo === arquivo.type))
+		return "Foto: use JPEG, PNG ou WebP.";
+	if (arquivo.size > CONTACT_PHOTO_ORIGINAL_MAX_BYTES)
+		return `Foto: escolha um arquivo de até ${megabytes(CONTACT_PHOTO_ORIGINAL_MAX_BYTES)}.`;
+	return null;
+}
+
+/**
+ * Size limit as the messages write it.
+ *
+ * @param bytes - Whole number of megabytes, in bytes.
+ *
+ * @returns For example `10 MB`.
+ */
+function megabytes(bytes: number): string {
+	return `${String(bytes / 1024 / 1024)} MB`;
+}
+
+/** A chosen document that will not be sent, and why. */
+export interface DocumentoRecusado {
+	nome: string;
+	motivo: string;
+}
+
+/**
+ * Splits the chosen documents into the ones to attach and the refused ones.
+ *
+ * @param novos - Files just chosen.
+ * @param jaEscolhidos - How many are already waiting to be sent.
+ *
+ * @returns The accepted files and, for each other one, its name and reason.
+ */
+export function separarDocumentos<T extends Pick<File, "name" | "size" | "type">>(
+	novos: readonly T[],
+	jaEscolhidos: number,
+): { aceitos: T[]; recusados: DocumentoRecusado[] } {
+	const aceitos: T[] = [];
+	const recusados: DocumentoRecusado[] = [];
+	for (const arquivo of novos) {
+		let motivo = "";
+		if (!CONTACT_DOCUMENT_TYPES.some((tipo) => tipo === arquivo.type))
+			motivo = "formato não aceito (use PDF, JPEG, PNG ou WebP)";
+		else if (arquivo.size > CONTACT_DOCUMENT_MAX_BYTES)
+			motivo = `maior que ${megabytes(CONTACT_DOCUMENT_MAX_BYTES)}`;
+		else if (jaEscolhidos + aceitos.length >= CONTACT_DOCUMENTS_MAX)
+			motivo = `passa do limite de ${String(CONTACT_DOCUMENTS_MAX)} arquivos`;
+		if (motivo) recusados.push({ nome: arquivo.name, motivo });
+		else aceitos.push(arquivo);
+	}
+	return { aceitos, recusados };
+}
+
 /** Fields of the contact form that the client checks before saving. */
 export interface DadosValidacao {
 	nome?: string | null;
@@ -239,6 +313,16 @@ export interface DadosValidacao {
 	cnpj?: string | null;
 	rg?: string | null;
 	dados_bancarios?: { pix_tipo?: string | null; pix?: string | null };
+	endereco?: { cep?: string | null };
+}
+
+/** What the contact being edited already has, which stays accepted as it is. */
+export interface ContatoGravadoForm {
+	cpf?: string | null;
+	cnpj?: string | null;
+	endereco?: { cep?: string | null };
+	telefone?: string | null;
+	telefones?: readonly { numero: string }[];
 }
 
 /**
@@ -257,37 +341,40 @@ export function tipoPix(dados: Pick<DadosValidacao, "tipo_pessoa" | "dados_banca
  *
  * @param dados - Form data.
  * @param telefones - Phone rows.
+ * @param gravado - The contact being edited; empty for a new one.
  *
- * @returns Message per field (`telefone0`, `telefone1`, ... for phones); empty when valid.
+ * @returns Message per field (`cep`, `telefone0`, `telefone1`, ... for phones); empty when valid.
  */
 export function validarContato(
 	dados: DadosValidacao,
 	telefones: readonly TelefoneForm[],
+	gravado: ContatoGravadoForm = {},
 ): Record<string, string> {
-	const erros: Record<string, string> = {};
+	const erros = errosDeIdentificadores(
+		{
+			cpf: dados.cpf,
+			cnpj: dados.cnpj,
+			cep: dados.endereco?.cep,
+			// One entry per row, so the message points at the right one.
+			telefones: telefones.map((telefone) => corpoTelefones([telefone])[0]?.numero ?? ""),
+		},
+		{
+			cpf: gravado.cpf,
+			cnpj: gravado.cnpj,
+			cep: gravado.endereco?.cep,
+			telefones: [
+				gravado.telefone ?? "",
+				...(gravado.telefones ?? []).map((telefone) => telefone.numero),
+			],
+		},
+	);
 	if (!dados.nome?.trim() || dados.nome.trim().length < 2) erros.nome = "Informe o nome completo.";
 	if (dados.email && !EMAIL.test(dados.email)) erros.email = "Revise o e-mail.";
-	for (const [campo, rotulo] of [
-		["cpf", 11],
-		["cnpj", 14],
-	] as const) {
-		const valor = dados[campo];
-		if (valor && valor.replaceAll(/[^A-Z0-9]/gi, "").length !== rotulo)
-			erros[campo] = `Revise ${campo.toUpperCase()}.`;
-	}
 	const pix = (dados.dados_bancarios?.pix ?? "").trim();
 	if (pix && !pixValido(tipoPix(dados), pix))
 		erros.pix = "Revise a chave Pix para o tipo selecionado.";
 	if (dados.rg && !/^[A-Z0-9]{2,20}$/i.test(dados.rg.replaceAll(/[.\s-]/g, "")))
 		erros.rg = "Revise o RG.";
-	telefones.forEach((telefone, posicao) => {
-		const digitos = telefone.numero.replaceAll(/\D/g, "");
-		if (
-			digitos &&
-			(telefone.ddi === "55" ? ![10, 11].includes(digitos.length) : digitos.length < 5)
-		)
-			erros[`telefone${String(posicao)}`] = "Revise DDD e telefone.";
-	});
 	return erros;
 }
 

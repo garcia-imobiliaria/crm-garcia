@@ -4,6 +4,30 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
+### Changed
+
+- Deleting property photos, one or several, is confirmed in a dialog, wherever the gallery is scrolled (#233).
+- Adding photos sends every file that can be sent and names each refused one with the reason. If the connection drops, it says which files are still missing (#235).
+- Saving a contact refuses a CPF or CNPJ with wrong check digits, a Brazilian phone without a real area code (DDD) or with the wrong length, and a CEP without eight digits. Only what is new or changed is checked, so older contacts stay editable; foreign numbers and alphanumeric CNPJ are accepted (#228).
+- A contact photo may be up to 25 MB when chosen; only the framed result, always under 2 MB, is uploaded (#229).
+
+### Fixed
+
+- Tapping "Definir capa", "Excluir", "Posição" or "Arrastar" right after typing a photo title does both: the title is saved and the action happens (#236).
+- The messages of the photo gallery stay visible where the page is scrolled and are announced to screen readers (#233).
+- A repeated phone, e-mail, CPF, CNPJ or RG names the existing contact and links to it in a new tab, when the person may see it; otherwise it only says to look for management (#227).
+- On a phone, the contact's e-mail field takes the full width (#230).
+- One refused document no longer drops the whole selection: the others are attached and each refused file is listed with its reason (#231).
+- Saving a new property or contact twice, by a second tap or by trying again after the connection drops, no longer creates two nor refuses the second as a duplicate. The form picks the id, and a repeated `POST` answers 200 with `repetido` (#232).
+- The public ficha cadastral checks CPF, CNPJ and phone like the contact does, so the client corrects them before sending instead of the approval being refused (#228).
+- A contact whose old phone was stored with the 55 but without the `+` can be saved again.
+- When the connection drops, forms say so in Portuguese instead of "Failed to fetch".
+- Leaving a property or contact form with unsaved changes asks first: links, sign-out, the browser's back button, reload, close and the contact's Cancelar (#226).
+- An invalid CEP or UF is marked on its own field before the property form is sent (#234).
+- The panel no longer preloads its link to the public site, which failed on the other domain and filled the browser console with errors (#76).
+
 ## [0.9.0] - 2026-12-25
 
 ### Security
@@ -276,6 +300,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.10.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.10.0
 [0.9.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.9.0
 [0.8.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.8.0
 [0.7.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.7.0

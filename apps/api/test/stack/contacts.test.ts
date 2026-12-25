@@ -111,7 +111,7 @@ test("contatos: duplicidade normalizada, concorrência, edição parcial e dados
 			nome: "Identidade Única",
 			telefone: "(83) 98888-1122",
 			email: "unico@exemplo.test",
-			cpf: "123.456.789-01",
+			cpf: "123.456.789-09",
 			rg: "12.345-X",
 		}),
 		201,
@@ -120,7 +120,7 @@ test("contatos: duplicidade normalizada, concorrência, edição parcial e dados
 	for (const extra of [
 		{ telefone: "+55 83 98888 1122" },
 		{ email: " UNICO@EXEMPLO.TEST " },
-		{ cpf: "12345678901" },
+		{ cpf: "12345678909" },
 		{ rg: "12345X" },
 	])
 		expect(
@@ -445,7 +445,7 @@ test("a busca encontra o contato pelo CPF ou CNPJ, com ou sem pontuação, respe
 	});
 	const reservado = await criarContato("gerente", {
 		nome: "Busca documento reservado QA",
-		cpf: digitosCpf.replace(/^\d/, (digito) => String((Number(digito) + 1) % 10)),
+		cpf: cpf(),
 	});
 	const buscar = async (perfil: "gerente" | "corretor", termo: string) =>
 		checked(

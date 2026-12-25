@@ -88,6 +88,43 @@ describe("cadastro", () => {
 		);
 	});
 
+	test("o mesmo envio repetido, em seguida ou ao mesmo tempo, cadastra um só imóvel", async () => {
+		const corretor = como("corretor");
+		const cidade = marca();
+		const envio = { ...buildProperty({ cidade }), id: crypto.randomUUID() };
+		const respostas = await Promise.all([1, 2, 3].map(() => corretor.post("/api/imoveis", envio)));
+		expect(respostas.map((resposta) => resposta.status).toSorted()).toEqual([200, 200, 201]);
+		// A conexão caiu depois de gravar e a pessoa tentou de novo.
+		const deNovo = checked(
+			await corretor.post("/api/imoveis", envio),
+			200,
+			propertyCreatedResponse,
+		);
+		expect(deNovo).toMatchObject({ repetido: true, dados: { id: envio.id } });
+		expect((await listar("corretor", `cidade=${cidade}`)).total).toBe(1);
+		// Sem o id, cada envio é um cadastro, como nas importações.
+		const { id: _id, ...semId } = envio;
+		checked(await corretor.post("/api/imoveis", semId), 201, propertyCreatedResponse);
+		expect((await listar("corretor", `cidade=${cidade}`)).total).toBe(2);
+	});
+
+	test("o id de um cadastro alheio é recusado sem mostrar nada dele, e id malformado é inválido", async () => {
+		const alheio = await novoImovel("gerente", { titulo: marca() });
+		for (const perfil of ["corretor", "administrador"] as const) {
+			const recusa = await como(perfil).post("/api/imoveis", {
+				...buildProperty(),
+				id: alheio.id,
+			});
+			expect(recusa.status).toBe(409);
+			expect(recusa.text).not.toContain(alheio.titulo);
+		}
+		const invalido = await como("corretor").post("/api/imoveis", { ...buildProperty(), id: "1" });
+		expect(invalido.status).toBe(400);
+		expect(
+			(await como("corretor").put(`/api/imoveis/${alheio.id}`, { id: alheio.id })).status,
+		).toBe(400);
+	});
+
 	test("cadastro avançado preserva complementos, protege notas e gera metadescrição", async () => {
 		const contato = checked(
 			await como("corretor").post("/api/contatos", {

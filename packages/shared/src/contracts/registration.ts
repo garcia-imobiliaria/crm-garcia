@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+import { cnpjValido, cpfValido, telefoneValido } from "../identificadores";
+
 import { CONTACT_ADDRESS_FIELDS, CONTACT_SEXES } from "./contacts";
 import { successEnvelope } from "./envelope";
 
@@ -80,12 +82,8 @@ export const registrationDraftInput = z.object({ dados: registrationDraftData })
 
 const requiredText = z.string().trim().min(1, "Preenchimento obrigatório.").max(200);
 
-/** Same rules the contact applies to the document and phone it will be saved with. */
-const PHONE = /^[+()\d\s.-]{8,30}$/;
-
 /** RG or CNH in a ficha: 5 to 14 digits; the check digit of some states' RG is an X. */
 const RG_FORMAT = /^\d{4,13}[\dX]$/i;
-const CNPJ = /^[A-Z0-9]{14}$/i;
 
 /** Two-letter codes of the Brazilian states. */
 const STATES = new Set(
@@ -95,7 +93,10 @@ const STATES = new Set(
 /** Required text of a field that is only words, such as the occupation. */
 const requiredWords = requiredText.regex(/^\D*$/, "Este campo não aceita números.");
 
-/** What a person must have filled when the ficha is submitted (documents are checked apart). */
+/**
+ * What a person must have filled when the ficha is submitted (documents are checked apart). CPF,
+ * CNPJ and phone follow the rules of the contact they will be saved in.
+ */
 export const registrationPersonRequired = z
 	.object({
 		nome: requiredText,
@@ -103,19 +104,13 @@ export const registrationPersonRequired = z
 			.string()
 			.trim()
 			.max(200)
-			.refine(
-				(value) => !value || /^\d{11}$/.test(value.replaceAll(/\D/g, "")),
-				"Informe um CPF com 11 dígitos.",
-			)
+			.refine((value) => !value || cpfValido(value), "CPF inválido. Confira os números.")
 			.optional(),
 		cnpj: z
 			.string()
 			.trim()
 			.max(200)
-			.refine(
-				(value) => !value || CNPJ.test(value.replaceAll(/[./\s-]/g, "")),
-				"Informe um CNPJ válido.",
-			)
+			.refine((value) => !value || cnpjValido(value), "CNPJ inválido. Confira os caracteres.")
 			.optional(),
 		rg: requiredText.refine(
 			(value) => RG_FORMAT.test(value.replaceAll(/[.\s-]/g, "")),
@@ -125,7 +120,7 @@ export const registrationPersonRequired = z
 		nacionalidade: requiredWords,
 		estado_civil: requiredText,
 		profissao: requiredWords,
-		telefone: requiredText.regex(PHONE, "Informe um telefone válido."),
+		telefone: requiredText.refine(telefoneValido, "Telefone inválido. Confira o DDD e o número."),
 		email: z.email("Informe um e-mail válido.").max(150),
 		endereco: z.object({
 			cep: requiredText.refine(

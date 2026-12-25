@@ -15,8 +15,9 @@ import type { NextFunction, Request, Response } from "express";
  */
 async function criarImovel(req: Request, res: Response, next: NextFunction) {
 	try {
-		const dados = await imoveis.criarImovel(usuarioDe(req), req.body);
-		res.status(201).json({ sucesso: true, dados });
+		const { dados, repetido } = await imoveis.criarImovel(usuarioDe(req), req.body);
+		if (repetido) res.json({ sucesso: true, dados, repetido });
+		else res.status(201).json({ sucesso: true, dados });
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
 	}

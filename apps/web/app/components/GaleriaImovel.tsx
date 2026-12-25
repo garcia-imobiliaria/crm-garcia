@@ -2,15 +2,45 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { galleryAnswer } from "@crm/shared";
 
-import { mensagemDeErro } from "./tipos";
+import { LIMITE_FOTOS, motivoSemResposta, separarFotos } from "@/lib/envio-de-fotos";
+
+import AvisoGaleria from "./AvisoGaleria";
+import ConfirmarExclusaoFotos from "./ConfirmarExclusaoFotos";
 
 import type { ChangeEvent } from "react";
 
 import type { Foto } from "@/lib/tipos";
+
+import type { FalhaGaleria } from "./AvisoGaleria";
+
+/** The server answered and did not do what was asked; the message says why. */
+class RecusaDoServidor extends Error {}
+
+/**
+ * Why a gallery request failed: what the server said, or that it never answered.
+ *
+ * @param falha - What was thrown.
+ *
+ * @returns The sentence shown to the person.
+ */
+function motivoDaFalha(falha: unknown): string {
+	return falha instanceof RecusaDoServidor ? falha.message : motivoSemResposta(falha);
+}
+
+/** A removal waiting for confirmation, and where the focus goes afterwards. */
+interface Exclusao {
+	ids: string[];
+
+	/** Button that asked; it gets the focus back while its photos still exist. */
+	origem: HTMLElement;
+
+	/** Position of the first photo to remove: whatever takes its place gets the focus. */
+	indice: number;
+}
 
 /**
  * Photo manager of a property: upload, order, cover, titles and deletion.
@@ -36,34 +66,103 @@ export default function GaleriaImovel({
 }) {
 	const router = useRouter();
 	const seletorFotos = useRef<HTMLInputElement>(null);
+	const botaoAdicionar = useRef<HTMLButtonElement>(null);
+	const grade = useRef<HTMLDivElement>(null);
+
+	/** Last request made: each new one waits for it, so none is lost or overtakes another. */
+	const fila = useRef<Promise<void>>(Promise.resolve());
+	const retornoDoFoco = useRef<Exclusao | null>(null);
 	const [enviando, setOcupado] = useState(false);
 	const [atualizando, iniciarAtualizacao] = useTransition();
 	const ocupado = enviando || atualizando;
 	const [mensagem, setMensagem] = useState("");
-	const [erro, setErro] = useState("");
-	const [excluir, setExcluir] = useState<string[] | null>(null);
+	const [falha, setFalha] = useState<FalhaGaleria | null>(null);
+	const [excluir, setExcluir] = useState<Exclusao | null>(null);
 	const [selecao, setSelecao] = useState<string[]>([]),
 		[arrastada, setArrastada] = useState<number | null>(null);
 	const selecionadas = selecao.filter((id) => fotos.some((foto) => foto.id === id));
 	const botao =
 		"rounded border border-(--borda-d1d5dc) bg-(--fundo-ffffff) px-2 py-1 text-sm disabled:opacity-40";
 
-	async function executar(acao: () => Promise<unknown>, sucesso: string) {
+	// After the dialog closes and the gallery is up to date, put the focus back.
+	useEffect(() => {
+		const retorno = retornoDoFoco.current;
+		if (!retorno || excluir || ocupado) return;
+		retornoDoFoco.current = null;
+		if (retorno.ids.every((pedida) => fotos.some((foto) => foto.id === pedida))) {
+			retorno.origem.focus();
+			return;
+		}
+		const cartoes = grade.current?.querySelectorAll("article");
+		(cartoes?.[Math.min(retorno.indice, cartoes.length - 1)] ?? botaoAdicionar.current)?.focus();
+	}, [excluir, fotos, ocupado]);
+
+	function naFila(tarefa: () => Promise<void>) {
+		const anterior = fila.current;
+		fila.current = (async () => {
+			await anterior;
+			await tarefa();
+		})();
+		return fila.current;
+	}
+
+	/**
+	 * Runs one action that locks the gallery.
+	 *
+	 * @param acao - The request; it answers with the success text or with what failed.
+	 */
+	async function executar(acao: () => Promise<string | FalhaGaleria>) {
 		if (ocupado) return;
 		setOcupado(true);
-		setErro("");
 		setMensagem("");
-		try {
-			await acao();
-			setMensagem(sucesso);
-			setExcluir(null);
-			setSelecao([]);
-		} catch (falha) {
-			setErro(mensagemDeErro(falha, "Não foi possível concluir."));
-		} finally {
-			iniciarAtualizacao(() => router.refresh());
-			setOcupado(false);
-		}
+		setFalha(null);
+		await naFila(async () => {
+			try {
+				const resultado = await acao();
+				if (typeof resultado === "string") {
+					setMensagem(resultado);
+					setSelecao([]);
+				} else {
+					setMensagem("");
+					setFalha(resultado);
+				}
+			} catch (erro) {
+				setMensagem("");
+				const motivo = motivoDaFalha(erro);
+				setFalha({ texto: motivo.charAt(0).toUpperCase() + motivo.slice(1) });
+			} finally {
+				iniciarAtualizacao(() => router.refresh());
+				setOcupado(false);
+			}
+		});
+	}
+
+	/**
+	 * Saves a title without locking the gallery: leaving the field is often a tap on another
+	 * button, which a disabled button would swallow.
+	 *
+	 * @param fotoId - Photo being renamed.
+	 * @param texto - New title.
+	 */
+	function salvarTitulo(fotoId: string, texto: string) {
+		void naFila(async () => {
+			try {
+				await chamar(`/api/imoveis/${id}/fotos/${fotoId}`, {
+					method: "PUT",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ titulo: texto }),
+				});
+				setMensagem("Título salvo.");
+				setFalha((atual) => (atual?.tituloDe === fotoId ? null : atual));
+			} catch (erro) {
+				setFalha({
+					texto: `O título não foi salvo: ${motivoDaFalha(erro)}`,
+					tituloDe: fotoId,
+				});
+			} finally {
+				router.refresh();
+			}
+		});
 	}
 	async function chamar(url: string, opcoes: RequestInit) {
 		const resposta = await fetch(url, { ...opcoes, signal: AbortSignal.timeout(60000) });
@@ -78,71 +177,75 @@ export default function GaleriaImovel({
 		const corpo = galleryAnswer.safeParse(valor);
 		const codigo = `o servidor respondeu ${String(resposta.status)}.`;
 		if (!corpo.success)
-			throw new Error(resposta.ok ? "o servidor deu uma resposta inesperada." : codigo);
+			throw new RecusaDoServidor(resposta.ok ? "o servidor deu uma resposta inesperada." : codigo);
 		if (!resposta.ok || !corpo.data.sucesso)
-			throw new Error(("mensagem" in corpo.data && corpo.data.mensagem) || codigo);
+			throw new RecusaDoServidor(("mensagem" in corpo.data && corpo.data.mensagem) || codigo);
 		return corpo.data;
 	}
 	async function enviar(evento: ChangeEvent<HTMLInputElement>) {
-		const selecionadas = Array.from(evento.target.files ?? []);
+		const arquivos = Array.from(evento.target.files ?? []);
 		evento.target.value = "";
-		if (!selecionadas.length) return;
-		if (
-			selecionadas.some(
-				(foto) =>
-					!["image/jpeg", "image/png", "image/webp"].includes(foto.type) ||
-					foto.size > 10 * 1024 * 1024 ||
-					!foto.size,
-			)
-		) {
-			setErro("Selecione fotos JPEG, PNG ou WebP de até 10 MB cada.");
-			return;
-		}
-		if (fotos.length + selecionadas.length > 60) {
-			setErro("O limite é de 60 fotos por imóvel.");
-			return;
-		}
-		let enviadas = 0;
+		if (!arquivos.length) return;
+		const { aceitas, recusadas } = separarFotos(arquivos, fotos.length);
+		const total = String(arquivos.length);
 		await executar(async () => {
-			try {
-				for (const foto of selecionadas) {
-					setMensagem(`Enviando ${enviadas + 1} de ${selecionadas.length}…`);
+			let enviadas = 0;
+			for (const [posicao, foto] of aceitas.entries()) {
+				setMensagem(`Enviando ${String(posicao + 1)} de ${String(aceitas.length)}…`);
+				try {
 					await chamar(`/api/imoveis/${id}/fotos`, {
 						method: "POST",
 						headers: { "Content-Type": foto.type },
 						body: foto,
 					});
 					enviadas++;
+				} catch (erro) {
+					// A refusal is about this file; with no answer at all, the next ones would fail too.
+					if (erro instanceof RecusaDoServidor)
+						recusadas.push({ nome: foto.name, motivo: erro.message });
+					else
+						return {
+							texto: `Envio interrompido: ${String(enviadas)} de ${total} fotos confirmadas. Motivo: ${motivoSemResposta(erro)} Confira a galeria antes de tentar novamente.`,
+							faltam: aceitas.slice(posicao).map((pendente) => pendente.name),
+							recusadas,
+						};
 				}
-			} catch (falha) {
-				const motivo =
-					falha instanceof Error && falha.name === "TimeoutError" ? "o envio passou de 60 segundos."
-					: falha instanceof TypeError ? "a conexão com o servidor caiu."
-					: mensagemDeErro(falha, "a conexão com o servidor caiu.");
-				throw new Error(
-					`Envio interrompido: ${String(enviadas)} de ${String(selecionadas.length)} fotos confirmadas. Motivo: ${motivo} Confira a galeria antes de tentar novamente.`,
-					{ cause: falha },
-				);
 			}
-		}, `${selecionadas.length} foto(s) adicionada(s).`);
+			if (recusadas.length)
+				return { texto: `${String(enviadas)} de ${total} fotos confirmadas.`, recusadas };
+			return `${String(enviadas)} foto(s) adicionada(s).`;
+		});
 	}
 	function mover(indice: number, destino: number) {
 		if (!Number.isInteger(destino) || destino < 0 || destino >= fotos.length) {
-			setErro(`Informe uma posição entre 1 e ${fotos.length}.`);
+			setFalha({ texto: `Informe uma posição entre 1 e ${fotos.length}.` });
 			return;
 		}
 		if (indice === destino) return;
 		const ids = fotos.map((foto) => foto.id);
 		ids.splice(destino, 0, ids.splice(indice, 1)[0]);
-		void executar(
-			() =>
-				chamar(`/api/imoveis/${id}/fotos/ordem`, {
-					method: "PUT",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ ids }),
-				}),
-			"Ordem e capa atualizadas.",
-		);
+		void executar(async () => {
+			await chamar(`/api/imoveis/${id}/fotos/ordem`, {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ ids }),
+			});
+			return "Ordem e capa atualizadas.";
+		});
+	}
+	function remover(ids: string[]) {
+		void executar(async () => {
+			await chamar(`/api/imoveis/${id}/fotos/remover`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ ids }),
+			});
+			return "Fotos removidas.";
+		});
+	}
+	function fecharConfirmacao() {
+		retornoDoFoco.current = excluir;
+		setExcluir(null);
 	}
 
 	return (
@@ -158,9 +261,10 @@ export default function GaleriaImovel({
 				{podeEditar && (
 					<>
 						<button
+							ref={botaoAdicionar}
 							type="button"
 							className="crm-primary"
-							disabled={ocupado || fotos.length >= 60}
+							disabled={ocupado || fotos.length >= LIMITE_FOTOS}
 							onClick={() => seletorFotos.current?.click()}
 						>
 							Adicionar fotos
@@ -172,7 +276,7 @@ export default function GaleriaImovel({
 							type="file"
 							multiple
 							accept="image/jpeg,image/png,image/webp"
-							disabled={ocupado || fotos.length >= 60}
+							disabled={ocupado || fotos.length >= LIMITE_FOTOS}
 							onChange={enviar}
 						/>
 					</>
@@ -180,18 +284,8 @@ export default function GaleriaImovel({
 			</div>
 			{podeEditar && (
 				<p className="mb-4 text-sm text-(--texto-6a7282)">
-					Até 60 fotos, com 10 MB cada. A primeira foto é a capa. Salve o cadastro antes de
-					adicionar fotos a um novo imóvel.
-				</p>
-			)}
-			{mensagem && (
-				<p role="status" className="mb-3 text-sm text-(--texto-1447e6)">
-					{mensagem}
-				</p>
-			)}
-			{erro && (
-				<p role="alert" className="mb-3 text-sm text-(--texto-bd0913)">
-					{erro}
+					Até {LIMITE_FOTOS} fotos, com 10 MB cada. A primeira foto é a capa. Salve o cadastro antes
+					de adicionar fotos a um novo imóvel.
 				</p>
 			)}
 			{!fotos.length && <p className="text-(--texto-6a7282)">Sem fotos cadastradas.</p>}
@@ -212,41 +306,34 @@ export default function GaleriaImovel({
 					<button
 						className="crm-danger-button"
 						disabled={ocupado || !selecionadas.length}
-						onClick={() => setExcluir(selecionadas)}
+						onClick={(evento) =>
+							setExcluir({
+								ids: selecionadas,
+								origem: evento.currentTarget,
+								indice: fotos.findIndex((foto) => selecionadas.includes(foto.id)),
+							})
+						}
 					>
 						Excluir selecionadas
 					</button>
 				</div>
 			)}
 			{excluir && (
-				<div className="crm-media-confirm" role="alert">
-					<p>Excluir {excluir.length} foto(s)? Esta ação remove as fotos da galeria.</p>
-					<button
-						className="crm-danger-button"
-						disabled={ocupado}
-						onClick={() =>
-							executar(
-								() =>
-									chamar(`/api/imoveis/${id}/fotos/remover`, {
-										method: "POST",
-										headers: { "Content-Type": "application/json" },
-										body: JSON.stringify({ ids: excluir }),
-									}),
-								"Fotos removidas.",
-							)
-						}
-					>
-						Confirmar exclusão
-					</button>
-					<button className={botao} disabled={ocupado} onClick={() => setExcluir(null)}>
-						Cancelar
-					</button>
-				</div>
+				<ConfirmarExclusaoFotos
+					quantidade={excluir.ids.length}
+					onCancelar={fecharConfirmacao}
+					onConfirmar={() => {
+						fecharConfirmacao();
+						remover(excluir.ids);
+					}}
+				/>
 			)}
-			<div className="crm-media-grid">
+			<div ref={grade} className="crm-media-grid">
 				{fotos.map((foto, indice) => (
 					<article
 						key={foto.id}
+						tabIndex={-1}
+						aria-label={`Foto ${indice + 1}`}
 						className={`crm-media-card ${selecionadas.includes(foto.id) ? "is-selected" : ""}`}
 						onDragOver={(evento) => {
 							if (podeEditar && !ocupado) evento.preventDefault();
@@ -296,16 +383,7 @@ export default function GaleriaImovel({
 										disabled={ocupado}
 										onBlur={(evento) => {
 											const texto = evento.target.value.trim();
-											if (texto !== (foto.titulo || ""))
-												void executar(
-													() =>
-														chamar(`/api/imoveis/${id}/fotos/${foto.id}`, {
-															method: "PUT",
-															headers: { "Content-Type": "application/json" },
-															body: JSON.stringify({ titulo: texto }),
-														}),
-													"Título salvo.",
-												);
+											if (texto !== (foto.titulo || "")) salvarTitulo(foto.id, texto);
 										}}
 									/>
 								</label>
@@ -361,7 +439,9 @@ export default function GaleriaImovel({
 									<button
 										className="crm-danger-button"
 										disabled={ocupado}
-										onClick={() => setExcluir([foto.id])}
+										onClick={(evento) =>
+											setExcluir({ ids: [foto.id], origem: evento.currentTarget, indice })
+										}
 									>
 										Excluir
 									</button>
@@ -371,6 +451,14 @@ export default function GaleriaImovel({
 					</article>
 				))}
 			</div>
+			<AvisoGaleria
+				mensagem={mensagem}
+				falha={falha}
+				onFechar={() => {
+					setMensagem("");
+					setFalha(null);
+				}}
+			/>
 		</section>
 	);
 }
