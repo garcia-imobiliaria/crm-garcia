@@ -15,6 +15,17 @@ export function podeSair(): boolean {
 }
 
 /**
+ * Pergunta antes de fechar um formulário da página, como em Cancelar.
+ *
+ * @param alterado - Se ele tem alterações por salvar.
+ *
+ * @returns Verdadeiro quando se pode fechá-lo.
+ */
+export function podeDescartar(alterado: boolean): boolean {
+	return !alterado || window.confirm(AVISO);
+}
+
+/**
  * Impede a saída por um link quando a pessoa prefere continuar. Abrir em outra aba não sai.
  *
  * @param evento - Clique em qualquer ponto da página.

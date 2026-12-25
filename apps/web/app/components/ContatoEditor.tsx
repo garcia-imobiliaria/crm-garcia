@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
 	acknowledgement,
@@ -26,6 +26,7 @@ import {
 	validarContato,
 } from "@/lib/contato";
 import { ajustarNacionalidade } from "@/lib/nacionalidade";
+import { podeDescartar, useAvisoDeSaida } from "@/lib/saida";
 
 import { DocumentosPendentes, FotoContatoCampo } from "./AnexosNovoContato";
 import DocumentosContato from "./DocumentosContato";
@@ -141,6 +142,19 @@ function iniciar(contato: ContatoInicial): ContatoEditavel {
 }
 
 /**
+ * Initial phone rows from the contact being edited; one empty row for a new one.
+ *
+ * @param contato - Contact, or empty for a new one.
+ *
+ * @returns The rows.
+ */
+function iniciarTelefones(contato: ContatoInicial): TelefoneForm[] {
+	return (contato.telefones?.length ? contato.telefones : [{ numero: contato.telefone ?? "" }]).map(
+		(telefone) => separarTelefone(telefone.numero, "ddi" in telefone ? telefone.ddi : undefined),
+	);
+}
+
+/**
  * Create or edit form of a contact: photo, identity, phones with country, address with
  * suggestions, bank account and Pix, documents, personal links and who can see the contact.
  * The compact layout (inside the property form) keeps only identity and phones.
@@ -168,12 +182,9 @@ export default function ContatoEditor({
 	onCancelar: () => void;
 }) {
 	const [formulario, setFormulario] = useState(() => iniciar(inicial)),
-		[telefones, setTelefones] = useState<TelefoneForm[]>(() =>
-			(inicial.telefones?.length ? inicial.telefones : [{ numero: inicial.telefone ?? "" }]).map(
-				(telefone) =>
-					separarTelefone(telefone.numero, "ddi" in telefone ? telefone.ddi : undefined),
-			),
-		),
+		[telefones, setTelefones] = useState<TelefoneForm[]>(() => iniciarTelefones(inicial)),
+		// O que estava na tela ao abrir, para saber se há algo por salvar.
+		[original] = useState(() => JSON.stringify([formulario, telefones])),
 		[pendentes, setPendentes] = useState<DocumentoPendente[]>([]),
 		[foto, setFoto] = useState<File | null>(null),
 		[removerFoto, setRemoverFoto] = useState(false),
@@ -183,12 +194,21 @@ export default function ContatoEditor({
 		[erro, setErro] = useState(""),
 		[existente, setExistente] = useState<ErroApi["contatoExistente"]>(),
 		[enderecoAberto, setEnderecoAberto] = useState(false),
+		[salvo, setSalvo] = useState(false),
 		[busy, setBusy] = useState(false);
+	// O id do contato novo nasce no formulário: repetir o envio não cadastra outro.
+	const idNovo = useRef<string>(undefined);
+	const alterado =
+		!!foto ||
+		removerFoto ||
+		pendentes.length > 0 ||
+		JSON.stringify([formulario, telefones]) !== original;
+	useAvisoDeSaida(alterado && !salvo);
 	const gerenciar = !formulario.id || inicial.gerenciar_acesso !== false;
 	const enderecoSet = useCallback(
 		(atualizar: (atual: ContatoEditavel["endereco"]) => ContatoEditavel["endereco"]) =>
 			setFormulario((atual) => ({ ...atual, endereco: atualizar(atual.endereco) })),
-		[],
+		[setFormulario],
 	);
 	useEffect(() => {
 		if (compacto || !gerenciar) return;
@@ -285,14 +305,19 @@ export default function ContatoEditor({
 		setInvalidos({});
 		try {
 			const body = corpoContato(formulario, telefones, { compacto, gerenciar });
-			const resposta = await enviarApi(
-				formulario.id ? `/contatos/${formulario.id}` : "/contatos",
-				contactWriteResponse,
-				{
-					method: formulario.id ? "PUT" : "POST",
-					body,
-				},
-			);
+			const editar = (id: string) =>
+				enviarApi(`/contatos/${id}`, contactWriteResponse, { method: "PUT", body });
+			let resposta;
+			if (formulario.id) resposta = await editar(formulario.id);
+			else {
+				idNovo.current ??= crypto.randomUUID();
+				resposta = await enviarApi("/contatos", contactWriteResponse, {
+					method: "POST",
+					body: { ...body, id: idNovo.current },
+				});
+				// O envio anterior chegou a gravar: o que está na tela pode ter mudado desde então.
+				if (resposta?.repetido) resposta = await editar(idNovo.current);
+			}
 			if (!resposta) throw new Error("A API não devolveu o contato salvo.");
 			const id = resposta.dados.id;
 			// Se um envio seguinte falhar, o contato já existe: salvar de novo o edita em vez de duplicar.
@@ -325,6 +350,8 @@ export default function ContatoEditor({
 				}
 				setPendentes((atual) => atual.filter((pendente) => pendente !== item));
 			}
+			// O botão segue desativado até a página trocar.
+			setSalvo(true);
 			onSalvar(resposta.dados);
 		} catch (falha) {
 			const mensagem = mensagemDeErro(falha);
@@ -339,7 +366,6 @@ export default function ContatoEditor({
 					campos[`telefone${String(posicao)}`] = mensagem;
 				});
 			mostrarErro(mensagem, campos, recusa?.contatoExistente);
-		} finally {
 			setBusy(false);
 		}
 	}
@@ -710,7 +736,14 @@ export default function ContatoEditor({
 				<button type="button" className="crm-primary" disabled={busy} onClick={() => void salvar()}>
 					{busy ? "Salvando…" : "Salvar contato"}
 				</button>
-				<button type="button" className="crm-secondary" disabled={busy} onClick={onCancelar}>
+				<button
+					type="button"
+					className="crm-secondary"
+					disabled={busy}
+					onClick={() => {
+						if (podeDescartar(alterado)) onCancelar();
+					}}
+				>
 					Cancelar
 				</button>
 			</div>
