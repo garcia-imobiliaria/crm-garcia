@@ -9,6 +9,7 @@ As imagens e GIFs não ficam no código: moram na branch `midia` (pasta `fluxos/
 - [Aprovar uma solicitação](aprovar-solicitacao.md)
 - [Cadastrar um contato](cadastrar-contato.md)
 - [Cadastrar um imóvel com fotos](cadastrar-imovel.md)
+- [Criar um contrato e gerar o documento](criar-contrato.md)
 - [Encontrar um imóvel e enviar ao cliente](enviar-imovel.md)
 
 ## Modelo
