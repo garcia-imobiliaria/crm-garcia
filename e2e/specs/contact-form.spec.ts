@@ -1,11 +1,14 @@
-import { contactWriteResponse } from "@crm/shared";
-import { buildContact, checked, cpf, faker } from "@crm/testing";
+import { contactDetailResponse, contactWriteResponse } from "@crm/shared";
+import { buildContact, checked, cpf, faker, phone, png } from "@crm/testing";
 
 import { entrar, expect, test } from "../fixtures";
 
 import type { Page } from "@playwright/test";
 
 import type { Api } from "../fixtures";
+
+/** Largest original photo the form opens, plus one byte. */
+const ACIMA_DO_LIMITE = 25 * 1024 * 1024 + 1;
 
 /**
  * Opens the new-contact form as a profile and types the name.
@@ -100,4 +103,59 @@ test("CPF, telefone e CEP falsos são apontados antes de enviar", async ({ page 
 	for (const campo of [campoCpf, telefone, cep])
 		await expect(campo).toHaveAttribute("aria-invalid", "true");
 	expect(envios).toEqual([]);
+});
+
+test("foto de mais de 2 MB é enquadrada e enviada já reduzida", async ({ page, api }) => {
+	const nome = await novoContato(page, "gerente");
+	const grande = Buffer.from(png({ width: 1200, height: 1600, noise: true }));
+	expect(grande.length).toBeGreaterThan(2 * 1024 * 1024);
+	await page
+		.getByLabel("Foto do contato")
+		.setInputFiles({ name: "celular.png", mimeType: "image/png", buffer: grande });
+	const enquadrar = page.getByRole("dialog", { name: "Centralizar foto" });
+	await enquadrar.getByRole("button", { name: "Usar foto" }).click();
+	await page.getByRole("textbox", { name: /^DDD e número/ }).fill(phone());
+	await page.getByRole("button", { name: "Salvar contato" }).click();
+	await expect(page.getByRole("heading", { level: 1, name: nome })).toBeVisible();
+	const contatoId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+	const gerente = await api.como("gerente");
+	const salvo = checked(
+		await gerente.get(`/api/contatos/${contatoId}`),
+		200,
+		contactDetailResponse,
+	).dados;
+	expect(salvo.tem_foto).toBe(true);
+	const foto = await gerente.get(`/api/contatos/${contatoId}/foto`);
+	expect(foto.headers.get("content-type")).toBe("image/jpeg");
+	expect(foto.bytes.length).toBeLessThanOrEqual(2 * 1024 * 1024);
+});
+
+test("foto que não abre, de outro formato ou enorme tem um aviso claro", async ({ page }) => {
+	await novoContato(page, "corretor");
+	const escolher = page.getByLabel("Foto do contato");
+	await escolher.setInputFiles({
+		name: "quebrada.jpg",
+		mimeType: "image/jpeg",
+		buffer: Buffer.from("isto não é uma imagem"),
+	});
+	const enquadrar = page.getByRole("dialog", { name: "Centralizar foto" });
+	await expect(enquadrar.getByRole("alert")).toHaveText("Não foi possível abrir a imagem.");
+	await enquadrar.getByRole("button", { name: "Cancelar" }).click();
+	await escolher.setInputFiles({
+		name: "foto.heic",
+		mimeType: "image/heic",
+		buffer: Buffer.from("heic"),
+	});
+	await expect(page.getByRole("alert").filter({ hasText: "Foto" })).toHaveText(
+		"Foto: use JPEG, PNG ou WebP.",
+	);
+	await escolher.setInputFiles({
+		name: "enorme.jpg",
+		mimeType: "image/jpeg",
+		buffer: Buffer.alloc(ACIMA_DO_LIMITE),
+	});
+	await expect(page.getByRole("alert").filter({ hasText: "Foto" })).toHaveText(
+		"Foto: escolha um arquivo de até 25 MB.",
+	);
+	await expect(enquadrar).toBeHidden();
 });

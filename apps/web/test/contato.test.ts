@@ -10,6 +10,7 @@ import {
 	formatarCampo,
 	mascaraTelefone,
 	pixValido,
+	recusaFoto,
 	separarTelefone,
 	telefoneExibicao,
 	validarContato,
@@ -249,4 +250,12 @@ test("CPF, telefone e CEP só são conferidos quando mudam", () => {
 	expect(Object.keys(validarContato(dados, antigo)).sort()).toEqual(["cep", "cpf", "telefone0"]);
 	const outro = [...antigo, separarTelefone("+550099999999")];
 	expect(Object.keys(validarContato(dados, outro, gravado))).toEqual(["telefone1"]);
+});
+
+test("a foto original pode passar de 2 MB; o formato e um teto para abrir continuam", () => {
+	expect(recusaFoto({ type: "image/jpeg", size: 12 * 1024 * 1024 })).toBeNull();
+	expect(recusaFoto({ type: "image/heic", size: 10 })).toBe("Foto: use JPEG, PNG ou WebP.");
+	expect(recusaFoto({ type: "image/png", size: 25 * 1024 * 1024 + 1 })).toBe(
+		"Foto: escolha um arquivo de até 25 MB.",
+	);
 });

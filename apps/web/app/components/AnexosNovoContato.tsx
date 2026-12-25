@@ -7,9 +7,10 @@ import {
 	CONTACT_DOCUMENT_MAX_BYTES,
 	CONTACT_DOCUMENT_TYPES,
 	CONTACT_DOCUMENTS_MAX,
-	CONTACT_PHOTO_MAX_BYTES,
 	CONTACT_PHOTO_TYPES,
 } from "@crm/shared";
+
+import { recusaFoto } from "@/lib/contato";
 
 import EnquadrarFotoContato from "./EnquadrarFotoContato";
 
@@ -101,11 +102,9 @@ export function FotoContatoCampo({
 							const arquivo = evento.target.files?.[0];
 							evento.target.value = "";
 							if (!arquivo) return;
-							if (arquivo.size > CONTACT_PHOTO_MAX_BYTES || !aceita(CONTACT_PHOTO_TYPES, arquivo)) {
-								setErro("Foto: use JPEG, PNG ou WebP de até 2 MB.");
-								return;
-							}
-							setErro("");
+							const recusa = recusaFoto(arquivo);
+							setErro(recusa ?? "");
+							if (recusa) return;
 							setRecorte(urlDe(arquivo));
 						}}
 					/>

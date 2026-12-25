@@ -1,6 +1,10 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 
-import { errosDeIdentificadores } from "@crm/shared";
+import {
+	CONTACT_PHOTO_ORIGINAL_MAX_BYTES,
+	CONTACT_PHOTO_TYPES,
+	errosDeIdentificadores,
+} from "@crm/shared";
 
 import paisesTelefone from "./paises-telefone.json";
 
@@ -230,6 +234,33 @@ export function documentoExibicao(
 	const semPontuacao = valor.replaceAll(/[./\s-]/g, "");
 	const completo = tipo === "cpf" ? /^\d{11}$/ : /^[a-z0-9]{14}$/i;
 	return completo.test(semPontuacao) ? formatarCampo(semPontuacao, tipo) : valor;
+}
+
+/**
+ * Why a chosen photo cannot be opened for framing. The framed result, not the original, has to fit
+ * the upload limit.
+ *
+ * @param arquivo - Chosen file.
+ *
+ * @returns The message, or null when the file can be opened.
+ */
+export function recusaFoto(arquivo: Pick<File, "size" | "type">): string | null {
+	if (!CONTACT_PHOTO_TYPES.some((tipo) => tipo === arquivo.type))
+		return "Foto: use JPEG, PNG ou WebP.";
+	if (arquivo.size > CONTACT_PHOTO_ORIGINAL_MAX_BYTES)
+		return `Foto: escolha um arquivo de até ${megabytes(CONTACT_PHOTO_ORIGINAL_MAX_BYTES)}.`;
+	return null;
+}
+
+/**
+ * Size limit as the messages write it.
+ *
+ * @param bytes - Whole number of megabytes, in bytes.
+ *
+ * @returns For example `10 MB`.
+ */
+function megabytes(bytes: number): string {
+	return `${String(bytes / 1024 / 1024)} MB`;
 }
 
 /** Fields of the contact form that the client checks before saving. */
