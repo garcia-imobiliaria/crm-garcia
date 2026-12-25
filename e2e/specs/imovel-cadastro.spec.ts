@@ -91,6 +91,8 @@ test("a conexão cai depois de gravar: tentar de novo guarda a última versão, 
 });
 
 test("CEP e UF inválidos são marcados no campo, sem enviar", async ({ page }) => {
+	// No celular, a barra do topo e a de salvar ficam por cima do formulário.
+	await page.setViewportSize({ width: 390, height: 844 });
 	await preencher(page, "João Pessoa");
 	let envios = 0;
 	page.on("request", (pedido) => {
@@ -106,6 +108,16 @@ test("CEP e UF inválidos são marcados no campo, sem enviar", async ({ page }) 
 		await salvar.click();
 		await expect(campo).toBeFocused();
 		await expect(campo).toBeInViewport();
+		await expect
+			.poll(
+				async () =>
+					await campo.evaluate((elemento) => {
+						const { left, top, width, height } = elemento.getBoundingClientRect();
+						return document.elementFromPoint(left + width / 2, top + height / 2) === elemento;
+					}),
+				{ message: `${rotulo} visível, sem barra por cima` },
+			)
+			.toBe(true);
 		await expect(campo).toHaveJSProperty("validity.valid", false);
 		await campo.fill(certo);
 		await expect(campo).toHaveJSProperty("validity.valid", true);
