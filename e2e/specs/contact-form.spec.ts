@@ -159,3 +159,27 @@ test("foto que não abre, de outro formato ou enorme tem um aviso claro", async 
 	);
 	await expect(enquadrar).toBeHidden();
 });
+
+test("documentos: os aceitos entram e cada recusado aparece com o motivo", async ({ page }) => {
+	await novoContato(page, "corretor");
+	await page.getByLabel("Adicionar Documento").setInputFiles([
+		{ name: "rg.png", mimeType: "image/png", buffer: Buffer.from(png()) },
+		{
+			name: "contrato.docx",
+			mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			buffer: Buffer.from("texto"),
+		},
+		{
+			name: "escritura.pdf",
+			mimeType: "application/pdf",
+			buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+		},
+	]);
+	await expect(page.getByRole("button", { name: "Remover rg.png" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Remover contrato.docx" })).toHaveCount(0);
+	const aviso = page.getByRole("alert").filter({ hasText: "contrato.docx" });
+	await expect(aviso.getByRole("listitem")).toHaveText([
+		"contrato.docx: formato não aceito (use PDF, JPEG, PNG ou WebP)",
+		"escritura.pdf: maior que 10 MB",
+	]);
+});

@@ -3,20 +3,17 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-import {
-	CONTACT_DOCUMENT_MAX_BYTES,
-	CONTACT_DOCUMENT_TYPES,
-	CONTACT_DOCUMENTS_MAX,
-	CONTACT_PHOTO_TYPES,
-} from "@crm/shared";
+import { CONTACT_DOCUMENT_TYPES, CONTACT_PHOTO_TYPES } from "@crm/shared";
 
-import { recusaFoto } from "@/lib/contato";
+import { recusaFoto, separarDocumentos } from "@/lib/contato";
 
 import EnquadrarFotoContato from "./EnquadrarFotoContato";
 
 import type { Dispatch, SetStateAction } from "react";
 
 import type { ContactDocumentRecord } from "@crm/shared";
+
+import type { DocumentoRecusado } from "@/lib/contato";
 
 /** Document chosen before the contact exists; it is sent after the contact is saved. */
 export interface DocumentoPendente {
@@ -34,7 +31,6 @@ export const CATEGORIAS_DOCUMENTO: Record<ContactDocumentRecord["tipo"], string>
 
 const ehCategoria = (valor: string): valor is ContactDocumentRecord["tipo"] =>
 	valor in CATEGORIAS_DOCUMENTO;
-const aceita = (tipos: readonly string[], arquivo: File) => tipos.includes(arquivo.type);
 
 /**
  * Photo of the contact: a 3:4 picker that opens the framing dialog. The framed photo is only
@@ -149,7 +145,7 @@ export function DocumentosPendentes({
 	setArquivos: Dispatch<SetStateAction<DocumentoPendente[]>>;
 }) {
 	const [tipo, setTipo] = useState<ContactDocumentRecord["tipo"]>("identidade"),
-		[erro, setErro] = useState("");
+		[recusados, setRecusados] = useState<DocumentoRecusado[]>([]);
 	return (
 		<section className="crm-contact-section">
 			<h3>Documentos</h3>
@@ -178,19 +174,9 @@ export function DocumentosPendentes({
 						onChange={(evento) => {
 							const novos = [...(evento.target.files ?? [])];
 							evento.target.value = "";
-							if (
-								arquivos.length + novos.length > CONTACT_DOCUMENTS_MAX ||
-								novos.some(
-									(arquivo) =>
-										arquivo.size > CONTACT_DOCUMENT_MAX_BYTES ||
-										!aceita(CONTACT_DOCUMENT_TYPES, arquivo),
-								)
-							) {
-								setErro("Envie até 50 arquivos PDF ou imagens, de até 10 MB cada.");
-								return;
-							}
-							setErro("");
-							setArquivos((atual) => [...atual, ...novos.map((arquivo) => ({ arquivo, tipo }))]);
+							const { aceitos, recusados } = separarDocumentos(novos, arquivos.length);
+							setRecusados(recusados);
+							setArquivos((atual) => [...atual, ...aceitos.map((arquivo) => ({ arquivo, tipo }))]);
 						}}
 					/>
 				</label>
@@ -214,10 +200,17 @@ export function DocumentosPendentes({
 				))}
 			</ul>
 			<small>Os documentos serão enviados ao salvar o contato.</small>
-			{erro && (
-				<p className="crm-error-banner" role="alert">
-					{erro}
-				</p>
+			{recusados.length > 0 && (
+				<div className="crm-error-banner" role="alert">
+					Arquivos não adicionados:
+					<ul>
+						{recusados.map((recusado, posicao) => (
+							<li key={`${recusado.nome}-${String(posicao)}`}>
+								{recusado.nome}: {recusado.motivo}
+							</li>
+						))}
+					</ul>
+				</div>
 			)}
 		</section>
 	);

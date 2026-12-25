@@ -11,6 +11,7 @@ import {
 	mascaraTelefone,
 	pixValido,
 	recusaFoto,
+	separarDocumentos,
 	separarTelefone,
 	telefoneExibicao,
 	validarContato,
@@ -258,4 +259,21 @@ test("a foto original pode passar de 2 MB; o formato e um teto para abrir contin
 	expect(recusaFoto({ type: "image/png", size: 25 * 1024 * 1024 + 1 })).toBe(
 		"Foto: escolha um arquivo de até 25 MB.",
 	);
+});
+
+test("documentos: os aceitos seguem e cada recusado leva o nome e o motivo", () => {
+	const arquivo = (name: string, type: string, size = 1) => ({ name, type, size });
+	const escolhidos = [
+		arquivo("rg.png", "image/png"),
+		arquivo("contrato.docx", "application/msword"),
+		arquivo("escritura.pdf", "application/pdf", 10 * 1024 * 1024 + 1),
+		arquivo("renda.pdf", "application/pdf"),
+	];
+	const { aceitos, recusados } = separarDocumentos(escolhidos, 49);
+	expect(aceitos.map((aceito) => aceito.name)).toEqual(["rg.png"]);
+	expect(recusados).toEqual([
+		{ nome: "contrato.docx", motivo: "formato não aceito (use PDF, JPEG, PNG ou WebP)" },
+		{ nome: "escritura.pdf", motivo: "maior que 10 MB" },
+		{ nome: "renda.pdf", motivo: "passa do limite de 50 arquivos" },
+	]);
 });

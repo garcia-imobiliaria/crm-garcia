@@ -1,6 +1,9 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 
 import {
+	CONTACT_DOCUMENT_MAX_BYTES,
+	CONTACT_DOCUMENT_TYPES,
+	CONTACT_DOCUMENTS_MAX,
 	CONTACT_PHOTO_ORIGINAL_MAX_BYTES,
 	CONTACT_PHOTO_TYPES,
 	errosDeIdentificadores,
@@ -261,6 +264,40 @@ export function recusaFoto(arquivo: Pick<File, "size" | "type">): string | null 
  */
 function megabytes(bytes: number): string {
 	return `${String(bytes / 1024 / 1024)} MB`;
+}
+
+/** A chosen document that will not be sent, and why. */
+export interface DocumentoRecusado {
+	nome: string;
+	motivo: string;
+}
+
+/**
+ * Splits the chosen documents into the ones to attach and the refused ones.
+ *
+ * @param novos - Files just chosen.
+ * @param jaEscolhidos - How many are already waiting to be sent.
+ *
+ * @returns The accepted files and, for each other one, its name and reason.
+ */
+export function separarDocumentos<T extends Pick<File, "name" | "size" | "type">>(
+	novos: readonly T[],
+	jaEscolhidos: number,
+): { aceitos: T[]; recusados: DocumentoRecusado[] } {
+	const aceitos: T[] = [];
+	const recusados: DocumentoRecusado[] = [];
+	for (const arquivo of novos) {
+		let motivo = "";
+		if (!CONTACT_DOCUMENT_TYPES.some((tipo) => tipo === arquivo.type))
+			motivo = "formato não aceito (use PDF, JPEG, PNG ou WebP)";
+		else if (arquivo.size > CONTACT_DOCUMENT_MAX_BYTES)
+			motivo = `maior que ${megabytes(CONTACT_DOCUMENT_MAX_BYTES)}`;
+		else if (jaEscolhidos + aceitos.length >= CONTACT_DOCUMENTS_MAX)
+			motivo = `passa do limite de ${String(CONTACT_DOCUMENTS_MAX)} arquivos`;
+		if (motivo) recusados.push({ nome: arquivo.name, motivo });
+		else aceitos.push(arquivo);
+	}
+	return { aceitos, recusados };
 }
 
 /** Fields of the contact form that the client checks before saving. */
