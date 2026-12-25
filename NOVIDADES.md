@@ -4,6 +4,14 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- Ao cadastrar um contato repetido, o aviso diz quem já tem o dado e abre o contato em outra aba, sem perder o que você digitou. Se você não tiver acesso a ele, procure a gestão.
+- **CPF**, **CNPJ**, **telefone** e **CEP** digitados errado são apontados antes de salvar. Cadastros antigos continuam podendo ser editados.
+- A foto do contato pode vir direto do celular, mesmo grande: depois do enquadramento ela é reduzida.
+- No celular, o campo **E-mail** do contato ocupa a largura toda.
+- Ao anexar vários documentos, os aceitos entram e cada recusado aparece com o motivo.
+
 ## [0.9.0] - 2026-12-25
 
 ### Painel
