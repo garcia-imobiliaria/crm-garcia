@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
 ### Changed
 
 - Deleting property photos, one or several, is confirmed in a dialog, wherever the gallery is scrolled (#233).
@@ -298,6 +300,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.10.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.10.0
 [0.9.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.9.0
 [0.8.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.8.0
 [0.7.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.7.0
