@@ -10,6 +10,7 @@ import {
 	agreementWriteResponse,
 	contactDetailResponse,
 	contactSpouseResponse,
+	errosDoContrato,
 	SALE_FIELDS,
 } from "@crm/shared";
 
@@ -30,7 +31,7 @@ import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
 
-import type { AgreementDetail, AgreementKind, FormOptions } from "@crm/shared";
+import type { AgreementDetail, AgreementKind, ContratoConferido, FormOptions } from "@crm/shared";
 
 import type { PessoaForm } from "@/lib/contrato";
 
@@ -108,6 +109,9 @@ export default function ContratoExternoEditor({
 		[existente, setExistente] = useState<ErroApi["contratoExistente"]>(),
 		[registro, setRegistro] = useState(inicial && { id: inicial.id, versao: inicial.versao }),
 		[salvo, setSalvo] = useState(false),
+		[invalidos, setInvalidos] = useState<Record<string, string>>({}),
+		// O que está gravado: um número errado que já estava lá continua aceito.
+		[numerosGravados, setNumerosGravados] = useState<ContratoConferido | undefined>(dados),
 		[busy, setBusy] = useState(false);
 	// Comissão da venda: percentual e valor andam juntos; sem dados, 5% do preço.
 	const valorInicial =
@@ -226,6 +230,7 @@ export default function ContratoExternoEditor({
 		const { id, versao } = resposta.dados;
 		// Se o arquivo não for, o contrato já existe: salvar de novo o edita.
 		setRegistro({ id, versao });
+		setNumerosGravados({ locadores, locatarios });
 		setGravado(retrato);
 		return id;
 	}
@@ -236,6 +241,13 @@ export default function ContratoExternoEditor({
 		}
 		if (!venda && !arquivo && !registro) {
 			setErro("Selecione o arquivo do contrato.");
+			return;
+		}
+		const erros = errosDoContrato({ locadores, locatarios }, numerosGravados);
+		setInvalidos(erros);
+		if (Object.keys(erros).length) {
+			setErro(Object.values(erros).join(" "));
+			window.scrollTo({ top: 0, behavior: "smooth" });
 			return;
 		}
 		setErro("");
@@ -300,6 +312,7 @@ export default function ContratoExternoEditor({
 			router.push(voltar);
 			router.refresh();
 		} catch (falha) {
+			setInvalidos(falha instanceof ErroApi ? (falha.campos ?? {}) : {});
 			setErro(
 				mensagemDeErro(falha),
 				falha instanceof ErroApi ? falha.contratoExistente : undefined,
@@ -423,7 +436,7 @@ export default function ContratoExternoEditor({
 												pessoa={pessoa}
 												rotulo={posicaoGrupo === 0 ? "Vendedor" : "Comprador"}
 												prefixo={`${posicaoGrupo === 0 ? "locadores" : "locatarios"}.${String(posicao)}`}
-												invalidos={{}}
+												invalidos={invalidos}
 												contatos={opcoes.contatos}
 												usados={usados}
 												onChange={(novo) => {
@@ -444,7 +457,7 @@ export default function ContratoExternoEditor({
 														pessoa={pessoa.conjuge}
 														rotulo="Cônjuge"
 														prefixo={`${posicaoGrupo === 0 ? "locadores" : "locatarios"}.${String(posicao)}.conjuge`}
-														invalidos={{}}
+														invalidos={invalidos}
 														contatos={opcoes.contatos}
 														usados={usados}
 														conjuge

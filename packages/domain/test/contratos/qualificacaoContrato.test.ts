@@ -5,8 +5,8 @@ import { cpf, qualificar } from "../../src/contratos/qualificacaoContrato";
 import { pessoa } from "../apoio/contratos";
 
 test("papéis concordam em gênero e número com os participantes, sem inferir pelo nome", () => {
-	const ana = pessoa("Ana", "99122233344"),
-		bruno = { ...pessoa("Bruno", "99222233344"), tratamento: "masculino" as const };
+	const ana = pessoa("Ana", "99122233300"),
+		bruno = { ...pessoa("Bruno", "99222233336"), tratamento: "masculino" as const };
 	expect(concordancia("locador", [ana])).toMatchObject({
 		termo: "locadora",
 		artigo: "a",
@@ -20,7 +20,7 @@ test("papéis concordam em gênero e número com os participantes, sem inferir p
 });
 
 test("assinaturas: titular e cônjuge lado a lado, com documento formatado", () => {
-	const ana = { ...pessoa("Ana", "99122233344"), conjuge: pessoa("Carla", "99322233344") };
+	const ana = { ...pessoa("Ana", "99122233300"), conjuge: pessoa("Carla", "99322233362") };
 	const empresa = {
 		...pessoa("Empresa", ""),
 		tipo_pessoa: "juridica" as const,
@@ -28,8 +28,8 @@ test("assinaturas: titular e cônjuge lado a lado, com documento formatado", () 
 	};
 	expect(assinaturas("locatario", [ana, empresa])).toEqual([
 		[
-			{ nome: "Ana", papel: "Locatária", documento: "CPF: 991.222.333-44" },
-			{ nome: "Carla", papel: "Cônjuge", documento: "CPF: 993.222.333-44" },
+			{ nome: "Ana", papel: "Locatária", documento: "CPF: 991.222.333-00" },
+			{ nome: "Carla", papel: "Cônjuge", documento: "CPF: 993.222.333-62" },
 		],
 		[{ nome: "Empresa", papel: "Locatária", documento: "CNPJ: 12.345.678/0001-90" }],
 	]);
@@ -71,8 +71,8 @@ test("qualificação usa documento formatado e dados únicos com preferência pe
 	for (const esperado of ["Rua Cônjuge", "99999-0003", "conjuge@example.com"])
 		expect(fallback).toContain(esperado);
 	// RG e órgão opcionais: sem RG, o órgão não aparece.
-	expect(qualificar({ ...pessoa("Pessoa", "99122233344"), orgao_expedidor: "SSP/PB" })).not.toMatch(
+	expect(qualificar({ ...pessoa("Pessoa", "99122233300"), orgao_expedidor: "SSP/PB" })).not.toMatch(
 		/SSP|RG nº/,
 	);
-	expect(cpf("99122233344")).toBe("991.222.333-44");
+	expect(cpf("99122233300")).toBe("991.222.333-00");
 });

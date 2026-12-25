@@ -474,7 +474,7 @@ export default function ContratoEditor({
 		return id;
 	}
 	async function salvar() {
-		const campos = validarLocacao({ ...formulario, condominio: formulario.condominio }, externo);
+		const campos = validarLocacao(formulario, externo, registro?.dados);
 		if (externo && !registro && !arquivo) campos.arquivo = "Selecione o arquivo do contrato.";
 		setInvalidos(campos);
 		if (Object.keys(campos).length) {
@@ -906,8 +906,12 @@ export default function ContratoEditor({
 										] as const
 									).map(([campo, rotulo]) => (
 										<label className="crm-field" key={campo}>
-											{rotulo} da testemunha {posicao + 1}
+											<span>
+												{rotulo} da testemunha {posicao + 1}{" "}
+												{aviso(`testemunhas.${String(posicao)}.${campo}`)}
+											</span>
 											<input
+												aria-invalid={!!invalidos[`testemunhas.${String(posicao)}.${campo}`]}
 												value={testemunha[campo]}
 												onChange={(evento) =>
 													mudar(
