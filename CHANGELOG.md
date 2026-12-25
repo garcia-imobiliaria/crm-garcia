@@ -14,6 +14,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - A repeated phone, e-mail, CPF, CNPJ or RG names the existing contact and links to it in a new tab, when the person may see it; otherwise it only says to look for management (#227).
 - On a phone, the contact's e-mail field takes the full width (#230).
 - One refused document no longer drops the whole selection: the others are attached and each refused file is listed with its reason (#231).
+- Saving a new property twice, by a second tap or by trying again after the connection drops, no longer creates two. The form picks the id, and a repeated `POST /api/imoveis` answers 200 with `repetido` (#232).
+- Leaving a property form with unsaved changes asks first: links, sign-out, the browser's back button, reload and close (#226).
+- An invalid CEP or UF is marked on its own field before the property form is sent (#234).
+- The panel no longer preloads its link to the public site, which failed on the other domain and filled the browser console with errors (#76).
 
 ## [0.9.0] - 2026-12-25
 

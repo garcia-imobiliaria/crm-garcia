@@ -30,7 +30,7 @@ const erroCom = (status: number) => (erro: unknown) =>
 async function imovelComPedido() {
 	const gerente = await novoUsuario("gerente");
 	const corretor = await novoUsuario("corretor");
-	const imovel = await imoveis.criarImovel(gerente, {
+	const { dados: imovel } = await imoveis.criarImovel(gerente, {
 		...buildProperty(),
 		visivel_corretores: true,
 	});

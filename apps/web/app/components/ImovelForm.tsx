@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import {
 	archiveWriteResponse,
@@ -13,6 +13,7 @@ import {
 import { enviarApi } from "@/lib/api-client";
 import { rotuloDoTipo } from "@/lib/apresentacao-imovel";
 import { FINALIDADES } from "@/lib/finalidades";
+import { useAvisoDeSaida } from "@/lib/saida";
 
 import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
 import EnderecoCampos from "./EnderecoCampos";
@@ -216,15 +217,20 @@ export default function ImovelForm({
 		[dados, setDados] = useState(() => iniciar(valoresIniciais, !imovelId && !registroArquivo)),
 		[originais] = useState(() => iniciar(valoresIniciais, !imovelId && !registroArquivo)),
 		[arquivo, setArquivo] = useState(!!registroArquivo || arquivoInicial),
-		[eventoArquivo, setEventoArquivo] = useState<EventoForm>({
+		[eventoOriginal] = useState<EventoForm>({
 			data_evento: registroArquivo?.data_evento.slice(0, 10) || "",
 			origem: registroArquivo?.origem || "imobiliaria",
 			imovel_id: registroArquivo?.imovel_id || "",
 		}),
+		[eventoArquivo, setEventoArquivo] = useState(eventoOriginal),
 		[erro, setErro] = useState(""),
 		[enviando, setEnviando] = useState(false),
 		[proximo, setProximo] = useState(""),
 		[geoBusy, setGeoBusy] = useState(false);
+	const idNovo = useRef<string>(undefined);
+	useAvisoDeSaida(
+		JSON.stringify([dados, eventoArquivo]) !== JSON.stringify([originais, eventoOriginal]),
+	);
 	const atualizarEndereco = useCallback(
 		(atualizar: (atual: DadosForm) => DadosForm) => setDados(atualizar),
 		[],
@@ -391,9 +397,18 @@ export default function ImovelForm({
 						:	`/imovel/${imovelId}`,
 					);
 				} else {
-					const resposta = await enviarApi("/imoveis", propertyCreatedResponse, { body: payload });
+					idNovo.current ??= crypto.randomUUID();
+					const resposta = await enviarApi("/imoveis", propertyCreatedResponse, {
+						body: { ...payload, id: idNovo.current },
+					});
 					const criado = dadosDaResposta(resposta).id,
 						area = new URLSearchParams(location.search).get("area");
+					// Um envio anterior já tinha gravado, talvez com outros dados: vale o que está na tela.
+					if (resposta?.repetido)
+						await enviarApi(`/imoveis/${criado}`, propertyWriteResponse, {
+							method: "PUT",
+							body: payload,
+						});
 					if (area && /^[a-f0-9-]{36}$/i.test(area)) {
 						router.push(`/mapeamento/${area}/editar?imovel=${criado}`);
 					} else router.push(`/imovel/${criado}`);
@@ -402,7 +417,7 @@ export default function ImovelForm({
 			router.refresh();
 		} catch (falha) {
 			setErro(mensagemDeErro(falha));
-		} finally {
+			// Só no erro: depois de salvar, o botão espera a próxima página abrir.
 			setEnviando(false);
 		}
 	}

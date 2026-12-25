@@ -6,6 +6,9 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- Tocar duas vezes em **Salvar imóvel**, ou tentar de novo quando a internet cai, não cadastra mais o imóvel em dobro.
+- Ao sair do cadastro de um imóvel sem salvar, o painel pergunta antes de descartar o que foi preenchido.
+- CEP ou UF inválidos são apontados no próprio campo do cadastro do imóvel.
 - Ao cadastrar um contato repetido, o aviso diz quem já tem o dado e abre o contato em outra aba, sem perder o que você digitou. Se você não tiver acesso a ele, procure a gestão.
 - **CPF**, **CNPJ**, **telefone** e **CEP** digitados errado são apontados antes de salvar. Cadastros antigos continuam podendo ser editados.
 - A foto do contato pode vir direto do celular, mesmo grande: depois do enquadramento ela é reduzida.
