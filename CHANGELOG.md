@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - Contracts refuse a new or changed CPF, CNPJ or phone that is not valid, on the field of each participant, spouse and witness (400 with `campos`). Empty is still accepted, and so is a wrong number the saved contract already had.
 - A wrong CPF or CNPJ in the current version of a generated contract is a pending item: the Word and PDF wait for the correction. Earlier versions still open, and an external contract has no such item.
 - "Editar mídia" shows its heading and an outline of the gallery while the photos load (#148).
+- The rental list says how many contracts the month filter hides and shows them with one button (#264).
 
 ### Fixed
 
@@ -21,6 +22,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - When the contract is saved but its file is not sent, the form says so, stays open and the next attempt sends only the file.
 - A tap made right after typing a photo's position is no longer lost: the new order is saved and the action happens (#243).
 - An edit request lists every changed field on its own line, with the labels and values of the property form, instead of "[object Object]" and stored codes. Features, nearby places and inspection furniture show only what is added and removed (#254).
+- Saving a contract returns to the list with it open, even outside the reference month, and says "Contrato salvo" (#264).
+- Reopening a contract shows the saved marital status when it was stored in the feminine or as "união estável"; an old value outside the list is shown as written (#265).
+- After a new version, the documents card still shows the file attached to the earlier one, and "Documentos anteriores" opens and downloads each file (#266).
 
 ## [0.10.0] - 2026-12-25
 
