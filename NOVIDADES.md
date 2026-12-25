@@ -6,9 +6,15 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
-- Tocar duas vezes em **Salvar imóvel**, ou tentar de novo quando a internet cai, não cadastra mais o imóvel em dobro.
-- Ao sair do cadastro de um imóvel sem salvar, o painel pergunta antes de descartar o que foi preenchido.
+- Tocar duas vezes em **Salvar imóvel**, ou tentar de novo quando a internet cai, não cadastra mais o imóvel em dobro. No contato, a segunda tentativa não é mais recusada como repetida.
+- Ao sair do cadastro de um imóvel ou de um contato sem salvar, o painel pergunta antes de descartar o que foi preenchido.
 - CEP ou UF inválidos são apontados no próprio campo do cadastro do imóvel.
+- Ao cadastrar um contato repetido, o aviso diz quem já tem o dado e abre o contato em outra aba, sem perder o que você digitou. Se você não tiver acesso a ele, procure a gestão.
+- **CPF**, **CNPJ**, **telefone** e **CEP** digitados errado são apontados antes de salvar. Cadastros antigos continuam podendo ser editados. A ficha cadastral que o cliente preenche faz a mesma conferência.
+- A foto do contato pode vir direto do celular, mesmo grande: depois do enquadramento ela é reduzida.
+- No celular, o campo **E-mail** do contato ocupa a largura toda.
+- Quando a internet cai ao salvar, o aviso agora aparece em português.
+- Ao anexar vários documentos, os aceitos entram e cada recusado aparece com o motivo.
 - Ao excluir fotos de um imóvel, a confirmação agora abre no meio da tela, onde quer que você esteja na galeria.
 - Se uma das fotos escolhidas for recusada, as outras são enviadas e o painel diz qual ficou de fora e por quê. Se a conexão cair, ele diz quais fotos faltam enviar.
 - Digitar o título de uma foto e tocar direto em **Definir capa** (ou em outro botão) agora faz as duas coisas.

@@ -6,6 +6,9 @@ export interface DetalhesErro {
 	/** Uma mensagem por problema encontrado, quando o formulário as lista. */
 	erros?: string[];
 
+	/** Contato que já tem o identificador recusado; só para quem pode vê-lo. */
+	contatoExistente?: { id: string; nome: string };
+
 	/** Erro original. */
 	cause?: unknown;
 }
@@ -21,6 +24,9 @@ export class ErroDominio extends Error {
 	/** Uma mensagem por problema encontrado. */
 	readonly erros?: string[];
 
+	/** Contato que já tem o identificador recusado. */
+	readonly contatoExistente?: { id: string; nome: string };
+
 	/**
 	 * @param message - Mensagem para a pessoa.
 	 * @param status - Status HTTP da resposta.
@@ -34,6 +40,7 @@ export class ErroDominio extends Error {
 		super(message, { cause: detalhes.cause });
 		this.campos = detalhes.campos;
 		this.erros = detalhes.erros;
+		this.contatoExistente = detalhes.contatoExistente;
 	}
 }
 

@@ -4,10 +4,31 @@ import { failureEnvelope } from "@crm/shared";
 
 import type * as z from "zod";
 
+import type { FailureEnvelope } from "@crm/shared";
+
 const MENSAGEM_PADRAO = "Não foi possível concluir a operação.";
 const MENSAGEM_INESPERADA = "O servidor respondeu de forma inesperada. Tente novamente.";
 const MENSAGEM_TIMEOUT = "O serviço demorou a responder. Tente novamente.";
 const MENSAGEM_REDE = "Não foi possível conectar. Verifique sua conexão e tente novamente.";
+
+/** Error of a refused request, with what the API says about the fields. */
+export class ErroApi extends Error {
+	/** Message per form field, when the API names fields. */
+	readonly campos?: Record<string, string>;
+
+	/** The contact that already has the refused identifier, when the user may see it. */
+	readonly contatoExistente?: FailureEnvelope["contato_existente"];
+
+	/**
+	 * @param message - Message for the person.
+	 * @param falha - Failure body, when the response has one.
+	 */
+	constructor(message: string, falha?: FailureEnvelope) {
+		super(message);
+		this.campos = falha?.campos;
+		this.contatoExistente = falha?.contato_existente;
+	}
+}
 
 /**
  * Validates a response body against its contract. A mismatch is a server/contract
@@ -50,6 +71,22 @@ function camposDaFalha(json: unknown): Record<string, string> | undefined {
 }
 
 /**
+ * `fetch` below `/api` whose network failure carries a message for the person.
+ *
+ * @param caminho - Path below `/api`, starting with `/`.
+ * @param opcoes - Request options.
+ *
+ * @returns The response, whatever its status.
+ */
+async function pedir(caminho: string, opcoes: RequestInit): Promise<Response> {
+	try {
+		return await fetch(`/api${caminho}`, opcoes);
+	} catch (erro) {
+		throw new Error(MENSAGEM_REDE, { cause: erro });
+	}
+}
+
+/**
  * Sends a JSON request to the API and parses the body with `schema`.
  * Throws with the API message on failure, and redirects to login when the session expired.
  *
@@ -66,7 +103,7 @@ export async function enviarApi<S extends z.ZodType>(
 	schema: S,
 	{ method = "POST", body }: { method?: string; body?: unknown } = {},
 ): Promise<z.output<S> | null> {
-	const resposta = await fetch(`/api${caminho}`, {
+	const resposta = await pedir(caminho, {
 		method,
 		headers: { "Content-Type": "application/json" },
 		...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -79,7 +116,8 @@ export async function enviarApi<S extends z.ZodType>(
 	if (resposta.status === 204) return null;
 	const json: unknown = await resposta.json();
 	const mensagem = mensagemDaFalha(json);
-	if (!resposta.ok || mensagem !== undefined) throw new Error(mensagem ?? MENSAGEM_PADRAO);
+	if (!resposta.ok || mensagem !== undefined)
+		throw new ErroApi(mensagem ?? MENSAGEM_PADRAO, failureEnvelope.safeParse(json).data);
 	return interpretar(schema, json);
 }
 
@@ -100,7 +138,7 @@ export async function enviarArquivo<S extends z.ZodType>(
 	arquivo: File,
 	method = "POST",
 ): Promise<z.output<S>> {
-	const resposta = await fetch(`/api${caminho}`, {
+	const resposta = await pedir(caminho, {
 		method,
 		headers: {
 			"Content-Type": arquivo.type,

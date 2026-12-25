@@ -36,6 +36,9 @@ export const failureEnvelope = z.object({
 
 	/** Message per form field, when the request names fields (`dados.locadores.0.nome`, ...). */
 	campos: z.record(z.string(), z.string()).optional(),
+
+	/** The contact that already has the identifier, only when the user may see it. */
+	contato_existente: z.object({ id: z.uuid(), nome: z.string() }).optional(),
 });
 
 /** Failure envelope type returned by every API error. */

@@ -300,6 +300,9 @@ export const CONTACT_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as 
 /** Largest contact photo, in bytes (2 MB). */
 export const CONTACT_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
+/** Largest original photo the panel opens to frame; only the framed result is uploaded. */
+export const CONTACT_PHOTO_ORIGINAL_MAX_BYTES = 25 * 1024 * 1024;
+
 /** Contact document metadata; the content is only sent by the download endpoint. */
 export const contactDocumentRecord = z.object({
 	id: z.uuid(),

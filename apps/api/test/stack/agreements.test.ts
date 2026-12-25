@@ -19,7 +19,7 @@ import {
 	ownedPropertyResponse,
 	PERFIS,
 } from "@crm/shared";
-import { checked, faker, parsed, presente, rawData } from "@crm/testing";
+import { checked, faker, cpf as gerarCpf, parsed, presente, rawData } from "@crm/testing";
 
 import { como, db, novoImovel, objetoDe, objetoExiste, stack } from "../support/stack";
 
@@ -28,17 +28,6 @@ import type { Session } from "@crm/testing";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const inexistente = "00000000-0000-4000-8000-000000000000";
-let sequencia = 0;
-
-/**
- * Valid CPF-shaped digits, unique in this file.
- *
- * @returns Eleven digits.
- */
-function cpfUnico(): string {
-	sequencia++;
-	return `7${String(Date.now() % 1e6).padStart(6, "0")}${String(sequencia).padStart(4, "0")}`;
-}
 
 /**
  * Creates a contact as the given session.
@@ -68,7 +57,7 @@ function parte(contato: { id: string; nome: string }, extra: Record<string, unkn
 		nome: contato.nome,
 		tipo_pessoa: "fisica",
 		tratamento: "feminino",
-		cpf: cpfUnico(),
+		cpf: gerarCpf(),
 		rg: "",
 		orgao_expedidor: "",
 		cnpj: "",
@@ -1451,7 +1440,7 @@ test("CPF ou e-mail de outro contato na parte responde 409 com o nome, sem grava
 	const gerente = como("gerente");
 	const { dados, contatos } = await locacao(gerente, "Identidade QA");
 	const [, locataria] = contatos;
-	const cpf = cpfUnico();
+	const cpf = gerarCpf();
 	const email = `identidade.${faker.string.alphanumeric(8).toLowerCase()}@teste.example`;
 	checked(
 		await gerente.post("/api/contatos", { nome: `Identidade QA dono ${cpf}`, cpf, email }),

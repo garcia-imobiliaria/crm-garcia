@@ -85,6 +85,52 @@ export async function buscarAcessivel(banco: Banco, usuario: Usuario, id: string
 	return contato;
 }
 
+/**
+ * Contatos que têm um dos valores no identificador, comparados como as chaves do banco comparam.
+ * Não filtra o acesso: quem chama confere cada um com `buscarAcessivel`.
+ *
+ * @param banco - Conexão.
+ * @param identificador - Campo repetido.
+ * @param valores - Valores que se tentou gravar.
+ *
+ * @returns Os ids, sem repetição.
+ */
+export async function donosDoIdentificador(
+	banco: Banco,
+	identificador: "telefone" | "email" | "cpf" | "cnpj" | "rg",
+	valores: string[],
+) {
+	const donos = new Set<string>();
+	for (const valor of valores) {
+		const chave = sql`contato_chave(${identificador}, ${valor})`;
+		const linhas = await banco
+			.select({ id: contatos.id })
+			.from(contatos)
+			.where(
+				or(
+					sql`${contatos.id} IN (SELECT contato_id FROM contato_chaves WHERE tipo = ${identificador} AND valor = ${chave})`,
+					sql`contato_chave(${identificador}, ${contatos[identificador]}) = ${chave}`,
+				),
+			)
+			.orderBy(asc(contatos.criado_em));
+		for (const linha of linhas) donos.add(linha.id);
+	}
+	return [...donos];
+}
+
+/**
+ * Contato pelo id, sem conferir o acesso: quem chama decide o que mostrar.
+ *
+ * @param banco - Conexão.
+ * @param id - Id do contato.
+ *
+ * @returns O contato, ou `undefined`.
+ */
+export async function buscarContato(banco: Banco, id: string) {
+	const [contato] = await banco.select().from(contatos).where(eq(contatos.id, id));
+	return contato;
+}
+
 /** Filtros da lista de contatos, já validados. */
 export interface FiltroContatos {
 	busca: string;
@@ -332,7 +378,7 @@ export async function contarUsuariosDeEquipe(banco: Banco, ids: string[]) {
  */
 export async function inserirContato(
 	banco: Banco,
-	campos: CamposContato & { nome: string },
+	campos: CamposContato & { nome: string; id?: string },
 	criadoPor: string,
 ) {
 	const [criado] = await banco

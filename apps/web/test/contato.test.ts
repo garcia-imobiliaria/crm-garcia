@@ -10,6 +10,8 @@ import {
 	formatarCampo,
 	mascaraTelefone,
 	pixValido,
+	recusaFoto,
+	separarDocumentos,
 	separarTelefone,
 	telefoneExibicao,
 	validarContato,
@@ -30,6 +32,10 @@ test("telefone salvo é separado em país, DDI e número local", () => {
 	});
 	// Telefones antigos, sem DDI, são brasileiros.
 	expect(separarTelefone("(83) 98888-1122")).toMatchObject({ pais: "BR", numero: "83988881122" });
+	// O DDI 55 gravado sem o "+" não entra duas vezes no número.
+	expect(separarTelefone("5583988881122")).toMatchObject({ pais: "BR", numero: "83988881122" });
+	expect(separarTelefone("558332261188")).toMatchObject({ pais: "BR", numero: "8332261188" });
+	expect(separarTelefone("55988881122")).toMatchObject({ pais: "BR", numero: "55988881122" });
 	expect(separarTelefone("")).toEqual({ pais: "BR", ddi: "55", codigo: "55", numero: "" });
 	// DDI sem país conhecido vira "outro"; os dígitos do número continuam completos.
 	expect(separarTelefone("+999123456789")).toMatchObject({ pais: "outro", ddi: "outro" });
@@ -112,7 +118,7 @@ test("validação do formulário aponta cada campo com problema", () => {
 		nome: "Ana Souza",
 		tipo_pessoa: "fisica" as const,
 		email: "ana@teste.example",
-		cpf: "123.456.789-01",
+		cpf: "123.456.789-09",
 		rg: "12.345-X",
 		dados_bancarios: { pix_tipo: "email", pix: "ana@teste.example" },
 	};
@@ -235,4 +241,43 @@ test("documento fora do tamanho ou do padrão é exibido como foi gravado", () =
 		expect(documentoExibicao(valor, "cnpj")).toBe(valor);
 	expect(documentoExibicao(null, "cpf")).toBeNull();
 	expect(documentoExibicao(undefined, "cnpj")).toBeUndefined();
+});
+
+test("CPF, telefone e CEP só são conferidos quando mudam", () => {
+	const gravado = {
+		cpf: "11111111111",
+		telefone: "(00) 0000-0000",
+		endereco: { cep: "123" },
+	};
+	const dados = { nome: "Ana Souza", cpf: "111.111.111-11", endereco: { cep: "123" } };
+	const antigo = [separarTelefone(gravado.telefone)];
+	expect(validarContato(dados, antigo, gravado)).toEqual({});
+	expect(Object.keys(validarContato(dados, antigo)).sort()).toEqual(["cep", "cpf", "telefone0"]);
+	const outro = [...antigo, separarTelefone("+550099999999")];
+	expect(Object.keys(validarContato(dados, outro, gravado))).toEqual(["telefone1"]);
+});
+
+test("a foto original pode passar de 2 MB; o formato e um teto para abrir continuam", () => {
+	expect(recusaFoto({ type: "image/jpeg", size: 12 * 1024 * 1024 })).toBeNull();
+	expect(recusaFoto({ type: "image/heic", size: 10 })).toBe("Foto: use JPEG, PNG ou WebP.");
+	expect(recusaFoto({ type: "image/png", size: 25 * 1024 * 1024 + 1 })).toBe(
+		"Foto: escolha um arquivo de até 25 MB.",
+	);
+});
+
+test("documentos: os aceitos seguem e cada recusado leva o nome e o motivo", () => {
+	const arquivo = (name: string, type: string, size = 1) => ({ name, type, size });
+	const escolhidos = [
+		arquivo("rg.png", "image/png"),
+		arquivo("contrato.docx", "application/msword"),
+		arquivo("escritura.pdf", "application/pdf", 10 * 1024 * 1024 + 1),
+		arquivo("renda.pdf", "application/pdf"),
+	];
+	const { aceitos, recusados } = separarDocumentos(escolhidos, 49);
+	expect(aceitos.map((aceito) => aceito.name)).toEqual(["rg.png"]);
+	expect(recusados).toEqual([
+		{ nome: "contrato.docx", motivo: "formato não aceito (use PDF, JPEG, PNG ou WebP)" },
+		{ nome: "escritura.pdf", motivo: "maior que 10 MB" },
+		{ nome: "renda.pdf", motivo: "passa do limite de 50 arquivos" },
+	]);
 });
