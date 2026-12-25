@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
 	AGREEMENT_SIGNING_CITY,
@@ -10,10 +10,11 @@ import {
 	agreementWriteResponse,
 	contactDetailResponse,
 	contactSpouseResponse,
+	errosDoContrato,
 	SALE_FIELDS,
 } from "@crm/shared";
 
-import { enviarApi, enviarArquivo } from "@/lib/api-client";
+import { enviarApi, enviarArquivo, ErroApi } from "@/lib/api-client";
 import {
 	dataBR,
 	dataISO,
@@ -23,12 +24,14 @@ import {
 	pessoaVazia,
 	valorMoeda,
 } from "@/lib/contrato";
+import { useAvisoDeSaida } from "@/lib/saida";
 
+import AvisoErroContrato from "./AvisoErroContrato";
 import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
 import { mensagemDeErro } from "./tipos";
 
-import type { AgreementDetail, AgreementKind, FormOptions } from "@crm/shared";
+import type { AgreementDetail, AgreementKind, ContratoConferido, FormOptions } from "@crm/shared";
 
 import type { PessoaForm } from "@/lib/contrato";
 
@@ -100,9 +103,15 @@ export default function ContratoExternoEditor({
 		[vendaCampos, setVendaCampos] = useState<Record<string, string>>(
 			dados && "venda" in dados ? dados.venda : {},
 		),
-		[datas, setDatas] = useState<Record<string, string>>({}),
+		[datas, setDatas] = useState<Partial<Record<"inicio" | "fim" | "pagamento", string>>>({}),
 		[arquivo, setArquivo] = useState<File | null>(null),
-		[erro, setErro] = useState(""),
+		[erro, setTextoErro] = useState(""),
+		[existente, setExistente] = useState<ErroApi["contratoExistente"]>(),
+		[registro, setRegistro] = useState(inicial && { id: inicial.id, versao: inicial.versao }),
+		[salvo, setSalvo] = useState(false),
+		[invalidos, setInvalidos] = useState<Record<string, string>>({}),
+		// O que está gravado: um número errado que já estava lá continua aceito.
+		[numerosGravados, setNumerosGravados] = useState<ContratoConferido | undefined>(dados),
 		[busy, setBusy] = useState(false);
 	// Comissão da venda: percentual e valor andam juntos; sem dados, 5% do preço.
 	const valorInicial =
@@ -122,7 +131,32 @@ export default function ContratoExternoEditor({
 			Number(dados?.gestao?.vencimento?.slice(-2) ?? dados?.inicio.slice(-2) ?? 1),
 	);
 	const [conjugesBloqueados, setConjugesBloqueados] = useState<Record<string, string>>({});
-	const voltar = `/contratos?modalidade=${modalidade}${inicial ? `&contrato=${inicial.id}` : ""}`;
+	const setErro = (mensagemErro: string, contrato?: ErroApi["contratoExistente"]) => {
+		setTextoErro(mensagemErro);
+		setExistente(contrato);
+	};
+	// O id do contrato novo nasce no formulário: repetir o envio não cria outro.
+	const idNovo = useRef<string>(undefined);
+	// O que está na tela, para saber se há algo por salvar. A data ainda incompleta conta.
+	const retrato = JSON.stringify([
+		comAdministracao,
+		titulo,
+		imovelId,
+		locadores,
+		locatarios,
+		aluguel,
+		vendaCampos,
+		percentual,
+		comissao,
+		diaPagamento,
+		datas.inicio ?? dataBR(inicio),
+		datas.fim ?? dataBR(fim),
+		datas.pagamento ?? dataBR(pagamento),
+	]);
+	const [gravado, setGravado] = useState(retrato);
+	const alterado = retrato !== gravado;
+	useAvisoDeSaida((alterado || !!arquivo) && !salvo);
+	const voltar = `/contratos?modalidade=${modalidade}${registro ? `&contrato=${registro.id}` : ""}`;
 	const usados = new Set(
 		[...locadores, ...locatarios]
 			.flatMap((pessoa) => [
@@ -176,13 +210,44 @@ export default function ContratoExternoEditor({
 			setErro(mensagemDeErro(falha));
 		}
 	}
+	async function gravar(dadosContrato: unknown): Promise<string> {
+		const editar = (id: string, versao: number) =>
+			enviarApi(`/contratos/${id}`, agreementWriteResponse, {
+				method: "PUT",
+				body: { dados: dadosContrato, versao },
+			});
+		let resposta;
+		if (registro) resposta = await editar(registro.id, registro.versao);
+		else {
+			idNovo.current ??= crypto.randomUUID();
+			resposta = await enviarApi("/contratos", agreementWriteResponse, {
+				body: { id: idNovo.current, dados: dadosContrato },
+			});
+			// O envio anterior chegou a gravar: o que está na tela pode ter mudado desde então.
+			if (resposta?.repetido) resposta = await editar(idNovo.current, 1);
+		}
+		if (!resposta) throw new Error("A API não devolveu o contrato salvo.");
+		const { id, versao } = resposta.dados;
+		// Se o arquivo não for, o contrato já existe: salvar de novo o edita.
+		setRegistro({ id, versao });
+		setNumerosGravados({ locadores, locatarios });
+		setGravado(retrato);
+		return id;
+	}
 	async function salvar() {
 		if (Object.values(datas).some((valor) => valor && !dataISO(valor))) {
 			setErro("Revise as datas: use uma data válida no padrão DD/MM/AAAA.");
 			return;
 		}
-		if (!venda && !arquivo && !inicial) {
+		if (!venda && !arquivo && !registro) {
 			setErro("Selecione o arquivo do contrato.");
+			return;
+		}
+		const erros = errosDoContrato({ locadores, locatarios }, numerosGravados);
+		setInvalidos(erros);
+		if (Object.keys(erros).length) {
+			setErro(Object.values(erros).join(" "));
+			window.scrollTo({ top: 0, behavior: "smooth" });
 			return;
 		}
 		setErro("");
@@ -229,24 +294,30 @@ export default function ContratoExternoEditor({
 						inicio,
 						fim,
 					};
-			const resposta = await enviarApi(
-				inicial ? `/contratos/${inicial.id}` : "/contratos",
-				agreementWriteResponse,
-				{ method: inicial ? "PUT" : "POST", body: { dados: corpo, versao: inicial?.versao } },
-			);
-			if (!resposta) return;
-			if (arquivo)
-				await enviarArquivo(
-					`/contratos/${resposta.dados.id}/documentos`,
-					agreementDocumentResponse,
-					arquivo,
-				);
+			// Só falta o arquivo de uma tentativa anterior: o contrato já está gravado como na tela.
+			const id = registro && arquivo && !alterado ? registro.id : await gravar(corpo);
+			if (arquivo) {
+				try {
+					await enviarArquivo(`/contratos/${id}/documentos`, agreementDocumentResponse, arquivo);
+				} catch (falha) {
+					throw new Error(
+						`Contrato salvo, mas o arquivo não foi enviado. ${mensagemDeErro(falha)}`,
+						{ cause: falha },
+					);
+				}
+				setArquivo(null);
+			}
+			// O botão segue desativado até a página trocar.
+			setSalvo(true);
 			router.push(voltar);
 			router.refresh();
 		} catch (falha) {
-			setErro(mensagemDeErro(falha));
+			setInvalidos(falha instanceof ErroApi ? (falha.campos ?? {}) : {});
+			setErro(
+				mensagemDeErro(falha),
+				falha instanceof ErroApi ? falha.contratoExistente : undefined,
+			);
 			window.scrollTo({ top: 0, behavior: "smooth" });
-		} finally {
 			setBusy(false);
 		}
 	}
@@ -284,11 +355,7 @@ export default function ContratoExternoEditor({
 				{inicial ? "Editar" : "Adicionar"} contrato {venda ? "de compra e venda" : "externo"} ·{" "}
 				{MODALIDADES[modalidade]}
 			</h1>
-			{erro && (
-				<p role="alert" className="crm-error-banner">
-					{erro}
-				</p>
-			)}
+			<AvisoErroContrato erro={erro} existente={existente} />
 			<div className="crm-contract-form crm-sale-form">
 				<fieldset disabled={busy} className="crm-contract-fieldset">
 					<legend className="sr-only">Dados do contrato</legend>
@@ -369,7 +436,7 @@ export default function ContratoExternoEditor({
 												pessoa={pessoa}
 												rotulo={posicaoGrupo === 0 ? "Vendedor" : "Comprador"}
 												prefixo={`${posicaoGrupo === 0 ? "locadores" : "locatarios"}.${String(posicao)}`}
-												invalidos={{}}
+												invalidos={invalidos}
 												contatos={opcoes.contatos}
 												usados={usados}
 												onChange={(novo) => {
@@ -390,7 +457,7 @@ export default function ContratoExternoEditor({
 														pessoa={pessoa.conjuge}
 														rotulo="Cônjuge"
 														prefixo={`${posicaoGrupo === 0 ? "locadores" : "locatarios"}.${String(posicao)}.conjuge`}
-														invalidos={{}}
+														invalidos={invalidos}
 														contatos={opcoes.contatos}
 														usados={usados}
 														conjuge

@@ -6,6 +6,15 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- O contrato confere CPF, CNPJ e telefone de cada participante, cônjuge e testemunha, e mostra em qual campo está o erro. Em branco continua aceito.
+- Um contrato antigo com CPF ou CNPJ errado continua editável, mas o Word e o PDF esperam a correção. As versões anteriores abrem como eram.
+- Se a internet cair ao salvar um contrato, é só tentar de novo: o painel abre o contrato já salvo, sem repetir contrato, versão nem contatos.
+- Quando o contrato é salvo mas o arquivo não vai, o painel avisa e a próxima tentativa envia só o arquivo.
+- Ao sair de um contrato ou da **Configuração padrão** sem salvar, o painel pergunta antes de descartar o que foi preenchido.
+- Se o imóvel já tem contrato, o aviso diz qual é e abre em outra aba. Se você não tiver acesso a ele, procure a gestão.
+- Salvar um contrato sem mudar nada não cria mais uma versão nova.
+- **Editar mídia** mostra o título e o contorno da galeria enquanto as fotos carregam.
+- Digitar a posição de uma foto e tocar direto em outro botão agora faz as duas coisas.
 - O navegador agora bloqueia qualquer programa ou imagem de endereço que o CRM não usa. Nada muda no dia a dia.
 
 ## [0.10.0] - 2026-12-25

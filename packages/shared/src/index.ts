@@ -3,6 +3,7 @@
 export * from "./contracts";
 
 export * from "./identificadores";
+export * from "./identificadoresContrato";
 
 export * from "./inspection";
 export * from "./mapeamento";

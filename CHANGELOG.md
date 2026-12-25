@@ -4,6 +4,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- Saving a contract that is the same as the saved one opens it without writing another version.
+- "This property already has a contract" names the contract and links to it in a new tab, when the person may see it; otherwise it only says to look for management.
+- Leaving a new or edited contract, or the contract settings, with unsaved changes asks first.
+- A file chosen while editing a generated rental is sent when the contract is saved, not only through "Anexar".
+- Contracts refuse a new or changed CPF, CNPJ or phone that is not valid, on the field of each participant, spouse and witness (400 with `campos`). Empty is still accepted, and so is a wrong number the saved contract already had.
+- A wrong CPF or CNPJ in the current version of a generated contract is a pending item: the Word and PDF wait for the correction. Earlier versions still open, and an external contract has no such item.
+- "Editar mídia" shows its heading and an outline of the gallery while the photos load (#148).
+
+### Fixed
+
+- A wrong CPF, CNPJ or phone from an old contract is no longer copied into the contact, nor does it stop the contract from being saved.
+- Trying again after the connection drops, or a second tap, no longer answers "this property already has a contract" about the contract just saved. The form picks the id, and a repeated `POST /api/contratos` answers 200 with `repetido`; people the first attempt registered as contacts are recognised instead of registered again.
+- When the contract is saved but its file is not sent, the form says so, stays open and the next attempt sends only the file.
+- A tap made right after typing a photo's position is no longer lost: the new order is saved and the action happens (#243).
+
 ### Security
 
 - The full content security policy is enforced on the panel and the site, joined with `frame-ancestors`; the report-only header is gone. A browser test fails on anything the policy blocks (#76).

@@ -113,7 +113,7 @@ function imovelFixo(sessao: Session) {
  *
  * @param contatoId - Contact behind the party.
  * @param nome - Name.
- * @param cpf - CPF digits.
+ * @param cpf - CPF digits; the RG, phone and e-mail come from the ones before the check digits.
  * @param extra - Fields that replace the defaults.
  *
  * @returns The party.
@@ -124,21 +124,22 @@ function pessoaFisica(
 	cpf: string,
 	extra: Record<string, unknown> = {},
 ) {
+	const numero = cpf.slice(0, -2);
 	return {
 		contato_id: contatoId,
 		nome,
 		tipo_pessoa: "fisica",
 		tratamento: "feminino",
 		cpf,
-		rg: `12${cpf.slice(-5)}`,
+		rg: `12${numero.slice(-5)}`,
 		orgao_expedidor: "SSP/PB",
 		cnpj: "",
 		representante: "",
 		nacionalidade: "brasileira",
 		estado_civil: "solteira",
 		profissao: "professora",
-		telefone: cpf ? `(83) 98${cpf.slice(-3)}-${cpf.slice(-4)}` : "",
-		email: cpf ? `golden${cpf.slice(-2)}@example.com` : "",
+		telefone: cpf ? `(83) 98${numero.slice(-3)}-${numero.slice(-4)}` : "",
+		email: cpf ? `golden${numero.slice(-2)}@example.com` : "",
 		endereco: "Rua das Referências, 10, Manaíra, João Pessoa/PB",
 		conjuge: null,
 		...extra,
@@ -186,10 +187,10 @@ async function locacao(sessao: Session, garantia: "fiador" | "seguro" | "caucao"
 			titulo: `Golden ${garantia}`,
 			garantia,
 			locadores: [
-				pessoaFisica(locadora.id, locadora.nome, "71000000001", {
+				pessoaFisica(locadora.id, locadora.nome, "71000000176", {
 					estado_civil: "casada",
 					conjuge: {
-						...pessoaFisica(conjuge.id, conjuge.nome, "71000000002"),
+						...pessoaFisica(conjuge.id, conjuge.nome, "71000000257"),
 						tratamento: "masculino",
 						estado_civil: "casado",
 						profissao: "engenheiro",
@@ -208,16 +209,16 @@ async function locacao(sessao: Session, garantia: "fiador" | "seguro" | "caucao"
 					tipo_pessoa: "juridica",
 					tratamento: "feminino",
 					cnpj: "11222333000181",
-					representante: "Golden representante, CPF 710.000.000-03",
+					representante: "Golden representante, CPF 710.000.003-38",
 					rg: "",
 					orgao_expedidor: "",
 				},
 			],
 			fiadores:
-				garantia === "fiador" ? [pessoaFisica(fiadora.id, fiadora.nome, "71000000004")] : [],
+				garantia === "fiador" ? [pessoaFisica(fiadora.id, fiadora.nome, "71000000419")] : [],
 			testemunhas: [
-				{ nome: "Golden testemunha um", cpf: "71000000005" },
-				{ nome: "Golden testemunha dois", cpf: "71000000006" },
+				{ nome: "Golden testemunha um", cpf: "71000000508" },
+				{ nome: "Golden testemunha dois", cpf: "71000000680" },
 			],
 			endereco_imovel: "Rua Golden, 100, Apto 201, Tambaú, João Pessoa/PB",
 			descricao_imovel: "Apartamento com dois quartos e uma vaga",
@@ -298,7 +299,7 @@ test("administração de locação: texto completo do Word", async () => {
 				conta: "12345-6",
 				tipo: "corrente",
 				titular: locadora.nome,
-				documento: "71000000001",
+				documento: "71000000176",
 			},
 		}),
 		200,
@@ -327,16 +328,16 @@ test("compra e venda de herdeiros: texto completo do Word", async () => {
 		modalidade: "venda",
 		titulo: "Golden venda",
 		imovel_id: imovel.id,
-		locadores: [pessoaFisica(vendedora.id, vendedora.nome, "71000000007")],
+		locadores: [pessoaFisica(vendedora.id, vendedora.nome, "71000000761")],
 		locatarios: [
-			pessoaFisica(compradora.id, compradora.nome, "71000000008", { tratamento: "masculino" }),
+			pessoaFisica(compradora.id, compradora.nome, "71000000842", { tratamento: "masculino" }),
 		],
 		aluguel: "350000.00",
 		inicio: "2026-11-03",
 		assinatura: "2026-11-03",
 		cidade_assinatura: "João Pessoa",
 		venda: {
-			falecidos: "Golden falecido, CPF 710.000.000-09",
+			falecidos: "Golden falecido, CPF 710.000.009-23",
 			descricao_imovel: "Rua Golden, 100, Apto 201, matrícula 98765 do 1º Registro",
 			sinal: "70000.00",
 			comissao: "17500.00",
@@ -394,7 +395,7 @@ test("downloads: cabeçalhos e status por perfil como o painel responde", async 
 				conta: "12345-6",
 				tipo: "corrente",
 				titular: locadora.nome,
-				documento: "71000000001",
+				documento: "71000000176",
 			},
 		}),
 		200,

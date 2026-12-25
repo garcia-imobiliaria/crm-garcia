@@ -1,9 +1,9 @@
-import { LEASE_INDEXES } from "@crm/shared";
+import { errosDoContrato, LEASE_INDEXES } from "@crm/shared";
 
 import { mascaraTelefone } from "./contato";
 import { ajustarNacionalidade } from "./nacionalidade";
 
-import type { AgreementParty, ContactDetail, LeaseData } from "@crm/shared";
+import type { AgreementParty, ContactDetail, ContratoConferido, LeaseData } from "@crm/shared";
 
 /** Índices de reajuste, como a API os aceita. */
 export { LEASE_INDEXES as INDICES } from "@crm/shared";
@@ -65,6 +65,7 @@ export interface FormularioLocacao {
 	locadores: PessoaForm[];
 	locatarios: PessoaForm[];
 	fiadores: PessoaForm[];
+	testemunhas: { nome: string; cpf: string }[];
 }
 
 /**
@@ -295,11 +296,16 @@ export function pessoaDoContato(
  *
  * @param dados - Dados do formulário.
  * @param externo - Permite qualificação parcial para documentos anexados.
+ * @param gravado - Versão salva: o número errado que ela já tem continua aceito.
  *
  * @returns Mensagem por campo (`locadores.0.profissao`, ...); vazio quando válido.
  */
-export function validarLocacao(dados: FormularioLocacao, externo = false): Record<string, string> {
-	const erros: Record<string, string> = {};
+export function validarLocacao(
+	dados: FormularioLocacao,
+	externo = false,
+	gravado?: ContratoConferido,
+): Record<string, string> {
+	const erros = errosDoContrato(dados, gravado);
 	if (
 		dados.dia_pagamento !== undefined &&
 		(!Number.isInteger(dados.dia_pagamento) || dados.dia_pagamento < 1 || dados.dia_pagamento > 31)
@@ -378,10 +384,6 @@ export function validarLocacao(dados: FormularioLocacao, externo = false): Recor
 				if (ids.some((id) => usados.has(id)))
 					erros[`${prefixo}.nome`] = "Pessoa já selecionada no contrato.";
 				ids.forEach((id) => usados.add(id));
-				if (participante.cpf && participante.cpf.replaceAll(/\D/g, "").length !== 11)
-					erros[`${prefixo}.cpf`] = "CPF deve ter 11 dígitos.";
-				if (participante.cnpj && participante.cnpj.replaceAll(/[^a-z0-9]/gi, "").length !== 14)
-					erros[`${prefixo}.cnpj`] = "CNPJ deve ter 14 caracteres.";
 			}
 		});
 	}

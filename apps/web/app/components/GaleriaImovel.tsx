@@ -72,6 +72,9 @@ export default function GaleriaImovel({
 	/** Last request made: each new one waits for it, so none is lost or overtakes another. */
 	const fila = useRef<Promise<void>>(Promise.resolve());
 	const retornoDoFoco = useRef<Exclusao | null>(null);
+
+	/** Order the server has: each move applies to it, not to what was on screen when asked. */
+	const ordem = useRef<string[]>([]);
 	const [enviando, setOcupado] = useState(false);
 	const [atualizando, iniciarAtualizacao] = useTransition();
 	const ocupado = enviando || atualizando;
@@ -79,10 +82,14 @@ export default function GaleriaImovel({
 	const [falha, setFalha] = useState<FalhaGaleria | null>(null);
 	const [excluir, setExcluir] = useState<Exclusao | null>(null);
 	const [selecao, setSelecao] = useState<string[]>([]),
-		[arrastada, setArrastada] = useState<number | null>(null);
+		[arrastada, setArrastada] = useState<string | null>(null);
 	const selecionadas = selecao.filter((id) => fotos.some((foto) => foto.id === id));
 	const botao =
 		"rounded border border-(--borda-d1d5dc) bg-(--fundo-ffffff) px-2 py-1 text-sm disabled:opacity-40";
+
+	useEffect(() => {
+		ordem.current = fotos.map((foto) => foto.id);
+	}, [fotos]);
 
 	// After the dialog closes and the gallery is up to date, put the focus back.
 	useEffect(() => {
@@ -164,6 +171,44 @@ export default function GaleriaImovel({
 			}
 		});
 	}
+
+	/**
+	 * Sends a photo to another position, on top of the order the server has by then.
+	 *
+	 * @param fotoId - Photo being moved.
+	 * @param destino - Index it goes to.
+	 */
+	async function gravarPosicao(fotoId: string, destino: number) {
+		const ids = ordem.current.filter((outra) => outra !== fotoId);
+		ids.splice(destino, 0, fotoId);
+		await chamar(`/api/imoveis/${id}/fotos/ordem`, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
+		ordem.current = ids;
+	}
+
+	/**
+	 * Saves a typed position without locking the gallery, for the same reason as `salvarTitulo`.
+	 *
+	 * @param fotoId - Photo being moved.
+	 * @param destino - Index it goes to.
+	 */
+	function salvarPosicao(fotoId: string, destino: number) {
+		void naFila(async () => {
+			try {
+				await gravarPosicao(fotoId, destino);
+				setMensagem("Ordem e capa atualizadas.");
+				setFalha((atual) => (atual?.daPosicao ? null : atual));
+			} catch (erro) {
+				setFalha({ texto: `A ordem não foi salva: ${motivoDaFalha(erro)}`, daPosicao: true });
+			} finally {
+				router.refresh();
+			}
+		});
+	}
+
 	async function chamar(url: string, opcoes: RequestInit) {
 		const resposta = await fetch(url, { ...opcoes, signal: AbortSignal.timeout(60000) });
 		// A proxy in front of the CRM may answer with a page instead of JSON: keep its status.
@@ -216,20 +261,29 @@ export default function GaleriaImovel({
 			return `${String(enviadas)} foto(s) adicionada(s).`;
 		});
 	}
-	function mover(indice: number, destino: number) {
-		if (!Number.isInteger(destino) || destino < 0 || destino >= fotos.length) {
-			setFalha({ texto: `Informe uma posição entre 1 e ${fotos.length}.` });
-			return;
-		}
-		if (indice === destino) return;
-		const ids = fotos.map((foto) => foto.id);
-		ids.splice(destino, 0, ids.splice(indice, 1)[0]);
+
+	/**
+	 * Whether the typed position exists; says so when it does not.
+	 *
+	 * @param destino - Index asked for.
+	 *
+	 * @returns True when there is such a position.
+	 */
+	function posicaoValida(destino: number) {
+		if (Number.isInteger(destino) && destino >= 0 && destino < fotos.length) return true;
+		setFalha({ texto: `Informe uma posição entre 1 e ${fotos.length}.` });
+		return false;
+	}
+
+	/**
+	 * Moves a photo from a button or a drag, locking the gallery meanwhile.
+	 *
+	 * @param fotoId - Photo being moved.
+	 * @param destino - Index it goes to.
+	 */
+	function mover(fotoId: string, destino: number) {
 		void executar(async () => {
-			await chamar(`/api/imoveis/${id}/fotos/ordem`, {
-				method: "PUT",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ ids }),
-			});
+			await gravarPosicao(fotoId, destino);
 			return "Ordem e capa atualizadas.";
 		});
 	}
@@ -340,7 +394,8 @@ export default function GaleriaImovel({
 						}}
 						onDrop={(evento) => {
 							evento.preventDefault();
-							if (arrastada !== null && podeEditar && !ocupado) mover(arrastada, indice);
+							if (arrastada !== null && arrastada !== foto.id && podeEditar && !ocupado)
+								mover(arrastada, indice);
 							setArrastada(null);
 						}}
 					>
@@ -400,7 +455,9 @@ export default function GaleriaImovel({
 											disabled={ocupado}
 											onBlur={(evento) => {
 												if (evento.target.value !== String(indice + 1)) {
-													mover(indice, Number(evento.target.value) - 1);
+													const destino = Number(evento.target.value) - 1;
+													if (posicaoValida(destino) && destino !== indice)
+														salvarPosicao(foto.id, destino);
 													evento.target.value = String(indice + 1);
 												}
 											}}
@@ -419,7 +476,7 @@ export default function GaleriaImovel({
 										disabled={ocupado}
 										aria-label={`Arrastar foto ${indice + 1}; alternativamente altere a posição`}
 										onDragStart={(evento) => {
-											setArrastada(indice);
+											setArrastada(foto.id);
 											evento.dataTransfer.effectAllowed = "move";
 											evento.dataTransfer.setData("text/plain", foto.id);
 										}}
@@ -432,7 +489,7 @@ export default function GaleriaImovel({
 									<button
 										className={botao}
 										disabled={ocupado || indice === 0}
-										onClick={() => mover(indice, 0)}
+										onClick={() => mover(foto.id, 0)}
 									>
 										Definir capa
 									</button>

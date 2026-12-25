@@ -67,7 +67,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | --- | --- | --- | --- |
 | `contrato` / `contratos` | agreement (`agreements.spec.ts`, `agreements.test.ts`) | Sale, rental or vacation-rental agreement; one active per property. | `contratos`, `contracts/agreements.ts`, `domain/contratos/` |
 | `modalidade` (agreement) | agreement kind | Sale, long-term rental or vacation rental. | `AGREEMENT_KINDS` |
-| `versao` / `contrato_versoes` | version | Immutable full snapshot written on each save. | `contrato_versoes` |
+| `versao` / `contrato_versoes` | version | Immutable full snapshot written on each save that changes something; saving the same content again writes none. | `contrato_versoes` |
 | `excluido_em` / `excluido_por` | deleted | Soft deletion of an agreement by management, freeing the property for a new one. | `contratos`, `DELETE /api/contratos/:id` |
 | `externo` | external agreement | Agreement made outside the CRM, with its file attached. | `externalData` |
 | `contrato_documentos` | agreement document (`agreementDocument`) | PDF or Word file attached to an agreement version, kept in storage. | `contrato_documentos`, `domain/contratos/documentosAnexados.ts` |
@@ -87,7 +87,7 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `autorizacao_venda` | sale authorization | Document in which the owner authorizes the agency to sell a property. | `packages/domain/modelos/cadastro/autorizacao-venda.docx` |
 | `ficha_cadastral` (`ficha_locacao`) | registration form | Form with the personal data and documents of a person who rents a property; the same form serves tenant and guarantor, who mark their role. | `packages/domain/modelos/cadastro/ficha-locacao.docx` |
 | `herdeiros` | heirs' sale | Sale model for a property sold by heirs (`SALE_FIELDS`). | `saleData` |
-| `pendencias` | pending items | What still blocks generating the Word and PDF of a version. | `agreementDetail` |
+| `pendencias` | pending items | What still blocks generating the Word and PDF of the current version: missing data, or a wrong CPF or CNPJ. An external contract has none. | `agreementDetail` |
 | `vistoria` | inspection (`inspection.ts`) | Room-by-room checklist of a property, generated blank and attached signed. | `GET /api/contratos/:id/vistoria/:formato`, `domain/contratos/vistoria.ts`, `packages/shared/src/inspection.ts` |
 | `vistoria_mobilia` | inspection furniture (`inspectionFurnitureSchema`) | Furniture per room used by the inspection checklist. | `dados_complementares.vistoria_mobilia` |
 | `imoveis_proprios` / `proprio` | owned property (`ownedPropertyRule`) | Property of the agency itself, chosen per owner; marked in the agreement list. | `imoveis_proprios_config`, `domain/contratos/imoveisProprios.ts`, `/administracao/imoveis-proprios` |
