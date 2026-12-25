@@ -5,6 +5,9 @@ import * as contatosVinculados from "./contatosVinculados";
 
 import type { DadosImovel } from "../comum/tipos";
 
+/** Id que o formulário escolhe para o cadastro, para um envio repetido não gravar outro imóvel. */
+const FORMATO_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 const STATUS = ["disponivel", "reservado", "alugado", "vendido", "inativo"];
 const FINALIDADES = [
 	"venda",
@@ -90,7 +93,7 @@ function validarDadosImovel(
 		...CAMPOS,
 		"caracteristicas",
 		"proprietarios",
-		...(!parcial ? ["fotos"] : []),
+		...(!parcial ? ["id", "fotos"] : []),
 	];
 	for (const campo of Object.keys(body))
 		if (!permitidos.includes(campo)) erros.push(`Campo não permitido: ${campo}.`);
@@ -192,6 +195,10 @@ function validarDadosImovel(
 	}
 	for (const campo of ["tipo_imovel", "finalidade"]) {
 		if ((!parcial || campo in body) && !dados[campo]) erros.push(`${campo} é obrigatório.`);
+	}
+	if (!parcial && body.id !== undefined) {
+		if (typeof body.id === "string" && FORMATO_ID.test(body.id)) dados.id = body.id.toLowerCase();
+		else erros.push("Identificador do cadastro inválido.");
 	}
 	if (!parcial && "fotos" in body) {
 		if (

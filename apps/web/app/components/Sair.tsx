@@ -6,6 +6,7 @@ import { useState } from "react";
 import { acknowledgement } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
+import { podeSair } from "@/lib/saida";
 
 /**
  * Logout button.
@@ -17,6 +18,7 @@ export default function Sair() {
 	const [erro, setErro] = useState("");
 	const [saindo, setSaindo] = useState(false);
 	async function sair() {
+		if (!podeSair()) return;
 		setSaindo(true);
 		try {
 			await enviarApi("/logout", acknowledgement);

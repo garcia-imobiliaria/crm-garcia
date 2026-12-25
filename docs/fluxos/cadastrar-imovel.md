@@ -7,8 +7,8 @@ Como corretor, quero cadastrar o imóvel que captei, com as fotos, para poder mo
 ## Passos
 
 1. Em **Imóveis**, toque em **+ Novo imóvel**.
-2. Preencha o endereço (logradouro, cidade, bairro, UF e CEP são obrigatórios), os dados gerais, o preço de cada modalidade marcada, a estrutura, os proprietários e a divulgação. Para os outros corretores verem o imóvel, ligue **Compartilhar com outros corretores** (vem desligado).
-3. Toque em **Salvar imóvel**. Se faltar algo, o aviso aparece junto do botão. Salvo, abre a página do imóvel.
+2. Preencha o endereço (logradouro, cidade, bairro, UF e CEP são obrigatórios), os dados gerais, o preço de cada modalidade marcada, a estrutura, os proprietários e a divulgação. Para os outros corretores verem o imóvel, ligue **Compartilhar com outros corretores** (vem desligado). Ao sair sem salvar, o painel pergunta antes de descartar o que foi preenchido.
+3. Toque em **Salvar imóvel**. CEP ou UF inválidos são apontados no próprio campo; os outros avisos aparecem junto do botão. Salvo, abre a página do imóvel. Tocar de novo, ou tentar outra vez depois de uma queda da internet, não cadastra em dobro.
 4. As fotos só entram depois de salvar: toque em **Editar mídia**, abaixo do espaço das fotos.
 5. Toque em **Adicionar fotos** e escolha várias de uma vez (JPEG, PNG ou WebP, até 10 MB cada, 60 por imóvel). A primeira é a capa.
 6. Se um arquivo for recusado (formato, tamanho, vazio, corrompido ou sem vaga), os outros são enviados, e o aviso na parte de baixo da tela diz o nome de cada um que ficou de fora e o motivo. Se a conexão cair, o envio para e o aviso diz quais fotos faltam.
@@ -39,7 +39,4 @@ Roteiro: `e2e/roteiros/cadastrar-imovel.roteiro.ts`.
 
 Revisão com dados de exemplo, perfil corretor, em 1280 e 390 px. O mapa e a busca de endereço não foram revisados.
 
-1. **Tocar duas vezes em "Salvar imóvel" cadastra dois imóveis** (passo 3, todas as larguras). Depois que o imóvel é gravado, o botão volta a ficar ativo enquanto a página do imóvel ainda carrega, e nada indica que deu certo. Com a internet lenta, a pessoa toca de novo e o imóvel fica em dobro (reproduzido atrasando em 3 a 4 segundos a página seguinte). Causa: `salvar` em `apps/web/app/components/ImovelForm.tsx` libera o botão no `finally`, sem esperar a navegação. (#232)
-2. **Erro no fim do formulário, campo lá em cima** (passo 3). Com CEP `123`, ao salvar aparece "CEP inválido." junto do botão, mas o campo não é marcado nem a tela vai até ele; no celular ele está mais de 4.000 px acima. Causa: o CEP e a UF só são conferidos no servidor (`packages/domain/src/imoveis/validacaoImovel.ts`), e `ImovelForm.tsx` mostra as mensagens só no rodapé. (#234)
-3. **Sair pela metade apaga o cadastro, sem perguntar** (passo 2). Voltar aos imóveis e depois voltar pelo navegador mostra o formulário em branco; aqui são seis seções de trabalho. É o mesmo problema do cadastro de contato. (#226)
-4. **"Editar mídia" não reage ao toque** (passo 4). Enquanto a galeria carrega, a página do imóvel continua igual, sem desenho nem "Carregando…". Entra no trabalho de carregamento já aberto. (#148)
+1. **"Editar mídia" não reage ao toque** (passo 4). Enquanto a galeria carrega, a página do imóvel continua igual, sem desenho nem "Carregando…". Entra no trabalho de carregamento já aberto. (#148)

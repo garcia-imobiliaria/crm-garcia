@@ -13,6 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - Tapping "Definir capa", "Excluir", "Posição" or "Arrastar" right after typing a photo title does both: the title is saved and the action happens (#236).
 - The messages of the photo gallery stay visible where the page is scrolled and are announced to screen readers (#233).
+- Saving a new property twice, by a second tap or by trying again after the connection drops, no longer creates two. The form picks the id, and a repeated `POST /api/imoveis` answers 200 with `repetido` (#232).
+- Leaving a property form with unsaved changes asks first: links, sign-out, the browser's back button, reload and close (#226).
+- An invalid CEP or UF is marked on its own field before the property form is sent (#234).
+- The panel no longer preloads its link to the public site, which failed on the other domain and filled the browser console with errors (#76).
 
 ## [0.9.0] - 2026-12-25
 

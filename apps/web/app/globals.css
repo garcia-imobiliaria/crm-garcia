@@ -4131,6 +4131,13 @@ button:disabled {
 	font-weight: 600;
 	box-shadow: 0 4px 18px var(--sombra-84202012);
 }
+/* Ao receber o foco, o campo não para embaixo da barra do topo nem da de salvar. */
+.crm-field :is(input, select, textarea) {
+	scroll-margin-block: 104px 128px;
+}
+.crm-property-form .crm-field input:user-invalid {
+	border-color: var(--fundo-b83232);
+}
 .crm-field-error-icon {
 	display: inline-flex;
 	align-items: center;

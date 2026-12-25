@@ -122,6 +122,22 @@ export async function inserirImovel(executor: Executor, dados: DadosImovel) {
 }
 
 /**
+ * Quem cadastrou o imóvel.
+ *
+ * @param banco - Conexão.
+ * @param id - Id do imóvel.
+ *
+ * @returns O autor, ou `undefined` se o imóvel não existe.
+ */
+export async function autorDoImovel(banco: Banco, id: string) {
+	const [imovel] = await banco
+		.select({ criado_por: imoveis.criado_por })
+		.from(imoveis)
+		.where(eq(imoveis.id, id));
+	return imovel;
+}
+
+/**
  * Diz se o imóvel tem algum contrato, inclusive excluído (a exclusão do contrato guarda o histórico).
  *
  * @param banco - Transação em curso.
