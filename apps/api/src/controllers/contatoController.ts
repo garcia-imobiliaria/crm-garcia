@@ -39,7 +39,8 @@ async function detalhe(req: Request, res: Response, next: NextFunction) {
 }
 
 /**
- * POST /contatos e PUT /contatos/:id: cria ou edita um contato.
+ * POST /contatos e PUT /contatos/:id: cria ou edita um contato. Repetir um cadastro com o mesmo id
+ * responde 200 com o contato já gravado.
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
@@ -48,8 +49,14 @@ async function detalhe(req: Request, res: Response, next: NextFunction) {
 async function salvar(req: Request, res: Response, next: NextFunction) {
 	try {
 		const id = parametroOpcional(req, "id");
-		const dados = await contatos.salvarContato(usuarioDe(req), req.body, id);
-		res.status(id ? 200 : 201).json({ sucesso: true, dados });
+		if (id) {
+			const dados = await contatos.salvarContato(usuarioDe(req), req.body, id);
+			res.json({ sucesso: true, dados });
+			return;
+		}
+		const { dados, repetido } = await contatos.criarContato(usuarioDe(req), req.body);
+		if (repetido) res.json({ sucesso: true, dados, repetido });
+		else res.status(201).json({ sucesso: true, dados });
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
 	}

@@ -13,8 +13,13 @@ export const acknowledgement = z.object({ sucesso: z.literal(true) }).loose();
 /** Success body that returns the id of the created or updated record. */
 export const createdIdResponse = successEnvelope(z.object({ id: z.uuid() }).loose());
 
-/** `POST /api/contatos` (201) and `PUT /api/contatos/:id` (200): the saved contact. */
-export const contactWriteResponse = successEnvelope(contactSaved);
+/**
+ * `POST /api/contatos` (201) and `PUT /api/contatos/:id` (200): the saved contact. A repeated
+ * `POST` with the same `id` answers 200 with `repetido` and the contact as it was first saved.
+ */
+export const contactWriteResponse = successEnvelope(contactSaved).extend({
+	repetido: z.literal(true).optional(),
+});
 
 /** Body of `PUT`/`DELETE` acknowledgement with a status (edit and deletion review). */
 export const reviewResponse = successEnvelope(z.object({ status: z.string() }).loose());

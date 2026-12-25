@@ -118,6 +118,19 @@ export async function donosDoIdentificador(
 	return [...donos];
 }
 
+/**
+ * Contato pelo id, sem conferir o acesso: quem chama decide o que mostrar.
+ *
+ * @param banco - Conexão.
+ * @param id - Id do contato.
+ *
+ * @returns O contato, ou `undefined`.
+ */
+export async function buscarContato(banco: Banco, id: string) {
+	const [contato] = await banco.select().from(contatos).where(eq(contatos.id, id));
+	return contato;
+}
+
 /** Filtros da lista de contatos, já validados. */
 export interface FiltroContatos {
 	busca: string;
@@ -365,7 +378,7 @@ export async function contarUsuariosDeEquipe(banco: Banco, ids: string[]) {
  */
 export async function inserirContato(
 	banco: Banco,
-	campos: CamposContato & { nome: string },
+	campos: CamposContato & { nome: string; id?: string },
 	criadoPor: string,
 ) {
 	const [criado] = await banco

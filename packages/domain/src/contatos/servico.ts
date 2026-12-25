@@ -8,7 +8,7 @@ import { EQUIPE, exigirPerfil } from "../acesso/perfis";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio, restricaoUnicaViolada } from "../comum/erros";
 
-import { alteraRestritos, semRestritos, validarExtras } from "./cadastroContato";
+import { alteraRestritos, semRestritos, UUID, validarExtras } from "./cadastroContato";
 import * as repositorio from "./repositorio";
 
 import type { Identificadores } from "@crm/shared";
@@ -301,10 +301,16 @@ async function recusaDeRepetido(
  * @param usuario - Usuário autenticado.
  * @param entrada - Corpo da requisição.
  * @param id - Contato a editar; sem ele, cria.
+ * @param novoId - Id do contato a criar, quando o formulário o escolhe.
  *
  * @returns O contato gravado, com o que o usuário pode ver.
  */
-export async function salvarContato(usuario: Usuario, entrada: unknown, id?: string) {
+export async function salvarContato(
+	usuario: Usuario,
+	entrada: unknown,
+	id?: string,
+	novoId?: string,
+) {
 	const campos = await conferirContato(usuario, entrada, id);
 	try {
 		const gravado = await emTransacao(async ({ banco }) => {
@@ -322,7 +328,7 @@ export async function salvarContato(usuario: Usuario, entrada: unknown, id?: str
 				throw new ErroDominio("Usuário de acesso inválido.");
 			return atual ?
 					repositorio.atualizarContato(banco, atual.id, campos)
-				:	repositorio.inserirContato(banco, campos, usuario.id);
+				:	repositorio.inserirContato(banco, { ...campos, id: novoId }, usuario.id);
 		});
 		return visivel(usuario, gravado);
 	} catch (erro) {
@@ -332,6 +338,52 @@ export async function salvarContato(usuario: Usuario, entrada: unknown, id?: str
 				restricao === `contatos_duplicado_${identificador}`,
 		);
 		if (repetido) throw await recusaDeRepetido(usuario, repetido, campos, id, erro);
+		throw erro;
+	}
+}
+
+/**
+ * Resposta de um cadastro repetido: o contato que o mesmo formulário já gravou.
+ *
+ * @param usuario - Quem cadastra.
+ * @param id - Id que o formulário escolheu.
+ *
+ * @returns O contato, ou `undefined` se o id ainda está livre.
+ */
+async function jaCadastrado(usuario: Usuario, id: string) {
+	const contato = await repositorio.buscarContato(conexaoPadrao().banco, id);
+	if (!contato) return undefined;
+	if (contato.criado_por !== usuario.id)
+		throw new ErroDominio("Não foi possível cadastrar. Recarregue a página e tente de novo.", 409);
+	return { dados: visivel(usuario, contato), repetido: true as const };
+}
+
+/**
+ * Cadastra um contato. Quando o formulário escolhe o id, repetir o envio devolve o contato já
+ * gravado, sem alterá-lo.
+ *
+ * @param usuario - Quem cadastra.
+ * @param entrada - Corpo da requisição.
+ *
+ * @returns O contato, com o que o usuário pode ver, e se ele já existia.
+ */
+export async function criarContato(usuario: Usuario, entrada: unknown) {
+	exigirPerfil(usuario, ...EQUIPE);
+	const escolhido =
+		typeof entrada === "object" && entrada !== null && "id" in entrada ? entrada.id : undefined;
+	if (escolhido !== undefined && !(typeof escolhido === "string" && UUID.test(escolhido)))
+		throw new ErroDominio("Identificador do cadastro inválido.");
+	const novoId = escolhido?.toLowerCase();
+	const anterior = novoId && (await jaCadastrado(usuario, novoId));
+	if (anterior) return anterior;
+	try {
+		const dados = await salvarContato(usuario, entrada, undefined, novoId);
+		return { dados, repetido: false as const };
+	} catch (erro) {
+		// O mesmo envio chegou duas vezes ao mesmo tempo e o outro gravou primeiro: a recusa pode ser
+		// pelo id ou pelo telefone, e-mail ou documento que ele acabou de gravar.
+		const gravado = novoId && (await jaCadastrado(usuario, novoId));
+		if (gravado) return gravado;
 		throw erro;
 	}
 }

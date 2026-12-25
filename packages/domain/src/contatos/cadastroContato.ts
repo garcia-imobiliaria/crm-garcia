@@ -11,7 +11,8 @@ import {
 	telefoneValido,
 } from "@crm/shared";
 
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+/** Formato de um id gerado pelo banco ou pelo formulário. */
+export const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Telefone gravado: número internacional só com dígitos após `+`, e o DDI escolhido. */
 interface Telefone {

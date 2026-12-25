@@ -173,3 +173,45 @@ test("marketing e financeiro não cadastram nem editam contatos", async () => {
 			expect(resposta.text).not.toContain(contato.nome);
 		}
 });
+
+test("o mesmo envio repetido, em seguida ou ao mesmo tempo, cadastra um só contato", async () => {
+	const corretor = como("corretor");
+	const corpo = {
+		id: faker.string.uuid(),
+		nome: `Contato ${faker.string.alphanumeric(8)}`,
+		telefone: celular(),
+		cpf: cpf(),
+	};
+	const juntas = await Promise.all([
+		corretor.post("/api/contatos", corpo),
+		corretor.post("/api/contatos", corpo),
+	]);
+	const depois = await corretor.post("/api/contatos", { ...corpo, nome: "Outro nome" });
+	const respostas = [...juntas, depois];
+	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([200, 200, 201]);
+	for (const resposta of respostas) {
+		const salvo = parsed(resposta, contactWriteResponse);
+		expect(salvo.dados).toMatchObject({ id: corpo.id, nome: corpo.nome });
+		expect(salvo.repetido).toBe(resposta.status === 200 ? true : undefined);
+	}
+});
+
+test("o id de um cadastro alheio é recusado sem mostrar nada dele, e id malformado é inválido", async () => {
+	const corretor = como("corretor");
+	const alheio = await criar(como("gerente"), { telefone: celular() });
+	const recusa = await corretor.post("/api/contatos", { id: alheio.id, nome: "Tentativa" });
+	expect(checked(recusa, 409, failureEnvelope)).toEqual({
+		sucesso: false,
+		mensagem: "Não foi possível cadastrar. Recarregue a página e tente de novo.",
+	});
+	const malformado = await corretor.post("/api/contatos", { id: "123", nome: "Tentativa" });
+	expect(checked(malformado, 400, failureEnvelope).mensagem).toBe(
+		"Identificador do cadastro inválido.",
+	);
+	for (const perfil of ["marketing", "financeiro"] as const)
+		checked(
+			await como(perfil).post("/api/contatos", { id: alheio.id, nome: "Tentativa" }),
+			403,
+			failureEnvelope,
+		);
+});
