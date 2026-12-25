@@ -15,7 +15,7 @@ import {
 	propertyDetailResponse,
 } from "@crm/shared";
 
-import { enviarApi, enviarArquivo } from "@/lib/api-client";
+import { enviarApi, enviarArquivo, ErroApi } from "@/lib/api-client";
 import {
 	dataBR,
 	dataISO,
@@ -31,7 +31,9 @@ import {
 	valorMoeda,
 } from "@/lib/contrato";
 import { pagamentoNoMes } from "@/lib/contratos-painel";
+import { useAvisoDeSaida } from "@/lib/saida";
 
+import AvisoErroContrato from "./AvisoErroContrato";
 import ExplicacaoIndice from "./ExplicacaoIndice";
 import PessoaContrato from "./PessoaContrato";
 import SeletorBusca from "./SeletorBusca";
@@ -205,6 +207,23 @@ function iniciar(config: AgreementSettingsData, versao: number, inicial?: Agreem
 }
 
 /**
+ * O que está na tela, para saber se há algo por salvar. A data ainda incompleta conta.
+ *
+ * @param formulario - Dados do formulário.
+ * @param datas - Datas como foram digitadas.
+ *
+ * @returns O retrato, para comparar.
+ */
+function retratoDe(formulario: Estado, datas: Partial<Record<CampoData, string>>): string {
+	return JSON.stringify([
+		formulario,
+		(["inicio", "fim", "vencimento", "assinatura"] as const).map(
+			(campo) => datas[campo] ?? dataBR(formulario[campo]),
+		),
+	]);
+}
+
+/**
  * Rental contract form: guarantee, property, parties (with spouses), terms and signing, plus the
  * documents of the saved version. Each save creates a version; a conflicting save is refused.
  *
@@ -241,7 +260,10 @@ export default function ContratoEditor({
 			return { ...estado, endereco_imovel: estado.endereco_imovel || enderecoInicial || "" };
 		}),
 		[registro, setRegistro] = useState(inicial),
-		[erro, setErro] = useState(""),
+		[gravado, setGravado] = useState(() => retratoDe(formulario, {})),
+		[erro, setTextoErro] = useState(""),
+		[existente, setExistente] = useState<ErroApi["contratoExistente"]>(),
+		[salvo, setSalvo] = useState(false),
 		[mensagem, setMensagem] = useState(""),
 		[busy, setBusy] = useState(false),
 		[invalidos, setInvalidos] = useState<Record<string, string>>({}),
@@ -250,6 +272,14 @@ export default function ContratoEditor({
 	const fimManual = useRef(!!inicial),
 		seqImovel = useRef(0),
 		vencimentoManual = useRef(!!inicial);
+	const setErro = (mensagemErro: string, contrato?: ErroApi["contratoExistente"]) => {
+		setTextoErro(mensagemErro);
+		setExistente(contrato);
+	};
+	// O id do contrato novo nasce no formulário: repetir o envio não cria outro.
+	const idNovo = useRef<string>(undefined);
+	const alterado = retratoDe(formulario, datas) !== gravado;
+	useAvisoDeSaida((alterado || !!arquivo) && !salvo);
 	const usados = new Set(
 		[...formulario.locadores, ...formulario.locatarios, ...formulario.fiadores].flatMap((pessoa) =>
 			[pessoa.contato_id, pessoa.conjuge?.contato_id].filter(
@@ -408,49 +438,73 @@ export default function ContratoEditor({
 		}));
 		setMensagem("");
 	}
+	function mostrarErro(mensagemErro: string, contrato?: ErroApi["contratoExistente"]) {
+		setErro(mensagemErro, contrato);
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	}
+	async function gravar(): Promise<string> {
+		const dados = { ...formulario, modalidade: "locacao", externo };
+		const editar = (id: string, versao: number | undefined) =>
+			enviarApi(`/contratos/${id}`, agreementWriteResponse, {
+				method: "PUT",
+				body: { dados, versao },
+			});
+		let resposta;
+		if (registro) resposta = await editar(registro.id, registro.versao);
+		else {
+			idNovo.current ??= crypto.randomUUID();
+			resposta = await enviarApi("/contratos", agreementWriteResponse, {
+				body: { id: idNovo.current, dados },
+			});
+			// O envio anterior chegou a gravar: o que está na tela pode ter mudado desde então.
+			if (resposta?.repetido) resposta = await editar(idNovo.current, 1);
+		}
+		if (!resposta) throw new Error("A API não devolveu o contrato salvo.");
+		const { id } = resposta.dados;
+		// O formulário passa a ser o do contrato gravado, com os contatos que ele criou: se o arquivo
+		// não for, a próxima tentativa edita as mesmas pessoas.
+		const detalhe = await enviarApi(`/contratos/${id}`, agreementDetailResponse, { method: "GET" });
+		if (detalhe) {
+			const estado = iniciar(config.dados, config.versao, detalhe.dados);
+			setRegistro(detalhe.dados);
+			setFormulario(estado);
+			setDatas({});
+			setGravado(retratoDe(estado, {}));
+		}
+		return id;
+	}
 	async function salvar() {
-		const campos = validarLocacao({ ...formulario, condominio: formulario.condominio }, externo);
+		const campos = validarLocacao(formulario, externo, registro?.dados);
 		if (externo && !registro && !arquivo) campos.arquivo = "Selecione o arquivo do contrato.";
 		setInvalidos(campos);
 		if (Object.keys(campos).length) {
-			setErro(Object.values(campos).join(" "));
-			window.scrollTo({ top: 0, behavior: "smooth" });
+			mostrarErro(Object.values(campos).join(" "));
 			return;
 		}
 		setBusy(true);
 		setErro("");
 		try {
-			const resposta = await enviarApi(
-				registro ? `/contratos/${registro.id}` : "/contratos",
-				agreementWriteResponse,
-				{
-					method: registro ? "PUT" : "POST",
-					body: {
-						dados: { ...formulario, modalidade: "locacao", externo },
-						versao: registro?.versao,
-					},
-				},
-			);
-			if (!resposta) return;
-			// A versão criada fica guardada se o envio do arquivo falhar: tentar de novo não duplica.
-			const salvo = await enviarApi(`/contratos/${resposta.dados.id}`, agreementDetailResponse, {
-				method: "GET",
-			});
-			if (salvo) setRegistro(salvo.dados);
-			if (externo && arquivo) {
-				await enviarArquivo(
-					`/contratos/${resposta.dados.id}/documentos`,
-					agreementDocumentResponse,
-					arquivo,
-				);
+			// Só falta o arquivo de uma tentativa anterior: o contrato já está gravado como na tela.
+			const id = registro && arquivo && !alterado ? registro.id : await gravar();
+			if (arquivo) {
+				try {
+					await enviarArquivo(`/contratos/${id}/documentos`, agreementDocumentResponse, arquivo);
+				} catch (falha) {
+					throw new Error(
+						`Contrato salvo, mas o arquivo não foi enviado. ${mensagemDeErro(falha)}`,
+						{ cause: falha },
+					);
+				}
 				setArquivo(null);
 			}
+			// O botão segue desativado até a página trocar.
+			setSalvo(true);
 			router.push("/contratos?modalidade=locacao");
 			router.refresh();
 		} catch (falha) {
-			setErro(mensagemDeErro(falha));
-			window.scrollTo({ top: 0, behavior: "smooth" });
-		} finally {
+			const recusa = falha instanceof ErroApi ? falha : undefined;
+			setInvalidos(recusa?.campos ?? {});
+			mostrarErro(mensagemDeErro(falha), recusa?.contratoExistente);
 			setBusy(false);
 		}
 	}
@@ -548,11 +602,7 @@ export default function ContratoEditor({
 					</p>
 				</div>
 			</div>
-			{erro && (
-				<p role="alert" className="crm-error-banner">
-					{erro}
-				</p>
-			)}
+			<AvisoErroContrato erro={erro} existente={existente} />
 			{mensagem && (
 				<p role="status" className="crm-notice">
 					{mensagem}
@@ -856,8 +906,12 @@ export default function ContratoEditor({
 										] as const
 									).map(([campo, rotulo]) => (
 										<label className="crm-field" key={campo}>
-											{rotulo} da testemunha {posicao + 1}
+											<span>
+												{rotulo} da testemunha {posicao + 1}{" "}
+												{aviso(`testemunhas.${String(posicao)}.${campo}`)}
+											</span>
 											<input
+												aria-invalid={!!invalidos[`testemunhas.${String(posicao)}.${campo}`]}
 												value={testemunha[campo]}
 												onChange={(evento) =>
 													mudar(
@@ -902,7 +956,7 @@ export default function ContratoEditor({
 						</section>
 					</fieldset>
 					<footer className="crm-form-save">
-						<span>Cada gravação cria uma versão do contrato.</span>
+						<span>Salvar alterações cria uma nova versão do contrato.</span>
 						<button className="crm-primary" disabled={busy} onClick={() => void salvar()}>
 							{busy ? "Processando…" : "Salvar contrato"}
 						</button>

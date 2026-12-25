@@ -42,7 +42,8 @@ function consulta(req: Request, nome: string): string | undefined {
 }
 
 /**
- * POST /contratos e PUT /contratos/:id: grava uma versão do contrato.
+ * POST /contratos e PUT /contratos/:id: grava uma versão do contrato. Repetir um cadastro com o
+ * mesmo id responde 200 com `repetido` e o contrato já gravado.
  *
  * @param req - Requisição HTTP.
  * @param res - Resposta HTTP.
@@ -53,8 +54,14 @@ async function salvar(req: Request, res: Response, next: NextFunction) {
 		const id = parametroOpcional(req, "id");
 		const corpo: Record<string, unknown> =
 			typeof req.body === "object" && req.body !== null ? { ...req.body } : {};
-		const salvo = await contratos.salvarContrato(usuarioDe(req), corpo.dados, id, corpo.versao);
-		res.status(id ? 200 : 201).json({ sucesso: true, dados: salvo });
+		if (id) {
+			const dados = await contratos.salvarContrato(usuarioDe(req), corpo.dados, id, corpo.versao);
+			res.json({ sucesso: true, dados });
+			return;
+		}
+		const { dados, repetido } = await contratos.criarContrato(usuarioDe(req), corpo);
+		if (repetido) res.json({ sucesso: true, dados, repetido });
+		else res.status(201).json({ sucesso: true, dados });
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
 	}

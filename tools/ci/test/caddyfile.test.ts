@@ -33,6 +33,22 @@ function docker(...argumentos: string[]): string {
 }
 
 /**
+ * What a container was doing, for the message of a failed start. Caddy logs to stderr.
+ *
+ * @param nome - Container name.
+ *
+ * @returns Its state and last log lines.
+ */
+function estado(nome: string): string {
+	const registros = spawnSync("docker", ["logs", "--tail", "30", nome], { encoding: "utf8" });
+	return [
+		`${nome}: ${docker("inspect", "--format", "{{json .State}}", nome)}`,
+		registros.stdout,
+		registros.stderr,
+	].join("\n");
+}
+
+/**
  * Requests a URL through the Caddy under test, without following redirects.
  *
  * @param host - Host name the request is for.
@@ -99,11 +115,13 @@ beforeAll(() => {
 		imagem,
 	);
 	porta = docker("port", proxy, "443/tcp").split(":").pop() ?? "";
-	for (let tentativa = 0; tentativa < 50; tentativa += 1) {
+	// A busy CI runner can take tens of seconds; the hook's own limit is longer.
+	const limite = Date.now() + 80_000;
+	while (Date.now() < limite) {
 		if (pedir(crm, "/login").status === 200) return;
 		spawnSync("sleep", ["0.2"]);
 	}
-	throw new Error(`Caddy did not start: ${docker("logs", proxy)}`);
+	throw new Error(`Caddy did not start.\n${estado(proxy)}\n${estado(stub)}`);
 }, 120_000);
 
 afterAll(() => {

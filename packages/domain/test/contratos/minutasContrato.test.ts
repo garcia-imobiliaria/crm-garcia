@@ -138,8 +138,8 @@ test("assinaturas: locatários e fiadores com cônjuge e documento; testemunhas 
 	const dados = locacao("fiador");
 	const conteudo = gerarLocacao(dados);
 	expect(conteudo.pares).toEqual([
-		[{ nome: "Pessoa B", papel: "Locatária", documento: "CPF: 992.222.333-44" }],
-		[{ nome: "Pessoa C", papel: "Fiadora", documento: "CPF: 993.222.333-44" }],
+		[{ nome: "Pessoa B", papel: "Locatária", documento: "CPF: 992.222.333-36" }],
+		[{ nome: "Pessoa C", papel: "Fiadora", documento: "CPF: 993.222.333-62" }],
 		[
 			{ nome: "", papel: "Testemunha", documento: "CPF:" },
 			{ nome: "", papel: "Testemunha", documento: "CPF:" },
@@ -148,12 +148,12 @@ test("assinaturas: locatários e fiadores com cônjuge e documento; testemunhas 
 	const comTestemunhas = gerarLocacao({
 		...dados,
 		testemunhas: [
-			{ nome: "Teste Um", cpf: "11122233344" },
+			{ nome: "Teste Um", cpf: "11122233396" },
 			{ nome: "Teste Dois", cpf: "" },
 		],
 	});
 	expect(comTestemunhas.pares.at(-1)).toEqual([
-		{ nome: "Teste Um", papel: "Testemunha", documento: "CPF: 111.222.333-44" },
+		{ nome: "Teste Um", papel: "Testemunha", documento: "CPF: 111.222.333-96" },
 		{ nome: "Teste Dois", papel: "Testemunha", documento: "CPF:" },
 	]);
 	expect(conteudo.nomes).toEqual(["Pessoa A", "Pessoa B", "Pessoa C"]);
@@ -187,7 +187,7 @@ test("modelos base têm campos descritivos e nenhum dado de cadastro ou de exemp
 		expect(preparado.conteudo.modeloBase).toBe(true);
 		expect(texto).toMatch(/\[NOME COMPLETO/);
 		expect(texto).toMatch(/POR EXTENSO/);
-		expect(texto).not.toMatch(/\bxxx?\b|Pessoa A|Rua de Teste|99122233344/);
+		expect(texto).not.toMatch(/\bxxx?\b|Pessoa A|Rua de Teste|99122233300/);
 		for (const campo of tudo(preparado.conteudo.substituicoes).match(/\[[^\]]+\]/g) ?? [])
 			expect(campo).toBe(campo.toLocaleUpperCase("pt-BR"));
 	}
@@ -226,7 +226,7 @@ test("concordância das correções segue gênero e quantidade de locatários", 
 		for (const quantidade of [1, 2]) {
 			const dados = locacao("fiador");
 			dados.locatarios = Array.from({ length: quantidade }, (_, posicao) => ({
-				...pessoa(`Pessoa ${posicao}`, "99222233344"),
+				...pessoa(`Pessoa ${posicao}`, "99222233336"),
 				tratamento,
 			}));
 			const sufixo = (tratamento === "feminino" ? "a" : "o") + (quantidade === 2 ? "s" : "");
