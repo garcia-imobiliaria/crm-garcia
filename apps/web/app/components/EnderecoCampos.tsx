@@ -44,6 +44,7 @@ export function separarNumero(texto: string): { logradouro: string; numero: stri
  * @param props.valor - Current values; other fields of the object are kept.
  * @param props.setValor - Updates the object holding the address.
  * @param props.obrigatorio - Street and CEP, city, neighbourhood and state are required.
+ * @param props.erroCep - Why the CEP was refused, to mark the field.
  *
  * @returns The rendered element.
  */
@@ -51,10 +52,12 @@ export default function EnderecoCampos<T extends CamposEndereco>({
 	valor,
 	setValor,
 	obrigatorio = false,
+	erroCep,
 }: {
 	valor: T;
 	setValor: (atualizar: (atual: T) => T) => void;
 	obrigatorio?: boolean;
+	erroCep?: string;
 }) {
 	const [mensagem, setMensagem] = useState(""),
 		[busy, setBusy] = useState(false),
@@ -163,8 +166,16 @@ export default function EnderecoCampos<T extends CamposEndereco>({
 	}, [limpo, setValor]);
 	const campo = (chave: CampoTexto, rotulo: string, max = 100) => (
 		<label className="crm-field" key={chave}>
-			<span>{rotulo}</span>
+			<span>
+				{rotulo}
+				{chave === "cep" && erroCep && (
+					<b className="crm-field-error-icon" title={erroCep} aria-hidden="true">
+						!
+					</b>
+				)}
+			</span>
 			<input
+				aria-invalid={chave === "cep" && erroCep ? true : undefined}
 				required={obrigatorio && ["cidade", "bairro", "estado", "cep"].includes(chave)}
 				maxLength={max}
 				value={valor[chave] ?? ""}

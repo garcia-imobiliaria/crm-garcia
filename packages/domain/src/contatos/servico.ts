@@ -1,6 +1,6 @@
 // Operações dos contatos: busca, ficha, cadastro, histórico, vínculos com imóveis, vínculos
 // pessoais, cônjuge e controle de acesso. A camada HTTP só lê a requisição e escreve a resposta.
-import { contactRelationInput } from "@crm/shared";
+import { contactRelationInput, errosDeIdentificadores } from "@crm/shared";
 
 import { gerenciaAcesso } from "../acesso/acessoContatos";
 import { gestao, podeVer } from "../acesso/acessoImoveis";
@@ -10,6 +10,8 @@ import { ErroDominio, restricaoUnicaViolada } from "../comum/erros";
 
 import { alteraRestritos, semRestritos, validarExtras } from "./cadastroContato";
 import * as repositorio from "./repositorio";
+
+import type { Identificadores } from "@crm/shared";
 
 import type { Usuario } from "../comum/tipos";
 
@@ -142,13 +144,66 @@ const ROTULO_IDENTIFICADOR = {
 type Identificador = keyof typeof ROTULO_IDENTIFICADOR;
 
 /**
+ * Texto de um valor recebido.
+ *
+ * @param valor - Valor do corpo da requisição.
+ *
+ * @returns O texto, ou vazio para o que não é texto.
+ */
+function textoDe(valor: unknown): string {
+	return typeof valor === "string" ? valor : "";
+}
+
+/**
+ * Recusa CPF, CNPJ, telefone e CEP novos ou alterados que não passam na conferência.
+ *
+ * @param corpo - Corpo da requisição.
+ * @param atual - Contato editado; sem ele, tudo é novo.
+ */
+function conferirIdentificadores(corpo: Record<string, unknown>, atual?: ContatoGravado) {
+	const telefones: unknown[] = Array.isArray(corpo.telefones) ? corpo.telefones : [];
+	const { endereco } = corpo;
+	const novo: Identificadores = {
+		cpf: textoDe(corpo.cpf),
+		cnpj: textoDe(corpo.cnpj),
+		cep:
+			typeof endereco === "object" && endereco !== null && "cep" in endereco ?
+				textoDe(endereco.cep)
+			:	"",
+		telefones:
+			Array.isArray(corpo.telefones) ?
+				telefones.map((telefone) =>
+					typeof telefone === "object" && telefone !== null && "numero" in telefone ?
+						textoDe(telefone.numero)
+					:	"",
+				)
+			:	[textoDe(corpo.telefone)],
+	};
+	const erros = errosDeIdentificadores(
+		novo,
+		atual && {
+			cpf: atual.cpf,
+			cnpj: atual.cnpj,
+			cep: atual.endereco.cep,
+			telefones: [atual.telefone ?? "", ...atual.telefones.map((telefone) => telefone.numero)],
+		},
+	);
+	if (Object.keys(erros).length)
+		throw new ErroDominio(Object.values(erros).join(" "), 400, { campos: erros });
+}
+
+/**
  * Lê e valida os campos do formulário de contato.
  *
  * @param entrada - Corpo da requisição.
+ * @param atual - Contato editado, cujos valores antigos continuam aceitos.
  *
  * @returns As colunas a gravar.
  */
-function validarContato(entrada: unknown): CamposContato & { nome: string } {
+function validarContato(
+	entrada: unknown,
+	atual?: ContatoGravado,
+): CamposContato & { nome: string } {
 	if (typeof entrada !== "object" || entrada === null || Array.isArray(entrada))
 		throw new ErroDominio("Dados inválidos.");
 	const corpo: Record<string, unknown> = { ...entrada };
@@ -166,24 +221,38 @@ function validarContato(entrada: unknown): CamposContato & { nome: string } {
 			throw new ErroDominio(`${campo}: texto muito longo.`);
 		campos[campo] = texto;
 	}
+	conferirIdentificadores(corpo, atual);
 	if (
 		(campos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(campos.email)) ||
-		(campos.telefone && !/^[+()\d\s.-]{8,30}$/.test(campos.telefone)) ||
-		(campos.cpf && !/^\d{11}$/.test(campos.cpf.replaceAll(/[.\s-]/g, ""))) ||
-		(campos.cnpj && !/^[A-Z0-9]{14}$/i.test(campos.cnpj.replaceAll(/[./\s-]/g, ""))) ||
 		(campos.rg && !/^[A-Z0-9]{2,20}$/i.test(campos.rg.replaceAll(/[.\s-]/g, "")))
 	)
-		throw new ErroDominio("Revise telefone, e-mail e documentos.");
+		throw new ErroDominio("Revise e-mail e RG.");
 	if (Object.hasOwn(corpo, "tipo_pessoa")) {
 		const tipoPessoa = corpo.tipo_pessoa;
 		if (tipoPessoa !== "fisica" && tipoPessoa !== "juridica")
 			throw new ErroDominio("Tipo de pessoa ou perfil inválido.");
 		campos.tipo_pessoa = tipoPessoa;
 	}
-	const extras = validarExtras(corpo);
+	const extras = validarExtras(corpo, atual?.telefones);
 	if (!extras.ok) throw new ErroDominio(extras.mensagem);
 	Object.assign(campos, extras.dados);
 	return campos;
+}
+
+/**
+ * Valida o formulário contra o contato que será editado, sem gravar. Quem grava mais de um
+ * contato confere todos antes, para uma recusa não deixar o primeiro gravado.
+ *
+ * @param usuario - Usuário autenticado.
+ * @param entrada - Corpo da requisição.
+ * @param id - Contato a editar; sem ele, novo.
+ *
+ * @returns As colunas a gravar.
+ */
+export async function conferirContato(usuario: Usuario, entrada: unknown, id?: string) {
+	exigirPerfil(usuario, ...EQUIPE);
+	const atual = id ? await acessivelOu404(conexaoPadrao().banco, usuario, id) : undefined;
+	return validarContato(entrada, atual);
 }
 
 /**
@@ -236,8 +305,7 @@ async function recusaDeRepetido(
  * @returns O contato gravado, com o que o usuário pode ver.
  */
 export async function salvarContato(usuario: Usuario, entrada: unknown, id?: string) {
-	exigirPerfil(usuario, ...EQUIPE);
-	const campos = validarContato(entrada);
+	const campos = await conferirContato(usuario, entrada, id);
 	try {
 		const gravado = await emTransacao(async ({ banco }) => {
 			const atual = id ? await acessivelOu404(banco, usuario, id) : undefined;

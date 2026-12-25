@@ -1,5 +1,7 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 
+import { errosDeIdentificadores } from "@crm/shared";
+
 import paisesTelefone from "./paises-telefone.json";
 
 import type { CONTACT_ADDRESS_FIELDS, CONTACT_BANK_FIELDS } from "@crm/shared";
@@ -239,6 +241,16 @@ export interface DadosValidacao {
 	cnpj?: string | null;
 	rg?: string | null;
 	dados_bancarios?: { pix_tipo?: string | null; pix?: string | null };
+	endereco?: { cep?: string | null };
+}
+
+/** What the contact being edited already has, which stays accepted as it is. */
+export interface ContatoGravadoForm {
+	cpf?: string | null;
+	cnpj?: string | null;
+	endereco?: { cep?: string | null };
+	telefone?: string | null;
+	telefones?: readonly { numero: string }[];
 }
 
 /**
@@ -257,37 +269,40 @@ export function tipoPix(dados: Pick<DadosValidacao, "tipo_pessoa" | "dados_banca
  *
  * @param dados - Form data.
  * @param telefones - Phone rows.
+ * @param gravado - The contact being edited; empty for a new one.
  *
- * @returns Message per field (`telefone0`, `telefone1`, ... for phones); empty when valid.
+ * @returns Message per field (`cep`, `telefone0`, `telefone1`, ... for phones); empty when valid.
  */
 export function validarContato(
 	dados: DadosValidacao,
 	telefones: readonly TelefoneForm[],
+	gravado: ContatoGravadoForm = {},
 ): Record<string, string> {
-	const erros: Record<string, string> = {};
+	const erros = errosDeIdentificadores(
+		{
+			cpf: dados.cpf,
+			cnpj: dados.cnpj,
+			cep: dados.endereco?.cep,
+			// One entry per row, so the message points at the right one.
+			telefones: telefones.map((telefone) => corpoTelefones([telefone])[0]?.numero ?? ""),
+		},
+		{
+			cpf: gravado.cpf,
+			cnpj: gravado.cnpj,
+			cep: gravado.endereco?.cep,
+			telefones: [
+				gravado.telefone ?? "",
+				...(gravado.telefones ?? []).map((telefone) => telefone.numero),
+			],
+		},
+	);
 	if (!dados.nome?.trim() || dados.nome.trim().length < 2) erros.nome = "Informe o nome completo.";
 	if (dados.email && !EMAIL.test(dados.email)) erros.email = "Revise o e-mail.";
-	for (const [campo, rotulo] of [
-		["cpf", 11],
-		["cnpj", 14],
-	] as const) {
-		const valor = dados[campo];
-		if (valor && valor.replaceAll(/[^A-Z0-9]/gi, "").length !== rotulo)
-			erros[campo] = `Revise ${campo.toUpperCase()}.`;
-	}
 	const pix = (dados.dados_bancarios?.pix ?? "").trim();
 	if (pix && !pixValido(tipoPix(dados), pix))
 		erros.pix = "Revise a chave Pix para o tipo selecionado.";
 	if (dados.rg && !/^[A-Z0-9]{2,20}$/i.test(dados.rg.replaceAll(/[.\s-]/g, "")))
 		erros.rg = "Revise o RG.";
-	telefones.forEach((telefone, posicao) => {
-		const digitos = telefone.numero.replaceAll(/\D/g, "");
-		if (
-			digitos &&
-			(telefone.ddi === "55" ? ![10, 11].includes(digitos.length) : digitos.length < 5)
-		)
-			erros[`telefone${String(posicao)}`] = "Revise DDD e telefone.";
-	});
 	return erros;
 }
 

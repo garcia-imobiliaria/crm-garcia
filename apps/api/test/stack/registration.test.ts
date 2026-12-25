@@ -22,7 +22,9 @@ import {
 	checked,
 	cnpj,
 	faker,
+	cpf as gerarCpf,
 	item,
+	parsed,
 	png,
 	presente,
 	rawItems,
@@ -80,7 +82,7 @@ function novoIp(): string {
  * @returns A pessoa, com CPF e e-mail próprios.
  */
 function pessoa(extra: RegistrationDraftData = {}): RegistrationDraftData {
-	const cpf = faker.string.numeric(11);
+	const cpf = gerarCpf();
 	return {
 		nome: `Cliente ${faker.string.alpha(8)} Teste`,
 		cpf,
@@ -340,7 +342,7 @@ describe("links de fiador: ligados ao locatário, sem busca pública", () => {
 		const contato = checked(
 			await como("gerente").post("/api/contatos", {
 				nome: `Locatário ${faker.string.alpha(6)} Privado`,
-				cpf: faker.string.numeric(11),
+				cpf: gerarCpf(),
 			}),
 			201,
 			contactWriteResponse,
@@ -859,7 +861,7 @@ describe("duplicidade na revisão", () => {
 	}
 
 	test("o mesmo CPF é sinalizado só à gestão, que escolhe o contato e o valor de cada conflito", async () => {
-		const cpf = faker.string.numeric(11);
+		const cpf = gerarCpf();
 		const existente = await contatoExistente(cpf, { profissao: "Médica" });
 		const { corretor } = await doisCorretores();
 		const link = await criarLink(corretor.sessao);
@@ -884,7 +886,7 @@ describe("duplicidade na revisão", () => {
 		expect(paraGestao.duplicados?.map((contato) => contato.id)).toEqual([existente.id]);
 		// Sem escolher o contato: 409. Um contato qualquer: 409.
 		expect((await como("gerente").post(rota, { acao: "aprovar" })).status).toBe(409);
-		const outro = await contatoExistente(faker.string.numeric(11));
+		const outro = await contatoExistente(gerarCpf());
 		expect(
 			(await como("gerente").post(rota, { acao: "aprovar", contato_id: outro.id })).status,
 		).toBe(409);
@@ -929,7 +931,7 @@ describe("duplicidade na revisão", () => {
 	});
 
 	test("telefone ou e-mail iguais só avisam: nada é unido sem a escolha da gestão", async () => {
-		const existente = await contatoExistente(faker.string.numeric(11));
+		const existente = await contatoExistente(gerarCpf());
 		const link = await criarLink(como("corretor"));
 		const dados = pessoa({ telefone: existente.telefone ?? "", nome: "Cliente Semelhante Novo" });
 		const envioId = await enviarFicha(link, dados);
@@ -943,7 +945,7 @@ describe("duplicidade na revisão", () => {
 		).toBe(403);
 		expect((await como("gerente").post(rota, { acao: "aprovar" })).status).toBe(409);
 		// Um contato que não coincide com o envio não pode ser alvo.
-		const alheio = await contatoExistente(faker.string.numeric(11));
+		const alheio = await contatoExistente(gerarCpf());
 		expect(
 			(await como("gerente").post(rota, { acao: "aprovar", contato_id: alheio.id })).status,
 		).toBe(400);
@@ -966,8 +968,31 @@ describe("duplicidade na revisão", () => {
 		expect(final.dados.contato_id).toBe(existente.id);
 	});
 
+	test("um CPF inválido do cônjuge recusa a aprovação sem gravar a pessoa", async () => {
+		const link = await criarLink(como("gerente"));
+		const conjuge = pessoa({ cpf: "11111111111" });
+		const dados = pessoa({ estado_civil: "União estável", conjuge });
+		checked(await pedir(link, "PUT", "", { dados }), 200, registrationSubmissionResponse);
+		for (const quem of ["principal", "conjuge"])
+			for (const tipo of ["identidade", "residencia", "renda_ir"]) await anexar(link, quem, tipo);
+		const envioId = checked(
+			await pedir(link, "POST", "/enviar", {}),
+			200,
+			registrationSubmissionResponse,
+		).dados.id;
+		const recusa = await como("gerente").post(`/api/cadastro/envios/${envioId}/revisao`, {
+			acao: "aprovar",
+		});
+		expect(recusa.status, recusa.text).toBe(400);
+		const contatos = await db.query("SELECT 1 FROM contatos WHERE cpf = $1", [dados.cpf]);
+		expect(contatos.rows).toEqual([]);
+		expect(parsed(recusa, failureEnvelope).mensagem).toBe(
+			"Dados do cônjuge: CPF inválido. Confira os números.",
+		);
+	});
+
 	test("o CPF do cônjuge também é duplicidade, escolhida à parte", async () => {
-		const cpfConjuge = faker.string.numeric(11);
+		const cpfConjuge = gerarCpf();
 		const existente = await contatoExistente(cpfConjuge, { nome: "Cônjuge Já Cadastrado" });
 		const link = await criarLink(como("gerente"));
 		const conjuge = pessoa({
@@ -1077,7 +1102,7 @@ describe("links de um contato", () => {
 	test("o cliente vê só o nome do contato; quem não vê o contato não cria o link", async () => {
 		const { corretor, outro } = await doisCorretores();
 		const contato = await criarContato(corretor.sessao, {
-			cpf: faker.string.numeric(11),
+			cpf: gerarCpf(),
 			privado: true,
 		});
 		const link = await criarLink(corretor.sessao, corpoDoContato(contato.id));
@@ -1161,12 +1186,12 @@ describe("links de um contato", () => {
 
 	test("um CPF diferente do contato, ou que já é de outro, impede a aprovação sem gravar nada", async () => {
 		const gerente = como("gerente");
-		const comCpf = await criarContato(gerente, { cpf: faker.string.numeric(11) });
+		const comCpf = await criarContato(gerente, { cpf: gerarCpf() });
 		const semCpf = await criarContato(gerente);
-		const cpfDeOutro = faker.string.numeric(11);
+		const cpfDeOutro = gerarCpf();
 		await criarContato(gerente, { cpf: cpfDeOutro });
 		for (const [contato, cpf, trecho] of [
-			[comCpf, faker.string.numeric(11), "diferente"],
+			[comCpf, gerarCpf(), "diferente"],
 			[semCpf, cpfDeOutro, "outro contato"],
 		] as const) {
 			const link = await criarLink(gerente, corpoDoContato(contato.id));

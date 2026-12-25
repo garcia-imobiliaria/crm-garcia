@@ -78,3 +78,26 @@ test("contato repetido que o corretor não vê: procurar a gestão, sem nome nem
 	await expect(aviso.getByRole("link")).toHaveCount(0);
 	await expect(page.getByText(contato.nome)).toHaveCount(0);
 });
+
+test("CPF, telefone e CEP falsos são apontados antes de enviar", async ({ page }) => {
+	await novoContato(page, "corretor");
+	const envios: string[] = [];
+	page.on("request", (requisicao) => {
+		if (requisicao.method() === "POST") envios.push(requisicao.url());
+	});
+	const campoCpf = page.getByRole("textbox", { name: /^CPF/ });
+	const telefone = page.getByRole("textbox", { name: /^DDD e número/ });
+	await campoCpf.fill("111.111.111-11");
+	await telefone.fill("00000000000");
+	await page.getByText("Endereço", { exact: true }).click();
+	const cep = page.getByRole("textbox", { name: /^CEP/ });
+	await cep.fill("123");
+	await page.getByRole("button", { name: "Salvar contato" }).click();
+	const aviso = page.getByRole("alert").filter({ hasText: "inválido" });
+	await expect(aviso).toContainText("CPF inválido. Confira os números.");
+	await expect(aviso).toContainText("Telefone inválido. Confira o DDD e o número.");
+	await expect(aviso).toContainText("CEP inválido. Informe os 8 dígitos.");
+	for (const campo of [campoCpf, telefone, cep])
+		await expect(campo).toHaveAttribute("aria-invalid", "true");
+	expect(envios).toEqual([]);
+});

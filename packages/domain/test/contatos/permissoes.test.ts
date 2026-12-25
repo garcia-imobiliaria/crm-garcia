@@ -14,6 +14,10 @@ testarPerfis({
 		permitidos: equipe,
 		executar: (usuario) => contatos.detalharContato(usuario, id),
 	},
+	conferirContato: {
+		permitidos: equipe,
+		executar: (usuario) => contatos.conferirContato(usuario, {}),
+	},
 	salvarContato: { permitidos: equipe, executar: (usuario) => contatos.salvarContato(usuario, {}) },
 	anotarHistorico: {
 		permitidos: equipe,

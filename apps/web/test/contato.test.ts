@@ -112,7 +112,7 @@ test("validação do formulário aponta cada campo com problema", () => {
 		nome: "Ana Souza",
 		tipo_pessoa: "fisica" as const,
 		email: "ana@teste.example",
-		cpf: "123.456.789-01",
+		cpf: "123.456.789-09",
 		rg: "12.345-X",
 		dados_bancarios: { pix_tipo: "email", pix: "ana@teste.example" },
 	};
@@ -235,4 +235,18 @@ test("documento fora do tamanho ou do padrão é exibido como foi gravado", () =
 		expect(documentoExibicao(valor, "cnpj")).toBe(valor);
 	expect(documentoExibicao(null, "cpf")).toBeNull();
 	expect(documentoExibicao(undefined, "cnpj")).toBeUndefined();
+});
+
+test("CPF, telefone e CEP só são conferidos quando mudam", () => {
+	const gravado = {
+		cpf: "11111111111",
+		telefone: "(00) 0000-0000",
+		endereco: { cep: "123" },
+	};
+	const dados = { nome: "Ana Souza", cpf: "111.111.111-11", endereco: { cep: "123" } };
+	const antigo = [separarTelefone(gravado.telefone)];
+	expect(validarContato(dados, antigo, gravado)).toEqual({});
+	expect(Object.keys(validarContato(dados, antigo)).sort()).toEqual(["cep", "cpf", "telefone0"]);
+	const outro = [...antigo, separarTelefone("+550099999999")];
+	expect(Object.keys(validarContato(dados, outro, gravado))).toEqual(["telefone1"]);
 });

@@ -1,5 +1,6 @@
 import {
 	ADMINISTRATION_PAYMENTS,
+	chaveTelefone,
 	CONTACT_ADDRESS_FIELDS,
 	CONTACT_BANK_FIELDS,
 	CONTACT_FIELD_MAX,
@@ -7,6 +8,7 @@ import {
 	CONTACT_QUALIFICATION_FIELDS,
 	CONTACT_QUALIFICATION_MAX,
 	CONTACT_SEXES,
+	telefoneValido,
 } from "@crm/shared";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -96,18 +98,35 @@ function grupo(
  * Normaliza os telefones: sem `+`, o número é brasileiro (DDI 55); brasileiros têm DDD e 8 ou 9
  * dígitos; o DDI informado precisa iniciar o número.
  *
+ * Um número gravado que já não passaria continua como está quando é reenviado, para o contato
+ * antigo seguir editável.
+ *
  * @param valor - Lista recebida.
+ * @param gravados - Telefones que o contato já tem.
  *
  * @returns Os telefones em formato internacional, ou a mensagem do erro.
  */
 function telefones(
 	valor: unknown,
+	gravados: readonly Telefone[],
 ): { ok: true; dados: Telefone[] } | { ok: false; mensagem: string } {
 	if (!Array.isArray(valor) || valor.length > CONTACT_PHONES_MAX)
 		return { ok: false, mensagem: `Informe até ${String(CONTACT_PHONES_MAX)} telefones.` };
 	const lista: unknown[] = valor;
 	const dados: Telefone[] = [];
 	for (const telefone of lista) {
+		const antigo =
+			objeto(telefone) && typeof telefone.numero === "string" ?
+				gravados.find(
+					(gravado) =>
+						!telefoneValido(gravado.numero) &&
+						chaveTelefone(gravado.numero) === chaveTelefone(String(telefone.numero)),
+				)
+			:	undefined;
+		if (antigo) {
+			dados.push(antigo);
+			continue;
+		}
 		if (
 			!objeto(telefone) ||
 			typeof telefone.numero !== "string" ||
@@ -140,10 +159,14 @@ function telefones(
  * a lista de telefones também define o telefone principal (o primeiro).
  *
  * @param corpo - Corpo da requisição.
+ * @param gravados - Telefones que o contato já tem.
  *
  * @returns As colunas a gravar, ou a mensagem do erro.
  */
-export function validarExtras(corpo: Record<string, unknown>): ValidacaoExtras {
+export function validarExtras(
+	corpo: Record<string, unknown>,
+	gravados: readonly Telefone[] = [],
+): ValidacaoExtras {
 	const extras: ExtrasContato = {};
 	if (corpo.sexo !== undefined) {
 		const sexo = corpo.sexo;
@@ -174,7 +197,7 @@ export function validarExtras(corpo: Record<string, unknown>): ValidacaoExtras {
 		extras[campo] = resultado.dados;
 	}
 	if (corpo.telefones !== undefined) {
-		const resultado = telefones(corpo.telefones);
+		const resultado = telefones(corpo.telefones, gravados);
 		if (!resultado.ok) return resultado;
 		extras.telefones = resultado.dados;
 		extras.telefone = resultado.dados[0]?.numero ?? null;

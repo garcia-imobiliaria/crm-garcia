@@ -182,6 +182,7 @@ export default function ContatoEditor({
 		[carregandoAcessos, setCarregandoAcessos] = useState(true),
 		[erro, setErro] = useState(""),
 		[existente, setExistente] = useState<ErroApi["contatoExistente"]>(),
+		[enderecoAberto, setEnderecoAberto] = useState(false),
 		[busy, setBusy] = useState(false);
 	const gerenciar = !formulario.id || inicial.gerenciar_acesso !== false;
 	const enderecoSet = useCallback(
@@ -267,12 +268,13 @@ export default function ContatoEditor({
 		contatoExistente?: ErroApi["contatoExistente"],
 	) {
 		setExistente(contatoExistente);
+		if (campos.cep) setEnderecoAberto(true);
 		setErro(mensagem);
 		setInvalidos(campos);
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	}
 	async function salvar() {
-		const erros = validarContato(formulario, telefones);
+		const erros = validarContato(formulario, telefones, inicial);
 		if (Object.keys(erros).length) {
 			mostrarErro(Object.values(erros).join(" "), erros);
 			return;
@@ -553,9 +555,17 @@ export default function ContatoEditor({
 			</div>
 			{!compacto && (
 				<>
-					<details className="crm-contact-section">
+					<details
+						className="crm-contact-section"
+						open={enderecoAberto}
+						onToggle={(evento) => setEnderecoAberto(evento.currentTarget.open)}
+					>
 						<summary>Endereço</summary>
-						<EnderecoCampos valor={formulario.endereco} setValor={enderecoSet} />
+						<EnderecoCampos
+							valor={formulario.endereco}
+							setValor={enderecoSet}
+							erroCep={invalidos.cep}
+						/>
 					</details>
 					{gerenciar && (
 						<>
