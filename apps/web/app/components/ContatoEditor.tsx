@@ -224,7 +224,7 @@ export default function ContatoEditor({
 			</b>
 		);
 	const campo = (chave: CampoTexto, rotulo: string, tipo = "text", max = 160) => (
-		<label className="crm-field" key={chave}>
+		<label className={chave === "email" ? "crm-field crm-contact-email" : "crm-field"} key={chave}>
 			<span>
 				{rotulo}
 				{marcador(chave)}

@@ -4178,6 +4178,9 @@ button:disabled {
 		flex: 1;
 		min-width: 150px;
 	}
+	.crm-contact-editor .crm-contact-email {
+		grid-column: 1/-1;
+	}
 }
 /* Compact contact controls and address suggestions */
 .crm-search-select,

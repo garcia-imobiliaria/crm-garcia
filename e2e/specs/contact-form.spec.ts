@@ -1,5 +1,5 @@
 import { contactDetailResponse, contactWriteResponse } from "@crm/shared";
-import { buildContact, checked, cpf, faker, phone, png } from "@crm/testing";
+import { buildContact, checked, cpf, faker, phone, png, presente } from "@crm/testing";
 
 import { entrar, expect, test } from "../fixtures";
 
@@ -182,4 +182,12 @@ test("documentos: os aceitos entram e cada recusado aparece com o motivo", async
 		"contrato.docx: formato não aceito (use PDF, JPEG, PNG ou WebP)",
 		"escritura.pdf: maior que 10 MB",
 	]);
+});
+
+test("no celular, o e-mail ocupa a largura toda", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await novoContato(page, "corretor");
+	const largura = async (rotulo: RegExp) =>
+		presente((await page.getByRole("textbox", { name: rotulo }).boundingBox()) ?? undefined).width;
+	expect(Math.abs((await largura(/^E-mail/)) - (await largura(/^CPF/)))).toBeLessThanOrEqual(2);
 });
