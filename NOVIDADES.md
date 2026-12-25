@@ -15,6 +15,10 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - No celular, o campo **E-mail** do contato ocupa a largura toda.
 - Quando a internet cai ao salvar, o aviso agora aparece em português.
 - Ao anexar vários documentos, os aceitos entram e cada recusado aparece com o motivo.
+- Ao excluir fotos de um imóvel, a confirmação agora abre no meio da tela, onde quer que você esteja na galeria.
+- Se uma das fotos escolhidas for recusada, as outras são enviadas e o painel diz qual ficou de fora e por quê. Se a conexão cair, ele diz quais fotos faltam enviar.
+- Digitar o título de uma foto e tocar direto em **Definir capa** (ou em outro botão) agora faz as duas coisas.
+- Os avisos das fotos aparecem na parte de baixo da tela, sem precisar voltar ao topo.
 
 ## [0.9.0] - 2026-12-25
 

@@ -159,7 +159,7 @@ test("a densidade Compacta aperta a lista, continua depois de recarregar e a Con
 	await expect.poll(() => espacamentos(page)).toEqual(compacta);
 
 	await page.reload();
-	expect(await espacamentos(page)).toEqual(compacta);
+	await expect.poll(() => espacamentos(page)).toEqual(compacta);
 	await esperarMarcada(page, "Densidade", "Compacta");
 
 	await escolher(page, "Densidade", "Confortável");

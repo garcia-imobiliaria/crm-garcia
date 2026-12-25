@@ -6,11 +6,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Changed
 
+- Deleting property photos, one or several, is confirmed in a dialog, wherever the gallery is scrolled (#233).
+- Adding photos sends every file that can be sent and names each refused one with the reason. If the connection drops, it says which files are still missing (#235).
 - Saving a contact refuses a CPF or CNPJ with wrong check digits, a Brazilian phone without a real area code (DDD) or with the wrong length, and a CEP without eight digits. Only what is new or changed is checked, so older contacts stay editable; foreign numbers and alphanumeric CNPJ are accepted (#228).
 - A contact photo may be up to 25 MB when chosen; only the framed result, always under 2 MB, is uploaded (#229).
 
 ### Fixed
 
+- Tapping "Definir capa", "Excluir", "Posição" or "Arrastar" right after typing a photo title does both: the title is saved and the action happens (#236).
+- The messages of the photo gallery stay visible where the page is scrolled and are announced to screen readers (#233).
 - A repeated phone, e-mail, CPF, CNPJ or RG names the existing contact and links to it in a new tab, when the person may see it; otherwise it only says to look for management (#227).
 - On a phone, the contact's e-mail field takes the full width (#230).
 - One refused document no longer drops the whole selection: the others are attached and each refused file is listed with its reason (#231).
