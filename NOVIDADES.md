@@ -6,6 +6,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- O contrato confere CPF, CNPJ e telefone de cada participante, cônjuge e testemunha, e mostra em qual campo está o erro. Em branco continua aceito.
+- Um contrato antigo com CPF ou CNPJ errado continua editável, mas o Word e o PDF esperam a correção. As versões anteriores abrem como eram.
 - Se a internet cair ao salvar um contrato, é só tentar de novo: o painel abre o contrato já salvo, sem repetir contrato, versão nem contatos.
 - Quando o contrato é salvo mas o arquivo não vai, o painel avisa e a próxima tentativa envia só o arquivo.
 - Ao sair de um contrato ou da **Configuração padrão** sem salvar, o painel pergunta antes de descartar o que foi preenchido.

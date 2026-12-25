@@ -28,7 +28,13 @@ import { prepararModeloBase } from "./modeloBaseContrato";
 import { reconhecerPessoas } from "./pessoasGravadas";
 import { renderizar } from "./preenchimentoDocx";
 import * as repositorio from "./repositorio";
-import { ErroContrato, pendencias, validarContrato } from "./validacaoContrato";
+import {
+	conferirNumeros,
+	ErroContrato,
+	faltasParaGerar,
+	pendencias,
+	validarContrato,
+} from "./validacaoContrato";
 import { planejarVistoria, planilhaVistoria } from "./vistoria";
 
 import type { AgreementData } from "@crm/shared";
@@ -193,6 +199,7 @@ export async function salvarContrato(
 		const gravado = await emTransacao(async (conexao) => {
 			await conferirAcesso(conexao.banco, usuario, validado);
 			const atual = id ? await obter(conexao, usuario, id, true) : undefined;
+			conferirNumeros(validado, atual?.dados);
 			if (atual) reconhecerPessoas(validado, atual.dados);
 			// Os dados importados do sistema de origem não mudam por este formulário.
 			if (atual?.dados.gestao) validado.gestao = atual.dados.gestao;
@@ -457,7 +464,8 @@ export async function documentoDaVersao(
 	}
 	if (conteudo.externo)
 		throw new ErroContrato("Esta versão é externa. Use o arquivo anexado.", 422);
-	const faltas = pendencias(conteudo);
+	// Uma versão anterior abre como era; o número errado só impede o documento da atual.
+	const faltas = versao === contrato.versao ? pendencias(conteudo) : faltasParaGerar(conteudo);
 	if (faltas.length) throw new ErroContrato(faltas.join(" "), 422);
 	const nome = nomeArquivo(contrato.titulo, formato);
 	return formato === "pdf" ?
