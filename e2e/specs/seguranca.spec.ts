@@ -31,7 +31,11 @@ for (const { nome, caminho } of [
 	{ nome: "o painel", caminho: "/login" },
 	{ nome: "o site público", caminho: "/site" },
 ])
-	test(`outro site não consegue mostrar ${nome} numa moldura`, async ({ page, baseURL }) => {
+	test(`outro site não consegue mostrar ${nome} numa moldura`, async ({
+		page,
+		baseURL,
+		politicaRespeitada,
+	}) => {
 		const nossa = `${presente(baseURL)}${caminho}`;
 		const { url, servidor } = await abrirSiteAlheio(nossa);
 		try {
@@ -44,6 +48,11 @@ for (const { nome, caminho } of [
 				url,
 				"chrome-error://chromewebdata/",
 			]);
+			// Bloqueio provocado de propósito: conferido aqui, não reprova o fim do teste.
+			await expect
+				.poll(() => politicaRespeitada)
+				.toEqual([expect.stringContaining("frame-ancestors")]);
+			politicaRespeitada.length = 0;
 		} finally {
 			servidor.close();
 		}
