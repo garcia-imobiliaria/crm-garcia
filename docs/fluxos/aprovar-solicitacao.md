@@ -65,13 +65,13 @@ Roteiro: `e2e/roteiros/aprovar-solicitacao.roteiro.ts`.
 
 Revisão com dados de exemplo, perfis corretor e gerente, em 1280 e 390 px, no tema claro.
 
-1. **A gestão aprova sem ver parte da mudança** (passo 6). Campos como "Aceita permuta" ou "Varandas" aparecem como "dados complementares: [object Object]", antes e depois. Outros aparecem em código ("em_construcao", "cozinha") ou com o nome interno ("quartos", "situacao"). (#)
-2. **O corretor não fica sabendo da decisão** (passo 8). Não há aviso, o pedido decidido some da lista que abre primeiro e a recusa não tem motivo. (#)
-3. **O imóvel não mostra que já há um pedido esperando** (passos 1 e 3). O botão **Solicitar exclusão** continua ativo, e um segundo pedido de alteração só é recusado depois de a pessoa preencher tudo de novo. (#)
-4. **Aprovar ou negar uma exclusão não dá sinal** (passo 7). Os botões continuam ativos e o pedido fica na tela até a lista atualizar. (#)
-5. **A gestão não abre o imóvel a partir do pedido de alteração** (passo 6). O título não é um link, como é nas exclusões. (#)
-6. **Excluir um imóvel deixa o pedido de alteração dele esperando** (passos 6 e 7). Ele segue contado como pendente, com o botão de aprovar, e só dá para recusar. (#)
-7. **Pedir a exclusão de um imóvel com contrato é aceito** (passos 3 e 7). A recusa só aparece quando a gestão tenta aprovar. (#)
+1. **A gestão aprova sem ver parte da mudança** (passo 6). Campos como "Aceita permuta" ou "Varandas" aparecem como "dados complementares: [object Object]", antes e depois. Outros aparecem em código ("em_construcao", "cozinha") ou com o nome interno ("quartos", "situacao"). (#254)
+2. **O corretor não fica sabendo da decisão** (passo 8). Não há aviso, o pedido decidido some da lista que abre primeiro e a recusa não tem motivo. (#255)
+3. **O imóvel não mostra que já há um pedido esperando** (passos 1 e 3). O botão **Solicitar exclusão** continua ativo, e um segundo pedido de alteração só é recusado depois de a pessoa preencher tudo de novo. (#256)
+4. **Aprovar ou negar uma exclusão não dá sinal** (passo 7). Os botões continuam ativos e o pedido fica na tela até a lista atualizar. (#257)
+5. **A gestão não abre o imóvel a partir do pedido de alteração** (passo 6). O título não é um link, como é nas exclusões. (#258)
+6. **Excluir um imóvel deixa o pedido de alteração dele esperando** (passos 6 e 7). Ele segue contado como pendente, com o botão de aprovar, e só dá para recusar. (#259)
+7. **Pedir a exclusão de um imóvel com contrato é aceito** (passos 3 e 7). A recusa só aparece quando a gestão tenta aprovar. (#260)
 8. **Telas sem sinal de carregamento** (passos 1, 4 e 5). Ao tocar em **Editar cadastro** ou trocar de aba, a tela anterior fica parada; as telas de solicitações mostram só "Carregando…", sem título nem desenho. (#148)
-9. **O número no menu fica atrasado** (passo 3). Depois de pedir uma exclusão, o número de **Minhas solicitações** não muda até a página ser recarregada. (#)
-10. **As duas listas não combinam** (passos 4 e 8). Alterações usa abas e "Recusados"; Exclusões usa um filtro, "Negadas" e a situação em minúsculas ("pendente"). O cartão do corretor diz "Revisar alterações", mas ele não revisa. (#)
+9. **O número no menu fica atrasado** (passo 3). Depois de pedir uma exclusão, o número de **Minhas solicitações** não muda até a página ser recarregada. (#261)
+10. **As duas listas não combinam** (passos 4 e 8). Alterações usa abas e "Recusados"; Exclusões usa um filtro, "Negadas" e a situação em minúsculas ("pendente"). O cartão do corretor diz "Revisar alterações", mas ele não revisa. (#262)
