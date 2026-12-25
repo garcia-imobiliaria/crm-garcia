@@ -113,7 +113,7 @@ function imovelFixo(sessao: Session) {
  *
  * @param contatoId - Contact behind the party.
  * @param nome - Name.
- * @param cpf - CPF digits.
+ * @param cpf - CPF digits; the RG, phone and e-mail come from the ones before the check digits.
  * @param extra - Fields that replace the defaults.
  *
  * @returns The party.
@@ -124,21 +124,22 @@ function pessoaFisica(
 	cpf: string,
 	extra: Record<string, unknown> = {},
 ) {
+	const numero = cpf.slice(0, -2);
 	return {
 		contato_id: contatoId,
 		nome,
 		tipo_pessoa: "fisica",
 		tratamento: "feminino",
 		cpf,
-		rg: `12${cpf.slice(-5)}`,
+		rg: `12${numero.slice(-5)}`,
 		orgao_expedidor: "SSP/PB",
 		cnpj: "",
 		representante: "",
 		nacionalidade: "brasileira",
 		estado_civil: "solteira",
 		profissao: "professora",
-		telefone: cpf ? `(83) 98${cpf.slice(-3)}-${cpf.slice(-4)}` : "",
-		email: cpf ? `golden${cpf.slice(-2)}@example.com` : "",
+		telefone: cpf ? `(83) 98${numero.slice(-3)}-${numero.slice(-4)}` : "",
+		email: cpf ? `golden${numero.slice(-2)}@example.com` : "",
 		endereco: "Rua das Referências, 10, Manaíra, João Pessoa/PB",
 		conjuge: null,
 		...extra,

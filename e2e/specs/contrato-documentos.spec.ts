@@ -80,6 +80,8 @@ async function rascunho(sessao: Session) {
 				aluguel: "1500.00",
 				condominio: "",
 				condominio_incluso: true,
+				agua_inclusa: false,
+				gas_incluso: false,
 				pagamento: "pix",
 				indice_reajuste: "IGP-M",
 				garantia_valor: "4500.00",
