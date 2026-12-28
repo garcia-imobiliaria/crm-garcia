@@ -6,6 +6,7 @@ import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
+import { contratoVisivelDoImovel } from "../contratos/servico";
 import * as alterar from "../imoveis/alterarImovel";
 import * as complementosImovel from "../imoveis/complementosImovel";
 import { excluirNaTransacao } from "../imoveis/exclusao";
@@ -14,6 +15,7 @@ import { validarDadosImovel } from "../imoveis/validacaoImovel";
 
 import * as repositorio from "./repositorio";
 
+import type { Banco } from "@crm/database";
 import type { RequestCounts } from "@crm/shared";
 
 import type { Conexao } from "../comum/conexao";
@@ -213,7 +215,8 @@ export async function revisarEdicao(usuario: Usuario, id: string, entrada: unkno
 }
 
 /**
- * Pede à gestão a exclusão de um imóvel visível ao usuário.
+ * Pede à gestão a exclusão de um imóvel visível ao usuário. Um imóvel com contrato, mesmo excluído,
+ * não pode sair do cadastro: o pedido é recusado na hora, e o contrato só é citado a quem o vê.
  *
  * @param usuario - Quem pede.
  * @param imovelId - Id do imóvel.
@@ -229,9 +232,20 @@ export async function solicitarExclusao(usuario: Usuario, imovelId: string, entr
 		:	undefined;
 	if (motivo !== undefined && (typeof motivo !== "string" || motivo.length > 2000))
 		throw new ErroDominio("Motivo deve ser um texto de até 2.000 caracteres.");
-	return emTransacao(async ({ banco }) => {
+	return emTransacao(async (conexao) => {
+		const { banco } = conexao;
 		const imovel = await repositorio.travarImovel(banco, imovelId);
 		if (!imovel || !podeVer(usuario, imovel)) throw new ErroDominio("Imóvel não encontrado.", 404);
+		if (await imoveisRepositorio.possuiContrato(banco, imovel.id)) {
+			const contrato = await contratoVisivelDoImovel(conexao, usuario, imovel.id);
+			if (!contrato)
+				throw new ErroDominio("Este imóvel não pode ser excluído. Procure a gestão.", 409);
+			throw new ErroDominio(
+				`Este imóvel tem o contrato “${contrato.titulo}” e não pode ser excluído.`,
+				409,
+				{ contratoExistente: { id: contrato.id, titulo: contrato.titulo } },
+			);
+		}
 		if (await repositorio.exclusaoPendente(banco, imovel.id))
 			throw new ErroDominio("Este imóvel já possui uma solicitação pendente.", 409);
 		return repositorio.inserirExclusao(banco, {
@@ -327,4 +341,23 @@ export async function marcarVistas(usuario: Usuario, tipo: TipoPedido, entrada: 
 	return {
 		vistas: await repositorio.marcarVistas(conexaoPadrao().banco, tipo, lida.data.ids, usuario.id),
 	};
+}
+
+/**
+ * O que já espera decisão num imóvel e faria um novo pedido do corretor ser recusado: a alteração
+ * que ele mesmo propôs e a exclusão pedida por qualquer um.
+ *
+ * @param banco - Conexão ou transação.
+ * @param usuario - Quem consulta.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns As duas situações, ou `undefined` para quem não faz pedidos.
+ */
+export async function pendentesDoImovel(banco: Banco, usuario: Usuario, imovelId: string) {
+	if (usuario.perfil !== "corretor") return undefined;
+	const [edicao, exclusao] = await Promise.all([
+		repositorio.edicaoPendente(banco, imovelId, usuario.id),
+		repositorio.exclusaoPendente(banco, imovelId),
+	]);
+	return { edicao, exclusao };
 }

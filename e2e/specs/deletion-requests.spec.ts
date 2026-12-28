@@ -37,7 +37,7 @@ test("corretor solicita a exclusão; o gerente recusa uma e aprova outra", async
 		await page.getByLabel("Motivo da solicitação (opcional)").fill(motivo);
 		await page.getByRole("button", { name: "Solicitar exclusão" }).click();
 		await expect(
-			page.getByText("Exclusão pendente de aprovação do administrador ou gerente."),
+			page.getByText("Este imóvel já tem uma solicitação de exclusão aguardando a gestão."),
 		).toBeVisible();
 	}
 

@@ -213,19 +213,26 @@ export async function fichaDoImovel(usuario: Usuario, id: string) {
 	const imovel = await repositorio.buscarImovel(banco, id);
 	if (!imovel || !acesso.podeVer(usuario, imovel))
 		throw new ErroDominio("Imóvel não encontrado.", 404);
-	const [fotos, caracteristicas, historico, proprietarios] = await Promise.all([
+	const [fotos, caracteristicas, historico, proprietarios, pendentes] = await Promise.all([
 		repositorio.fotosDoImovel(banco, id),
 		buscarCaracteristicas(banco, id),
 		repositorio.historicoDoImovel(banco, id),
 		acesso.gestao(usuario) || imovel.criado_por === usuario.id ?
 			repositorio.proprietariosVisiveis(banco, usuario, id)
 		:	[],
+		solicitacoes.pendentesDoImovel(banco, usuario, id),
 	]);
 	const codigos = caracteristicas.map((caracteristica) => caracteristica.codigo);
 	const ficha: fichaCompleta.FichaImovel = { ...imovel, historico, proprietarios };
 	await fichaCompleta.completar(conexao, ficha, usuario, fotos, codigos);
 	return acesso.apresentar(
-		{ ...ficha, fotos, caracteristicas: codigos, caracteristicas_detalhes: caracteristicas },
+		{
+			...ficha,
+			fotos,
+			caracteristicas: codigos,
+			caracteristicas_detalhes: caracteristicas,
+			...(pendentes ? { pedidos_pendentes: pendentes } : {}),
+		},
 		usuario,
 	);
 }

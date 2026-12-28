@@ -10,6 +10,9 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - Para recusar uma solicitação, a gestão agora escreve o motivo, que o corretor lê.
 - As solicitações de alteração e de exclusão têm a mesma aparência, com as abas **Pendentes**, **Aprovadas**, **Recusadas** e **Todas**. O título abre o imóvel.
 - Depois de aprovar ou recusar, o painel confirma o que foi feito e o número do menu se atualiza na hora.
+- O imóvel mostra quando já há uma solicitação esperando a gestão, antes de você preencher tudo de novo.
+- Solicitar a exclusão de um imóvel com contrato é recusado na hora, em vez de só na aprovação.
+- **Editar cadastro** mostra o contorno do formulário enquanto carrega.
 - Excluir um imóvel encerra as solicitações de alteração que ainda esperavam por ele.
 - Ao abrir um contrato, novo ou já salvo, o contorno do formulário aparece enquanto ele carrega.
 - As mensagens do contrato dizem só o que falta de cada pessoa, com o nome do campo no formulário. O endereço do cônjuge não é mais pedido.

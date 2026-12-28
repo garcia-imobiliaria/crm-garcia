@@ -138,8 +138,9 @@ test("pedir a alteração e a exclusão de um imóvel, e a gestão decidir", asy
 	await centralizar(motivo);
 	await capturar(page, "6 pedir exclusao");
 	await page.getByRole("button", { name: "Solicitar exclusão" }).click();
-	await expect(page.getByText(/Exclusão pendente de aprovação/)).toBeVisible();
-	await centralizar(motivo);
+	const espera = page.getByText(/solicitação de exclusão aguardando a gestão/);
+	await expect(espera).toBeVisible();
+	await centralizar(espera);
 	await capturar(page, "7 exclusao pedida");
 	await corretor.post(`/api/imoveis/${idManter}/solicitacoes-exclusao`, {
 		motivo: "O proprietário desistiu de vender.",

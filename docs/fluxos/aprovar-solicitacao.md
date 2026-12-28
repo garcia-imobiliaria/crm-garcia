@@ -9,11 +9,11 @@ Como corretor, quero pedir a alteração ou a exclusão de um imóvel e saber o 
 **Alterar um imóvel cadastrado por outra pessoa** (os seus você altera direto, sem solicitação):
 
 1. Abra o imóvel e toque em **Editar cadastro**. Um aviso no alto diz que as alterações serão enviadas para aprovação.
-2. Mude o que for preciso e toque em **Enviar para aprovação**. Abre **Solicitações de alteração**, com a sua solicitação **Aguardando análise**. O imóvel continua como estava.
+2. Mude o que for preciso e toque em **Enviar para aprovação**. Abre **Solicitações de alteração**, com a sua solicitação **Aguardando análise**. O imóvel continua como estava. Enquanto ela espera, **Editar cadastro** mostra um aviso com o link para ela, no lugar do formulário.
 
 **Excluir um imóvel** (o corretor sempre pede, mesmo nos imóveis que cadastrou):
 
-3. Na página do imóvel, vá até **Exclusão do imóvel**, escreva o motivo (opcional) e toque em **Solicitar exclusão**. Aparece "Exclusão pendente de aprovação do administrador ou gerente" e o imóvel continua cadastrado.
+3. Na página do imóvel, vá até **Exclusão do imóvel**, escreva o motivo (opcional) e toque em **Solicitar exclusão**. No lugar do botão aparece "Este imóvel já tem uma solicitação de exclusão aguardando a gestão", e o imóvel continua cadastrado. Um imóvel com contrato é recusado na hora.
 
 **Enquanto espera**
 
@@ -66,7 +66,4 @@ Roteiro: `e2e/roteiros/aprovar-solicitacao.roteiro.ts`.
 
 Revisão com dados de exemplo, perfis corretor e gerente, em 1280 e 390 px, no tema claro.
 
-1. **O imóvel não mostra que já há uma solicitação esperando** (passos 1 e 3). O botão **Solicitar exclusão** continua ativo, e uma segunda solicitação de alteração só é recusada depois de a pessoa preencher tudo de novo. (#256)
-2. **Solicitar a exclusão de um imóvel com contrato é aceito** (passos 3 e 7). A recusa só aparece quando a gestão tenta aprovar. (#260)
-3. **"Editar cadastro" não mostra que está carregando** (passo 1). (#148)
-4. **O número no menu fica atrasado** (passo 3). Depois de solicitar uma exclusão, ele não muda até a página ser recarregada. (#261)
+Nenhum ponto em aberto: os da primeira revisão foram resolvidos na 0.12.0. Cancelar uma solicitação enviada é um pedido à parte (#280).

@@ -478,7 +478,11 @@ export default function FichaImovel({
 					)}
 					{["administrador", "gerente", "corretor"].includes(usuario.perfil) && (
 						<section className="crm-sheet">
-							<ExcluirImovel id={imovelAtual.id} perfil={usuario.perfil} />
+							<ExcluirImovel
+								id={imovelAtual.id}
+								perfil={usuario.perfil}
+								pendente={imovel.pedidos_pendentes?.exclusao ?? false}
+							/>
 						</section>
 					)}
 				</aside>

@@ -1616,13 +1616,20 @@ test("valor de administração editável preserva percentual e valida valores", 
 test("imóvel com contrato, mesmo excluído, não é excluído direto nem por pedido aprovado", async () => {
 	const gerente = como("gerente");
 	const { dados, imovel } = await locacao(gerente, "Exclusão bloqueada QA");
+	const url = `/api/imoveis/${imovel.id}`;
+	// Pedido feito antes do contrato: a aprovação ainda confere.
+	expect((await gerente.put(url, { visivel_corretores: true })).status).toBe(200);
+	const pedido = checked(
+		await como("corretor").post(`${url}/solicitacoes-exclusao`, {}),
+		201,
+		createdIdResponse,
+	).dados;
 	const contrato = checked(
 		await gerente.post("/api/contratos", { dados }),
 		201,
 		agreementWriteResponse,
 	).dados;
 	const mensagem = "Este imóvel tem contrato registrado e não pode ser excluído.";
-	const url = `/api/imoveis/${imovel.id}`;
 
 	expect(checked(await gerente.delete(url), 409, failureEnvelope).mensagem).toBe(mensagem);
 	expect(
@@ -1631,12 +1638,6 @@ test("imóvel com contrato, mesmo excluído, não é excluído direto nem por pe
 	).toBe(204);
 	expect(checked(await gerente.delete(url), 409, failureEnvelope).mensagem).toBe(mensagem);
 
-	expect((await gerente.put(url, { visivel_corretores: true })).status).toBe(200);
-	const pedido = checked(
-		await como("corretor").post(`${url}/solicitacoes-exclusao`, {}),
-		201,
-		createdIdResponse,
-	).dados;
 	const revisao = await gerente.post(`/api/solicitacoes-exclusao/${pedido.id}/revisao`, {
 		decisao: "aprovar",
 	});
@@ -1647,4 +1648,53 @@ test("imóvel com contrato, mesmo excluído, não é excluído direto nem por pe
 	);
 	expect(rows).toEqual([{ status: "pendente" }]);
 	expect((await gerente.get(url)).status).toBe(200);
+});
+
+test("pedir a exclusão de imóvel com contrato é recusado; o contrato só é citado a quem o vê", async () => {
+	const corretor = como("corretor");
+	const proprio = await locacao(corretor, "Exclusão recusada QA");
+	const contrato = checked(
+		await corretor.post("/api/contratos", { dados: proprio.dados }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	const visto = checked(
+		await corretor.post(`/api/imoveis/${proprio.imovel.id}/solicitacoes-exclusao`, {}),
+		409,
+		failureEnvelope,
+	);
+	expect(visto.mensagem).toBe(
+		`Este imóvel tem o contrato “${contrato.titulo}” e não pode ser excluído.`,
+	);
+	expect(visto.contrato_existente).toEqual({ id: contrato.id, titulo: contrato.titulo });
+
+	const gerente = como("gerente");
+	const alheio = await locacao(gerente, "Contrato alheio QA");
+	const url = `/api/imoveis/${alheio.imovel.id}`;
+	expect((await gerente.put(url, { visivel_corretores: true })).status).toBe(200);
+	const outro = checked(
+		await gerente.post("/api/contratos", { dados: alheio.dados }),
+		201,
+		agreementWriteResponse,
+	).dados;
+	const neutra = "Este imóvel não pode ser excluído. Procure a gestão.";
+	const conferirNeutra = async () => {
+		const resposta = await corretor.post(`${url}/solicitacoes-exclusao`, {});
+		expect(checked(resposta, 409, failureEnvelope).mensagem).toBe(neutra);
+		// Corpo bruto: nada que revele o contrato.
+		expect(Object.keys(JSON.parse(resposta.text) as object).sort()).toEqual([
+			"mensagem",
+			"sucesso",
+		]);
+	};
+	await conferirNeutra();
+	expect(
+		(await gerente.delete(`/api/contratos/${outro.id}?versao=${String(outro.versao)}`)).status,
+	).toBe(204);
+	await conferirNeutra();
+	const { rows } = await db.query<{ n: number }>(
+		"SELECT count(*)::int AS n FROM solicitacoes_exclusao WHERE imovel_id = ANY($1::uuid[])",
+		[[proprio.imovel.id, alheio.imovel.id]],
+	);
+	expect(rows).toEqual([{ n: 0 }]);
 });
