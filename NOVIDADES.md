@@ -11,6 +11,12 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - As solicitações de alteração e de exclusão têm a mesma aparência, com as abas **Pendentes**, **Aprovadas**, **Recusadas** e **Todas**. O título abre o imóvel.
 - Depois de aprovar ou recusar, o painel confirma o que foi feito e o número do menu se atualiza na hora.
 - Excluir um imóvel encerra as solicitações de alteração que ainda esperavam por ele.
+- Ao abrir um contrato, novo ou já salvo, o contorno do formulário aparece enquanto ele carrega.
+- As mensagens do contrato dizem só o que falta de cada pessoa, com o nome do campo no formulário. O endereço do cônjuge não é mais pedido.
+- O corretor também vê as **Pendências para gerar**. O download continua com a gestão.
+- Em um contrato gerado pelo CRM, a caixa para anexar o arquivo assinado agora se chama **Contrato assinado**.
+- A locação externa com garantia aceita uma pessoa digitada à mão e a cadastra nos contatos.
+- O **Dia de pagamento** não mostra mais uma data anterior ao primeiro vencimento.
 
 ## [0.11.0] - 2026-12-28
 

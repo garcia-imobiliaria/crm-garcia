@@ -181,7 +181,7 @@ export default function DocumentosContrato({
 					</button>
 				)}
 			</>
-		:	<p>Downloads disponíveis para anexo gestão.</p>;
+		:	<p>O download é feito pela gestão.</p>;
 	async function anexar(arquivo: File) {
 		if (busy) return;
 		setBusy(true);
@@ -270,7 +270,7 @@ export default function DocumentosContrato({
 								<h3>Vistoria base</h3>
 								{gestor ?
 									<Arquivos c={contrato} categoria="vistoria_entrada" baseVistoria />
-								:	<p>Downloads disponíveis para a gestão.</p>}
+								:	<p>O download é feito pela gestão.</p>}
 							</div>
 							{(["vistoria_entrada", "vistoria_saida"] as const).map((categoriaDocumento) => (
 								<div key={categoriaDocumento}>

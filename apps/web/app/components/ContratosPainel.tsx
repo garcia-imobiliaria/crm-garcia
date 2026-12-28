@@ -18,7 +18,7 @@ import { dataBR, hoje, moeda } from "@/lib/contrato";
 import {
 	arquivoDeOutraVersao,
 	diasRestantes,
-	pagamentoNoMes,
+	pagamentoNoPainel,
 	previstoNoMes,
 	resumoMensal,
 	valorAdministracao,
@@ -393,11 +393,7 @@ export default function ContratosPainel({
 											{dataBR(
 												modalidade === "venda" ?
 													detalhe.dados.financeiro?.pagamento || atual.gestao?.vencimento
-												:	pagamentoNoMes(
-														atual.gestao?.dia_pagamento ??
-															Number(atual.gestao?.vencimento?.slice(8, 10)),
-														referencia.slice(0, 7),
-													),
+												:	pagamentoNoPainel(atual, referencia.slice(0, 7)),
 											) || "Não informada"}
 										</dd>
 									</div>

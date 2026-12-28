@@ -13,11 +13,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - Refusing an edit or deletion request needs a reason, which the corretor reads (`motivo` in the review, 400 without it). If the property changed after the request, a reason is suggested (#255).
 - Edit and deletion requests look and read the same: "solicitação", tabs, "Aprovada" and "Recusada", and a link to the property (#258, #262).
 - The request screens show their title and an outline while they load (#148).
+- Opening a new or saved contract shows an outline of the form while it loads, and the save button says "Carregando o imóvel…" while a chosen property is being read (#267).
+- Contract messages name the fields as the form does, and the pending items say only what is missing, for each person. A spouse's address is no longer asked for: the document uses the couple's (#269).
+- The corretor sees what is still missing to generate the contract. Downloads stay with management, and the screens say so in one way. On a generated contract the attachment box is called "Contrato assinado" (#270).
 
 ### Fixed
 
 - Deciding a deletion request disables the buttons, says what was decided and updates the menu number (#257).
 - Deleting a property closes its waiting edit requests as refused, instead of leaving them with an approve button (#259).
+- An external rental with a guarantee accepts a person typed by hand and registers them as a private contact, like a generated rental (#251).
+- The payment date of a rental is never shown earlier than its first due date (#268).
 
 ## [0.11.0] - 2026-12-28
 
