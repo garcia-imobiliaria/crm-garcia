@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-28
+
 ### Changed
 
 - Saving a contract that is the same as the saved one opens it without writing another version.
@@ -327,6 +329,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.11.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.11.0
 [0.10.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.10.0
 [0.9.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.9.0
 [0.8.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.8.0
