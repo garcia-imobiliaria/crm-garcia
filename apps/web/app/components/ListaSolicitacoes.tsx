@@ -155,7 +155,10 @@ export function ListaSolicitacoes<T extends EditRequestRecord | DeletionRequestR
 									<span className="crm-eyebrow">{solicitacao.solicitante}</span>
 									<h2>
 										{solicitacao.imovel_id ?
-											<Link className="crm-link" href={`/imovel/${solicitacao.imovel_id}`}>
+											<Link
+												className="text-(--texto-1447e6) underline"
+												href={`/imovel/${solicitacao.imovel_id}`}
+											>
 												{solicitacao.titulo_imovel}
 											</Link>
 										:	solicitacao.titulo_imovel}

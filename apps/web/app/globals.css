@@ -809,6 +809,10 @@ body {
 	.crm-change > strong {
 		grid-column: 1/-1;
 	}
+	.crm-request-reason,
+	.crm-review-by {
+		padding-inline: var(--recuo-cartao, 16px);
+	}
 	.crm-request-heading {
 		padding: var(--recuo-cartao, 18px);
 		flex-wrap: wrap;
