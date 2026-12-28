@@ -171,7 +171,7 @@ test("o contador de pedidos no menu acompanha a aprovação sem recarregar a pá
 test("se o painel inteiro falha, tentar de novo o carrega", async ({ page, segurarNaApi }) => {
 	await entrar(page, "gerente");
 	// O menu espera esta contagem: a falha dela derruba a moldura do painel, não só a página.
-	const pedidos = await segurarNaApi("/api/solicitacoes-edicao");
+	const pedidos = await segurarNaApi("/api/solicitacoes/contagens");
 	const abertura = page.goto("/novidades");
 	await pedidos.chegou();
 	await pedidos.liberar(500);

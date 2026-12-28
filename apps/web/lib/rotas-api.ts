@@ -98,7 +98,9 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 	["GET", /^imoveis$/],
 	["POST", /^imoveis$/],
 	["GET", /^caracteristicas$/],
+	["GET", /^solicitacoes\/contagens$/],
 	["GET", /^solicitacoes-edicao$/],
+	["POST", /^solicitacoes-edicao\/vistas$/],
 	["POST", new RegExp(`^solicitacoes-edicao/${uuid}/revisao$`)],
 	["GET", new RegExp(`^fotos/${uuid}$`)],
 	["POST", new RegExp(`^imoveis/${uuid}/fotos$`)],
@@ -110,6 +112,7 @@ export const ROTAS_API: readonly (readonly [string, RegExp])[] = [
 	]),
 	["POST", new RegExp(`^imoveis/${uuid}/solicitacoes-exclusao$`)],
 	["GET", /^solicitacoes-exclusao$/],
+	["POST", /^solicitacoes-exclusao\/vistas$/],
 	["POST", new RegExp(`^solicitacoes-exclusao/${uuid}/revisao$`)],
 ];
 

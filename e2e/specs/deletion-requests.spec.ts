@@ -23,10 +23,7 @@ async function imovelDoCorretor(corretor: Session) {
 	).dados;
 }
 
-test("corretor solicita a exclusão; o gerente nega um pedido e aprova outro", async ({
-	page,
-	api,
-}) => {
+test("corretor solicita a exclusão; o gerente recusa uma e aprova outra", async ({ page, api }) => {
 	const corretor = await api.como("corretor");
 	const negado = await imovelDoCorretor(corretor);
 	const aprovado = await imovelDoCorretor(corretor);
@@ -48,7 +45,10 @@ test("corretor solicita a exclusão; o gerente nega um pedido e aprova outro", a
 	await entrar(page, "gerente");
 	await page.goto("/solicitacoes-exclusao");
 	const cartaoNegado = page.getByRole("article").filter({ hasText: negado.titulo ?? "" });
-	await cartaoNegado.getByRole("button", { name: "Negar" }).click();
+	await cartaoNegado.getByRole("button", { name: "Recusar" }).click();
+	const dialogo = page.getByRole("dialog", { name: "Recusar solicitação" });
+	await dialogo.getByRole("textbox", { name: "Motivo da recusa" }).fill("Não está duplicado.");
+	await dialogo.getByRole("button", { name: "Recusar solicitação" }).click();
 	await expect(page.getByRole("link", { name: negado.titulo ?? "" })).toBeHidden();
 	const cartaoAprovado = page.getByRole("article").filter({ hasText: aprovado.titulo ?? "" });
 	page.once("dialog", (dialogo) => void dialogo.accept());

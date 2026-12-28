@@ -60,7 +60,7 @@ export default function ExcluirImovel({ id, perfil }: { id: string; perfil: Perf
 			<h2>Exclusão do imóvel</h2>
 			<p className="crm-muted mb-4">
 				{solicitar ?
-					"O imóvel só é excluído se um administrador ou gerente aprovar o pedido, e então o cadastro, com fotos, documentos, vínculos e histórico, é apagado de vez."
+					"O imóvel só é excluído se um administrador ou gerente aprovar a solicitação, e então o cadastro, com fotos, documentos, vínculos e histórico, é apagado de vez."
 				:	"Excluir apaga de vez o cadastro, com fotos, documentos, vínculos e histórico; os registros no Arquivo ficam, e um imóvel com contrato não pode ser excluído."
 				}
 			</p>
