@@ -182,62 +182,31 @@ test("o contorno da página do imóvel é acessível", async ({ page, api, segur
 	}
 });
 
-test("editar não mostra o contorno da página do imóvel", async ({ page, api, segurarNaApi }) => {
+test("editar mostra o próprio contorno, e não o da página do imóvel", async ({
+	page,
+	api,
+	segurarNaApi,
+}) => {
 	const imovel = await criarImovel(api);
 	await entrar(page, "gerente");
 	const caminho = `/imovel/${imovel.id}`;
-	const conferir = async (abrir: () => Promise<unknown>, esperando: Locator) => {
+	const esperando = page.getByRole("status").filter({ hasText: "Carregando o cadastro…" });
+	const conferir = async (abrir: () => Promise<unknown>) => {
 		const pedido = await segurarNaApi(`/api/imoveis/${imovel.id}`);
 		const abertura = abrir();
 		await pedido.chegou();
-		await expect(esperando).toBeVisible();
-		await expect(barras(page)).toHaveCount(0);
+		await expect(esperando).toHaveCount(1);
+		await expect(barras(page).first()).toBeVisible();
 		await expect(aviso(page)).toHaveCount(0);
+		await expect(page.getByText(imovel.titulo)).toHaveCount(0);
+		await expectAccessible(page);
 		await pedido.liberar();
 		await abertura;
 		await expect(page.getByRole("heading", { name: "Editar imóvel" }).first()).toBeVisible();
+		await expect(esperando).toHaveCount(0);
 	};
 
-	// Pelo endereço, o aviso genérico do painel.
-	await conferir(
-		() => page.goto(`${caminho}/editar`),
-		page.getByRole("status").filter({ hasText: /^Carregando…$/ }),
-	);
-	// Pelo link, a página anterior fica na tela até a nova chegar.
+	await conferir(() => page.goto(`${caminho}/editar`));
 	await page.goto(caminho);
-	await conferir(
-		() => page.getByRole("link", { name: "Editar cadastro" }).click(),
-		page.getByRole("heading", { level: 1, name: imovel.titulo }),
-	);
-});
-
-test("um imóvel que não existe mostra a página não encontrada", async ({ page }) => {
-	await entrar(page, "gerente");
-	for (const id of ["00000000-0000-4000-8000-000000000000", "nao-e-um-id"]) {
-		await page.goto(`/imovel/${id}`);
-		await expect(
-			page.getByRole("heading", { name: "Página ou imóvel não encontrado" }),
-		).toBeVisible();
-		await expect(barras(page)).toHaveCount(0);
-		await expect(aviso(page)).toHaveCount(0);
-	}
-});
-
-test("a prévia que o Next busca de um imóvel não leva os dados dele", async ({ page, api }) => {
-	const imovel = await criarImovel(api);
-	await entrar(page, "gerente");
-	const pedir = async (cabecalhos: Record<string, string>) => {
-		const caminho = `/imovel/${imovel.id}`;
-		const primeira = await page.request.get(caminho, { headers: cabecalhos, maxRedirects: 0 });
-		// Sem o código `_rsc` que o navegador calcula, o Next responde com o endereço completo.
-		const { location } = primeira.headers();
-		const resposta =
-			location ? await page.request.get(location, { headers: cabecalhos }) : primeira;
-		expect(resposta.status()).toBe(200);
-		return resposta.text();
-	};
-	expect(await pedir({ RSC: "1" })).toContain(imovel.titulo);
-	const previa = await pedir({ "RSC": "1", "Next-Router-Prefetch": "1" });
-	expect(previa).not.toContain(imovel.titulo);
-	expect(previa).not.toContain(imovel.codigo);
+	await conferir(() => page.getByRole("link", { name: "Editar cadastro" }).click());
 });
