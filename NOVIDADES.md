@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-28
+
 ### Painel
 
 - O contrato confere CPF, CNPJ e telefone de cada participante, cônjuge e testemunha, e mostra em qual campo está o erro. Em branco continua aceito.
