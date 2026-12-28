@@ -164,3 +164,58 @@ test("contrato não sobrescreve a preferência de repasse do contato", () => {
 	expect(validarContrato({ ...dados, repasse_metodo: "pix" })).not.toHaveProperty("repasse_metodo");
 	expect(validarContrato(dados)).toHaveProperty("pagamento", "boleto");
 });
+
+test("a pendência diz só o que falta de cada pessoa, com o nome do campo no formulário", () => {
+	const dados = locacao("fiador");
+	const [locadora] = dados.locadores;
+	const [locataria] = dados.locatarios;
+	if (!locadora || !locataria) throw new Error("Locação sem participantes.");
+	const empresa = {
+		...pessoa("Empresa Exemplo", ""),
+		tipo_pessoa: "juridica",
+		cnpj: "",
+		representante: "",
+	};
+	const validado = validarContrato({
+		...dados,
+		locadores: [
+			{
+				...locadora,
+				nome: "Dona Exemplo",
+				profissao: "",
+				endereco: "",
+				// O documento usa um só endereço para o casal: o do cônjuge não falta.
+				conjuge: { ...pessoa("Par Exemplo", "99422233399"), cpf: "", endereco: "" },
+			},
+		],
+		locatarios: [{ ...locataria, nome: "", cpf: "", endereco: "" }],
+		fiadores: [empresa],
+	});
+	expect(pendencias(validado)).toEqual([
+		"Complete profissão e endereço de Dona Exemplo.",
+		"Complete CPF de Par Exemplo.",
+		"Complete nome e CPF de inquilino 1.",
+		"Complete CNPJ e representante de Empresa Exemplo.",
+	]);
+});
+
+test("locação externa com garantia aceita pessoa digitada, sem contato; as outras externas não", () => {
+	const dados = locacao("caucao");
+	const externa = {
+		...dados,
+		externo: true,
+		locadores: dados.locadores.map((locador) => ({ ...locador, contato_id: null })),
+		locatarios: dados.locatarios.map((locatario) => ({ ...locatario, contato_id: null })),
+	};
+	expect(validarContrato(externa)).toMatchObject({
+		externo: true,
+		garantia: "caucao",
+		locatarios: [{ contato_id: null, nome: dados.locatarios[0]?.nome }],
+	});
+	expect(campos({ ...externa, garantia: undefined })).toHaveProperty("locatarios");
+	expect(campos({ ...externa, locatarios: [] })).toHaveProperty("locatarios");
+	expect(campos({ ...externa, titulo: "" })).toHaveProperty("titulo");
+	expect(campos({ ...externa, aluguel: "" })).toHaveProperty("aluguel");
+	const semNome = externa.locatarios.map((locatario) => ({ ...locatario, nome: "" }));
+	expect(campos({ ...externa, locatarios: semNome })).toHaveProperty(["locatarios.0.nome"]);
+});

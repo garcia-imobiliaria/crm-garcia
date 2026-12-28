@@ -1,4 +1,4 @@
-import { errosDoContrato, LEASE_INDEXES } from "@crm/shared";
+import { AGREEMENT_PERSON_LABELS, errosDoContrato, LEASE_INDEXES } from "@crm/shared";
 
 import { mascaraTelefone } from "./contato";
 import { ajustarNacionalidade } from "./nacionalidade";
@@ -363,7 +363,8 @@ export function validarLocacao(
 					:	([
 							"nome",
 							"tratamento",
-							...(grupo === "locatarios" ? [] : (["endereco"] as const)),
+							// O documento usa um só endereço para o casal, o do participante.
+							...(grupo === "locatarios" || participante !== pessoa ? [] : (["endereco"] as const)),
 							"cpf",
 							"nacionalidade",
 							"estado_civil",
@@ -372,7 +373,7 @@ export function validarLocacao(
 				for (const campo of externo ? (["nome"] as const) : obrigatorios)
 					if (!participante[campo].trim())
 						erros[`${prefixo}.${campo}`] =
-							`Complete ${campo.replaceAll("_", " ")} de ${participante.nome || "participante"}.`;
+							`Complete ${AGREEMENT_PERSON_LABELS[campo]} de ${participante.nome || "participante"}.`;
 				const numeroDocumento =
 					participante.tipo_pessoa === "juridica" ? participante.cnpj : participante.cpf;
 				const ids = [

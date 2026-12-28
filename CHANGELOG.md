@@ -4,6 +4,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Changed
+
+- Opening a new or saved contract shows an outline of the form while it loads, and the save button says "Carregando o imóvel…" while a chosen property is being read (#267).
+- Contract messages name the fields as the form does, and the pending items say only what is missing, for each person. A spouse's address is no longer asked for: the document uses the couple's (#269).
+- The corretor sees what is still missing to generate the contract. Downloads stay with management, and the screens say so in one way. On a generated contract the attachment box is called "Contrato assinado" (#270).
+
+### Fixed
+
+- An external rental with a guarantee accepts a person typed by hand and registers them as a private contact, like a generated rental (#251).
+- The payment date of a rental is never shown earlier than its first due date (#268).
+
 ## [0.11.0] - 2026-12-28
 
 ### Changed

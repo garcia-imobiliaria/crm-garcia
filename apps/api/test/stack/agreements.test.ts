@@ -1439,6 +1439,30 @@ test("locação externa preserva condições, fiadores e gestão após editar", 
 	).toBe(409);
 });
 
+test("locação externa com garantia cadastra a pessoa digitada como contato privado", async () => {
+	const sessaoCorretor = como("corretor");
+	const { dados, contatos } = await locacao(sessaoCorretor, "Externo digitado QA");
+	const nome = `Inquilina digitada ${faker.string.alphanumeric(8)}`;
+	const digitada = parte({ id: "", nome }, { contato_id: null });
+	const contrato = checked(
+		await sessaoCorretor.post("/api/contratos", {
+			dados: { ...dados, externo: true, locatarios: [digitada] },
+		}),
+		201,
+		agreementWriteResponse,
+	).dados;
+	const id = presente(contrato.dados.locatarios[0]?.contato_id, "contato da inquilina");
+	expect(id).not.toBe(contatos[1].id);
+	const { rows } = await db.query<{ nome: string; privado: boolean }>(
+		"SELECT nome, privado FROM contatos WHERE nome = $1",
+		[nome],
+	);
+	expect(rows).toEqual([{ nome, privado: true }]);
+	const semGarantia = { ...dados, externo: true, garantia: undefined, locatarios: [digitada] };
+	const recusado = await sessaoCorretor.post("/api/contratos", { dados: semGarantia });
+	expect(recusado.status).toBe(400);
+});
+
 test("CPF ou e-mail de outro contato na parte responde 409 com o nome, sem gravar nada", async () => {
 	const gerente = como("gerente");
 	const { dados, contatos } = await locacao(gerente, "Identidade QA");
