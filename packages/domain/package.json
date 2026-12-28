@@ -14,7 +14,7 @@
 		"@xmldom/xmldom": "^0.8.15",
 		"drizzle-orm": "^0.45.4",
 		"jszip": "^3.10.2",
-		"nodemailer": "^10.6.8",
+		"nodemailer": "^11.2.0",
 		"pg": "^8",
 		"zod": "^4"
 	},
