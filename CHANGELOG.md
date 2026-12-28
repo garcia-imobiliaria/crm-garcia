@@ -4,6 +4,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- The corretor learns what was decided: the number on "Minhas solicitações" counts the new decisions, and the lists mark them and show who decided, when and why. Opening a list clears its number (#255).
+
+### Changed
+
+- Refusing an edit or deletion request needs a reason, which the corretor reads (`motivo` in the review, 400 without it). If the property changed after the request, a reason is suggested (#255).
+- Edit and deletion requests look and read the same: "solicitação", tabs, "Aprovada" and "Recusada", and a link to the property (#258, #262).
+- The request screens show their title and an outline while they load (#148).
+
+### Fixed
+
+- Deciding a deletion request disables the buttons, says what was decided and updates the menu number (#257).
+- Deleting a property closes its waiting edit requests as refused, instead of leaving them with an approve button (#259).
+
 ## [0.11.0] - 2026-12-28
 
 ### Changed

@@ -4,6 +4,14 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- O corretor fica sabendo da decisão: o número em **Minhas solicitações** conta as decisões novas, e a lista mostra quem decidiu, quando e o motivo da recusa.
+- Para recusar uma solicitação, a gestão agora escreve o motivo, que o corretor lê.
+- As solicitações de alteração e de exclusão têm a mesma aparência, com as abas **Pendentes**, **Aprovadas**, **Recusadas** e **Todas**. O título abre o imóvel.
+- Depois de aprovar ou recusar, o painel confirma o que foi feito e o número do menu se atualiza na hora.
+- Excluir um imóvel encerra as solicitações de alteração que ainda esperavam por ele.
+
 ## [0.11.0] - 2026-12-28
 
 ### Painel
