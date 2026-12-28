@@ -266,6 +266,7 @@ export default function ContratoEditor({
 		[salvo, setSalvo] = useState(false),
 		[mensagem, setMensagem] = useState(""),
 		[busy, setBusy] = useState(false),
+		[carregandoImovel, setCarregandoImovel] = useState(false),
 		[invalidos, setInvalidos] = useState<Record<string, string>>({}),
 		[datas, setDatas] = useState<Partial<Record<CampoData, string>>>({}),
 		[arquivo, setArquivo] = useState<File | null>(null);
@@ -305,6 +306,7 @@ export default function ContratoEditor({
 		const seq = ++seqImovel.current;
 		mudar("imovel_id", id);
 		setBusy(true);
+		setCarregandoImovel(true);
 		setErro("");
 		try {
 			const resposta = await enviarApi(`/imoveis/${id}`, propertyDetailResponse, { method: "GET" });
@@ -378,7 +380,10 @@ export default function ContratoEditor({
 		} catch (falha) {
 			setErro(mensagemDeErro(falha));
 		} finally {
-			if (seq === seqImovel.current) setBusy(false);
+			if (seq === seqImovel.current) {
+				setBusy(false);
+				setCarregandoImovel(false);
+			}
 		}
 	}
 	function mudarData(campo: CampoData, texto: string) {
@@ -958,7 +963,11 @@ export default function ContratoEditor({
 					<footer className="crm-form-save">
 						<span>Salvar alterações cria uma nova versão do contrato.</span>
 						<button className="crm-primary" disabled={busy} onClick={() => void salvar()}>
-							{busy ? "Processando…" : "Salvar contrato"}
+							{carregandoImovel ?
+								"Carregando o imóvel…"
+							: busy ?
+								"Processando…"
+							:	"Salvar contrato"}
 						</button>
 					</footer>
 				</div>
@@ -970,17 +979,19 @@ export default function ContratoEditor({
 								Configuração padrão →
 							</Link>
 						)}
+						{registro && !externo && pendencias.length > 0 && (
+							<details open>
+								<summary>Pendências para gerar</summary>
+								<ul>
+									{pendencias.map((pendencia, posicao) => (
+										<li key={posicao}>{pendencia}</li>
+									))}
+								</ul>
+							</details>
+						)}
 						{registro && gestor && !externo ?
-							pendencias.length ?
-								<details open>
-									<summary>Pendências para gerar</summary>
-									<ul>
-										{pendencias.map((pendencia, posicao) => (
-											<li key={posicao}>{pendencia}</li>
-										))}
-									</ul>
-								</details>
-							:	<div className="crm-contract-downloads">
+							pendencias.length === 0 && (
+								<div className="crm-contract-downloads">
 									<a
 										className="crm-secondary"
 										href={`/api/contratos/${registro.id}/baixar/docx`}
@@ -997,20 +1008,22 @@ export default function ContratoEditor({
 										Visualizar PDF
 									</Link>
 								</div>
-
+							)
 						:	<p className="crm-muted">
 								{gestor ?
 									externo ?
 										"O arquivo externo será preservado junto aos dados do contrato."
 									:	"Salve o contrato para gerar o Word e o PDF."
-								:	"Downloads disponíveis para Administrador/Gerente."}
+								:	"O download é feito pela gestão."}
 							</p>
 						}
 					</section>
 					<section className="crm-sheet">
-						<h2>Contrato externo</h2>
+						<h2>{externo ? "Contrato externo" : "Contrato assinado"}</h2>
 						<p className="crm-muted">
-							Anexe uma versão concluída fora do CRM. PDF ou Word, até 10 MB.
+							{externo ?
+								"Anexe uma versão concluída fora do CRM. PDF ou Word, até 10 MB."
+							:	"Anexe o contrato já assinado. PDF ou Word, até 10 MB."}
 						</p>
 						<label className="crm-secondary crm-file-button">
 							{externo ? "Selecionar contrato (PDF ou Word)" : "Selecionar arquivo"}

@@ -5,6 +5,7 @@ import {
 	diasRestantes,
 	mesesRestantes,
 	pagamentoNoMes,
+	pagamentoNoPainel,
 	resumoMensal,
 } from "../lib/contratos-painel";
 
@@ -144,4 +145,23 @@ test("o arquivo de uma versão anterior só aparece quando a atual não tem o se
 	expect(arquivoDeOutraVersao({ versao: 2, documentos, dados })).toBeUndefined();
 	expect(arquivoDeOutraVersao({ versao: 1, documentos: [], dados })).toBeUndefined();
 	expect(arquivoDeOutraVersao({ versao: 3, documentos, dados: { externo: true } })).toBeUndefined();
+});
+
+test("o pagamento mostrado nunca é anterior ao primeiro vencimento", () => {
+	const contrato = {
+		inicio: "2027-01-01",
+		fim: "2027-12-31",
+		valor: "1800",
+		modalidade: "locacao",
+		gestao: { vencimento: "2027-02-10", dia_pagamento: 10 },
+	};
+	expect(pagamentoNoPainel(contrato, "2026-12")).toBe("2027-02-10");
+	expect(pagamentoNoPainel(contrato, "2027-02")).toBe("2027-02-10");
+	expect(pagamentoNoPainel(contrato, "2027-05")).toBe("2027-05-10");
+	// Sem o vencimento gravado, vale um mês depois do início.
+	expect(pagamentoNoPainel({ ...contrato, gestao: { dia_pagamento: 5 } }, "2026-12")).toBe(
+		"2027-02-05",
+	);
+	expect(pagamentoNoPainel({ ...contrato, gestao: {} }, "2027-03")).toBe("2027-03-01");
+	expect(pagamentoNoPainel({ ...contrato, inicio: "", gestao: {} }, "2027-03")).toBe("");
 });

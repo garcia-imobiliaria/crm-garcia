@@ -124,6 +124,23 @@ export function pagamentoNoMes(dia: number, mes: string): string {
 }
 
 /**
+ * Payment date the panel shows for a rental: the one in the requested month, or the first due date
+ * while that month comes before it.
+ *
+ * @param contrato - Contract of the list.
+ * @param mes - Month (`AAAA-MM`).
+ *
+ * @returns The date (`AAAA-MM-DD`), or an empty string when it is not known.
+ */
+export function pagamentoNoPainel(contrato: Previsao, mes: string): string {
+	const gravado = contrato.gestao?.vencimento || somarMeses(contrato.inicio, 1);
+	const dia = contrato.gestao?.dia_pagamento ?? Number(gravado.slice(8, 10));
+	const primeiro = contrato.gestao?.vencimento || pagamentoNoMes(dia, gravado.slice(0, 7));
+	const doMes = pagamentoNoMes(dia, mes);
+	return doMes && doMes < primeiro ? primeiro : doMes;
+}
+
+/**
  * Administration amount in reais; negotiated amounts take precedence over the reference rate.
  *
  * @param contrato - Contract being summarized.
