@@ -14,7 +14,7 @@ import { failureEnvelope, paginatedEnvelope, successEnvelope } from "./envelope"
 import { featureRecord, photoRecord, propertyRecord } from "./properties";
 import { propertyFile } from "./property-file";
 import { geocodingResult } from "./public";
-import { deletionRequestRecord, editRequestRecord } from "./requests";
+import { deletionRequestRecord, editRequestRecord, requestCounts } from "./requests";
 import { createdUser, userRecord } from "./users";
 
 /**
@@ -86,6 +86,12 @@ export const editRequestListResponse = paginatedEnvelope(editRequestRecord);
 
 /** Paginated list of deletion requests. */
 export const deletionRequestListResponse = paginatedEnvelope(deletionRequestRecord);
+
+/** `GET /api/solicitacoes/contagens`. */
+export const requestCountsResponse = successEnvelope(requestCounts);
+
+/** `POST /api/solicitacoes-edicao/vistas` and `POST /api/solicitacoes-exclusao/vistas`: how many decisions became seen. */
+export const seenResponse = successEnvelope(z.object({ vistas: z.number().int().nonnegative() }));
 
 /** Paginated list of archive events, summarized for the list view. */
 export const archiveListResponse = paginatedEnvelope(archiveListItem);

@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 
 import {
+	createdIdResponse,
 	editRequestListResponse,
 	failureEnvelope,
 	propertyWriteResponse,
@@ -11,6 +12,9 @@ import { checked, faker, presente, rawItems } from "@crm/testing";
 import { como, ficha, idDe, novoImovel } from "../support/stack";
 
 import type { StackResponse } from "@crm/testing";
+
+/** Reason the reviewer gives in every refusal of this file. */
+const MOTIVO = "Falta a autorização do proprietário.";
 
 /**
  * Checks that an edit became a pending request (202) and returns it.
@@ -36,7 +40,10 @@ function pendente(resposta: StackResponse) {
  * @returns The response.
  */
 function revisar(perfil: Parameters<typeof como>[0], id: string, decisao: "aprovar" | "negar") {
-	return como(perfil).post(`/api/solicitacoes-edicao/${id}/revisao`, { decisao });
+	return como(perfil).post(`/api/solicitacoes-edicao/${id}/revisao`, {
+		decisao,
+		...(decisao === "negar" ? { motivo: MOTIVO } : {}),
+	});
 }
 
 test("edições de terceiros aguardam aprovação; decisão única e recusa preserva cadastro", async () => {
@@ -75,16 +82,89 @@ test("edições de terceiros aguardam aprovação; decisão única e recusa pres
 	).toBe(true);
 });
 
-test("aprovação detecta alterações concorrentes e permite resolver pedido de imóvel excluído", async () => {
+test("aprovação detecta alterações concorrentes e permite recusar o pedido", async () => {
 	const imovel = await novoImovel("gerente", { visivel_corretores: true, finalidade: "venda" });
 	const url = `/api/imoveis/${imovel.id}`;
 	const pedido = pendente(await como("corretor").put(url, { valor_venda: 300000 }));
 	checked(await como("gerente").put(url, { valor_venda: 310000 }), 200, propertyWriteResponse);
 	expect((await revisar("gerente", pedido.solicitacao_id, "aprovar")).status).toBe(409);
 	expect(Number((await ficha("gerente", imovel.id)).valor_venda)).toBe(310000);
-	expect((await como("gerente").delete(url)).status).toBe(204);
-	expect((await revisar("gerente", pedido.solicitacao_id, "aprovar")).status).toBe(409);
 	checked(await revisar("gerente", pedido.solicitacao_id, "negar"), 200, reviewResponse);
+});
+
+test("excluir o imóvel recusa os pedidos de edição pendentes, em nome de quem excluiu", async () => {
+	const diretos = await novoImovel("gerente", { visivel_corretores: true });
+	const direto = pendente(
+		await como("corretor").put(`/api/imoveis/${diretos.id}`, { titulo: "Pedido que sobra" }),
+	);
+	expect((await como("gerente").delete(`/api/imoveis/${diretos.id}`)).status).toBe(204);
+	expect((await revisar("administrador", direto.solicitacao_id, "aprovar")).status).toBe(409);
+
+	const aprovados = await novoImovel("gerente", { visivel_corretores: true });
+	const outro = pendente(
+		await como("corretor").put(`/api/imoveis/${aprovados.id}`, { titulo: "Outro que sobra" }),
+	);
+	const exclusao = checked(
+		await como("corretor").post(`/api/imoveis/${aprovados.id}/solicitacoes-exclusao`, {}),
+		201,
+		createdIdResponse,
+	).dados.id;
+	checked(
+		await como("administrador").post(`/api/solicitacoes-exclusao/${exclusao}/revisao`, {
+			decisao: "aprovar",
+		}),
+		200,
+		reviewResponse,
+	);
+
+	const recusadas = checked(
+		await como("corretor").get("/api/solicitacoes-edicao?status=negada"),
+		200,
+		editRequestListResponse,
+	).dados;
+	for (const [id, perfil] of [
+		[direto.solicitacao_id, "gerente"],
+		[outro.solicitacao_id, "administrador"],
+	] as const)
+		expect(recusadas.find((solicitacao) => solicitacao.id === id)).toMatchObject({
+			status: "negada",
+			imovel_id: null,
+			motivo_recusa: "O imóvel foi excluído.",
+			revisado_por: await idDe(perfil),
+			visto_em: null,
+		});
+});
+
+test("recusar pede o motivo, que o corretor lê; aprovar não o aceita nem o guarda", async () => {
+	const imovel = await novoImovel("gerente", { visivel_corretores: true });
+	const url = `/api/imoveis/${imovel.id}`;
+	const pedido = pendente(await como("corretor").put(url, { titulo: "Sem autorização" }));
+	const rota = `/api/solicitacoes-edicao/${pedido.solicitacao_id}/revisao`;
+	for (const motivo of [undefined, "", "   ", 7, "x".repeat(2001)])
+		checked(await como("gerente").post(rota, { decisao: "negar", motivo }), 400, failureEnvelope);
+	checked(
+		await como("gerente").post(rota, { decisao: "negar", motivo: `  ${MOTIVO}\n` }),
+		200,
+		reviewResponse,
+	);
+	const aprovado = pendente(await como("corretor").put(url, { titulo: "Com autorização" }));
+	checked(
+		await como("gerente").post(`/api/solicitacoes-edicao/${aprovado.solicitacao_id}/revisao`, {
+			decisao: "aprovar",
+			motivo: "Ignorado",
+		}),
+		200,
+		reviewResponse,
+	);
+	const lista = checked(
+		await como("corretor").get("/api/solicitacoes-edicao?status=todos"),
+		200,
+		editRequestListResponse,
+	).dados;
+	const motivoDe = (id: string) =>
+		lista.find((solicitacao) => solicitacao.id === id)?.motivo_recusa;
+	expect(motivoDe(pedido.solicitacao_id)).toBe(MOTIVO);
+	expect(motivoDe(aprovado.solicitacao_id)).toBeNull();
 });
 
 test("pedido de campo complementar não expõe dados privados no snapshot e aprova sem apagá-los", async () => {
@@ -137,4 +217,48 @@ test("revisão e lista de pedidos de edição: filtros inválidos, pedido inexis
 			400,
 			failureEnvelope,
 		);
+});
+
+test("duas decisões ao mesmo tempo: só uma vale, e o motivo é o dela", async () => {
+	const imovel = await novoImovel("gerente", { visivel_corretores: true });
+	const pedido = pendente(
+		await como("corretor").put(`/api/imoveis/${imovel.id}`, { titulo: "Disputado" }),
+	);
+	const rota = `/api/solicitacoes-edicao/${pedido.solicitacao_id}/revisao`;
+	const perfis = ["gerente", "administrador"] as const;
+	const respostas = await Promise.all(
+		perfis.map((perfil) =>
+			como(perfil).post(rota, { decisao: "negar", motivo: `Motivo de ${perfil}` }),
+		),
+	);
+	expect(respostas.map((resposta) => resposta.status).sort()).toEqual([200, 409]);
+	const vencedor = perfis.find((_, posicao) => respostas[posicao]?.status === 200);
+	const recusada = checked(
+		await como("corretor").get("/api/solicitacoes-edicao?status=negada"),
+		200,
+		editRequestListResponse,
+	).dados.find((solicitacao) => solicitacao.id === pedido.solicitacao_id);
+	expect(recusada).toMatchObject({
+		motivo_recusa: `Motivo de ${String(vencedor)}`,
+		revisado_por: await idDe(presente(vencedor, "quem decidiu")),
+	});
+});
+
+test("excluir o imóvel enquanto alguém aprova a edição: a exclusão vale e nada fica pendente", async () => {
+	const imovel = await novoImovel("gerente", { visivel_corretores: true });
+	const pedido = pendente(
+		await como("corretor").put(`/api/imoveis/${imovel.id}`, { titulo: "Na corrida" }),
+	);
+	const [exclusao, aprovacao] = await Promise.all([
+		como("gerente").delete(`/api/imoveis/${imovel.id}`),
+		revisar("administrador", pedido.solicitacao_id, "aprovar"),
+	]);
+	expect(exclusao.status).toBe(204);
+	expect([200, 409]).toContain(aprovacao.status);
+	const final = checked(
+		await como("corretor").get("/api/solicitacoes-edicao?status=todos"),
+		200,
+		editRequestListResponse,
+	).dados.find((solicitacao) => solicitacao.id === pedido.solicitacao_id);
+	expect(final?.status).toBe(aprovacao.status === 200 ? "aprovada" : "negada");
 });

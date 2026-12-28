@@ -62,22 +62,30 @@ test("excluir o imóvel direto aprova o pedido pendente, que não pode mais ser 
 	await imoveis.removerImovel(gerente, imovel.id);
 
 	expect(await statusDoPedido(corretor, pedido.id)).toBe("aprovada");
-	await expect(solicitacoes.revisarExclusao(gerente, pedido.id, "negar")).rejects.toSatisfy(
-		erroCom(409),
-	);
+	await expect(
+		solicitacoes.revisarExclusao(gerente, pedido.id, {
+			decisao: "negar",
+			motivo: "O imóvel continua disponível.",
+		}),
+	).rejects.toSatisfy(erroCom(409));
 	await expect(imoveis.fichaDoImovel(gerente, imovel.id)).rejects.toSatisfy(erroCom(404));
 });
 
 test("pedido negado mantém o imóvel, e um novo pedido aprovado o exclui", async () => {
 	const { gerente, corretor, imovel, pedido } = await imovelComPedido();
 
-	expect(await solicitacoes.revisarExclusao(gerente, pedido.id, "negar")).toEqual({
+	expect(
+		await solicitacoes.revisarExclusao(gerente, pedido.id, {
+			decisao: "negar",
+			motivo: "O imóvel continua disponível.",
+		}),
+	).toEqual({
 		status: "negada",
 	});
 	expect((await imoveis.fichaDoImovel(gerente, imovel.id)).id).toBe(imovel.id);
 
 	const novo = await solicitacoes.solicitarExclusao(corretor, imovel.id, {});
-	expect(await solicitacoes.revisarExclusao(gerente, novo.id, "aprovar")).toEqual({
+	expect(await solicitacoes.revisarExclusao(gerente, novo.id, { decisao: "aprovar" })).toEqual({
 		status: "aprovada",
 	});
 	await expect(imoveis.fichaDoImovel(gerente, imovel.id)).rejects.toSatisfy(erroCom(404));
@@ -86,7 +94,10 @@ test("pedido negado mantém o imóvel, e um novo pedido aprovado o exclui", asyn
 
 test("dois pedidos ao mesmo tempo para o mesmo imóvel: um é registrado, o outro recusado", async () => {
 	const { gerente, corretor, imovel, pedido } = await imovelComPedido();
-	await solicitacoes.revisarExclusao(gerente, pedido.id, "negar");
+	await solicitacoes.revisarExclusao(gerente, pedido.id, {
+		decisao: "negar",
+		motivo: "O imóvel continua disponível.",
+	});
 
 	const resultados = await Promise.allSettled([
 		solicitacoes.solicitarExclusao(corretor, imovel.id, {}),
@@ -103,9 +114,9 @@ test("imóvel com contrato não é excluído direto nem por pedido aprovado, e o
 	await novoContrato(gerente, imovel.id);
 
 	await expect(imoveis.removerImovel(gerente, imovel.id)).rejects.toSatisfy(erroCom(409));
-	await expect(solicitacoes.revisarExclusao(gerente, pedido.id, "aprovar")).rejects.toSatisfy(
-		erroCom(409),
-	);
+	await expect(
+		solicitacoes.revisarExclusao(gerente, pedido.id, { decisao: "aprovar" }),
+	).rejects.toSatisfy(erroCom(409));
 
 	expect(await statusDoPedido(corretor, pedido.id)).toBe("pendente");
 	expect((await imoveis.fichaDoImovel(gerente, imovel.id)).id).toBe(imovel.id);

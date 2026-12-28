@@ -642,7 +642,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 			await chamar(`/api/solicitacoes-exclusao/${idPedido}/revisao`, {
 				cookie: cookies.gerente,
 				method: "POST",
-				body: { decisao: "negar" },
+				body: { decisao: "negar", motivo: "Falta documento." },
 			})
 		).status,
 		200,
