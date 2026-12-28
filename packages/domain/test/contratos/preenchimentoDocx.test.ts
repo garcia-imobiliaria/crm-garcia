@@ -68,7 +68,7 @@ test("locação preenchida: qualificação, valores em negrito, assinaturas e na
 	expect(texto).not.toMatch(/NOME COMPLETO|CPF xxx|sigla rg|valor por extenso/);
 	// Assinaturas: locatária e fiadora com documento, testemunhas em branco.
 	expect(paragrafos).toContain("Pessoa B (Locatária)");
-	expect(paragrafos).toContain("CPF: 992.222.333-44");
+	expect(paragrafos).toContain("CPF: 992.222.333-36");
 	expect(paragrafos).toContain("Pessoa C (Fiadora)");
 	expect(paragrafos.filter((paragrafo) => paragrafo === " (Testemunha)")).toHaveLength(2);
 	expect(paragrafos).toContain("João Pessoa, 20 de maio de 2026.");

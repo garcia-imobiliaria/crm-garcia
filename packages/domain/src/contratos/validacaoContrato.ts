@@ -2,9 +2,11 @@ import {
 	AGREEMENT_KINDS,
 	AGREEMENT_PARTIES_MAX,
 	AGREEMENT_SIGNING_CITY,
+	errosDoContrato,
 	LEASE_GUARANTEES,
 	LEASE_INDEXES,
 	LEASE_PAYMENTS,
+	numerosACorrigir,
 	SALE_FIELDS,
 } from "@crm/shared";
 
@@ -624,14 +626,37 @@ export function validarContrato(corpo: unknown): AgreementData {
 }
 
 /**
- * O que ainda impede gerar o Word e o PDF de uma locação. Venda e externos são validados por
- * completo ao salvar.
+ * Recusa CPF, CNPJ e telefone novos ou alterados que não passam na conferência, no campo de cada
+ * pessoa. O que a versão atual já tinha é aceito.
  *
- * @param dados - Dados da versão.
+ * @param dados - Dados validados.
+ * @param gravados - Dados da versão atual, ao editar.
+ */
+export function conferirNumeros(dados: AgreementData, gravados?: AgreementData) {
+	recusar(errosDoContrato(dados, gravados));
+}
+
+/**
+ * O que ainda impede gerar o Word e o PDF da versão atual: o que falta e os CPFs e CNPJs errados de
+ * contratos salvos antes da conferência. O documento de um contrato externo não é gerado.
+ *
+ * @param dados - Dados da versão atual.
  *
  * @returns As pendências, vazio quando pronto.
  */
 export function pendencias(dados: AgreementData): string[] {
+	return dados.externo ? [] : [...faltasParaGerar(dados), ...numerosACorrigir(dados)];
+}
+
+/**
+ * Os dados que faltam para gerar o Word e o PDF de uma locação. Venda e externos são validados por
+ * completo ao salvar.
+ *
+ * @param dados - Dados da versão.
+ *
+ * @returns O que falta, vazio quando completo.
+ */
+export function faltasParaGerar(dados: AgreementData): string[] {
 	if (dados.externo || dados.modalidade !== "locacao") return [];
 	const faltas: string[] = [];
 	for (const [campo, rotulo] of [

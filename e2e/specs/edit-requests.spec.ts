@@ -74,3 +74,52 @@ test("o gerente recusa um pedido e o cadastro permanece", async ({ page, api }) 
 	).dados;
 	expect(depois.titulo).toBe(imovel.titulo);
 });
+
+test("o pedido mostra cada campo com o nome e o valor do formulário, para a gestão e para quem pediu", async ({
+	page,
+	api,
+}) => {
+	const gerente = await api.como("gerente");
+	const titulo = `Casa legível ${faker.string.alpha({ length: 6 })}`;
+	const imovel = checked(
+		await gerente.post(
+			"/api/imoveis",
+			buildProperty({
+				titulo,
+				tipo_imovel: "casa",
+				finalidade: "venda",
+				situacao: "pronto",
+				visivel_corretores: true,
+				caracteristicas: [],
+				dados_complementares: { varandas: 1 },
+			}),
+		),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	const corretor = await api.como("corretor");
+	const pedido = await corretor.put(`/api/imoveis/${imovel.id}`, {
+		situacao: "em_construcao",
+		caracteristicas: ["piscina_privativa"],
+		dados_complementares: { varandas: 2, aceita_permuta: true },
+	});
+	expect(pedido.status).toBe(202);
+
+	const conferir = async () => {
+		const cartao = page.getByRole("article").filter({ hasText: titulo });
+		const linha = (rotulo: string) =>
+			cartao.locator(".crm-change").filter({ has: page.getByText(rotulo, { exact: true }) });
+		await expect(linha("Etapa da construção")).toContainText(/Pronto.*Em construção/s);
+		await expect(linha("Varandas")).toContainText(/1.*2/s);
+		await expect(linha("Aceita permuta")).toContainText("Sim");
+		await expect(linha("Características")).toContainText(/RETIRAR.*Nada.*INCLUIR.*Piscina/s);
+		await expect(cartao).not.toContainText(/object Object|em_construcao|dados complementares/);
+	};
+	await entrar(page, "gerente");
+	await page.goto("/solicitacoes-edicao");
+	await conferir();
+	await sair(page);
+	await entrar(page, "corretor");
+	await page.goto("/solicitacoes-edicao");
+	await conferir();
+});

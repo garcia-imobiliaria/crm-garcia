@@ -2,11 +2,11 @@
 
 CONTRATO DE LOCAÇÃO RESIDENCIAL, COM FIADOR
 CLÁUSULA PRIMEIRA: IDENTIFICAÇÃO DAS PARTES CONTRATANTES
-I – LOCADORA: Golden locadora, brasileira, casada, professora, inscrita no RG nº 1200001 SSP/PB e CPF nº 710.000.000-01, e seu cônjuge Golden cônjuge, brasileira, casado, engenheiro, inscrito no RG nº 1200002 SSP/PB e CPF nº 710.000.000-02.
+I – LOCADORA: Golden locadora, brasileira, casada, professora, inscrita no RG nº 1200001 SSP/PB e CPF nº 710.000.001-76, e seu cônjuge Golden cônjuge, brasileira, casado, engenheiro, inscrito no RG nº 1200002 SSP/PB e CPF nº 710.000.002-57.
 Representados por sua administradora:
 II – ADMINISTRADORA: Garcia Negócios Imobiliários Ltda., inscrita no CNPJ sob nº: 09.193.509/0001-72, e no CRECI/PB: 007-J, telefone de contato (83)3226-4440/(83) 99896-5113 WhatsApp e e-mail: garcia@garciaimoveis.com.br, situada à Av. Sen. Ruy Carneiro, nº 692, bairro Manaíra, cidade de João Pessoa, Estado da Paraíba, CEP: 58039-180.
-III – LOCATÁRIA: Golden locatária, brasileira, inscrita no CNPJ nº 11222333000181; representada por Golden representante, CPF 710.000.000-03, telefone para contato (83) 3222-0001, e-mail: empresa.golden@example.com.
-IV – FIADORA: Golden fiadora, brasileira, solteira, professora, inscrita no RG nº 1200004 SSP/PB e CPF nº 710.000.000-04, residente e domiciliada à Rua das Referências, 10, Manaíra, João Pessoa/PB, telefone para contato (83) 98004-0004, e-mail: golden04@example.com.
+III – LOCATÁRIA: Golden locatária, brasileira, inscrita no CNPJ nº 11222333000181; representada por Golden representante, CPF 710.000.003-38, telefone para contato (83) 3222-0001, e-mail: empresa.golden@example.com.
+IV – FIADORA: Golden fiadora, brasileira, solteira, professora, inscrita no RG nº 1200004 SSP/PB e CPF nº 710.000.004-19, residente e domiciliada à Rua das Referências, 10, Manaíra, João Pessoa/PB, telefone para contato (83) 98004-0004, e-mail: golden04@example.com.
 CLÁUSULA SEGUNDA: DO OBJETO DO CONTRATO
 O presente contrato tem como OBJETO o imóvel de propriedade da LOCADORA, situado à:
 Endereço do Imóvel: Rua Golden, 100, Apto 201, Tambaú, João Pessoa/PB. Apartamento com dois quartos e uma vaga
@@ -103,7 +103,7 @@ CNPJ: 11222333000181
 
 
 Golden fiadora (Fiadora)
-CPF: 710.000.000-04
+CPF: 710.000.004-19
 
 
 
@@ -113,11 +113,11 @@ Testemunhas:
 
 
 Golden testemunha um (Testemunha)
-CPF: 710.000.000-05
+CPF: 710.000.005-08
 
 
 Golden testemunha dois (Testemunha)
-CPF: 710.000.000-06
+CPF: 710.000.006-80
 
 ===== word/footer1.xml
 49530076200Av. Sen. Ruy Carneiro, 692 - Manaíra, João Pessoa - PB, 58039-180 / Fone: (83) 3226-4440 / WhatsApp: (83) 99896-5113 / Site: www.garciaimoveis.com.br 

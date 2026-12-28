@@ -659,7 +659,9 @@ test("características da vistoria editam só o inventário e preservam o imóve
 	await page.getByRole("combobox", { name: /Garantia/ }).selectOption("seguro");
 	await page.getByLabel("Condomínio", { exact: true }).fill("0");
 	await page.getByRole("button", { name: "Salvar contrato", exact: true }).click();
-	await expect(page).toHaveURL(/\/contratos\?modalidade=locacao$/);
+	await expect(page).toHaveURL(
+		new RegExp(`/contratos\\?modalidade=locacao&contrato=${contrato.id}&salvo=1$`),
+	);
 	const atualizado = checked(
 		await sessaoGerente.get(`/api/contratos/${contrato.id}`),
 		200,
@@ -745,7 +747,9 @@ test("edição mantém seleção, negocia administração e anexa/exclui com con
 		.fill("Rua QA, 123, João Pessoa");
 	await page.getByRole("textbox", { name: "Condomínio", exact: true }).fill("0");
 	await page.getByRole("button", { name: "Salvar contrato", exact: true }).click();
-	await expect(page).toHaveURL(/contratos\?modalidade=locacao$/);
+	await expect(page).toHaveURL(
+		new RegExp(`/contratos\\?modalidade=locacao&contrato=${contrato.id}&salvo=1$`),
+	);
 	const salvo = checked(
 		await gerente.get(`/api/contratos/${contrato.id}`),
 		200,

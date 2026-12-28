@@ -9,6 +9,9 @@ export interface DetalhesErro {
 	/** Contato que já tem o identificador recusado; só para quem pode vê-lo. */
 	contatoExistente?: { id: string; nome: string };
 
+	/** Contrato que já ocupa o imóvel; só para quem pode vê-lo. */
+	contratoExistente?: { id: string; titulo: string };
+
 	/** Erro original. */
 	cause?: unknown;
 }
@@ -27,6 +30,9 @@ export class ErroDominio extends Error {
 	/** Contato que já tem o identificador recusado. */
 	readonly contatoExistente?: { id: string; nome: string };
 
+	/** Contrato que já ocupa o imóvel. */
+	readonly contratoExistente?: { id: string; titulo: string };
+
 	/**
 	 * @param message - Mensagem para a pessoa.
 	 * @param status - Status HTTP da resposta.
@@ -41,6 +47,7 @@ export class ErroDominio extends Error {
 		this.campos = detalhes.campos;
 		this.erros = detalhes.erros;
 		this.contatoExistente = detalhes.contatoExistente;
+		this.contratoExistente = detalhes.contratoExistente;
 	}
 }
 

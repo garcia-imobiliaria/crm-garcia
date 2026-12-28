@@ -10,6 +10,9 @@ export interface FalhaGaleria {
 
 	/** Foto cujo título não foi salvo; salvá-lo depois tira esta falha da tela. */
 	tituloDe?: string;
+
+	/** A posição digitada não foi salva; salvar outra depois tira esta falha da tela. */
+	daPosicao?: boolean;
 }
 
 /**

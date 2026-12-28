@@ -3,11 +3,11 @@
 CONTRATO PARTICULAR DE PROMESSA DE COMPRA E VENDA DE IMÓVEL RESIDENCIAL URBANO
 Pelo presente instrumento particular, de um lado:
 PROMITENTES VENDEDORES:
-Golden vendedora, brasileira, solteira, professora, inscrita no RG nº 1200007 SSP/PB e CPF nº 710.000.000-07, residente e domiciliada à Rua das Referências, 10, Manaíra, João Pessoa/PB, telefone para contato (83) 98007-0007, e-mail: golden07@example.com
+Golden vendedora, brasileira, solteira, professora, inscrita no RG nº 1200007 SSP/PB e CPF nº 710.000.007-61, residente e domiciliada à Rua das Referências, 10, Manaíra, João Pessoa/PB, telefone para contato (83) 98007-0007, e-mail: golden07@example.com
 E de outro lado:
-Golden compradora, brasileira, solteiro, professora, inscrito no RG nº 1200008 SSP/PB e CPF nº 710.000.000-08, residente e domiciliado à Rua das Referências, 10, Manaíra, João Pessoa/PB, telefone para contato (83) 98008-0008, e-mail: golden08@example.com
+Golden compradora, brasileira, solteiro, professora, inscrito no RG nº 1200008 SSP/PB e CPF nº 710.000.008-42, residente e domiciliado à Rua das Referências, 10, Manaíra, João Pessoa/PB, telefone para contato (83) 98008-0008, e-mail: golden08@example.com
 Por este instrumento e na melhor forma de direito, as partes supra qualificadas têm entre si justo e acertado o presente Contrato Particular com Promessa de Compra e Venda de Imóvel, o qual reger-se-á pelas seguintes cláusulas e condições:
-CLÁUSULA PRIMEIRA – Os PROMITENTES VENDEDORES, os herdeiros de Golden falecido, CPF 710.000.000-09, que à título de propriedade e aquisição legal são senhores e legítimos proprietários, em plena posse, do imóvel objeto deste Instrumento a seguir descrito e caracterizado:
+CLÁUSULA PRIMEIRA – Os PROMITENTES VENDEDORES, os herdeiros de Golden falecido, CPF 710.000.009-23, que à título de propriedade e aquisição legal são senhores e legítimos proprietários, em plena posse, do imóvel objeto deste Instrumento a seguir descrito e caracterizado:
 IMÓVEL: Rua Golden, 100, Apto 201, matrícula 98765 do 1º Registro
 CLÁUSULA SEGUNDA – Pelo presente instrumento e na melhor forma de direito, os PROMITENTES VENDEDORES prometem vender e o PROMITENTE COMPRADOR, por sua vez, promete comprar o imóvel acima descrito e caracterizado pelo preço certo e ajustado de R$ 350.000,00 (trezentos e cinquenta mil reais), a ser pago da seguinte forma:
 a) A título de sinal e princípio de pagamento, os PROMITENTES COMPRADORES se comprometem a pagar, neste ato, a importância de R$ 70.000,00 (setenta mil reais), assim distribuída:
@@ -16,7 +16,7 @@ Golden vendedora — 100% — R$ 52.500,00 (cinquenta e dois mil e quinhentos re
 b) Por mera liberalidade e em razão de celeridade na presente transação, o valor integral da comissão de corretagem R$ 17.500,00 (dezessete mil e quinhentos reais)  será pago, neste ato, exclusivamente pelo PROMITENTE VENDEDOR diretamente à GARCIA NEGÓCIOS IMOBILIÁRIOS LTDA, permanecendo inalterada a responsabilidade de cada parte pela sua respectiva quota-parte, nada mais podendo ser exigido a esse título.
 c) Os pagamentos destinados aos herdeiros serão realizados mediante espécie, depósito ou transferência bancária nas respectivas contas informadas pelas partes:
 Golden vendedora — Banco Golden, agência 0001, conta 12345-6
-e) O valor de R$ 280.000,00 (duzentos e oitenta mil reais)  será pago pelo PROMITENTE COMPRADOR no ato da assinatura da escritura definitiva de venda e compra, em moeda corrente nacional, cuja escritura dependerá da conclusão do inventário do espólio de Golden falecido, CPF 710.000.000-09, que irá se processar por via extrajudicial.
+e) O valor de R$ 280.000,00 (duzentos e oitenta mil reais)  será pago pelo PROMITENTE COMPRADOR no ato da assinatura da escritura definitiva de venda e compra, em moeda corrente nacional, cuja escritura dependerá da conclusão do inventário do espólio de Golden falecido, CPF 710.000.009-23, que irá se processar por via extrajudicial.
 f) O processamento e a concretização do referido inventário ficarão a cargo e sob responsabilidade dos PROMITENTES VENDEDORES, inclusive pelo pagamento de todas as despesas referentes aos emolumentos da escritura de inventário, registro imobiliário, recolhimento de ITCD, impostos, taxas, certidões negativas e demais despesas correlatas. O prazo convencionado para a finalização deste inventário é de 180 (cento e oitenta) dias.
 g) O valor remanescente (determinado na CLÁUSULA SEGUNDA, alínea e), a ser pago na assinatura da Escritura definitiva,  segue a seguinte discriminação:
    
@@ -38,7 +38,7 @@ João Pessoa, 03/11/2026 (três de novembro de dois mil e vinte e seis)
 
 
 Golden vendedora (Vendedora)
-CPF: 710.000.000-07
+CPF: 710.000.007-61
 
 
 
@@ -46,7 +46,7 @@ CPF: 710.000.000-07
 
 
 Golden compradora (Comprador)
-CPF: 710.000.000-08
+CPF: 710.000.008-42
 
 
 

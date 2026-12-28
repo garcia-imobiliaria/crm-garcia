@@ -22,7 +22,7 @@ Estado civil: casada
 Profissão: professora
 Endereço: Rua das Referências, 10, Manaíra, João Pessoa/PB
 Telefone: (83) 98001-0001
-CPF: 710.000.000-01; CPF: 710.000.000-02
+CPF: 710.000.001-76; CPF: 710.000.002-57
 
 III - IMÓVEL OBJETO DA LOCAÇÃO:
 
@@ -91,19 +91,19 @@ CNPJ: 09.193.509/0001-72
 
 
 Golden locadora (locadora)
-CPF: 710.000.000-01
+CPF: 710.000.001-76
 
 Golden cônjuge (Cônjuge)
-CPF: 710.000.000-02
+CPF: 710.000.002-57
 Testemunhas:
 
 
 
 Golden testemunha um (Testemunha)
-CPF: 71000000005
+CPF: 71000000508
 
 Golden testemunha dois (Testemunha)
-CPF: 71000000006
+CPF: 71000000680
 
 ===== word/footer1.xml
  

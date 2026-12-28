@@ -8,6 +8,7 @@ import { agreementSettingsResponse, LEASE_INDEXES } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
 import { indiceEscolhido } from "@/lib/contrato";
+import { useAvisoDeSaida } from "@/lib/saida";
 
 import ExplicacaoIndice from "./ExplicacaoIndice";
 import { mensagemDeErro } from "./tipos";
@@ -51,7 +52,9 @@ export default function ConfiguracaoContrato({
 		[versao, setVersao] = useState(inicial.versao),
 		[erro, setErro] = useState(""),
 		[mensagem, setMensagem] = useState(""),
+		[salvo, setSalvo] = useState(false),
 		[busy, setBusy] = useState(false);
+	useAvisoDeSaida(!salvo && JSON.stringify(dados) !== JSON.stringify(inicial.dados));
 	const voltar = `/contratos${modalidade && ["venda", "locacao", "temporada"].includes(modalidade) ? `?modalidade=${modalidade}` : ""}`;
 	async function salvar() {
 		setBusy(true);
@@ -63,11 +66,12 @@ export default function ConfiguracaoContrato({
 			});
 			if (resposta) setVersao(resposta.dados.versao);
 			setMensagem("Configuração salva. Os contratos existentes mantêm os padrões de suas versões.");
+			// O botão segue desativado até a página trocar.
+			setSalvo(true);
 			router.push(voltar);
 			router.refresh();
 		} catch (falha) {
 			setErro(mensagemDeErro(falha));
-		} finally {
 			setBusy(false);
 		}
 	}

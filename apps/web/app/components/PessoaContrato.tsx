@@ -6,7 +6,13 @@ import { contactDetailResponse, contactSpouseResponse } from "@crm/shared";
 
 import { enviarApi } from "@/lib/api-client";
 import { mascaraTelefone } from "@/lib/contato";
-import { ESTADOS_CIVIS, mascaraCPF, pessoaDoContato, pessoaVazia } from "@/lib/contrato";
+import {
+	estadoCivilValor,
+	ESTADOS_CIVIS,
+	mascaraCPF,
+	pessoaDoContato,
+	pessoaVazia,
+} from "@/lib/contrato";
 import { ajustarNacionalidade } from "@/lib/nacionalidade";
 
 import NacionalidadeCampo from "./NacionalidadeCampo";
@@ -236,10 +242,13 @@ export default function PessoaContrato({
 							{campo === "estado_civil" ?
 								<select
 									aria-invalid={!!erroDe(campo)}
-									value={pessoa[campo]}
+									value={estadoCivilValor(pessoa[campo]) || pessoa[campo]}
 									onChange={(evento) => mudar(campo, evento.target.value)}
 								>
 									<option value="">Selecione</option>
+									{pessoa[campo] && !estadoCivilValor(pessoa[campo]) && (
+										<option value={pessoa[campo]}>{pessoa[campo]}</option>
+									)}
 									{ESTADOS_CIVIS.map(([valor, nome]) => (
 										<option key={valor} value={valor}>
 											{nome}

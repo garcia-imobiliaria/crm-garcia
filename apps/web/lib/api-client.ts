@@ -19,6 +19,9 @@ export class ErroApi extends Error {
 	/** The contact that already has the refused identifier, when the user may see it. */
 	readonly contatoExistente?: FailureEnvelope["contato_existente"];
 
+	/** The agreement that already occupies the property, when the user may see it. */
+	readonly contratoExistente?: FailureEnvelope["contrato_existente"];
+
 	/**
 	 * @param message - Message for the person.
 	 * @param falha - Failure body, when the response has one.
@@ -27,6 +30,7 @@ export class ErroApi extends Error {
 		super(message);
 		this.campos = falha?.campos;
 		this.contatoExistente = falha?.contato_existente;
+		this.contratoExistente = falha?.contrato_existente;
 	}
 }
 

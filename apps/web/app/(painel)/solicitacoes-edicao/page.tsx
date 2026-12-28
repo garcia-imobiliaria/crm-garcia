@@ -1,39 +1,12 @@
 import Link from "next/link";
 
-import { editRequestListResponse } from "@crm/shared";
+import { editRequestListResponse, featureCatalogResponse } from "@crm/shared";
 
 import RevisarEdicao from "@/app/components/RevisarEdicao";
-import { buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+import { buscarApi, buscarApiObrigatoria, exigirPerfil } from "@/lib/api-server";
+import { mudancasDoPedido, nomesDasCaracteristicas } from "@/lib/campos-imovel";
 
 import type { ParametrosBusca } from "@/lib/tipos";
-
-const nomes: Record<string, string> = {
-	titulo: "Título",
-	descricao: "Descrição",
-	valor_venda: "Valor de venda",
-	valor_aluguel: "Aluguel",
-	valor_temporada: "Diária",
-	tipo_imovel: "Tipo de imóvel",
-	finalidade: "Finalidade",
-	status: "Situação",
-	caracteristicas: "Características",
-	em_condominio: "Em condomínio",
-	nome_condominio: "Condomínio",
-	area_util: "Área útil",
-	area_total: "Área total",
-	vagas_garagem: "Vagas",
-	aceita_pet: "Aceita pet",
-	ano_construcao: "Ano de construção",
-};
-const formatar = (valor: unknown, campo: string) =>
-	valor === null || valor === undefined ? "Não informado"
-	: typeof valor === "boolean" ?
-		valor ? "Sim"
-		:	"Não"
-	: Array.isArray(valor) ? valor.join(", ") || "Nenhuma"
-	: campo.startsWith("valor_") ?
-		Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-	:	String(valor);
 
 /**
  * Edit requests with the changed fields, filtered by status.
@@ -56,10 +29,14 @@ export default async function SolicitacoesEdicao({
 		:	"pendente";
 	const page =
 		typeof params.page === "string" && /^[1-9]\d{0,5}$/.test(params.page) ? Number(params.page) : 1;
-	const resultado = await buscarApiObrigatoria(
-		`/solicitacoes-edicao?status=${status}&page=${page}`,
-		editRequestListResponse,
-	);
+	const [resultado, caracteristicas] = await Promise.all([
+		buscarApiObrigatoria(
+			`/solicitacoes-edicao?status=${status}&page=${page}`,
+			editRequestListResponse,
+		),
+		buscarApi("/caracteristicas", featureCatalogResponse),
+	]);
+	const catalogo = nomesDasCaracteristicas(caracteristicas?.dados ?? []);
 	return (
 		<main className="crm-content">
 			<div className="crm-page-heading">
@@ -123,19 +100,25 @@ export default async function SolicitacoesEdicao({
 							</span>
 						</div>
 						<div className="crm-change-list">
-							{Object.entries(solicitacao.alteracoes).map(([campo, valor]) => (
-								<div key={campo} className="crm-change">
-									<strong>{nomes[campo] || campo.replaceAll("_", " ")}</strong>
-									<div>
-										<small>NO MOMENTO DO PEDIDO</small>
-										<p>{formatar(solicitacao.base[campo], campo)}</p>
+							{mudancasDoPedido(solicitacao.alteracoes, solicitacao.base, catalogo).map(
+								(mudanca) => (
+									<div key={mudanca.campo} className="crm-change">
+										<strong>{mudanca.rotulo}</strong>
+										<div>
+											<small>{mudanca.retirar ? "RETIRAR" : "NO MOMENTO DO PEDIDO"}</small>
+											<p>
+												{mudanca.retirar ? mudanca.retirar.join(", ") || "Nada" : mudanca.antes}
+											</p>
+										</div>
+										<div>
+											<small>{mudanca.incluir ? "INCLUIR" : "ALTERAÇÃO PROPOSTA"}</small>
+											<p>
+												{mudanca.incluir ? mudanca.incluir.join(", ") || "Nada" : mudanca.depois}
+											</p>
+										</div>
 									</div>
-									<div>
-										<small>ALTERAÇÃO PROPOSTA</small>
-										<p>{formatar(valor, campo)}</p>
-									</div>
-								</div>
-							))}
+								),
+							)}
 						</div>
 						{solicitacao.revisor && solicitacao.revisado_em && (
 							<p className="crm-review-by">

@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { agreementDetailResponse, agreementDocumentResponse } from "@crm/shared";
 
 import { enviarApi, enviarArquivo } from "@/lib/api-client";
+import { arquivoDeOutraVersao } from "@/lib/contratos-painel";
 
 import DownloadDocumento from "./DownloadDocumento";
 import { mensagemDeErro } from "./tipos";
@@ -27,6 +28,7 @@ const nomes: Record<AgreementDocumentCategory, string> = {
  * @param props.categoria - Document category.
  * @param props.arquivo - Current attachment of the category, if any.
  * @param props.baseVistoria - Blank inspection checklist instead of an attachment.
+ * @param props.anterior - Earlier file: the buttons and the download carry its own name.
  *
  * @returns The rendered element.
  */
@@ -35,14 +37,19 @@ function Arquivos({
 	categoria,
 	arquivo,
 	baseVistoria = false,
+	anterior = false,
 }: {
 	c: AgreementDetail;
 	categoria: AgreementDocumentCategory;
 	arquivo?: AgreementDocument;
 	baseVistoria?: boolean;
+	anterior?: boolean;
 }) {
 	const vistoria = categoria.startsWith("vistoria_");
-	const nome = baseVistoria ? "Vistoria base" : nomes[categoria];
+	const nome =
+		anterior && arquivo ? arquivo.nome.replace(/\.(pdf|docx)$/i, "")
+		: baseVistoria ? "Vistoria base"
+		: nomes[categoria];
 	if (vistoria && !baseVistoria && !arquivo) return <p>Anexe documento</p>;
 	const consulta = categoria === "administracao" ? "?tipo=administracao" : "";
 	const base = `/api/contratos/${c.id}`;
@@ -68,7 +75,9 @@ function Arquivos({
 				target="_blank"
 				rel="noopener noreferrer"
 				aria-label={
-					categoria === "contrato" ? `Visualizar PDF de ${c.titulo}`
+					anterior && arquivo ? `Visualizar ${arquivo.nome}`
+					: categoria === "contrato" ?
+						`Visualizar PDF de ${c.titulo}`
 					: categoria === "administracao" ?
 						`Visualizar administração de ${c.titulo}`
 					:	`Visualizar ${nome}`
@@ -82,7 +91,8 @@ function Arquivos({
 					nome={nome}
 					formato={vistoria && !arquivo ? "xlsx" : "docx"}
 					rotulo={
-						!vistoria ?
+						anterior && arquivo ? `Download Word de ${arquivo.nome}`
+						: !vistoria ?
 							`Download Word ${categoria === "administracao" ? "da administração de" : "de"} ${c.titulo}`
 						:	undefined
 					}
@@ -94,6 +104,7 @@ function Arquivos({
 				href={arquivo ? `${download}${pdf ? "" : "?formato=pdf"}` : `${download}/pdf${consulta}`}
 				nome={nome}
 				formato="pdf"
+				rotulo={anterior && arquivo ? `Download PDF de ${arquivo.nome}` : undefined}
 			>
 				Download PDF
 			</DownloadDocumento>
@@ -137,6 +148,20 @@ export default function DocumentosContrato({
 					contrato.dados.externo ||
 					anexo.versao === contrato.versao),
 		);
+	const deOutraVersao = arquivoDeOutraVersao(contrato);
+	const anteriores = contrato.documentos.filter(
+		(anexo) => atual(anexo.categoria)?.id !== anexo.id && anexo.id !== deOutraVersao?.id,
+	);
+	const botaoExcluir = (anexo: AgreementDocument) => (
+		<button
+			type="button"
+			className="crm-text-button crm-document-delete"
+			disabled={busy}
+			onClick={() => void excluir(anexo)}
+		>
+			Excluir {anexo.nome}
+		</button>
+	);
 	const links = (categoriaDocumento: AgreementDocumentCategory) =>
 		gestor ?
 			<>
@@ -214,6 +239,13 @@ export default function DocumentosContrato({
 				<article>
 					<h3>Contrato</h3>
 					{links("contrato")}
+					{gestor && deOutraVersao && (
+						<div className="crm-document-previous">
+							<h4>Arquivo anexado da versão {deOutraVersao.versao}</h4>
+							<Arquivos c={contrato} categoria="contrato" arquivo={deOutraVersao} anterior />
+							{botaoExcluir(deOutraVersao)}
+						</div>
+					)}
 				</article>
 				{!venda && (
 					<article>
@@ -250,24 +282,21 @@ export default function DocumentosContrato({
 					</div>
 				)}
 			</div>
-			{gestor && contrato.documentos.some((anexo) => atual(anexo.categoria)?.id !== anexo.id) && (
+			{gestor && anteriores.length > 0 && (
 				<details className="crm-document-history">
 					<summary>Documentos anteriores</summary>
-					{contrato.documentos
-						.filter((anexo) => atual(anexo.categoria)?.id !== anexo.id)
-						.map((atual) => (
-							<div key={atual.id}>
-								<span>{atual.nome}</span>
-								<button
-									type="button"
-									className="crm-text-button crm-document-delete"
-									disabled={busy}
-									onClick={() => void excluir(atual)}
-								>
-									Excluir {atual.nome}
-								</button>
-							</div>
-						))}
+					{anteriores.map((anexo) => (
+						<div key={anexo.id}>
+							<span>
+								{anexo.nome}
+								<small>
+									{nomes[anexo.categoria]} · versão {anexo.versao}
+								</small>
+							</span>
+							<Arquivos c={contrato} categoria={anexo.categoria} arquivo={anexo} anterior />
+							{botaoExcluir(anexo)}
+						</div>
+					))}
 				</details>
 			)}
 			{gestor && (

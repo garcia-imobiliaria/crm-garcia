@@ -107,9 +107,10 @@ function completo() {
 		condominio_incluso: true,
 		garantia_valor: "3000.00",
 		clausula_garantia: "Cláusula",
-		locadores: [criarPessoa("Ana", "11111111111", "00000000-0000-4000-8000-000000000001")],
-		locatarios: [criarPessoa("Bia", "22222222222", "00000000-0000-4000-8000-000000000002")],
+		locadores: [criarPessoa("Ana", "52998224725", "00000000-0000-4000-8000-000000000001")],
+		locatarios: [criarPessoa("Bia", "11144477735", "00000000-0000-4000-8000-000000000002")],
 		fiadores: [],
+		testemunhas: [],
 	};
 }
 
@@ -133,6 +134,20 @@ test("validação da locação aponta cada campo, antes de enviar", () => {
 	const semProfissao = completo();
 	semProfissao.locadores = semProfissao.locadores.map((pessoa) => ({ ...pessoa, profissao: "" }));
 	expect(validarLocacao(semProfissao)).toHaveProperty(["locadores.0.profissao"]);
+});
+
+test("número errado é apontado no campo da pessoa; o que já estava salvo continua aceito", () => {
+	const dados = completo();
+	const antigo = {
+		...dados,
+		locadores: dados.locadores.map((pessoa) => ({ ...pessoa, cpf: "529.982.247-24" })),
+		testemunhas: [{ nome: "Duda", cpf: "123" }],
+	};
+	expect(validarLocacao(antigo)).toEqual({
+		"locadores.0.cpf": "Ana: CPF inválido. Confira os números.",
+		"testemunhas.0.cpf": "Duda: CPF inválido. Confira os números.",
+	});
+	expect(validarLocacao(antigo, false, antigo)).toEqual({});
 });
 
 test("só “Todos” explica o que o contrato vai dizer sobre o reajuste", () => {

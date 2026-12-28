@@ -4,6 +4,14 @@ Uma página de fluxo conta um caminho do usuário no painel (ou no site) em imag
 
 As imagens e GIFs não ficam no código: moram na branch `midia` (pasta `fluxos/<nome>/`) e a página os incorpora por link. Todas vêm do ambiente de teste com dados de exemplo, nunca da produção.
 
+## Páginas
+
+- [Aprovar uma solicitação](aprovar-solicitacao.md)
+- [Cadastrar um contato](cadastrar-contato.md)
+- [Cadastrar um imóvel com fotos](cadastrar-imovel.md)
+- [Criar um contrato e gerar o documento](criar-contrato.md)
+- [Encontrar um imóvel e enviar ao cliente](enviar-imovel.md)
+
 ## Modelo
 
 ```markdown

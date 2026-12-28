@@ -312,8 +312,14 @@ export const agreementRecord = z.object({
 /** What still blocks generating the Word and PDF of a version (empty when ready). */
 const pendencias = z.array(z.string());
 
-/** `POST /api/contratos` (201) and `PUT /api/contratos/:id`: the saved version. */
-export const agreementWriteResponse = successEnvelope(agreementRecord.extend({ pendencias }));
+/**
+ * `POST /api/contratos` (201) and `PUT /api/contratos/:id`: the saved version. A repeated `POST`
+ * with the same `id` answers 200 with `repetido` and the agreement as it is saved. Saving what is
+ * already saved writes no new version.
+ */
+export const agreementWriteResponse = successEnvelope(
+	agreementRecord.extend({ pendencias }),
+).extend({ repetido: z.literal(true).optional() });
 
 /** `GET /api/contratos/:id`: the agreement, its documents and version history. */
 export const agreementDetail = agreementRecord.extend({

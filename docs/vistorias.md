@@ -17,7 +17,7 @@ Na ficha de um contrato de locação ou temporada, a gestão encontra “Adicion
 
 O catálogo de itens em `packages/domain/modelos/vistorias/referencias.json` foi extraído dos quatro arquivos Excel fornecidos pela imobiliária. Os estilos, fontes, bordas, medidas e verde #3AAA35 foram extraídos dos modelos originais, assim como a logo. Identificação e logo aparecem apenas no início; nas páginas seguintes repete-se somente a linha de títulos da tabela. A numeração é contínua, incluindo as três linhas livres de cada ambiente.
 
-A planilha dinâmica é gerada localmente como OOXML, editável, sem macros ou fórmulas. O PDF usa o conversor e o cache privado já utilizados para contratos. O servidor de produção precisa ter LibreOffice disponível em `LIBREOFFICE_BIN`.
+A planilha dinâmica é gerada localmente como OOXML, editável, sem macros ou fórmulas. O PDF usa o conversor e o cache privado já utilizados para contratos. O servidor de produção precisa ter o LibreOffice com o Calc (`libreoffice-calc-nogui`): só com o Writer, o PDF da vistoria responde 503.
 
 A rota `GET /contratos/:id/vistoria/:formato` aceita `xlsx` e `pdf`; `visualizar=1` serve o arquivo inline. A autorização verifica o contrato, imóvel e participantes antes da geração, inclusive quando o PDF já está em cache. O conteúdo usa os dados atuais do imóvel; alterações do inventário geram um novo arquivo.
 

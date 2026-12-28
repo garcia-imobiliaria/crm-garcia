@@ -21,11 +21,11 @@ const banco = {
 	conta: "1000-1",
 	tipo: "corrente",
 	titular: "Pessoa A",
-	documento: "99122233344",
+	documento: "99122233300",
 };
 const exemplo = (): AdministrationData => ({
 	...locacao("caucao"),
-	locadores: [{ pessoa: pessoa("Pessoa A", "99122233344"), banco: { ...banco } }],
+	locadores: [{ pessoa: pessoa("Pessoa A", "99122233300"), banco: { ...banco } }],
 });
 test("administração preserva cláusulas e estilos e substitui dados e assinaturas", async () => {
 	const dados = exemplo();
@@ -211,7 +211,7 @@ test("ADM usa métodos distintos por contato e reutiliza identidade sem exigir t
 	const dados = exemplo();
 	dados.locadores = [
 		{
-			pessoa: pessoa("Dona Pix", "99122233344"),
+			pessoa: pessoa("Dona Pix", "99122233300"),
 			percentual: "50",
 			banco: { repasse_metodo: "pix", pix: "dona@example.com" },
 		},

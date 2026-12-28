@@ -76,10 +76,11 @@ const RECURSOS_DESLIGADOS = ["camera", "geolocation", "microphone", "payment", "
  * page render on request: that is why `'unsafe-inline'` is there.
  *
  * @param env - Environment variables; `NEXT_PUBLIC_SENTRY_DSN` allows its own server.
+ * @param moldura - Who may show the page inside a frame.
  *
  * @returns The value of the policy header.
  */
-function politicaDeConteudo(env: Ambiente): string {
+function politicaDeConteudo(env: Ambiente, moldura: "'none'" | "'self'"): string {
 	const google = [
 		"https://*.googleapis.com",
 		"https://*.gstatic.com",
@@ -113,6 +114,7 @@ function politicaDeConteudo(env: Ambiente): string {
 		],
 		"frame-src": ["https://*.google.com"],
 		"worker-src": ["'self'", "blob:"],
+		"frame-ancestors": [moldura],
 	};
 	return Object.entries(diretivas)
 		.map(([nome, origens]) => [nome, ...origens].join(" "))
@@ -124,9 +126,9 @@ const PAGINAS = "/((?!api/|flags/).*)";
 
 /**
  * Security headers of every page. No other site may show the panel inside a frame, where a click
- * could be tricked; the public site may only frame itself. The full content policy only observes
- * for now (#76): violations show in the browser console and are sent nowhere, because the address
- * of a page can carry the name someone searched for.
+ * could be tricked; the public site may only frame itself. What the policy blocks shows in the
+ * browser console and is sent nowhere, because the address of a page can carry the name someone
+ * searched for.
  *
  * @param env - Environment variables.
  *
@@ -137,8 +139,7 @@ export function cabecalhosDeSeguranca(env: Ambiente): RegraCabecalho[] {
 		{
 			source: PAGINAS,
 			headers: [
-				{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
-				{ key: "Content-Security-Policy-Report-Only", value: politicaDeConteudo(env) },
+				{ key: "Content-Security-Policy", value: politicaDeConteudo(env, "'none'") },
 				{
 					key: "Permissions-Policy",
 					value: RECURSOS_DESLIGADOS.map((recurso) => `${recurso}=()`).join(", "),
@@ -147,7 +148,7 @@ export function cabecalhosDeSeguranca(env: Ambiente): RegraCabecalho[] {
 		},
 		{
 			source: "/site/:path*",
-			headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }],
+			headers: [{ key: "Content-Security-Policy", value: politicaDeConteudo(env, "'self'") }],
 		},
 	];
 }

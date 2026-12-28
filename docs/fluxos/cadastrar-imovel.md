@@ -39,4 +39,4 @@ Roteiro: `e2e/roteiros/cadastrar-imovel.roteiro.ts`.
 
 Revisão com dados de exemplo, perfil corretor, em 1280 e 390 px. O mapa e a busca de endereço não foram revisados.
 
-1. **"Editar mídia" não reage ao toque** (passo 4). Enquanto a galeria carrega, a página do imóvel continua igual, sem desenho nem "Carregando…". Entra no trabalho de carregamento já aberto. (#148)
+Nenhum item em aberto. A espera sem sinal ao abrir **Editar mídia** foi resolvida: a página mostra o título e o contorno da galeria enquanto as fotos carregam (#148).

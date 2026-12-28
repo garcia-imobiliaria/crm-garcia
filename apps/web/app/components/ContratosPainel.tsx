@@ -16,6 +16,7 @@ import {
 import { enviarApi } from "@/lib/api-client";
 import { dataBR, hoje, moeda } from "@/lib/contrato";
 import {
+	arquivoDeOutraVersao,
 	diasRestantes,
 	pagamentoNoMes,
 	previstoNoMes,
@@ -30,12 +31,27 @@ import { mensagemDeErro } from "./tipos";
 import type { AgreementDetail, AgreementKind, AgreementListItem, PropertyFile } from "@crm/shared";
 
 /**
+ * O que dizer depois de salvar: a versão nova nasce sem arquivo, e o anexado fica na anterior.
+ *
+ * @param contrato - Contrato salvo.
+ *
+ * @returns O aviso.
+ */
+function avisoDeSalvo(contrato: AgreementDetail): string {
+	const anterior = arquivoDeOutraVersao(contrato);
+	return anterior ?
+			`Contrato salvo. O arquivo anexado continua na versão ${String(anterior.versao)}.`
+		:	"Contrato salvo.";
+}
+
+/**
  * Selects contracts in place, keeping the list and monthly projection visible.
  *
  * @param props - Component props.
  * @param props.dados - Contracts of the modality.
  * @param props.modalidade - Modality shown.
  * @param props.gestor - Management: sees downloads and documents.
+ * @param props.salvo - The contract selected by the URL was just saved.
  * @param props.inicial - Contract selected by the URL.
  * @param props.imovelInicial - Property of the selected contract.
  * @param props.conjugesIniciais - Spouse name by contact id (external contracts).
@@ -47,6 +63,7 @@ export default function ContratosPainel({
 	dados,
 	modalidade,
 	gestor,
+	salvo = false,
 	inicial,
 	imovelInicial,
 	conjugesIniciais = {},
@@ -55,6 +72,7 @@ export default function ContratosPainel({
 	dados: AgreementListItem[];
 	modalidade: AgreementKind;
 	gestor: boolean;
+	salvo?: boolean;
 	inicial?: AgreementDetail;
 	imovelInicial?: PropertyFile;
 	conjugesIniciais?: Record<string, string>;
@@ -67,6 +85,7 @@ export default function ContratosPainel({
 		[selecionado, setSelecionado] = useState(inicial?.id ?? ""),
 		[detalhe, setDetalhe] = useState<AgreementDetail | null>(inicial ?? null),
 		[imovel, setImovel] = useState<PropertyFile | null>(imovelInicial ?? null),
+		[aviso, setAviso] = useState(() => (salvo && inicial ? avisoDeSalvo(inicial) : "")),
 		[erro, setErro] = useState(""),
 		[busy, setBusy] = useState(false);
 	const [conjuges, setConjuges] = useState<Record<string, string>>(conjugesIniciais);
@@ -91,6 +110,7 @@ export default function ContratosPainel({
 			:	(ordem === "fim_desc" ? -1 : 1) *
 				(primeiro.fim || "9999").localeCompare(segundo.fim || "9999"),
 		);
+	const ocultos = dados.length - lista.length;
 	const total = resumoMensal(dados, mes);
 	const atual = dados.find((contrato) => contrato.id === selecionado);
 	async function selecionar(contrato: AgreementListItem) {
@@ -101,6 +121,7 @@ export default function ContratosPainel({
 		setConjuges({});
 		setPares({});
 		setErro("");
+		setAviso("");
 		setBusy(true);
 		try {
 			const resposta = await enviarApi(`/contratos/${contrato.id}`, agreementDetailResponse, {
@@ -180,6 +201,11 @@ export default function ContratosPainel({
 			{erro && (
 				<p role="alert" className="crm-error-banner">
 					{erro}
+				</p>
+			)}
+			{aviso && (
+				<p role="status" className="crm-notice">
+					{aviso}
 				</p>
 			)}
 			<div className="crm-agreements-toolbar">
@@ -273,6 +299,18 @@ export default function ContratosPainel({
 							);
 						})}
 						{!lista.length && <p className="crm-empty">Nenhum contrato neste período.</p>}
+						{ocultos > 0 && (
+							<div className="crm-agreements-hidden">
+								<p>
+									{ocultos === 1 ?
+										"1 contrato fora deste mês."
+									:	`${String(ocultos)} contratos fora deste mês.`}
+								</p>
+								<button type="button" className="crm-text-button" onClick={() => setTodos(true)}>
+									Mostrar todos
+								</button>
+							</div>
+						)}
 					</div>
 					{modalidade === "locacao" && (
 						<footer className="crm-agreement-totals">

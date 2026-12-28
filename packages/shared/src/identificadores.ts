@@ -40,7 +40,7 @@ function digitoVerificador(base: string, pesos: readonly number[]): string {
  *
  * @returns Só o que distingue um documento do outro.
  */
-function semPontuacao(documento: string): string {
+export function semPontuacao(documento: string): string {
 	return documento.replaceAll(/[./\s-]/g, "").toUpperCase();
 }
 
