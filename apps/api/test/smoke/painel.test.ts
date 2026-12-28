@@ -514,7 +514,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 	);
 	const gestaoHtml = await (await chamar("/administracao", { cookie: cookies.gerente })).text();
 	assert.ok(gestaoHtml.includes("Gerente"));
-	assert.ok(gestaoHtml.includes("Revisar alterações"));
+	assert.ok(gestaoHtml.includes("Revisar solicitações de alteração"));
 	assert.ok(!gestaoHtml.includes('href="/usuarios"'));
 	const adminHtml = await (
 		await chamar("/administracao", { cookie: cookies.administrador })
