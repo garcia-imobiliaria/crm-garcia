@@ -170,7 +170,7 @@ test("ficha: a área de exclusão diz o que acontece, conforme o perfil", async 
 	await expect(page.getByRole("heading", { name: "Exclusão do imóvel" })).toBeVisible();
 	await expect(
 		page.getByText(
-			"O imóvel só é excluído se um administrador ou gerente aprovar o pedido, e então o cadastro, com fotos, documentos, vínculos e histórico, é apagado de vez.",
+			"O imóvel só é excluído se um administrador ou gerente aprovar a solicitação, e então o cadastro, com fotos, documentos, vínculos e histórico, é apagado de vez.",
 		),
 	).toBeVisible();
 });

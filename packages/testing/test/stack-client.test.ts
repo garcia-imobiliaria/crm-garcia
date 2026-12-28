@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { StackClient } from "../src/stack-client";
+import { NOME_COOKIE, StackClient } from "../src/stack-client";
 
 import type { AddressInfo } from "node:net";
 
@@ -14,7 +14,10 @@ interface Received {
 
 describe("StackClient", () => {
 	const received: Received[] = [];
+	const forwardedFor: unknown[] = [];
 	const server = createServer((req, res) => {
+		forwardedFor.push(req.headers["x-forwarded-for"]);
+		res.setHeader("Set-Cookie", `${NOME_COOKIE}=abc; Path=/`);
 		received.push({ origin: req.headers.origin, url: req.url });
 		res.end("{}");
 	});
@@ -39,4 +42,12 @@ describe("StackClient", () => {
 			expect(received).toEqual([{ origin, url: "/api/login" }]);
 		},
 	);
+
+	test("logs in from the given address, so the login limiter counts it apart", async () => {
+		forwardedFor.length = 0;
+		const client = new StackClient(origin);
+		await client.login("a@teste.example", "senha", "198.18.0.7");
+		await client.login("a@teste.example", "senha");
+		expect(forwardedFor).toEqual(["198.18.0.7", undefined]);
+	});
 });

@@ -194,11 +194,15 @@ export class StackClient {
 	 *
 	 * @param email - Account e-mail.
 	 * @param password - Account password.
+	 * @param address - Client address to log in from; the login limiter counts each one apart.
 	 *
 	 * @returns A session that sends the cookie on every request.
 	 */
-	async login(email: string, password: string): Promise<Session> {
-		const resposta = await this.anonymous().post("/api/login", { email, senha: password });
+	async login(email: string, password: string, address?: string): Promise<Session> {
+		const resposta = await this.anonymous().request("POST", "/api/login", {
+			body: { email, senha: password },
+			...(address === undefined ? {} : { headers: { "X-Forwarded-For": address } }),
+		});
 		if (resposta.status !== 200)
 			throw new Error(`Login de ${email} falhou (${String(resposta.status)}): ${resposta.text}`);
 		const cookie = resposta.headers
