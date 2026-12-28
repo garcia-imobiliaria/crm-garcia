@@ -12,6 +12,7 @@ const ROTAS_FORA_DO_PAINEL = [
 	"api/",
 	"flags/",
 	"contratos/[id]/visualizar/",
+	"prototipo/",
 ];
 
 /**
