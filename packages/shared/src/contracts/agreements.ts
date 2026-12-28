@@ -84,6 +84,19 @@ export const agreementSpouse = z.object(partyFields);
 /** Type of the spouse of a party. */
 export type AgreementSpouse = z.infer<typeof agreementSpouse>;
 
+/** How messages name the fields a person of a generated agreement may lack. */
+export const AGREEMENT_PERSON_LABELS = {
+	nome: "nome",
+	tratamento: "tratamento",
+	cpf: "CPF",
+	cnpj: "CNPJ",
+	representante: "representante",
+	nacionalidade: "nacionalidade",
+	estado_civil: "estado civil",
+	profissao: "profissão",
+	endereco: "endereço",
+} as const satisfies Partial<Record<keyof AgreementSpouse, string>>;
+
 /** Person in a role of a generated agreement, as saved in the version. */
 export const agreementParty = z.object({ ...partyFields, conjuge: agreementSpouse.nullable() });
 

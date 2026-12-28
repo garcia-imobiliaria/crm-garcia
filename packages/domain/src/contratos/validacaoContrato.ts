@@ -1,6 +1,7 @@
 import {
 	AGREEMENT_KINDS,
 	AGREEMENT_PARTIES_MAX,
+	AGREEMENT_PERSON_LABELS,
 	AGREEMENT_SIGNING_CITY,
 	errosDoContrato,
 	LEASE_GUARANTEES,
@@ -347,12 +348,15 @@ function validarLocacao(corpo: Record<string, unknown>): LeaseData {
  *
  * @param corpo - Dados recebidos.
  * @param modalidade - Modalidade, quando já definida (venda gerada).
+ * @param aceitaDigitados - Aceita pessoa sem contato (locação com garantia, que a cadastra ao
+ * salvar), com o nome conferido no campo dela.
  *
  * @returns Os metadados do contrato externo.
  */
 function validarExterno(
 	corpo: Record<string, unknown>,
 	modalidade?: ExternalData["modalidade"],
+	aceitaDigitados = false,
 ): ExternalData {
 	const campos: Record<string, string> = {};
 	const modalidadeEfetiva = modalidade ?? opcao(AGREEMENT_KINDS, corpo.modalidade);
@@ -383,17 +387,23 @@ function validarExterno(
 			normalizados.length > AGREEMENT_PARTIES_MAX ||
 			normalizados.some(
 				(participante) =>
-					!UUID.test(participante.contato_id) ||
-					!participante.nome ||
+					(!UUID.test(participante.contato_id) && !(aceitaDigitados && !participante.contato_id)) ||
+					(!participante.nome && !aceitaDigitados) ||
 					participante.nome.length > 200,
 			)
 		)
 			campos[papel] = "Selecione os participantes.";
+		else
+			for (const [posicao, participante] of normalizados.entries())
+				if (!participante.nome)
+					campos[`${papel}.${String(posicao)}.nome`] = "Informe o nome do participante.";
 		return normalizados;
 	};
 	const locadores = grupo("locadores"),
 		locatarios = grupo("locatarios");
-	const ids = [...locadores, ...locatarios].map((participante) => participante.contato_id);
+	const ids = [...locadores, ...locatarios]
+		.map((participante) => participante.contato_id)
+		.filter(Boolean);
 	if (new Set(ids).size !== ids.length)
 		campos.locatarios = "Uma pessoa não pode participar em dois papéis.";
 	const aluguel = typeof corpo.aluguel === "string" ? corpo.aluguel : "";
@@ -582,10 +592,10 @@ export function validarContrato(corpo: unknown): AgreementData {
 		:	corpo;
 	let dados: AgreementData;
 	if (corpo.externo === true) {
-		dados = validarExterno(corpo);
 		// Locação externa com garantia: os dados completos da locação, para gerar a administração.
-		if (corpo.modalidade === "locacao" && corpo.garantia !== undefined)
-			dados = { ...validarLocacao(corpo), externo: true };
+		const comGarantia = corpo.modalidade === "locacao" && corpo.garantia !== undefined;
+		dados = validarExterno(corpo, undefined, comGarantia);
+		if (comGarantia) dados = { ...validarLocacao(corpo), externo: true };
 	} else if (corpo.modalidade === "venda") dados = validarVenda(entrada);
 	else if (corpo.modalidade === "locacao") dados = validarLocacao(corpo);
 	else
@@ -648,6 +658,33 @@ export function pendencias(dados: AgreementData): string[] {
 	return dados.externo ? [] : [...faltasParaGerar(dados), ...numerosACorrigir(dados)];
 }
 
+/** Dados que o documento usa de cada tipo de pessoa, na ordem do formulário. */
+const CAMPOS_DO_DOCUMENTO = {
+	fisica: ["nome", "tratamento", "cpf", "nacionalidade", "estado_civil", "profissao", "endereco"],
+	juridica: ["nome", "tratamento", "cnpj", "representante", "endereco"],
+} as const;
+
+const enumerar = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+
+/**
+ * O que falta de uma pessoa para gerar o documento.
+ *
+ * @param pessoa - Participante ou cônjuge.
+ * @param nome - Como a mensagem a chama.
+ * @param semEndereco - O documento não precisa do endereço dela.
+ *
+ * @returns Uma mensagem com os campos que faltam, ou nenhuma.
+ */
+function faltaDaPessoa(pessoa: AgreementSpouse, nome: string, semEndereco: boolean): string[] {
+	const vazios = CAMPOS_DO_DOCUMENTO[pessoa.tipo_pessoa].filter(
+		(campo) => !pessoa[campo] && !(semEndereco && campo === "endereco"),
+	);
+	if (!vazios.length) return [];
+	return [
+		`Complete ${enumerar.format(vazios.map((campo) => AGREEMENT_PERSON_LABELS[campo]))} de ${nome}.`,
+	];
+}
+
 /**
  * Os dados que faltam para gerar o Word e o PDF de uma locação. Venda e externos são validados por
  * completo ao salvar.
@@ -680,24 +717,23 @@ export function faltasParaGerar(dados: AgreementData): string[] {
 		...(dados.garantia === "fiador" ? ([["fiadores", "fiador"]] as const) : []),
 	] as const)
 		if (!dados[campo].length) faltas.push(`Adicione ${rotulo}.`);
-	for (const grupo of ["locadores", "locatarios", "fiadores"] as const)
-		for (const pessoa of dados[grupo].flatMap((participante) =>
-			participante.conjuge ? [participante, participante.conjuge] : [participante],
-		)) {
-			const nome = pessoa.nome || "participante";
-			if (
-				pessoa.tipo_pessoa !== "juridica" &&
-				(!pessoa.nacionalidade || !pessoa.estado_civil || !pessoa.profissao)
-			)
-				faltas.push(`Complete nacionalidade, estado civil e profissão: ${nome}.`);
-			if (
-				!pessoa.nome ||
-				!pessoa.tratamento ||
-				(grupo !== "locatarios" && !pessoa.endereco) ||
-				!(pessoa.tipo_pessoa === "juridica" ? pessoa.cnpj && pessoa.representante : pessoa.cpf)
-			)
+	for (const [grupo, papel] of [
+		["locadores", "proprietário"],
+		["locatarios", "inquilino"],
+		["fiadores", "fiador"],
+	] as const)
+		for (const [posicao, participante] of dados[grupo].entries()) {
+			const nome = participante.nome || `${papel} ${String(posicao + 1)}`;
+			// O documento usa um só endereço para o casal, o do participante.
+			const semEndereco = grupo === "locatarios";
+			faltas.push(...faltaDaPessoa(participante, nome, semEndereco));
+			if (participante.conjuge)
 				faltas.push(
-					`Complete nome, tratamento, documento, endereço e representante quando PJ: ${nome}.`,
+					...faltaDaPessoa(
+						participante.conjuge,
+						participante.conjuge.nome || `cônjuge de ${nome}`,
+						true,
+					),
 				);
 		}
 	return faltas;
