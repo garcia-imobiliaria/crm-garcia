@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { agreementWriteResponse, contactWriteResponse, propertyCreatedResponse } from "@crm/shared";
 import { buildContact, buildDocumentPdf, buildProperty, checked, cpf, faker } from "@crm/testing";
 
@@ -270,3 +272,42 @@ test("o arquivo de uma versão anterior continua à vista e abre dos documentos 
 	expect((await baixado).suggestedFilename()).toBe("primeiro.pdf");
 	await expect(anteriores.getByText("segundo.pdf")).toBeHidden();
 });
+
+for (const { origem, anexar } of [
+	{ origem: "gerado", anexar: false },
+	{ origem: "anexado", anexar: true },
+])
+	test(`o PDF do contrato ${origem} passa pela política de conteúdo e chega inteiro`, async ({
+		page,
+		context,
+		api,
+		politicaRespeitada,
+	}) => {
+		const gerente = await api.como("gerente");
+		const { id } = await rascunho(gerente, {}, undefined, true);
+		if (anexar)
+			expect(
+				(
+					await gerente.upload(
+						`/api/contratos/${id}/documentos?categoria=contrato`,
+						buildDocumentPdf(),
+						"application/pdf",
+						"assinado.pdf",
+					)
+				).status,
+			).toBe(201);
+		await entrar(page, "gerente");
+		await page.goto(`/contratos?modalidade=locacao&contrato=${id}`);
+		const resposta = context.waitForEvent(
+			"response",
+			(recebida) => new URL(recebida.url()).pathname === `/contratos/${id}/visualizar`,
+		);
+		const aberta = context.waitForEvent("page");
+		await page.getByRole("link", { name: /^Visualizar PDF de / }).click();
+		expect((await resposta).headers()["content-security-policy"]).toContain("object-src 'none'");
+		// Sem janela, o Chromium baixa o PDF em vez de mostrá-lo; com janela, abre no leitor dele.
+		const pdf = await (await aberta).waitForEvent("download");
+		expect(pdf.url()).toMatch(/^blob:/);
+		expect((await readFile(await pdf.path())).subarray(0, 5).toString()).toBe("%PDF-");
+		expect(politicaRespeitada).toEqual([]);
+	});

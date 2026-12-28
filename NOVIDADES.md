@@ -21,6 +21,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - O **Estado civil** gravado volta a aparecer ao reabrir um contrato.
 - O arquivo anexado continua à vista no contrato depois de uma versão nova, e os **Documentos anteriores** podem ser abertos e baixados.
 - O PDF da **Vistoria base** agora abre e pode ser baixado; antes aparecia um erro no lugar dele.
+- O navegador agora bloqueia qualquer programa ou imagem de endereço que o CRM não usa. Nada muda no dia a dia.
 
 ## [0.10.0] - 2026-12-25
 

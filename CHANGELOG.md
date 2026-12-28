@@ -27,6 +27,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 - After a new version, the documents card still shows the file attached to the earlier one, and "Documentos anteriores" opens and downloads each file (#266).
 - The inspection sheet ("Vistoria base") opens as a PDF in production: the API image now has LibreOffice Calc, not only Writer.
 
+### Security
+
+- The full content security policy is enforced on the panel and the site, joined with `frame-ancestors`; the report-only header is gone. A browser test fails on anything the policy blocks (#76).
+
 ## [0.10.0] - 2026-12-25
 
 ### Changed
