@@ -4,6 +4,7 @@ import {
 	createdIdResponse,
 	editRequestListResponse,
 	failureEnvelope,
+	propertyDetailResponse,
 	propertyWriteResponse,
 	requestCountsResponse,
 	reviewResponse,
@@ -11,7 +12,7 @@ import {
 } from "@crm/shared";
 import { checked, faker } from "@crm/testing";
 
-import { como, novaConta, novoImovel } from "../support/stack";
+import { como, ficha, novaConta, novoImovel } from "../support/stack";
 
 type Perfil = Parameters<typeof como>[0];
 
@@ -176,4 +177,33 @@ test("marcar como vistas: só o corretor, com uma lista de ids válida", async (
 		);
 		expect(desconhecida.dados.vistas).toBe(0);
 	}
+});
+
+test("a ficha diz ao corretor o que já espera decisão; aos outros perfis, nada", async () => {
+	const imovel = await novoImovel("gerente", { visivel_corretores: true });
+	const { sessao: outro } = await novaConta("corretor");
+	const daFicha = async (sessao: ReturnType<typeof como>) =>
+		checked(await sessao.get(`/api/imoveis/${imovel.id}`), 200, propertyDetailResponse).dados
+			.pedidos_pendentes;
+	expect(await daFicha(como("corretor"))).toEqual({ edicao: false, exclusao: false });
+
+	const edicao = checked(
+		await como("corretor").put(`/api/imoveis/${imovel.id}`, { titulo: "Em espera" }),
+		202,
+		propertyWriteResponse,
+	);
+	checked(
+		await como("corretor").post(`/api/imoveis/${imovel.id}/solicitacoes-exclusao`, {}),
+		201,
+		createdIdResponse,
+	);
+	expect(await daFicha(como("corretor"))).toEqual({ edicao: true, exclusao: true });
+	// A alteração é de cada corretor; a exclusão é uma só por imóvel.
+	expect(await daFicha(outro)).toEqual({ edicao: false, exclusao: true });
+	for (const perfil of ["gerente", "administrador", "marketing", "financeiro"] as const)
+		expect(await ficha(perfil, imovel.id)).not.toHaveProperty("pedidos_pendentes");
+
+	if (!("pendente" in edicao)) throw new Error("A edição não virou pedido.");
+	await recusar("edicao", edicao.solicitacao_id);
+	expect(await daFicha(como("corretor"))).toEqual({ edicao: false, exclusao: true });
 });

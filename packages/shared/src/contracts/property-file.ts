@@ -68,6 +68,12 @@ export const propertyFile = propertyRecord.partial().extend({
 	foto_capa: z.string().nullable().optional(),
 	data_evento: z.string().optional(),
 	origem: z.string().optional(),
+
+	/**
+	 * Only for a broker: requests waiting for a decision that would make a new one be refused. An
+	 * edit is the broker's own; a deletion may be anyone's.
+	 */
+	pedidos_pendentes: z.object({ edicao: z.boolean(), exclusao: z.boolean() }).optional(),
 });
 
 /** Type of the full property file returned by `GET /api/imoveis/:id`. */
