@@ -4,6 +4,8 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
 ### Painel
 
 - O corretor fica sabendo da decisão: o número em **Minhas solicitações** conta as decisões novas, e a lista mostra quem decidiu, quando e o motivo da recusa.

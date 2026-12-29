@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
 ### Added
 
 - The corretor learns what was decided: the number on "Minhas solicitações" counts the new decisions, and the lists mark them and show who decided, when and why. Opening a list clears its number (#255).
@@ -352,6 +354,7 @@ First versioned release: everything built so far.
 
 - The VM deployment (Compose, Caddy, systemd backups).
 
+[0.12.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.12.0
 [0.11.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.11.0
 [0.10.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.10.0
 [0.9.0]: https://github.com/garcia-imobiliaria/crm-garcia/releases/tag/v0.9.0
