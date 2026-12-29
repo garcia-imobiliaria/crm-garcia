@@ -510,6 +510,7 @@ Uma restauração por trimestre, numa pilha local ou num servidor de teste, nunc
 | ---------- | ----------------------------------------- | --------- |
 | 2026-10-13 | Local (WSL2), duas pilhas do `compose.yml` com projetos `crm-backup-local` (origem) e `crm-backup-restore` (destino vazio); rclone 1.71.1 com uma pasta local como remoto. | **OK.** Origem semeada pelo painel (HTTPS via Caddy): 40 imóveis, 71 fotos, 80 contatos, 3 usuários, 71 arquivos. `backup.sh` gerou e copiou o backup; `restore.sh 2026-10-13` no destino vazio baixou do "remoto" e restaurou com as mesmas contagens. SHA-256 dos 71 arquivos igual nas duas pilhas; uma foto baixada pelo painel de cada pilha idêntica (`cmp`); login do administrador restaurado funcionou. Também conferidos: recusa sem `--substituir` (código 1), `--substituir` (contagens iguais), retenção (17 pastas → 14 aqui e no remoto, `.parcial` removida) e falha com remoto inválido (código 1, ping em `/fail`). |
 | 2026-12-15 | Sessão do Claude (Linux, Docker 29.10), `compose.yml` desta versão com imagens construídas localmente (API sem LibreOffice: o repositório do Debian estava bloqueado na sessão), projetos `crm-prod-local` (origem) e `crm-restore-local` (destino vazio); rclone 1.60 com uma pasta local como remoto. | **OK.** Origem semeada pelo painel (HTTPS via Caddy, `bun run db:seed`): 40 imóveis, 77 fotos, 80 contatos, 3 usuários, 77 arquivos. `backup.sh` gerou e copiou; `restore.sh ultimo` no destino vazio baixou do "remoto" e restaurou com as mesmas contagens. Caddy: painel e `/api` no domínio do CRM; vitrine na raiz do domínio do site, `/site/*` e logo servidos; `/login` e `/api` no site redirecionam ao CRM; `www` redireciona ao domínio sem `www`. |
+| 2026-12-29 | Local (WSL2), **backup real da produção** (2026-12-29_023331) baixado do Drive, projeto `crm-drill` só em `127.0.0.1`, sem SMTP nem chaves externas; imagens da 0.11.0 construídas da tag. | **OK.** `restore.sh ultimo` em 59 s, contagens iguais às do backup: 87 imóveis, 1255 fotos, 337 contatos, 4 usuários, 1096 arquivos. Ensaio das migrações 0020 e 0021: a API nova aplicou as duas ao iniciar (28 s até tudo ficar saudável) e as 37 tabelas mantiveram o número de linhas. A produção ainda não tinha solicitações; numa segunda cópia com seis de exemplo, as decididas ficaram como vistas, as pendentes não, e o conteúdo das tabelas não mudou. Banco, imagens e backup baixado apagados no fim. |
 
 ## 9. Testar a pilha localmente
 
@@ -548,6 +549,14 @@ CRM_BACKUP_CONFIG=/tmp/crm-local-backup.env deploy/backup.sh
 ```
 
 Restaure numa segunda pilha (outro `-p`, outras portas e outro `CRM_BACKUP_CONFIG` com `CRM_PROJETO` e `CRM_ENV_FILE` dela) com `deploy/restore.sh ultimo`.
+
+Para ensaiar com um **backup real**:
+
+1. Baixe a pasta do backup do Drive para fora do repositório e extraia-a em `BACKUP_DIR`, com `umask 077`. Deixe `BACKUP_REMOTO` vazio.
+2. Use `CRM_PORTA_HTTP=127.0.0.1:8080` e `CRM_PORTA_HTTPS=127.0.0.1:8443`, para a pilha não ficar visível na rede, e não configure SMTP nem chaves externas.
+3. As imagens do GHCR pedem login. Sem ele, construa-as da tag em produção (`git worktree add --detach PASTA vX.Y.Z` e o `build` acima).
+4. Para ensaiar uma migração, construa a versão nova com outro `CRM_VERSAO` e rode `up -d --wait` sobre a pilha restaurada: a API aplica as migrações ao iniciar. Compare as contagens de todas as tabelas antes e depois.
+5. No fim, `down -v`, e apague a cópia extraída e o arquivo baixado.
 
 ### Cache de contratos PDF
 
