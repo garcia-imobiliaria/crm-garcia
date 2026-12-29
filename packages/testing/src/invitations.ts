@@ -22,6 +22,15 @@ export function tokenDoEmail(email: CapturedMessage): string {
 }
 
 /**
+ * Address of a client no other test uses, because the limiters count requests by IP.
+ *
+ * @returns An address of the range reserved for benchmarks.
+ */
+export function enderecoDeCliente(): string {
+	return `198.18.${faker.internet.ipv4().split(".").slice(2).join(".")}`;
+}
+
+/**
  * Invites a user and accepts the invitation as they would, from the e-mail in Mailpit, so the
  * account can sign in with `usuario.senha`.
  *
@@ -42,7 +51,7 @@ export async function contaAceita(stack: StackClient, administrador: Session, us
 	const resposta = await stack.anonymous().request("POST", "/api/redefinir-senha", {
 		body: { token, senha },
 		// The reset limiter counts by IP; each accepted account comes from its own.
-		headers: { "X-Forwarded-For": `198.18.${faker.internet.ipv4().split(".").slice(2).join(".")}` },
+		headers: { "X-Forwarded-For": enderecoDeCliente() },
 	});
 	if (resposta.status !== 200)
 		throw new Error(`Convite não aceito (${String(resposta.status)}): ${resposta.text}`);

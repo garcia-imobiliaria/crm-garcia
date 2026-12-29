@@ -113,10 +113,15 @@ describe("contact contracts", () => {
 });
 
 describe("workflow contracts", () => {
-	test("review decisions are approve or deny, as the API expects", () => {
+	test("review decisions are approve or deny, and denying needs a reason", () => {
 		expect(reviewInput.safeParse({ decisao: "aprovar" }).success).toBe(true);
-		expect(reviewInput.safeParse({ decisao: "negar" }).success).toBe(true);
-		expect(reviewInput.safeParse({ decisao: "recusar" }).success).toBe(false);
+		expect(reviewInput.parse({ decisao: "negar", motivo: "  Valor errado. " })).toEqual({
+			decisao: "negar",
+			motivo: "Valor errado.",
+		});
+		for (const motivo of [undefined, "", "   ", "a".repeat(2001)])
+			expect(reviewInput.safeParse({ decisao: "negar", motivo }).success).toBe(false);
+		expect(reviewInput.safeParse({ decisao: "recusar", motivo: "x" }).success).toBe(false);
 	});
 
 	test("closings only for sale or rent", () => {

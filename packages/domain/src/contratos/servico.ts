@@ -112,6 +112,30 @@ function respostaDe(usuario: Usuario, contrato: Contrato) {
 }
 
 /**
+ * Contrato ativo de um imóvel, se o usuário pode vê-lo. Quem não pode não deve saber que ele existe.
+ *
+ * @param conexao - Conexão ou transação.
+ * @param usuario - Usuário autenticado.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns O contrato, ou `undefined` sem contrato ativo ou sem acesso a ele.
+ */
+export async function contratoVisivelDoImovel(
+	conexao: Conexao,
+	usuario: Usuario,
+	imovelId: string,
+): Promise<Contrato | undefined> {
+	const ocupante = await repositorio.contratoDoImovel(conexao.banco, imovelId);
+	if (!ocupante) return undefined;
+	try {
+		return await obter(conexao, usuario, ocupante.id);
+	} catch (erro) {
+		if (erro instanceof ErroContrato && erro.status === 404) return undefined;
+		throw erro;
+	}
+}
+
+/**
  * Recusa de um imóvel que já tem contrato. Diz qual é só a quem pode vê-lo.
  *
  * @param usuario - Usuário autenticado.
@@ -122,14 +146,7 @@ function respostaDe(usuario: Usuario, contrato: Contrato) {
  */
 async function recusaDeImovelOcupado(usuario: Usuario, imovelId: string, cause: unknown) {
 	// A transação que falhou já foi desfeita: a busca é feita fora dela.
-	const conexao = conexaoPadrao();
-	const ocupante = await repositorio.contratoDoImovel(conexao.banco, imovelId);
-	let existente: Contrato | undefined;
-	try {
-		existente = ocupante && (await obter(conexao, usuario, ocupante.id));
-	} catch (erro) {
-		if (!(erro instanceof ErroContrato && erro.status === 404)) throw erro;
-	}
+	const existente = await contratoVisivelDoImovel(conexaoPadrao(), usuario, imovelId);
 	return new ErroContrato(
 		existente ?
 			`Este imóvel já possui um contrato: ${existente.titulo}.`

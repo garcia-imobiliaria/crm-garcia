@@ -574,6 +574,38 @@ body {
 	font-size: 12px;
 	color: var(--texto-6c7466);
 }
+.crm-request-status {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+}
+.crm-request-new {
+	color: var(--texto-ffffff);
+	background: var(--fundo-285d39);
+	border-color: var(--borda-285d39);
+	font-weight: 600;
+}
+/* A decision the broker had not seen: the card stands out during the visit. */
+.crm-request:has(.crm-request-new) {
+	border-color: var(--borda-285d39);
+}
+.crm-request-reason {
+	border-top: 1px solid var(--borda-eaf0e2);
+	padding: var(--recuo-cartao, 18px) var(--recuo-cartao, 24px);
+	font-size: 13px;
+}
+.crm-request-reason p {
+	margin-top: 6px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	line-height: 1.6;
+}
+.crm-request-reason small {
+	display: block;
+	margin-top: 8px;
+	color: var(--texto-687561);
+}
 .crm-change {
 	display: grid;
 	grid-template-columns: 150px 1fr 1fr;
@@ -776,6 +808,10 @@ body {
 	}
 	.crm-change > strong {
 		grid-column: 1/-1;
+	}
+	.crm-request-reason,
+	.crm-review-by {
+		padding-inline: var(--recuo-cartao, 16px);
 	}
 	.crm-request-heading {
 		padding: var(--recuo-cartao, 18px);
@@ -3051,6 +3087,16 @@ body {
 }
 .crm-media-confirm p {
 	margin: 10px 0 18px;
+}
+.crm-refusal {
+	width: min(520px, calc(100vw - 32px));
+}
+.crm-refusal form > div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 18px;
 }
 .crm-media-confirm > div {
 	display: flex;

@@ -1,9 +1,12 @@
 // Pedidos de edição e de exclusão de imóveis: o corretor propõe, a gestão aprova ou recusa.
+import { PROPERTY_CHANGED_MESSAGE, REFUSAL_REASON_MAX, reviewInput, seenInput } from "@crm/shared";
+
 import { podeVer } from "../acesso/acessoImoveis";
 import { EQUIPE, exigirPerfil, GESTAO } from "../acesso/perfis";
 import * as armazenamento from "../armazenamento/servico";
 import { conexaoPadrao, emTransacao } from "../comum/conexao";
 import { ErroDominio } from "../comum/erros";
+import { contratoVisivelDoImovel } from "../contratos/servico";
 import * as alterar from "../imoveis/alterarImovel";
 import * as complementosImovel from "../imoveis/complementosImovel";
 import { excluirNaTransacao } from "../imoveis/exclusao";
@@ -12,10 +15,13 @@ import { validarDadosImovel } from "../imoveis/validacaoImovel";
 
 import * as repositorio from "./repositorio";
 
+import type { Banco } from "@crm/database";
+import type { RequestCounts } from "@crm/shared";
+
 import type { Conexao } from "../comum/conexao";
 import type { DadosImovel, Imovel, Usuario } from "../comum/tipos";
 
-import type { FiltroPedidos, StatusPedido } from "./repositorio";
+import type { Decisao, FiltroPedidos, TipoPedido } from "./repositorio";
 
 /** Desfecho de um pedido de edição: registrado (`pendente`) ou recusado com o status HTTP. */
 export type ResultadoPedido =
@@ -76,17 +82,28 @@ function paginado<T>(pagina: number, resultado: { total: number; dados: T[] }) {
 }
 
 /**
- * Lê a decisão de uma revisão.
+ * Lê a decisão de uma revisão. Recusar exige o motivo, que quem pediu vai ler.
  *
- * @param decisao - `aprovar` ou `negar`.
- * @param mensagem - Mensagem quando a decisão não vale.
+ * @param entrada - Corpo com `decisao` (`aprovar` ou `negar`) e, na recusa, `motivo`.
  *
- * @returns A situação que o pedido passa a ter.
+ * @returns A decisão como fica gravada.
  */
-function statusDaDecisao(decisao: unknown, mensagem: string): StatusPedido {
-	if (decisao === "aprovar") return "aprovada";
-	if (decisao === "negar") return "negada";
-	throw new ErroDominio(mensagem);
+function lerDecisao(entrada: unknown): Decisao {
+	const lida = reviewInput.safeParse(entrada);
+	if (lida.success)
+		return lida.data.decisao === "aprovar" ?
+				{ status: "aprovada" }
+			:	{ status: "negada", motivo: lida.data.motivo };
+	const semMotivo =
+		typeof entrada === "object" &&
+		entrada !== null &&
+		"decisao" in entrada &&
+		entrada.decisao === "negar";
+	throw new ErroDominio(
+		semMotivo ?
+			`Informe o motivo da recusa, com até ${REFUSAL_REASON_MAX.toLocaleString("pt-BR")} caracteres.`
+		:	"Decisão deve ser aprovar ou negar.",
+	);
 }
 
 /**
@@ -164,43 +181,42 @@ export async function listarEdicoes(usuario: Usuario, consulta: Record<string, u
  *
  * @param usuario - Quem revisa (gestão).
  * @param id - Id do pedido.
- * @param decisao - `aprovar` ou `negar`.
+ * @param entrada - Corpo com `decisao` (`aprovar` ou `negar`) e, na recusa, `motivo`.
  *
  * @returns A situação final do pedido.
  */
-export async function revisarEdicao(usuario: Usuario, id: string, decisao: unknown) {
+export async function revisarEdicao(usuario: Usuario, id: string, entrada: unknown) {
 	exigirPerfil(usuario, ...GESTAO);
-	const status = statusDaDecisao(decisao, "Decisão inválida.");
+	const decisao = lerDecisao(entrada);
+	const { status } = decisao;
 	return emTransacao(async (conexao) => {
 		const { banco } = conexao;
 		const inicial = await repositorio.imovelDaEdicao(banco, id);
-		if (!inicial) throw new ErroDominio("Pedido não encontrado.", 404);
+		if (!inicial) throw new ErroDominio("Solicitação não encontrada.", 404);
 		// Mesma ordem de travas da edição direta: imóvel, depois pedido.
 		const atual =
 			inicial.imovel_id ?
 				await imoveisRepositorio.buscarImovel(banco, inicial.imovel_id, true)
 			:	undefined;
 		const pedido = await repositorio.travarEdicao(banco, id);
-		if (pedido?.status !== "pendente") throw new ErroDominio("Este pedido já foi resolvido.", 409);
+		if (pedido?.status !== "pendente")
+			throw new ErroDominio("Esta solicitação já foi resolvida.", 409);
 		if (status === "aprovada") {
-			if (!atual) throw new ErroDominio("O imóvel foi excluído. Recuse este pedido.", 409);
+			if (!atual) throw new ErroDominio("O imóvel foi excluído. Recuse esta solicitação.", 409);
 			const mudou = await alterar.mudouDesde(conexao, atual, pedido.base);
-			if (mudou)
-				throw new ErroDominio(
-					"Os campos foram alterados após o pedido. Recuse e solicite uma nova proposta para evitar sobrescrever dados.",
-					409,
-				);
+			if (mudou) throw new ErroDominio(PROPERTY_CHANGED_MESSAGE, 409);
 			const validado = validarDadosImovel(pedido.alteracoes, true);
 			if (validado.erros.length) throw new ErroDominio(validado.erros.join(" "));
 			await alterar.editarNaTransacao(conexao, atual, validado.dados, usuario);
 		}
-		await repositorio.resolverEdicao(banco, id, status, usuario.id);
+		await repositorio.resolverEdicao(banco, id, decisao, usuario.id);
 		return { status };
 	});
 }
 
 /**
- * Pede à gestão a exclusão de um imóvel visível ao usuário.
+ * Pede à gestão a exclusão de um imóvel visível ao usuário. Um imóvel com contrato, mesmo excluído,
+ * não pode sair do cadastro: o pedido é recusado na hora, e o contrato só é citado a quem o vê.
  *
  * @param usuario - Quem pede.
  * @param imovelId - Id do imóvel.
@@ -216,9 +232,20 @@ export async function solicitarExclusao(usuario: Usuario, imovelId: string, entr
 		:	undefined;
 	if (motivo !== undefined && (typeof motivo !== "string" || motivo.length > 2000))
 		throw new ErroDominio("Motivo deve ser um texto de até 2.000 caracteres.");
-	return emTransacao(async ({ banco }) => {
+	return emTransacao(async (conexao) => {
+		const { banco } = conexao;
 		const imovel = await repositorio.travarImovel(banco, imovelId);
 		if (!imovel || !podeVer(usuario, imovel)) throw new ErroDominio("Imóvel não encontrado.", 404);
+		if (await imoveisRepositorio.possuiContrato(banco, imovel.id)) {
+			const contrato = await contratoVisivelDoImovel(conexao, usuario, imovel.id);
+			if (!contrato)
+				throw new ErroDominio("Este imóvel não pode ser excluído. Procure a gestão.", 409);
+			throw new ErroDominio(
+				`Este imóvel tem o contrato “${contrato.titulo}” e não pode ser excluído.`,
+				409,
+				{ contratoExistente: { id: contrato.id, titulo: contrato.titulo } },
+			);
+		}
 		if (await repositorio.exclusaoPendente(banco, imovel.id))
 			throw new ErroDominio("Este imóvel já possui uma solicitação pendente.", 409);
 		return repositorio.inserirExclusao(banco, {
@@ -250,13 +277,14 @@ export async function listarExclusoes(usuario: Usuario, consulta: Record<string,
  *
  * @param usuario - Quem revisa (gestão).
  * @param id - Id do pedido.
- * @param decisao - `aprovar` ou `negar`.
+ * @param entrada - Corpo com `decisao` (`aprovar` ou `negar`) e, na recusa, `motivo`.
  *
  * @returns A situação final do pedido.
  */
-export async function revisarExclusao(usuario: Usuario, id: string, decisao: unknown) {
+export async function revisarExclusao(usuario: Usuario, id: string, entrada: unknown) {
 	exigirPerfil(usuario, ...GESTAO);
-	const status = statusDaDecisao(decisao, "Decisão deve ser aprovar ou negar.");
+	const decisao = lerDecisao(entrada);
+	const { status } = decisao;
 	const { resultado, objetos } = await emTransacao(async ({ banco }) => {
 		const inicial = await repositorio.imovelDaExclusao(banco, id);
 		if (!inicial) throw new ErroDominio("Solicitação não encontrada.", 404);
@@ -266,7 +294,7 @@ export async function revisarExclusao(usuario: Usuario, id: string, decisao: unk
 		if (pedido?.status !== "pendente" || !pedido.imovel_id)
 			throw new ErroDominio("Esta solicitação já foi resolvida.", 409);
 		if (status === "negada") {
-			await repositorio.resolverExclusao(banco, id, status, usuario.id);
+			await repositorio.resolverExclusao(banco, id, decisao, usuario.id);
 			return { resultado: { status }, objetos: [] };
 		}
 		// Aprovar é excluir o imóvel, o que aprova este e qualquer outro pedido pendente dele. Os
@@ -276,4 +304,60 @@ export async function revisarExclusao(usuario: Usuario, id: string, decisao: unk
 	});
 	await armazenamento.soltarELimpar(objetos);
 	return resultado;
+}
+
+/**
+ * Números do menu de solicitações: a gestão conta o que toda a equipe espera; o corretor, os
+ * próprios pedidos e as decisões que ainda não viu.
+ *
+ * @param usuario - Quem consulta.
+ *
+ * @returns Pendentes e novas, por tipo de pedido.
+ */
+export async function contagens(usuario: Usuario): Promise<RequestCounts> {
+	exigirPerfil(usuario, ...EQUIPE);
+	const { banco } = conexaoPadrao();
+	const autor = usuario.perfil === "corretor" ? usuario.id : undefined;
+	const [edicao, exclusao] = await Promise.all([
+		repositorio.contar(banco, "edicao", autor),
+		repositorio.contar(banco, "exclusao", autor),
+	]);
+	return { edicao, exclusao };
+}
+
+/**
+ * Marca como vistas as decisões que o corretor tem na tela.
+ *
+ * @param usuario - Corretor que abriu a lista.
+ * @param tipo - Tipo de pedido.
+ * @param entrada - Corpo com os `ids` da página.
+ *
+ * @returns Quantas decisões passaram a vistas.
+ */
+export async function marcarVistas(usuario: Usuario, tipo: TipoPedido, entrada: unknown) {
+	exigirPerfil(usuario, "corretor");
+	const lida = seenInput.safeParse(entrada);
+	if (!lida.success) throw new ErroDominio("Informe de 1 a 100 solicitações.");
+	return {
+		vistas: await repositorio.marcarVistas(conexaoPadrao().banco, tipo, lida.data.ids, usuario.id),
+	};
+}
+
+/**
+ * O que já espera decisão num imóvel e faria um novo pedido do corretor ser recusado: a alteração
+ * que ele mesmo propôs e a exclusão pedida por qualquer um.
+ *
+ * @param banco - Conexão ou transação.
+ * @param usuario - Quem consulta.
+ * @param imovelId - Id do imóvel.
+ *
+ * @returns As duas situações, ou `undefined` para quem não faz pedidos.
+ */
+export async function pendentesDoImovel(banco: Banco, usuario: Usuario, imovelId: string) {
+	if (usuario.perfil !== "corretor") return undefined;
+	const [edicao, exclusao] = await Promise.all([
+		repositorio.edicaoPendente(banco, imovelId, usuario.id),
+		repositorio.exclusaoPendente(banco, imovelId),
+	]);
+	return { edicao, exclusao };
 }

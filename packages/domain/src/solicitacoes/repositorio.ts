@@ -1,6 +1,6 @@
 // Consultas dos pedidos de edição e de exclusão de imóveis (`solicitacoes_edicao` e
 // `solicitacoes_exclusao`). Só este arquivo conhece as tabelas; o serviço decide o resto.
-import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, inArray, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { schema } from "@crm/database";
@@ -14,11 +14,23 @@ import type { DadosImovel } from "../comum/tipos";
 
 const { imoveis, solicitacoes_edicao, solicitacoes_exclusao, usuarios } = schema;
 
+/** Motivo gravado nos pedidos de edição que o imóvel excluído deixa sem efeito. */
+const MOTIVO_IMOVEL_EXCLUIDO = "O imóvel foi excluído.";
+
 /** Pedidos por página nas listas. */
 export const POR_PAGINA = 20;
 
 /** Situação de um pedido. */
 export type StatusPedido = "pendente" | "aprovada" | "negada";
+
+/** Decisão sobre um pedido, como fica gravada. */
+export interface Decisao {
+	/** Situação final. */
+	status: Exclude<StatusPedido, "pendente">;
+
+	/** Motivo da recusa, que quem pediu lê. */
+	motivo?: string;
+}
 
 /** Recorte de uma lista de pedidos. */
 export interface FiltroPedidos {
@@ -170,18 +182,23 @@ export async function travarEdicao(banco: Banco, id: string) {
  *
  * @param banco - Transação em curso.
  * @param id - Id do pedido.
- * @param status - `aprovada` ou `negada`.
+ * @param decisao - Situação final e, na recusa, o motivo.
  * @param revisorId - Quem decidiu.
  */
 export async function resolverEdicao(
 	banco: Banco,
 	id: string,
-	status: StatusPedido,
+	decisao: Decisao,
 	revisorId: string,
 ) {
 	await banco
 		.update(solicitacoes_edicao)
-		.set({ status, revisado_por: revisorId, revisado_em: sql`now()` })
+		.set({
+			status: decisao.status,
+			motivo_recusa: decisao.motivo ?? null,
+			revisado_por: revisorId,
+			revisado_em: sql`now()`,
+		})
 		.where(eq(solicitacoes_edicao.id, id));
 }
 
@@ -315,18 +332,23 @@ export async function travarExclusao(banco: Banco, id: string) {
  *
  * @param banco - Transação em curso.
  * @param id - Id do pedido.
- * @param status - `aprovada` ou `negada`.
+ * @param decisao - Situação final e, na recusa, o motivo.
  * @param revisorId - Quem decidiu.
  */
 export async function resolverExclusao(
 	banco: Banco,
 	id: string,
-	status: StatusPedido,
+	decisao: Decisao,
 	revisorId: string,
 ) {
 	await banco
 		.update(solicitacoes_exclusao)
-		.set({ status, revisado_por: revisorId, revisado_em: sql`now()` })
+		.set({
+			status: decisao.status,
+			motivo_recusa: decisao.motivo ?? null,
+			revisado_por: revisorId,
+			revisado_em: sql`now()`,
+		})
 		.where(eq(solicitacoes_exclusao.id, id));
 }
 
@@ -347,4 +369,96 @@ export async function aprovarExclusoesPendentes(banco: Banco, imovelId: string, 
 				eq(solicitacoes_exclusao.status, "pendente"),
 			),
 		);
+}
+
+/**
+ * Recusa os pedidos de edição pendentes de um imóvel que está sendo excluído: sem o imóvel, não há
+ * mais o que aprovar.
+ *
+ * @param banco - Transação em curso, com o imóvel travado.
+ * @param imovelId - Id do imóvel.
+ * @param revisorId - Quem excluiu.
+ */
+export async function recusarEdicoesPendentes(banco: Banco, imovelId: string, revisorId: string) {
+	await banco
+		.update(solicitacoes_edicao)
+		.set({
+			status: "negada",
+			motivo_recusa: MOTIVO_IMOVEL_EXCLUIDO,
+			revisado_por: revisorId,
+			revisado_em: sql`now()`,
+		})
+		.where(
+			and(eq(solicitacoes_edicao.imovel_id, imovelId), eq(solicitacoes_edicao.status, "pendente")),
+		);
+}
+
+/** Tabela dos pedidos de cada tipo. */
+const TABELAS = { edicao: solicitacoes_edicao, exclusao: solicitacoes_exclusao } as const;
+
+/** Tipo de pedido. */
+export type TipoPedido = keyof typeof TABELAS;
+
+/**
+ * Quantos pedidos esperam decisão e quantas decisões quem pediu ainda não viu.
+ *
+ * @param banco - Conexão.
+ * @param tipo - Tipo de pedido.
+ * @param solicitadoPor - Só os pedidos deste usuário; sem ele, os pendentes de toda a equipe.
+ *
+ * @returns As duas contagens; sem autor, as novas são zero.
+ */
+export async function contar(banco: Banco, tipo: TipoPedido, solicitadoPor?: string) {
+	const tabela = TABELAS[tipo];
+	const pendente = eq(tabela.status, "pendente");
+	const [pendentes, novas] = await Promise.all([
+		banco.$count(
+			tabela,
+			and(pendente, solicitadoPor ? eq(tabela.solicitado_por, solicitadoPor) : undefined),
+		),
+		solicitadoPor ?
+			banco.$count(
+				tabela,
+				and(
+					ne(tabela.status, "pendente"),
+					isNull(tabela.visto_em),
+					eq(tabela.solicitado_por, solicitadoPor),
+				),
+			)
+		:	0,
+	]);
+	return { pendentes, novas };
+}
+
+/**
+ * Marca como vistas as decisões que quem pediu tem na tela. Pedidos pendentes, de outra pessoa ou
+ * já vistos não mudam.
+ *
+ * @param banco - Conexão.
+ * @param tipo - Tipo de pedido.
+ * @param ids - Pedidos na tela.
+ * @param usuarioId - Quem pediu.
+ *
+ * @returns Quantas decisões passaram a vistas.
+ */
+export async function marcarVistas(
+	banco: Banco,
+	tipo: TipoPedido,
+	ids: string[],
+	usuarioId: string,
+): Promise<number> {
+	const tabela = TABELAS[tipo];
+	const vistas = await banco
+		.update(tabela)
+		.set({ visto_em: sql`now()` })
+		.where(
+			and(
+				inArray(tabela.id, ids),
+				eq(tabela.solicitado_por, usuarioId),
+				ne(tabela.status, "pendente"),
+				isNull(tabela.visto_em),
+			),
+		)
+		.returning({ id: tabela.id });
+	return vistas.length;
 }

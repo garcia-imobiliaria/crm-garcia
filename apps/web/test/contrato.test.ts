@@ -133,7 +133,31 @@ test("validação da locação aponta cada campo, antes de enviar", () => {
 	expect(repetida).toHaveProperty(["locatarios.0.nome"]);
 	const semProfissao = completo();
 	semProfissao.locadores = semProfissao.locadores.map((pessoa) => ({ ...pessoa, profissao: "" }));
-	expect(validarLocacao(semProfissao)).toHaveProperty(["locadores.0.profissao"]);
+	expect(validarLocacao(semProfissao)).toHaveProperty(
+		["locadores.0.profissao"],
+		"Complete profissão de Ana.",
+	);
+	const semDocumentos = completo();
+	semDocumentos.locadores = semDocumentos.locadores.map((pessoa) => ({
+		...pessoa,
+		cpf: "",
+		endereco: "",
+		estado_civil: "",
+	}));
+	expect(validarLocacao(semDocumentos)).toEqual({
+		"locadores.0.cpf": "Complete CPF de Ana.",
+		"locadores.0.endereco": "Complete endereço de Ana.",
+		"locadores.0.estado_civil": "Complete estado civil de Ana.",
+	});
+});
+
+test("o endereço do cônjuge não é pedido: o documento usa o do casal", () => {
+	const dados = completo();
+	const locadores = dados.locadores.map((locadora) => ({
+		...locadora,
+		conjuge: { ...locadora, nome: "Par", contato_id: null, cpf: "390.533.447-05", endereco: "" },
+	}));
+	expect(validarLocacao({ ...dados, locadores })).toEqual({});
 });
 
 test("número errado é apontado no campo da pessoa; o que já estava salvo continua aceito", () => {

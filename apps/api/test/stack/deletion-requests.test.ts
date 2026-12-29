@@ -10,6 +10,9 @@ import { checked, faker } from "@crm/testing";
 
 import { como, db, novoImovel } from "../support/stack";
 
+/** Reason the reviewer gives in every refusal of this file. */
+const MOTIVO = "O imóvel continua disponível.";
+
 /**
  * Reviews a deletion request.
  *
@@ -20,7 +23,10 @@ import { como, db, novoImovel } from "../support/stack";
  * @returns The response.
  */
 function revisar(perfil: Parameters<typeof como>[0], id: string, decisao: "aprovar" | "negar") {
-	return como(perfil).post(`/api/solicitacoes-exclusao/${id}/revisao`, { decisao });
+	return como(perfil).post(`/api/solicitacoes-exclusao/${id}/revisao`, {
+		decisao,
+		...(decisao === "negar" ? { motivo: MOTIVO } : {}),
+	});
 }
 
 test("corretor solicita; gerente nega ou aprova; histórico sobrevive à exclusão", async () => {
@@ -95,4 +101,26 @@ test("pedidos de exclusão: motivo longo, imóvel invisível, pedido inexistente
 			400,
 			failureEnvelope,
 		);
+});
+
+test("recusar a exclusão pede o motivo e o mostra ao corretor", async () => {
+	const imovel = await novoImovel("corretor");
+	const { id } = checked(
+		await como("corretor").post(`/api/imoveis/${imovel.id}/solicitacoes-exclusao`, {}),
+		201,
+		createdIdResponse,
+	).dados;
+	const rota = `/api/solicitacoes-exclusao/${id}/revisao`;
+	for (const motivo of [undefined, " ", "x".repeat(2001)])
+		checked(await como("gerente").post(rota, { decisao: "negar", motivo }), 400, failureEnvelope);
+	checked(await revisar("gerente", id, "negar"), 200, reviewResponse);
+	const lista = checked(
+		await como("corretor").get("/api/solicitacoes-exclusao?status=negada"),
+		200,
+		deletionRequestListResponse,
+	).dados;
+	expect(lista.find((solicitacao) => solicitacao.id === id)).toMatchObject({
+		motivo_recusa: MOTIVO,
+		visto_em: null,
+	});
 });

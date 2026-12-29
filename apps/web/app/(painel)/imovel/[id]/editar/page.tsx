@@ -81,19 +81,29 @@ export default async function PaginaEditarImovel({
 		);
 	}
 
+	const solicitarAprovacao = usuario.perfil === "corretor" && imovel.criado_por !== usuario.id;
 	return (
 		<main className="min-h-screen bg-(--fundo-f9fafb) p-4 sm:p-8">
 			<Link href={`/imovel/${id}`} className="text-(--texto-155dfc) underline text-sm">
 				← Voltar para o imóvel
 			</Link>
 			<h1 className="text-2xl font-bold text-(--texto-1e2939) mt-2 mb-6">Editar imóvel</h1>
-			<ImovelForm
-				opcoes={opcoes ?? {}}
-				imovelId={id}
-				valoresIniciais={imovel}
-				catalogo={catalogo}
-				solicitarAprovacao={usuario.perfil === "corretor" && imovel.criado_por !== usuario.id}
-			/>
+			{solicitarAprovacao && imovel.pedidos_pendentes?.edicao ?
+				<p className="crm-notice">
+					Você já tem uma solicitação de alteração deste imóvel aguardando a gestão. Depois da
+					decisão, você pode enviar outra.{" "}
+					<Link href="/solicitacoes-edicao?status=pendente" className="underline">
+						Ver a solicitação
+					</Link>
+				</p>
+			:	<ImovelForm
+					opcoes={opcoes ?? {}}
+					imovelId={id}
+					valoresIniciais={imovel}
+					catalogo={catalogo}
+					solicitarAprovacao={solicitarAprovacao}
+				/>
+			}
 		</main>
 	);
 }
