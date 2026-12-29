@@ -59,6 +59,18 @@ async function centralizar(alvo: Locator): Promise<void> {
 	});
 }
 
+/**
+ * Abre a recusa de um pedido e escreve o motivo, sem enviar.
+ *
+ * @param page - Página do roteiro.
+ * @param titulo - Título do imóvel.
+ * @param motivo - Motivo da recusa.
+ */
+async function recusarCom(page: Page, titulo: string, motivo: string): Promise<void> {
+	await pedido(page, titulo).getByRole("button", { name: "Recusar" }).click();
+	await page.getByRole("textbox", { name: "Motivo da recusa" }).fill(motivo);
+}
+
 test("pedir a alteração e a exclusão de um imóvel, e a gestão decidir", async ({
 	page,
 	api,
@@ -113,7 +125,7 @@ test("pedir a alteração e a exclusão de um imóvel, e a gestão decidir", asy
 		() => page.getByRole("button", { name: "Enviar para aprovação" }).click(),
 		"4 enviando o pedido",
 	);
-	await expect(page.getByText(/Pedido enviado/)).toBeVisible();
+	await expect(page.getByText(/Solicitação enviada/)).toBeVisible();
 	await capturar(page, "5 pedido enviado");
 	expect((await corretor.put(`/api/imoveis/${idRecusar}`, { valor_venda: 450_000 })).status).toBe(
 		202,
@@ -136,7 +148,7 @@ test("pedir a alteração e a exclusão de um imóvel, e a gestão decidir", asy
 	// Acompanha enquanto espera.
 	await abrirMenuNoCelular(page);
 	await esperando(
-		"/api/solicitacoes-edicao",
+		"/api/solicitacoes/contagens",
 		() => page.getByRole("link", { name: /Minhas solicitações/ }).click(),
 		"8 abrindo minhas solicitacoes",
 	);
@@ -144,7 +156,7 @@ test("pedir a alteração e a exclusão de um imóvel, e a gestão decidir", asy
 	await capturar(page, "9 minhas solicitacoes");
 	await esperando(
 		"/api/solicitacoes-exclusao",
-		() => page.getByRole("link", { name: /Acompanhar pedidos de exclusão/ }).click(),
+		() => page.getByRole("link", { name: /Acompanhar solicitações de exclusão/ }).click(),
 		"10 abrindo exclusoes",
 	);
 	await expect(pedido(page, excluir)).toBeVisible();
@@ -157,53 +169,53 @@ test("pedir a alteração e a exclusão de um imóvel, e a gestão decidir", asy
 	await capturar(page, "12 gestao");
 	await esperando(
 		"/api/solicitacoes-edicao",
-		() => page.getByRole("link", { name: /Revisar alterações de imóveis/ }).click(),
+		() => page.getByRole("link", { name: /Revisar solicitações de alteração/ }).click(),
 		"13 abrindo alteracoes",
 	);
 	await centralizar(pedido(page, aprovar).getByRole("button", { name: "Aprovar alterações" }));
 	await capturar(page, "14 revisar alteracao");
 	await pedido(page, aprovar).getByRole("button", { name: "Aprovar alterações" }).click();
 	await expect(pedido(page, aprovar)).toHaveCount(0);
-	await pedido(page, recusar).getByRole("button", { name: "Recusar pedido" }).click();
+	await recusarCom(page, recusar, "O proprietário ainda não autorizou o novo valor.");
+	await capturar(page, "15 motivo da recusa");
+	await page.getByRole("button", { name: "Recusar solicitação" }).click();
 	await expect(pedido(page, recusar)).toHaveCount(0);
 	await page.evaluate(() => {
 		window.scrollTo(0, 0);
 	});
 	await esperando(
 		"/api/solicitacoes-edicao",
-		() => page.getByRole("link", { name: "Aprovados" }).click(),
-		"15 trocando de aba",
+		() => page.getByRole("link", { name: "Aprovadas" }).click(),
+		"16 trocando de aba",
 	);
 	await expect(pedido(page, aprovar)).toBeVisible();
 
 	await page.goto("/solicitacoes-exclusao");
 	await expect(pedido(page, excluir)).toBeVisible();
-	await capturar(page, "16 revisar exclusao");
+	await capturar(page, "17 revisar exclusao");
 	page.once("dialog", (dialogo) => void dialogo.accept());
 	await esperando(
 		"/api/solicitacoes-exclusao",
 		() => pedido(page, excluir).getByRole("button", { name: "Aprovar e excluir" }).click(),
-		"17 aprovando a exclusao",
+		"18 aprovando a exclusao",
 	);
 	await expect(pedido(page, excluir)).toHaveCount(0);
-	await pedido(page, manter).getByRole("button", { name: "Negar" }).click();
+	await recusarCom(page, manter, "O proprietário confirmou que quer vender.");
+	await page.getByRole("button", { name: "Recusar solicitação" }).click();
 	await expect(pedido(page, manter)).toHaveCount(0);
 
-	// O corretor vê o resultado: a lista abre só com o que está pendente.
+	// O corretor vê o resultado: o número no menu, os cartões e o motivo de cada recusa.
 	await sair(page);
 	await entrar(page, "corretor");
-	await page.goto("/solicitacoes-edicao");
-	await capturar(page, "18 decididos saem dos pendentes");
-	await page.getByRole("link", { name: "Aprovados" }).click();
-	await expect(pedido(page, aprovar)).toBeVisible();
+	await page.goto("/solicitacoes");
+	await capturar(page, "19 decisoes novas");
+	await page.getByRole("link", { name: /Acompanhar solicitações de alteração/ }).click();
+	await expect(pedido(page, recusar).getByText("Nova", { exact: true })).toBeVisible();
+	await centralizar(pedido(page, recusar).getByText("Motivo da recusa"));
+	await capturar(page, "20 alteracao recusada com motivo");
 	await centralizar(pedido(page, aprovar).getByText(/Decisão de/));
-	await capturar(page, "19 alteracao aprovada");
-	await page.getByRole("link", { name: "Recusados" }).click();
-	await expect(pedido(page, recusar)).toBeVisible();
-	await capturar(page, "20 alteracao recusada");
+	await capturar(page, "21 alteracao aprovada");
 	await page.goto("/solicitacoes-exclusao");
-	await page.getByRole("combobox", { name: "Status" }).selectOption("todos");
-	await page.getByRole("button", { name: "Filtrar" }).click();
-	await expect(pedido(page, manter).getByText("negada")).toBeVisible();
-	await capturar(page, "21 exclusoes decididas");
+	await expect(pedido(page, manter).getByText("Recusada", { exact: true })).toBeVisible();
+	await capturar(page, "22 exclusoes decididas");
 });

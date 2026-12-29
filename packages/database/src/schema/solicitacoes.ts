@@ -29,6 +29,10 @@ export const solicitacoes_edicao = pgTable(
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 		revisado_por: uuid(),
 		revisado_em: timestamp({ withTimezone: true, mode: "date" }),
+		// Nulo nas recusas anteriores à 0.12.0, que não tinham motivo.
+		motivo_recusa: text(),
+		// Quando quem pediu viu a decisão na lista.
+		visto_em: timestamp({ withTimezone: true, mode: "date" }),
 	},
 	(table) => [
 		uniqueIndex("edicao_pendente_usuario")
@@ -69,6 +73,10 @@ export const solicitacoes_exclusao = pgTable(
 		status: varchar({ length: 20 }).default("pendente").notNull(),
 		revisado_por: uuid(),
 		revisado_em: timestamp({ withTimezone: true, mode: "date" }),
+		// Nulo nas recusas anteriores à 0.12.0, que não tinham motivo.
+		motivo_recusa: text(),
+		// Quando quem pediu viu a decisão na lista.
+		visto_em: timestamp({ withTimezone: true, mode: "date" }),
 		criado_em: timestamp({ withTimezone: true, mode: "date" }).defaultNow().notNull(),
 	},
 	(table) => [

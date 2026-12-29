@@ -65,7 +65,14 @@ test("o gerente recusa um pedido e o cadastro permanece", async ({ page, api }) 
 	await entrar(page, "gerente");
 	await page.goto("/solicitacoes-edicao");
 	await expect(page.getByText(novoTitulo)).toBeVisible();
-	await page.getByRole("button", { name: "Recusar pedido" }).first().click();
+	await page
+		.getByRole("article")
+		.filter({ hasText: novoTitulo })
+		.getByRole("button", { name: "Recusar" })
+		.click();
+	const dialogo = page.getByRole("dialog", { name: "Recusar solicitação" });
+	await dialogo.getByRole("textbox", { name: "Motivo da recusa" }).fill("O título atual é melhor.");
+	await dialogo.getByRole("button", { name: "Recusar solicitação" }).click();
 	await expect(page.getByText(novoTitulo)).toBeHidden();
 	const depois = checked(
 		await gerente.get(`/api/imoveis/${imovel.id}`),

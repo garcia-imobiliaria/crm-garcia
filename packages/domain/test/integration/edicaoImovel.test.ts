@@ -59,7 +59,7 @@ test("pedido de edição do corretor só muda o imóvel quando a gestão aprova"
 	const { gerente, corretor, imovel, pedidoId } = await imovelComPedidoDeTitulo();
 	expect((await imoveis.fichaDoImovel(gerente, imovel.id)).titulo).toBe(imovel.titulo);
 
-	expect(await solicitacoes.revisarEdicao(gerente, pedidoId, "aprovar")).toEqual({
+	expect(await solicitacoes.revisarEdicao(gerente, pedidoId, { decisao: "aprovar" })).toEqual({
 		status: "aprovada",
 	});
 
@@ -73,9 +73,9 @@ test("aprovação é recusada se o campo mudou depois do pedido, e o pedido segu
 	const { gerente, corretor, imovel, pedidoId } = await imovelComPedidoDeTitulo();
 	await imoveis.atualizarImovel(gerente, imovel.id, { titulo: "Título da gestão" });
 
-	await expect(solicitacoes.revisarEdicao(gerente, pedidoId, "aprovar")).rejects.toSatisfy(
-		erroCom(409),
-	);
+	await expect(
+		solicitacoes.revisarEdicao(gerente, pedidoId, { decisao: "aprovar" }),
+	).rejects.toSatisfy(erroCom(409));
 
 	expect((await imoveis.fichaDoImovel(gerente, imovel.id)).titulo).toBe("Título da gestão");
 	expect(await statusDoPedido(corretor, pedidoId)).toBe("pendente");

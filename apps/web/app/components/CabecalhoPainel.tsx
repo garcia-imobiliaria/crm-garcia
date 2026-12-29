@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 
-import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
+import { requestCountsResponse } from "@crm/shared";
 
 import { buscarApi, obterUsuario } from "@/lib/api-server";
 import { densidadeAtual } from "@/lib/densidade-servidor";
@@ -13,32 +13,31 @@ import AvisosVistaRua from "./AvisosVistaRua";
 import MenuPainel from "./MenuPainel";
 
 /**
- * Panel header: loads the user, the menu state this browser chose and, for roles that review
- * requests, the pending counts shown in the menu.
+ * Panel header: loads the user, the menu state this browser chose and the number of requests shown
+ * in the menu: for management, those waiting for a decision; for a broker, the new decisions.
  *
  * @returns The rendered element.
  */
 export default async function CabecalhoPainel() {
 	const usuario = await obterUsuario();
-	const [[pedidos, exclusoes], tema, densidade, cookiesDoNavegador] = await Promise.all([
+	const [contagens, tema, densidade, cookiesDoNavegador] = await Promise.all([
 		["administrador", "gerente", "corretor"].includes(usuario.perfil) ?
-			Promise.all([
-				buscarApi("/solicitacoes-edicao", editRequestListResponse),
-				buscarApi("/solicitacoes-exclusao", deletionRequestListResponse),
-			])
-		:	Promise.resolve([]),
+			buscarApi("/solicitacoes/contagens", requestCountsResponse)
+		:	null,
 		temaAtual(),
 		densidadeAtual(),
 		cookies(),
 	]);
+	const parte = usuario.perfil === "corretor" ? "novas" : "pendentes";
+	const solicitacoes =
+		contagens ? contagens.dados.edicao[parte] + contagens.dados.exclusao[parte] : 0;
 	return (
 		<>
 			<AvisoNovidades versao={VERSAO} novidades={NOVIDADES} />
 			<MenuPainel
 				usuario={usuario}
 				perfil={usuario.perfil}
-				pendentes={pedidos?.total || 0}
-				exclusoes={exclusoes?.total || 0}
+				solicitacoes={solicitacoes}
 				aparencia={{ tema, densidade }}
 				aberto={menuAbertoDoCookie(cookiesDoNavegador.get(COOKIE_MENU)?.value)}
 			/>

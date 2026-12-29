@@ -9,6 +9,7 @@ import {
 	buildProperty,
 	buildUser,
 	contaAceita,
+	enderecoDeCliente,
 	parsed,
 	reseedFor,
 	StackClient,
@@ -129,7 +130,7 @@ export async function novaConta(perfil: Perfil) {
 	return {
 		...dados,
 		id: criado.id,
-		sessao: await stack.login(dados.email, dados.senha),
+		sessao: await stack.login(dados.email, dados.senha, enderecoDeCliente()),
 	};
 }
 

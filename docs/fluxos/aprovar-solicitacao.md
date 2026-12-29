@@ -6,10 +6,10 @@ Como corretor, quero pedir a alteração ou a exclusão de um imóvel e saber o 
 
 ## Passos
 
-**Alterar um imóvel cadastrado por outra pessoa** (os seus você altera direto, sem pedido):
+**Alterar um imóvel cadastrado por outra pessoa** (os seus você altera direto, sem solicitação):
 
 1. Abra o imóvel e toque em **Editar cadastro**. Um aviso no alto diz que as alterações serão enviadas para aprovação.
-2. Mude o que for preciso e toque em **Enviar para aprovação**. Abre **Pedidos de alteração**, com o seu pedido **Aguardando análise**. O imóvel continua como estava.
+2. Mude o que for preciso e toque em **Enviar para aprovação**. Abre **Solicitações de alteração**, com a sua solicitação **Aguardando análise**. O imóvel continua como estava.
 
 **Excluir um imóvel** (o corretor sempre pede, mesmo nos imóveis que cadastrou):
 
@@ -17,17 +17,18 @@ Como corretor, quero pedir a alteração ou a exclusão de um imóvel e saber o 
 
 **Enquanto espera**
 
-4. Abra **Minhas solicitações** no menu (no celular, pelo botão de menu). Há um cartão para **Alterações** e outro para **Exclusões**, com quantos pedidos estão pendentes. Não dá para cancelar um pedido, nem fazer um segundo do mesmo tipo para o mesmo imóvel.
+4. Abra **Minhas solicitações** no menu (no celular, pelo botão de menu). Há um cartão para **Alterações** e outro para **Exclusões**, com quantas aguardam decisão e quantas decisões são novas. Não dá para cancelar uma solicitação, nem fazer uma segunda do mesmo tipo para o mesmo imóvel.
 
 **A decisão da gestão** (gerente ou administrador)
 
 5. Abra **Gerente** (ou **Administrador**) no menu e escolha **Alterações** ou **Exclusões**.
-6. Em **Alterações**, cada pedido mostra, campo por campo, como estava e como vai ficar. Nas características, mostra só o que entra e o que sai. **Aprovar alterações** muda o imóvel na hora; **Recusar pedido** deixa como está. Se o campo foi mudado depois do pedido, o CRM não aprova e pede para recusar e fazer um novo.
-7. Em **Exclusões**, **Aprovar e excluir** pede confirmação e apaga o imóvel de vez, com fotos, documentos, vínculos e histórico; **Negar** mantém o imóvel. Um imóvel com contrato não pode ser excluído.
+6. Em **Alterações**, cada solicitação mostra, campo por campo, como estava e como vai ficar. Nas características, mostra só o que entra e o que sai. O título abre o imóvel. **Aprovar alterações** muda o imóvel na hora.
+7. Em **Exclusões**, **Aprovar e excluir** pede confirmação e apaga o imóvel de vez, com fotos, documentos, vínculos e histórico. As solicitações de alteração que esperavam por ele são recusadas com o motivo "O imóvel foi excluído.". Um imóvel com contrato não pode ser excluído.
+8. **Recusar** pede o motivo, que o corretor vai ler e que não pode ser mudado depois. Se o imóvel mudou depois da solicitação, o CRM não aprova: ao recusar, o motivo já vem escrito e pode ser editado.
 
 **O que o corretor vê depois**
 
-8. As listas abrem só com os pedidos pendentes, então o pedido decidido some delas. Em **Alterações**, toque em **Aprovados** ou **Recusados**; em **Exclusões**, escolha **Todas** e toque em **Filtrar**. Cada pedido mostra quem decidiu e quando. O CRM não avisa da decisão e não registra o motivo da recusa.
+9. O número em **Minhas solicitações** conta as decisões novas. As listas abrem com todas as solicitações, a mais recente primeiro; a decisão nova aparece com a marca **Nova**, quem decidiu, quando e, na recusa, o motivo. Abrir a lista limpa o número. As recusas antigas mostram "Motivo não registrado".
 
 ## Mídia
 
@@ -65,12 +66,7 @@ Roteiro: `e2e/roteiros/aprovar-solicitacao.roteiro.ts`.
 
 Revisão com dados de exemplo, perfis corretor e gerente, em 1280 e 390 px, no tema claro.
 
-1. **O corretor não fica sabendo da decisão** (passo 8). Não há aviso, o pedido decidido some da lista que abre primeiro e a recusa não tem motivo. (#255)
-2. **O imóvel não mostra que já há um pedido esperando** (passos 1 e 3). O botão **Solicitar exclusão** continua ativo, e um segundo pedido de alteração só é recusado depois de a pessoa preencher tudo de novo. (#256)
-3. **Aprovar ou negar uma exclusão não dá sinal** (passo 7). Os botões continuam ativos e o pedido fica na tela até a lista atualizar. (#257)
-4. **A gestão não abre o imóvel a partir do pedido de alteração** (passo 6). O título não é um link, como é nas exclusões. (#258)
-5. **Excluir um imóvel deixa o pedido de alteração dele esperando** (passos 6 e 7). Ele segue contado como pendente, com o botão de aprovar, e só dá para recusar. (#259)
-6. **Pedir a exclusão de um imóvel com contrato é aceito** (passos 3 e 7). A recusa só aparece quando a gestão tenta aprovar. (#260)
-7. **Telas sem sinal de carregamento** (passos 1, 4 e 5). Ao tocar em **Editar cadastro** ou trocar de aba, a tela anterior fica parada; as telas de solicitações mostram só "Carregando…", sem título nem desenho. (#148)
-8. **O número no menu fica atrasado** (passo 3). Depois de pedir uma exclusão, o número de **Minhas solicitações** não muda até a página ser recarregada. (#261)
-9. **As duas listas não combinam** (passos 4 e 8). Alterações usa abas e "Recusados"; Exclusões usa um filtro, "Negadas" e a situação em minúsculas ("pendente"). O cartão do corretor diz "Revisar alterações", mas ele não revisa. (#262)
+1. **O imóvel não mostra que já há uma solicitação esperando** (passos 1 e 3). O botão **Solicitar exclusão** continua ativo, e uma segunda solicitação de alteração só é recusada depois de a pessoa preencher tudo de novo. (#256)
+2. **Solicitar a exclusão de um imóvel com contrato é aceito** (passos 3 e 7). A recusa só aparece quando a gestão tenta aprovar. (#260)
+3. **"Editar cadastro" não mostra que está carregando** (passo 1). (#148)
+4. **O número no menu fica atrasado** (passo 3). Depois de solicitar uma exclusão, ele não muda até a página ser recarregada. (#261)

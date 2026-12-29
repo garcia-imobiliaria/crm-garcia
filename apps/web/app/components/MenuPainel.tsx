@@ -56,8 +56,7 @@ type ItemMenu = [href: string, rotulo: string, Icone: LucideIcon];
 interface PropsMenu {
 	usuario: Usuario;
 	perfil: Perfil;
-	pendentes: number;
-	exclusoes: number;
+	solicitacoes: number;
 	aparencia: Aparencia;
 }
 
@@ -223,13 +222,12 @@ function BarraCelular() {
  * @param props - Component props.
  * @param props.usuario - Logged-in user.
  * @param props.perfil - Role of the user.
- * @param props.pendentes - Pending edit requests.
- * @param props.exclusoes - Pending deletion requests.
+ * @param props.solicitacoes - Requests waiting (management) or new decisions (broker).
  * @param props.aparencia - Tema and densidade chosen in this browser.
  *
  * @returns The rendered element.
  */
-function ConteudoMenu({ usuario, perfil, pendentes, exclusoes, aparencia: inicial }: PropsMenu) {
+function ConteudoMenu({ usuario, perfil, solicitacoes, aparencia: inicial }: PropsMenu) {
 	const aparencia = useAparencia(inicial);
 	const pathname = usePathname();
 	const router = useRouter();
@@ -274,7 +272,7 @@ function ConteudoMenu({ usuario, perfil, pendentes, exclusoes, aparencia: inicia
 								{itensDoPerfil(perfil).map(([href, rotulo, Icone]) => {
 									const ativo = itemAtivo(href, pathname);
 									const quantidade =
-										["/administracao", "/solicitacoes"].includes(href) ? pendentes + exclusoes : 0;
+										["/administracao", "/solicitacoes"].includes(href) ? solicitacoes : 0;
 									return (
 										<SidebarMenuItem key={href}>
 											<SidebarMenuButton
@@ -329,8 +327,7 @@ function ConteudoMenu({ usuario, perfil, pendentes, exclusoes, aparencia: inicia
  * @param props - Component props.
  * @param props.usuario - Logged-in user.
  * @param props.perfil - Role of the user.
- * @param props.pendentes - Pending edit requests.
- * @param props.exclusoes - Pending deletion requests.
+ * @param props.solicitacoes - Requests waiting (management) or new decisions (broker).
  * @param props.aparencia - Tema and densidade chosen in this browser.
  * @param props.aberto - Whether this browser left the menu open (cookie).
  *

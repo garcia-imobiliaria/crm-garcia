@@ -10,7 +10,7 @@ import type { Banco } from "@crm/database";
 /**
  * Exclui o imóvel na transação em curso: trava o imóvel, recusa o que tem contrato (as versões e
  * os anexos do contrato apontam para ele e precisam continuar legíveis), aprova os pedidos de
- * exclusão pendentes em nome de quem exclui e apaga o imóvel; fotos, características e vínculos
+ * exclusão pendentes e recusa os de edição em nome de quem exclui, e apaga o imóvel; fotos, características e vínculos
  * saem em cascata.
  *
  * @param banco - Transação em curso.
@@ -27,5 +27,6 @@ export async function excluirNaTransacao(banco: Banco, id: string, revisorId: st
 	if (await repositorio.possuiContrato(banco, id))
 		throw new ErroDominio("Este imóvel tem contrato registrado e não pode ser excluído.", 409);
 	await solicitacoesRepositorio.aprovarExclusoesPendentes(banco, id, revisorId);
+	await solicitacoesRepositorio.recusarEdicoesPendentes(banco, id, revisorId);
 	return repositorio.excluirImovel(banco, id);
 }

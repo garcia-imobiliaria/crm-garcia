@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { deletionRequestListResponse, editRequestListResponse } from "@crm/shared";
+import { requestCountsResponse } from "@crm/shared";
 
 import { buscarApi, exigirPerfil } from "@/lib/api-server";
 
@@ -11,10 +11,7 @@ import { buscarApi, exigirPerfil } from "@/lib/api-server";
  */
 export default async function Gestao() {
 	const usuario = await exigirPerfil(["administrador", "gerente"]);
-	const [alteracoes, exclusoes] = await Promise.all([
-		buscarApi("/solicitacoes-edicao", editRequestListResponse),
-		buscarApi("/solicitacoes-exclusao", deletionRequestListResponse),
-	]);
+	const contagens = await buscarApi("/solicitacoes/contagens", requestCountsResponse);
 	return (
 		<main>
 			<div className="crm-page-heading">
@@ -39,14 +36,14 @@ export default async function Gestao() {
 						[
 							"/solicitacoes-edicao",
 							"Alterações",
-							"Revisar alterações de imóveis",
-							alteracoes?.total || 0,
+							"Revisar solicitações de alteração",
+							contagens?.dados.edicao.pendentes ?? 0,
 						],
 						[
 							"/solicitacoes-exclusao",
 							"Exclusões",
-							"Acompanhar pedidos de exclusão",
-							exclusoes?.total || 0,
+							"Revisar solicitações de exclusão",
+							contagens?.dados.exclusao.pendentes ?? 0,
 						],
 						[
 							"/administracao/imoveis-proprios",

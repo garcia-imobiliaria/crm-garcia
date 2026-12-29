@@ -101,10 +101,12 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 
 | Term (code) | English name (tests/docs) | Meaning | Where |
 | --- | --- | --- | --- |
-| `solicitacao` | request | A `corretor`'s change that needs management approval. | `/solicitacoes`, `contracts/requests.ts`, `domain/solicitacoes/` |
+| `solicitacao` | request | A `corretor`'s change that needs management approval. On screen always "solicitação", never "pedido". | `/solicitacoes`, `contracts/requests.ts`, `domain/solicitacoes/` |
 | `solicitacoes_edicao` | edit request (`edit-requests.spec.ts`) | Proposed property changes (`alteracoes`) against a `base` snapshot. | `solicitacoes_edicao` |
 | `solicitacoes_exclusao` | deletion request (`deletion-requests.spec.ts`) | Request to delete a property, with an optional `motivo`. | `solicitacoes_exclusao` |
-| `revisao` / `decisao` | review / decision | Approval or denial by `administrador` or `gerente`. | `POST /api/solicitacoes-*/:id/revisao` |
+| `revisao` / `decisao` | review / decision | Approval or refusal by `administrador` or `gerente`. On screen "Aprovada" / "Recusada" (stored `aprovada` / `negada`). | `POST /api/solicitacoes-*/:id/revisao` |
+| `motivo_recusa` | refusal reason | Why a request was refused: required, read by the requester, never changed later. Requests refused before it existed have none. | `solicitacoes_*.motivo_recusa` |
+| `novas` (`visto_em`) | new decision | A decided request whose requester has not opened the list that shows it. | `GET /api/solicitacoes/contagens`, `POST /api/solicitacoes-*/vistas` |
 | `solicitante` / `revisor` | requester / reviewer | Names of the user who asked and who decided. | `editRequestRecord` |
 
 ## Ficha cadastral (Cadastro)

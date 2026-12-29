@@ -110,7 +110,9 @@ router.post(
 router.get("/documentos/:id", validarId, documentosImovel.ler);
 router.delete("/documentos/:id", validarId, documentosImovel.remover);
 
+router.get("/solicitacoes/contagens", solicitacoes.contagens);
 router.get("/solicitacoes-edicao", solicitacoes.listarEdicoes);
+router.post("/solicitacoes-edicao/vistas", solicitacoes.marcarVistas("edicao"));
 router.post("/solicitacoes-edicao/:id/revisao", validarId, solicitacoes.revisarEdicao);
 
 router.post("/imoveis/:id/fotos/remover", validarId, fotos.removerLote);
@@ -133,6 +135,7 @@ router.put("/imoveis/:id", validarId, atualizarImovel);
 router.delete("/imoveis/:id", validarId, removerImovel);
 router.post("/imoveis/:id/solicitacoes-exclusao", validarId, solicitacoes.solicitarExclusao);
 router.get("/solicitacoes-exclusao", solicitacoes.listarExclusoes);
+router.post("/solicitacoes-exclusao/vistas", solicitacoes.marcarVistas("exclusao"));
 router.post("/solicitacoes-exclusao/:id/revisao", validarId, solicitacoes.revisarExclusao);
 
 export default router;

@@ -7,16 +7,6 @@ import { tratarErroDominio, usuarioDe } from "./erros";
 import type { NextFunction, Request, Response } from "express";
 
 /**
- * Corpo da requisição como registro.
- *
- * @param req - Requisição HTTP.
- *
- * @returns Os campos do corpo, ou um registro vazio.
- */
-const corpoDe = (req: Request): Record<string, unknown> =>
-	typeof req.body === "object" && req.body !== null ? { ...req.body } : {};
-
-/**
  * GET /solicitacoes-edicao: pedidos de edição de imóveis, filtrados por status.
  *
  * @param req - Requisição HTTP.
@@ -41,11 +31,7 @@ async function listarEdicoes(req: Request, res: Response, next: NextFunction) {
  */
 async function revisarEdicao(req: Request, res: Response, next: NextFunction) {
 	try {
-		const dados = await solicitacoes.revisarEdicao(
-			usuarioDe(req),
-			parametro(req, "id"),
-			corpoDe(req).decisao,
-		);
+		const dados = await solicitacoes.revisarEdicao(usuarioDe(req), parametro(req, "id"), req.body);
 		res.json({ sucesso: true, dados });
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
@@ -101,7 +87,7 @@ async function revisarExclusao(req: Request, res: Response, next: NextFunction) 
 		const dados = await solicitacoes.revisarExclusao(
 			usuarioDe(req),
 			parametro(req, "id"),
-			corpoDe(req).decisao,
+			req.body,
 		);
 		res.json({ sucesso: true, dados });
 	} catch (erro) {
@@ -109,4 +95,45 @@ async function revisarExclusao(req: Request, res: Response, next: NextFunction) 
 	}
 }
 
-export { listarEdicoes, revisarEdicao, solicitarExclusao, listarExclusoes, revisarExclusao };
+/**
+ * GET /solicitacoes/contagens: pedidos à espera de decisão e decisões que o corretor não viu.
+ *
+ * @param req - Requisição HTTP.
+ * @param res - Resposta HTTP.
+ * @param next - Encaminha erros inesperados ao tratador do Express.
+ */
+async function contagens(req: Request, res: Response, next: NextFunction) {
+	try {
+		res.json({ sucesso: true, dados: await solicitacoes.contagens(usuarioDe(req)) });
+	} catch (erro) {
+		tratarErroDominio(erro, res, next);
+	}
+}
+
+/**
+ * POST /solicitacoes-edicao/vistas e /solicitacoes-exclusao/vistas: o corretor viu as decisões da
+ * página.
+ *
+ * @param tipo - Tipo de pedido.
+ *
+ * @returns O tratador da rota.
+ */
+const marcarVistas =
+	(tipo: "edicao" | "exclusao") => async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			const dados = await solicitacoes.marcarVistas(usuarioDe(req), tipo, req.body);
+			res.json({ sucesso: true, dados });
+		} catch (erro) {
+			tratarErroDominio(erro, res, next);
+		}
+	};
+
+export {
+	contagens,
+	listarEdicoes,
+	listarExclusoes,
+	marcarVistas,
+	revisarEdicao,
+	revisarExclusao,
+	solicitarExclusao,
+};
