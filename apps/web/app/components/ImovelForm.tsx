@@ -14,6 +14,7 @@ import { enviarApi } from "@/lib/api-client";
 import { rotuloDoTipo } from "@/lib/apresentacao-imovel";
 import { OPCOES_CAMPOS } from "@/lib/campos-imovel";
 import { FINALIDADES } from "@/lib/finalidades";
+import { mudancaDePrecoNoSite, precoNoSite } from "@/lib/publicacao";
 import { useAvisoDeSaida } from "@/lib/saida";
 
 import CaracteristicasCampos, { incompatibilidadesCaracteristicas } from "./CaracteristicasCampos";
@@ -52,6 +53,7 @@ interface DadosForm {
 	mobiliado: boolean;
 	aceita_pet: boolean;
 	publicado_site: boolean;
+	mostrar_valor_site: boolean;
 	publicar_portais: boolean;
 	visivel_corretores: boolean;
 	tem_placa: boolean;
@@ -110,7 +112,6 @@ const bools = [
 	"publicado_site",
 	"publicar_portais",
 	"tem_placa",
-	"mostrar_valor_site",
 	"exclusividade_captacao",
 	"exclusividade_venda",
 ];
@@ -137,6 +138,8 @@ function iniciar(imovel: Partial<ImovelCompleto>, padrao = false): DadosForm {
 		...Object.fromEntries(numeros.map((campo) => [campo, campos[campo] ?? ""])),
 		...Object.fromEntries(moedas.map((campo) => [campo, monetario(campos[campo])])),
 		...Object.fromEntries(bools.map((campo) => [campo, campos[campo] ?? false])),
+		// Sem escolha, o site mostra o preço.
+		mostrar_valor_site: imovel.mostrar_valor_site ?? true,
 		tipo_imovel: imovel.tipo_imovel || "apartamento",
 		finalidade: imovel.finalidade || "venda",
 		status: imovel.ativo === false ? "inativo" : imovel.status || "disponivel",
@@ -308,6 +311,30 @@ export default function ImovelForm({
 					role="switch"
 					checked={!!(complementar ? complementos : registro)[campo]}
 					onChange={(evento) => (complementar ? extra : set)(campo, evento.target.checked)}
+				/>
+			</div>
+		);
+	}
+	function togglePreco(finalidade: "venda" | "aluguel", rotulo: string) {
+		return (
+			<div className="crm-toggle-row crm-compact-toggle" key={finalidade}>
+				<span>{rotulo}</span>
+				<input
+					aria-label={rotulo}
+					type="checkbox"
+					role="switch"
+					checked={precoNoSite(dados, finalidade)}
+					onChange={(evento) => {
+						const mudanca = mudancaDePrecoNoSite(dados, finalidade, evento.target.checked);
+						setDados((atual) => ({
+							...atual,
+							mostrar_valor_site: mudanca.mostrar_valor_site ?? atual.mostrar_valor_site,
+							dados_complementares: {
+								...atual.dados_complementares,
+								...mudanca.dados_complementares,
+							},
+						}));
+					}}
 				/>
 			</div>
 		);
@@ -802,8 +829,8 @@ export default function ImovelForm({
 							<fieldset>
 								<legend>Site</legend>
 								{toggle("publicado_site", "Publicar no site")}
-								{toggle("exibir_valor_venda", "Exibir preço de venda", true)}
-								{toggle("exibir_valor_aluguel", "Exibir preço de locação", true)}
+								{togglePreco("venda", "Exibir preço de venda")}
+								{togglePreco("aluguel", "Exibir preço de locação")}
 							</fieldset>
 							<fieldset>
 								<legend>Grupo OLX</legend>
