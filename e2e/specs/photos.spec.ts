@@ -359,6 +359,70 @@ test("digitar o título e tocar em Excluir salva o título e pede confirmação"
 	await expect.poll(async () => (await fotos())[2]?.titulo).toBe("Varanda");
 });
 
+/**
+ * Segura as atualizações da página que a galeria pede depois de gravar.
+ *
+ * @returns Quantas estão seguras, e como soltar todas.
+ */
+async function segurarAtualizacao(page: Page, id: string) {
+	const presas: (() => void)[] = [];
+	let segurando = true;
+	await page.route(
+		(url) => url.pathname === `/imovel/${id}/midia`,
+		async (rota) => {
+			if (segurando) await new Promise<void>((soltar) => presas.push(soltar));
+			await rota.continue();
+		},
+	);
+	return {
+		presas: () => presas.length,
+		soltar: () => {
+			segurando = false;
+			for (const soltar of presas) soltar();
+		},
+	};
+}
+
+test("a atualização da galeria não apaga o título que está sendo digitado", async ({
+	page,
+	api,
+}) => {
+	const { id, fotos } = await imovelComFotos(api, 1);
+	await abrirGaleria(page, id, 1);
+	const titulo = cartao(page, 1).getByRole("textbox", { name: "Título da foto" });
+	const atualizacao = await segurarAtualizacao(page, id);
+	await titulo.fill("Quintal");
+	await titulo.blur();
+	await expect.poll(atualizacao.presas).toBeGreaterThan(0);
+
+	// A pessoa já digita outro título quando a página recebe o primeiro.
+	await titulo.fill("Jardim");
+	atualizacao.soltar();
+	await expect(page.getByRole("img", { name: "Quintal" })).toBeVisible();
+	await expect(titulo).toHaveValue("Jardim");
+	await expect(titulo).toBeFocused();
+	await titulo.blur();
+	await expect.poll(async () => (await fotos())[0]?.titulo).toBe("Jardim");
+});
+
+test("voltar ao título anterior antes de a galeria atualizar também salva", async ({
+	page,
+	api,
+}) => {
+	const { id, fotos } = await imovelComFotos(api, 1);
+	await abrirGaleria(page, id, 1);
+	const titulo = cartao(page, 1).getByRole("textbox", { name: "Título da foto" });
+	const atualizacao = await segurarAtualizacao(page, id);
+	await titulo.fill("Quintal");
+	await titulo.blur();
+	await expect.poll(async () => (await fotos())[0]?.titulo).toBe("Quintal");
+	await titulo.fill("");
+	await titulo.blur();
+	await expect.poll(async () => (await fotos())[0]?.titulo ?? "").toBe("");
+	atualizacao.soltar();
+	await expect(titulo).toHaveValue("");
+});
+
 test("o aviso do título aparece onde a pessoa está, e a falha dele não se perde", async ({
 	page,
 	api,

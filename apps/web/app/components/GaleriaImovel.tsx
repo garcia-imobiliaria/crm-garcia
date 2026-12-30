@@ -10,6 +10,7 @@ import { LIMITE_FOTOS, motivoSemResposta, separarFotos } from "@/lib/envio-de-fo
 
 import AvisoGaleria from "./AvisoGaleria";
 import ConfirmarExclusaoFotos from "./ConfirmarExclusaoFotos";
+import TituloFoto from "./TituloFoto";
 
 import type { ChangeEvent } from "react";
 
@@ -428,20 +429,11 @@ export default function GaleriaImovel({
 						</div>
 						{podeEditar && (
 							<div className="crm-media-controls">
-								<label className="crm-field">
-									Título da foto
-									<input
-										key={foto.titulo || ""}
-										defaultValue={foto.titulo || ""}
-										maxLength={160}
-										placeholder="Ex.: Sala de estar"
-										disabled={ocupado}
-										onBlur={(evento) => {
-											const texto = evento.target.value.trim();
-											if (texto !== (foto.titulo || "")) salvarTitulo(foto.id, texto);
-										}}
-									/>
-								</label>
+								<TituloFoto
+									salvo={foto.titulo ?? ""}
+									ocupado={ocupado}
+									onSalvar={(texto) => salvarTitulo(foto.id, texto)}
+								/>
 								<div className="crm-media-position">
 									<label>
 										Posição

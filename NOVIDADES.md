@@ -4,6 +4,10 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ## [Unreleased]
 
+### Painel
+
+- O **Título da foto** não se perde mais quando você digita outro logo depois de salvar o primeiro.
+
 ## [0.12.0] - 2026-12-29
 
 ### Painel

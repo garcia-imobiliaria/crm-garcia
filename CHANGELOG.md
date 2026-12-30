@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Fixed
+
+- A photo title typed while the gallery refreshes is no longer replaced by the previous one, and going back to the earlier title right after saving another is saved too (#291).
+
 ## [0.12.0] - 2026-12-29
 
 ### Added
