@@ -472,3 +472,67 @@ test("os botões de preço da ficha mostram e mudam o que o site mostra", async 
 	await expect(page.getByRole("switch", { name: "Exibir preço de locação" })).not.toBeChecked();
 	expect(await precoNoSite(oculto.id)).toBe(1);
 });
+
+test("abrir o imóvel e tocar no contato aparecem na ficha do painel", async ({ page, api }) => {
+	const { imovel } = await publicarComFoto(api, png({ width: 640, height: 480 }));
+	const enviado = () =>
+		page.waitForResponse((resposta) => new URL(resposta.url()).pathname === "/site/acessos");
+	const contarAoAbrir = async (abrir: () => Promise<unknown>) => {
+		const resposta = enviado();
+		await abrir();
+		expect((await resposta).status()).toBe(204);
+	};
+	await contarAoAbrir(() => page.goto(`/site/imovel/${imovel.id}`));
+	await contarAoAbrir(() => page.reload());
+	// O botão do cabeçalho também é um contato sobre este imóvel; a conversa em si não abre no teste.
+	await page.evaluate(() => {
+		document.addEventListener("click", (evento) => {
+			evento.preventDefault();
+		});
+	});
+	await contarAoAbrir(() => page.getByRole("link", { name: /Fale com a Garcia/ }).click());
+
+	await entrar(page, "gerente");
+	await page.goto(`/imovel/${imovel.id}`);
+	const site = page.getByRole("article").filter({ hasText: "Site da imobiliária" });
+	await expect(site.getByRole("group", { name: "Total" })).toHaveText(
+		/Visualizações\s*2\s*Cliques de contato\s*1/,
+	);
+	await expect(site.getByRole("group", { name: "Últimos 30 dias" })).toHaveText(
+		/Visualizações\s*2\s*Cliques de contato\s*1/,
+	);
+	await expect(site.getByText(/^Contando desde \d{2}\/\d{2}\/\d{4}\.$/)).toBeVisible();
+	await expect(page.getByText("As visitas pelo Grupo OLX ainda não são medidas.")).toBeVisible();
+});
+
+test("no celular, o Google Maps só é chamado depois do toque em Ver no mapa", async ({
+	page,
+	api,
+}) => {
+	const { imovel } = await publicarComFoto(api, png({ width: 640, height: 480 }), {
+		latitude: -7.0931,
+		longitude: -34.8437,
+	});
+	const chamadas: string[] = [];
+	page.on("request", (pedido) => {
+		if (new URL(pedido.url()).hostname.endsWith("googleapis.com")) chamadas.push(pedido.url());
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+	for (const caminho of ["/site", `/site/imovel/${imovel.id}`]) {
+		chamadas.length = 0;
+		await page.goto(caminho);
+		const abrir = page.getByRole("button", { name: "Ver no mapa" });
+		await expect(abrir).toBeVisible();
+		await page.waitForLoadState("networkidle");
+		expect(chamadas, caminho).toEqual([]);
+		await abrir.click();
+		await expect(abrir).toBeHidden();
+		await expect.poll(() => chamadas.length, { message: caminho }).toBeGreaterThan(0);
+	}
+	// No computador o mapa continua abrindo sozinho.
+	await page.setViewportSize({ width: 1280, height: 800 });
+	chamadas.length = 0;
+	await page.goto("/site");
+	await expect.poll(() => chamadas.length).toBeGreaterThan(0);
+	await expect(page.getByRole("button", { name: "Ver no mapa" })).toBeHidden();
+});

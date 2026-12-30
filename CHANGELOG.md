@@ -6,17 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Added
 
+- The property file shows how many times its page on the site was opened and its contact buttons tapped, in total and in the last 30 days. Counted per day, without cookies or anything about the visitor ([decision](docs/plan/decisions/contagem-de-acessos.md)) (#282).
 - On phones, the home and property pages of the site keep a contact bar in view, with WhatsApp and the phone (#281).
 
 ### Changed
 
+- On phones, Google Maps is called only after a tap on "Ver no mapa", and the properties come first. Computers are unchanged (#281).
+- The privacy policy describes the daily count and when the map loads (#282).
 - The site's photos come in the size of the screen, as WebP (`/site/fotos/:id?w=`), and the browser keeps them for a day. A property that leaves the site stops having its photos served at once (#281).
 
 ### Fixed
 
 - "Exibir preço de venda" and "Exibir preço de locação" show what the site does: on, unless someone hid the price. Showing a price also works on a property that hid them all (`mostrar_valor_site`) (#281).
 - A property registered in the CRM no longer has its prices hidden on the site: the form sent `mostrar_valor_site: false` without anyone choosing it (#281).
-
 - A photo title typed while the gallery refreshes is no longer replaced by the previous one, and going back to the earlier title right after saving another is saved too (#291).
 
 ## [0.12.0] - 2026-12-29
