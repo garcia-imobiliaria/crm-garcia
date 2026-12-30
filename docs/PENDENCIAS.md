@@ -146,4 +146,4 @@ Cards compactos, padrão Disponíveis, retorno com filtros, perfil na lateral di
 
 ## Grupo OLX — 29/09/2026
 
-Preparação local implementada: conferência, mapeamento e exportação VRSync. Publicação real, hospedagem pública de fotos/feed e homologação continuam pendentes. Ver docs/INTEGRACAO_GRUPO_OLX.md. Botão Adicionar fotos da edição de mídia corrigido, sem seletor nativo redundante.
+Pronto e desligado: conferência, arquivo VRSync, fotos públicas e página do Grupo OLX. Como ligar: [INTEGRACAO_GRUPO_OLX.md](INTEGRACAO_GRUPO_OLX.md).
