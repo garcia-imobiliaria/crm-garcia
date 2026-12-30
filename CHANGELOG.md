@@ -4,7 +4,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ## [Unreleased]
 
+### Added
+
+- On phones, the home and property pages of the site keep a contact bar in view, with WhatsApp and the phone (#281).
+
+### Changed
+
+- The site's photos come in the size of the screen, as WebP (`/site/fotos/:id?w=`), and the browser keeps them for a day. A property that leaves the site stops having its photos served at once (#281).
+
 ### Fixed
+
+- "Exibir preço de venda" and "Exibir preço de locação" show what the site does: on, unless someone hid the price. Showing a price also works on a property that hid them all (`mostrar_valor_site`) (#281).
+- A property registered in the CRM no longer has its prices hidden on the site: the form sent `mostrar_valor_site: false` without anyone choosing it (#281).
 
 - A photo title typed while the gallery refreshes is no longer replaced by the previous one, and going back to the earlier title right after saving another is saved too (#291).
 
