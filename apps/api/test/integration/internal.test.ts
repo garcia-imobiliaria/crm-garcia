@@ -274,7 +274,7 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 	expect(servida.headers.get("cache-control")).toBe("no-store");
 	expect(new Uint8Array(await servida.arrayBuffer())).toEqual(imagem);
 	// Quem já tem a foto só confirma que ela continua pública, sem baixar de novo.
-	const etiqueta = presente(servida.headers.get("etag"), "etag");
+	const etiqueta = presente(servida.headers.get("etag") ?? undefined, "etag");
 	const confirmar = () =>
 		fetch(`${base}${caminhoFoto}`, { headers: { "If-None-Match": etiqueta } });
 	const confirmada = await confirmar();
