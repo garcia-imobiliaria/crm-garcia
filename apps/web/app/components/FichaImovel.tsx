@@ -9,7 +9,7 @@ import { enviarApi } from "@/lib/api-client";
 import { endereco, tituloImovel } from "@/lib/apresentacao-imovel";
 import { contagemExibida } from "@/lib/contagem";
 import { formatarValor, textoDaArea } from "@/lib/formatacao";
-import { estaNoSite } from "@/lib/publicacao";
+import { estaNoSite, mudancaDePrecoNoSite, precoNoSite } from "@/lib/publicacao";
 
 import CanalIcone from "./CanalIcone";
 import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
@@ -73,14 +73,14 @@ export default function FichaImovel({
 		});
 		if (resposta?.dados) setImovel(resposta.dados);
 	}
-	async function alterar(campo: string, valor: unknown) {
+	async function alterar(mudanca: Record<string, unknown>) {
 		setSalvando(true);
 		setMensagem("");
 		setFalha(false);
 		try {
 			await enviarApi(`/imoveis/${imovelAtual.id}`, propertyWriteResponse, {
 				method: "PUT",
-				body: { [campo]: valor },
+				body: mudanca,
 			});
 			const atualizado = await enviarApi(`/imoveis/${imovelAtual.id}`, propertyDetailResponse, {
 				method: "GET",
@@ -107,7 +107,7 @@ export default function FichaImovel({
 					type="checkbox"
 					disabled={!podeEditar || salvando}
 					checked={!!imovelAtual[campo]}
-					onChange={(evento) => alterar(campo, evento.target.checked)}
+					onChange={(evento) => alterar({ [campo]: evento.target.checked })}
 				/>
 			</div>
 		);
@@ -122,7 +122,26 @@ export default function FichaImovel({
 					role="switch"
 					disabled={!podeEditar || salvando}
 					checked={!!imovelAtual.dados_complementares?.[campo]}
-					onChange={(evento) => alterar("dados_complementares", { [campo]: evento.target.checked })}
+					onChange={(evento) =>
+						alterar({ dados_complementares: { [campo]: evento.target.checked } })
+					}
+				/>
+			</div>
+		);
+	}
+	function togglePreco(finalidade: "venda" | "aluguel", nome: string) {
+		return (
+			<div className="crm-toggle-row" key={finalidade}>
+				<span>{nome}</span>
+				<input
+					aria-label={nome}
+					type="checkbox"
+					role="switch"
+					disabled={!podeEditar || salvando}
+					checked={precoNoSite(imovelAtual, finalidade)}
+					onChange={(evento) =>
+						alterar({ ...mudancaDePrecoNoSite(imovelAtual, finalidade, evento.target.checked) })
+					}
 				/>
 			</div>
 		);
@@ -265,8 +284,8 @@ export default function FichaImovel({
 									<>
 										{toggle("publicado_site", "Publicar no site")}
 										<div className="crm-channel-price-flags">
-											{toggleExtra("exibir_valor_venda", "Exibir preço de venda")}
-											{toggleExtra("exibir_valor_aluguel", "Exibir preço de locação")}
+											{togglePreco("venda", "Exibir preço de venda")}
+											{togglePreco("aluguel", "Exibir preço de locação")}
 										</div>
 									</>
 								:	<>
@@ -404,7 +423,7 @@ export default function FichaImovel({
 								aria-label="Situação do imóvel"
 								disabled={!podeEditar || salvando}
 								value={imovelAtual.ativo === false ? "inativo" : imovelAtual.status}
-								onChange={(evento) => alterar("status", evento.target.value)}
+								onChange={(evento) => alterar({ status: evento.target.value })}
 							>
 								{Object.entries(status)
 									.filter(

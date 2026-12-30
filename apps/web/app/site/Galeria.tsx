@@ -1,7 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
+
+import FotoSite from "./FotoSite";
 
 import type { ImovelVitrine } from "@/lib/tipos";
 
@@ -48,11 +49,10 @@ export default function Galeria({
 			<button className="g-gallery-prev" onClick={() => mover(-1)} aria-label="Foto anterior">
 				‹
 			</button>
-			<Image
+			<FotoSite
 				src={fotos[indice].url}
 				alt={`${titulo || "Imóvel"} — foto ${indice + 1}`}
 				fill
-				unoptimized
 				sizes="100vw"
 				preload
 			/>
@@ -105,7 +105,7 @@ export default function Galeria({
 								aria-label={`Ver foto ${posicao + 1}`}
 								aria-pressed={posicao === indice}
 							>
-								<Image src={foto.url} alt="" width={90} height={65} unoptimized />
+								<FotoSite src={foto.url} alt="" width={90} height={65} />
 							</button>
 						))}
 					</div>

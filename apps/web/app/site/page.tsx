@@ -1,11 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { showcaseListResponse } from "@crm/shared";
 
 import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
 
+import BarraContato from "./BarraContato";
 import FatosImovel from "./FatosImovel";
+import FotoSite from "./FotoSite";
 import MapaRegioes from "./MapaRegioes";
 
 import type { ParametrosBusca, RespostaVitrine } from "@/lib/tipos";
@@ -60,13 +61,12 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 				</div>
 				<div className="g-hero-photo">
 					{capa ?
-						<Image
+						<FotoSite
 							src={capa}
 							alt="Conheça os imóveis disponíveis na Garcia"
 							fill
-							unoptimized
 							preload
-							sizes="50vw"
+							sizes="(max-width:650px) 90vw,45vw"
 						/>
 					:	<div className="g-architecture" aria-hidden="true">
 							⌂
@@ -165,12 +165,11 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 									<Link href={`/site/imovel/${imovel.id}`} className="g-card" key={imovel.id}>
 										<div className="g-card-photo">
 											{imovel.fotos[0] ?
-												<Image
+												<FotoSite
 													src={imovel.fotos[0].url}
 													alt={imovel.titulo || imovel.tipo_imovel}
 													fill
-													sizes="(max-width:700px) 100vw,33vw"
-													unoptimized
+													sizes="(max-width:650px) 90vw,(max-width:1050px) 45vw,360px"
 												/>
 											:	<div className="g-placeholder">Foto em breve</div>}
 											<div className="g-badges">
@@ -247,6 +246,7 @@ export default async function Site({ searchParams }: { searchParams: Promise<Par
 					Converse com nossa equipe ↗
 				</a>
 			</section>
+			<BarraContato />
 		</main>
 	);
 }

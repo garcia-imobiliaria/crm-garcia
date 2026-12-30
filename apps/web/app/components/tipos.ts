@@ -137,6 +137,8 @@ export interface VinculoProprietario {
 
 /** Dados complementares em edição no formulário do imóvel. */
 export type DadosComplementaresForm = Record<string, unknown> & {
+	exibir_valor_venda?: boolean;
+	exibir_valor_aluguel?: boolean;
 	uso?: string;
 	corretores?: string[];
 	captador_contato_id?: string | null;

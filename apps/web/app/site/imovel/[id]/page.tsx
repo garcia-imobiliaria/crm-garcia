@@ -8,6 +8,7 @@ import { formatarArea } from "@/lib/formatacao";
 import { descricaoDaPrevia } from "@/lib/previa-imovel";
 import { buscarVitrine, contato, moeda } from "@/lib/vitrine";
 
+import BarraContato from "../../BarraContato";
 import Galeria from "../../Galeria";
 import MapaRegioes from "../../MapaRegioes";
 
@@ -60,6 +61,7 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 			rotulo: finalidade === "venda" ? "Valor de venda" : "Aluguel mensal",
 			valor: imovel[`valor_${finalidade}`] ? moeda(imovel[`valor_${finalidade}`]) : "Sob consulta",
 		}));
+	const interesse = `Olá! Tenho interesse no imóvel ${imovel.codigo_referencia}: ${titulo}. Gostaria de mais informações e de agendar uma visita.`;
 	return (
 		<main id="conteudo" className="g-detail">
 			<Link href="/site#imoveis" className="g-back">
@@ -89,9 +91,7 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 					</div>
 					<a
 						className="g-button"
-						href={contato(
-							`Olá! Tenho interesse no imóvel ${imovel.codigo_referencia}: ${titulo}. Gostaria de mais informações e de agendar uma visita.`,
-						)}
+						href={contato(interesse)}
 						target="_blank"
 						rel="noopener noreferrer"
 					>
@@ -179,6 +179,7 @@ export default async function Imovel({ params }: { params: Promise<{ id: string 
 					</small>
 				</aside>
 			</div>
+			<BarraContato mensagem={interesse} />
 		</main>
 	);
 }

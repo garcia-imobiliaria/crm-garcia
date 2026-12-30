@@ -172,6 +172,18 @@ export async function detalhar(id: string) {
 }
 
 /**
+ * Se a foto é de um imóvel que está na vitrine agora.
+ *
+ * @param objetoId - Id do objeto.
+ *
+ * @returns `true` quando qualquer pessoa pode vê-la.
+ */
+export async function fotoPublica(objetoId: string) {
+	if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(objetoId)) return false;
+	return repositorio.fotoPublicada(conexaoPadrao().executor, objetoId);
+}
+
+/**
  * Foto guardada de um imóvel publicado.
  *
  * @param objetoId - Id do objeto.
@@ -179,7 +191,5 @@ export async function detalhar(id: string) {
  * @returns Tipo, tamanho e o fluxo dos bytes, ou `undefined` quando a foto não está na vitrine.
  */
 export async function abrirFoto(objetoId: string) {
-	if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(objetoId)) return undefined;
-	const publicada = await repositorio.fotoPublicada(conexaoPadrao().executor, objetoId);
-	return publicada ? armazenamento.abrir(objetoId) : undefined;
+	return (await fotoPublica(objetoId)) ? armazenamento.abrir(objetoId) : undefined;
 }

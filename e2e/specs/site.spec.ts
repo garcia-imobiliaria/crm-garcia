@@ -1,9 +1,11 @@
 import { propertyCreatedResponse } from "@crm/shared";
 import { buildProperty, checked, faker, png, presente } from "@crm/testing";
 
-import { expect, expectAccessible, test } from "../fixtures";
+import { entrar, expect, expectAccessible, test } from "../fixtures";
 
 import type { Locator } from "@playwright/test";
+
+import type { Api } from "../fixtures";
 
 test("vitrine pública abre sem login @smoke", async ({ page }) => {
 	await page.goto("/site");
@@ -340,4 +342,133 @@ test("a prévia do link traz o tipo, os quartos e o lugar, sem preço", async ({
 		"Sala comercial com 1 quarto em Tambaú, João Pessoa. Conheça os detalhes e fale com a Garcia.";
 	for (const meta of ['meta[name="description"]', 'meta[property="og:description"]'])
 		await expect(page.locator(meta)).toHaveAttribute("content", previa);
+});
+
+/** Imóvel publicado, com a foto pedida, criado pela gestão. */
+async function publicarComFoto(
+	api: Api,
+	foto: Uint8Array,
+	dados: Parameters<typeof buildProperty>[0] = {},
+) {
+	const gerente = await api.como("gerente");
+	const imovel = checked(
+		await gerente.post("/api/imoveis", {
+			...buildProperty({ finalidade: "venda", valor_venda: 480_000 }),
+			mostrar_valor_site: true,
+			publicado_site: true,
+			...dados,
+		}),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	expect((await gerente.upload(`/api/imoveis/${imovel.id}/fotos`, foto, "image/png")).status).toBe(
+		201,
+	);
+	return { gerente, imovel };
+}
+
+test("as fotos do site chegam no tamanho da tela e somem quando o imóvel sai do site", async ({
+	page,
+	api,
+	request,
+}) => {
+	const { gerente, imovel } = await publicarComFoto(
+		api,
+		png({ width: 1600, height: 900, noise: true }),
+	);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`/site/imovel/${imovel.id}`);
+	const foto = page.getByRole("img", { name: /— foto 1$/ });
+	await expect(foto).toBeVisible();
+	const endereco = new URL(
+		await foto.evaluate((imagem) => (imagem as HTMLImageElement).currentSrc),
+	);
+	const largura = Number(endereco.searchParams.get("w"));
+	expect(largura).toBeGreaterThanOrEqual(390);
+	expect(largura).toBeLessThan(1600);
+
+	const pedir = (consulta: string, headers = {}) =>
+		request.get(`${endereco.pathname}${consulta}`, { headers });
+	const menor = await pedir("?w=640");
+	expect(menor.status()).toBe(200);
+	expect(menor.headers()["content-type"]).toBe("image/webp");
+	expect(menor.headers()["cache-control"]).toBe("private, max-age=86400");
+	// Sem largura, a rota entrega a foto como o CRM a guardou.
+	const inteira = await pedir("");
+	expect(inteira.status()).toBe(200);
+	expect(inteira.headers()["content-type"]).toBe("image/jpeg");
+	expect((await menor.body()).length).toBeLessThan((await inteira.body()).length / 2);
+	const etiqueta = presente(menor.headers().etag, "etag");
+	expect((await pedir("?w=640", { "If-None-Match": etiqueta })).status()).toBe(304);
+	for (const invalida of ["?w=641", "?w=abc", "?w="])
+		expect((await pedir(invalida)).status(), invalida).toBe(400);
+
+	expect((await gerente.put(`/api/imoveis/${imovel.id}`, { publicado_site: false })).status).toBe(
+		200,
+	);
+	for (const consulta of ["", "?w=640"])
+		expect((await pedir(consulta)).status(), consulta).toBe(404);
+	expect((await pedir("?w=640", { "If-None-Match": etiqueta })).status()).toBe(404);
+});
+
+test("no celular, a barra de contato acompanha a página e não cobre o rodapé", async ({
+	page,
+	api,
+}) => {
+	const { imovel } = await publicarComFoto(api, png());
+	await page.setViewportSize({ width: 390, height: 844 });
+	for (const caminho of ["/site", `/site/imovel/${imovel.id}`]) {
+		await page.goto(caminho);
+		const barra = page.getByRole("navigation", { name: "Contato rápido" });
+		const whatsapp = barra.getByRole("link", { name: "Chamar no WhatsApp" });
+		await expect(whatsapp).toBeInViewport({ ratio: 1 });
+		await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/5583998965113/);
+		await expect(barra.getByRole("link", { name: "Ligar" })).toHaveAttribute(
+			"href",
+			"tel:+558332264440",
+		);
+		if (caminho !== "/site")
+			expect(decodeURIComponent((await whatsapp.getAttribute("href")) ?? "")).toContain(
+				presente(imovel.codigo_referencia),
+			);
+		const fim = page.getByRole("contentinfo").getByText(/Valores e disponibilidade sujeitos/);
+		await page.evaluate(() => {
+			window.scrollTo(0, document.documentElement.scrollHeight);
+		});
+		await expect(whatsapp).toBeInViewport({ ratio: 1 });
+		const texto = presente((await fim.boundingBox()) ?? undefined);
+		const topo = presente((await barra.boundingBox()) ?? undefined).y;
+		expect(texto.y + texto.height).toBeLessThanOrEqual(topo);
+	}
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await expect(page.getByRole("navigation", { name: "Contato rápido" })).toBeHidden();
+});
+
+test("os botões de preço da ficha mostram e mudam o que o site mostra", async ({ page, api }) => {
+	const { imovel } = await publicarComFoto(api, png());
+	const oculto = (await publicarComFoto(api, png(), { mostrar_valor_site: false })).imovel;
+	await entrar(page, "gerente");
+	const venda = page.getByRole("switch", { name: "Exibir preço de venda" });
+	const precoNoSite = async (id: string) => {
+		await page.goto(`/site/imovel/${id}`);
+		return page
+			.getByRole("group", { name: "Preço" })
+			.getByText(/480\.000/)
+			.count();
+	};
+
+	// Ninguém mexeu: o site mostra o preço e o botão diz isso.
+	await page.goto(`/imovel/${imovel.id}`);
+	await expect(venda).toBeChecked();
+	await venda.click();
+	await expect(venda).not.toBeChecked();
+	expect(await precoNoSite(imovel.id)).toBe(0);
+
+	// O imóvel que escondia todos os preços volta a mostrar só o que foi ligado.
+	await page.goto(`/imovel/${oculto.id}`);
+	await expect(venda).not.toBeChecked();
+	await venda.click();
+	await expect(venda).toBeChecked();
+	await expect(page.getByRole("switch", { name: "Exibir preço de locação" })).not.toBeChecked();
+	expect(await precoNoSite(oculto.id)).toBe(1);
 });

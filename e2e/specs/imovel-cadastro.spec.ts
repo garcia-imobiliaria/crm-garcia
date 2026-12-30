@@ -57,6 +57,8 @@ test("um segundo toque em salvar não cadastra o imóvel em dobro", async ({ pag
 		propertyListResponse,
 	);
 	expect(lista.total).toBe(1);
+	// Ninguém escolheu esconder o preço: no site ele aparece.
+	expect(lista.dados[0]?.mostrar_valor_site).toBe(true);
 });
 
 test("a conexão cai depois de gravar: tentar de novo guarda a última versão, uma vez só", async ({

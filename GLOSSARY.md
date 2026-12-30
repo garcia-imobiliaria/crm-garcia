@@ -48,6 +48,9 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `tipo_pessoa` | person type | Natural (`fisica`) or legal (`juridica`) person. | `contatos.tipo_pessoa` |
 | `papeis` | contact roles (`CONTACT_ROLES`) | Roles stored on the contact. | `contatos.papeis` |
 | `interessado` | interested | Role derived from a property link, never stored on the contact. | `effectiveContactRoleSchema` |
+| `lead` | lead | A contact who identified themselves (name and phone) as looking to buy or rent, or to advertise a property: through the site form, a portal or the team. A click on a contact button is not a lead (see `clique de contato`). | `contatos.papeis` |
+| `lead novo` / `lead atendido` | new / handled lead | Whether someone at the agency has already answered the lead. The later stages (visit, closing) belong to the funnel. | not built yet |
+| `lead de captação` | capture lead | A `lead` who wants to advertise a property with the agency. It does not create a property in the catalogue. | not built yet |
 | `vinculo` / `contato_imoveis` | link (`contactLinkInput`) | Contact tied to a property with a `papel`. | `contato_imoveis`, `POST /api/contatos/:id/vinculos` |
 | `relacao` / `contato_relacoes` | relation (`contactRelation`) | Personal or business link between two contacts. | `contato_relacoes` |
 | `conjuge` / `contato_conjuges` | spouse (`contactSpouse`) | The single spouse of a contact. | `contato_conjuges`, `GET /api/contatos/:id/conjuges` |
@@ -144,10 +147,12 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | --- | --- | --- | --- |
 | `vitrine` / `site` | showcase (`showcaseProperty`, `site.spec.ts`) | Public website listing published properties. | `/site`, `GET /publico/imoveis`, `domain/vitrine/` |
 | `publicado_site` | published on site | Property appears on the showcase. | `imoveis.publicado_site` |
-| `destaque` | featured | Property highlighted on the showcase. | `imoveis.destaque` |
+| `destaque` | portal highlight | Property highlighted on the Grupo OLX portals; needs `publicar_portais`. It has no effect on the site (see `destaque no site`). | `imoveis.destaque` |
+| `destaque no site` | featured on site | Property that management chose to show first on the home page of the site, at most 6. Independent of `destaque`. | not built yet |
 | `mostrar_valor_site` | show price | Whether prices are shown on the showcase. | `imoveis.mostrar_valor_site` |
 | `slug` / `titulo_site` / `meta_descricao_site` | slug / site title / meta description | SEO fields of a published property. | `imoveis` |
 | `regiao` | region (`showcaseRegion`) | Coarse map cell (~1 km) shown instead of exact coordinates. | `domain/imoveis/regiaoPublica.ts` |
+| `clique de contato` | contact click | A tap on a WhatsApp or phone button of the site, counted per property and without personal data. Never a `lead`: nobody identified themselves. | not built yet |
 
 ## Integrations (Integrações)
 
