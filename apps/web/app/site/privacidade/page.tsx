@@ -37,7 +37,8 @@ export default function Privacidade() {
 			<section>
 				<h2>Mapas, imagens e serviços externos</h2>
 				<p>
-					Os mapas são fornecidos pelo Google Maps e carregados automaticamente nas páginas que
+					Os mapas são fornecidos pelo Google Maps. No celular, eles só são carregados quando você
+					toca em “Ver no mapa”; no computador, são carregados automaticamente nas páginas que
 					mostram a região dos imóveis. Esse serviço pode receber informações técnicas da conexão e
 					utilizar tecnologias próprias, conforme a{" "}
 					<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
@@ -55,9 +56,11 @@ export default function Privacidade() {
 			<section>
 				<h2>Cookies e escolhas</h2>
 				<p>
-					Esta vitrine não inclui ferramentas próprias de publicidade comportamental ou análise de
-					audiência. O navegador permite controlar cookies e outras permissões; serviços externos
-					podem ter controles adicionais.
+					Esta vitrine conta, por dia, quantas vezes a página de cada imóvel é aberta e quantas
+					vezes os botões de contato são tocados. Essa contagem não usa cookies e não identifica
+					quem visita o site. Não usamos ferramentas de publicidade comportamental. O navegador
+					permite controlar cookies e outras permissões; serviços externos podem ter controles
+					adicionais.
 				</p>
 			</section>
 			<section>
