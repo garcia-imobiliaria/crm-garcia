@@ -1,7 +1,10 @@
 import * as acesso from "../acesso/acessoImoveis";
+import * as acessos from "../acessos/servico";
 
 import { documentosAplicaveis, qualidade } from "./qualidadeImovel";
 import * as repositorio from "./repositorio";
+
+import type { PropertyAccesses } from "@crm/shared";
 
 import type { Conexao } from "../comum/conexao";
 import type { Imovel, Usuario } from "../comum/tipos";
@@ -26,6 +29,7 @@ export interface FichaImovel extends Imovel {
 	pode_baixar_contrato?: boolean;
 	valor_referencia_venda?: string | null;
 	comparacoes?: Record<string, Comparacao>;
+	acessos?: PropertyAccesses;
 }
 
 /**
@@ -101,5 +105,6 @@ async function completar(
 	imovel.pode_baixar_contrato = acesso.gestao(usuario);
 	imovel.valor_referencia_venda = realizado;
 	imovel.comparacoes = await repositorio.comparacoesDeMercado(executor, imovel, usuario);
+	imovel.acessos = await acessos.doImovel(executor, imovel.id);
 }
 export { completar };

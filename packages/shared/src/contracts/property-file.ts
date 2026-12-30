@@ -44,6 +44,24 @@ export const propertyOwnerSummary = z.object({
 	percentual: numericText.optional(),
 });
 
+/** A daily count of the site, added up. */
+export const accessCount = z.object({
+	total: z.number().int().nonnegative(),
+	ultimos_30_dias: z.number().int().nonnegative(),
+});
+
+/** Visits and contact taps of a property on the site. */
+export const propertyAccesses = z.object({
+	visualizacoes: accessCount,
+	contatos: accessCount,
+
+	/** Day the site started counting (`YYYY-MM-DD`); null before the first visit. */
+	desde: z.iso.date().nullable(),
+});
+
+/** Type of the visits and contact taps of a property. */
+export type PropertyAccesses = z.infer<typeof propertyAccesses>;
+
 /** Full property file (`GET /api/imoveis/:id`): the row plus gallery, features, history, owners, closings, quality score and market comparison. Role-dependent omissions are optional, as in `propertyRecord`. */
 export const propertyFile = propertyRecord.partial().extend({
 	id: z.uuid(),
@@ -65,6 +83,7 @@ export const propertyFile = propertyRecord.partial().extend({
 	pode_baixar_contrato: z.boolean().optional(),
 	valor_referencia_venda: numericText.optional(),
 	comparacoes: z.record(z.string(), marketComparison).optional(),
+	acessos: propertyAccesses.optional(),
 	foto_capa: z.string().nullable().optional(),
 	data_evento: z.string().optional(),
 	origem: z.string().optional(),

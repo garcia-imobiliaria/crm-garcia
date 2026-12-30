@@ -4,10 +4,12 @@ import express from "express";
 import { ErroDominio } from "@crm/domain/src/comum/erros";
 
 import { confiancaProxy, origensCors } from "./configuracao";
+import * as acessos from "./controllers/acessosController";
 import { tratarErroDominio } from "./controllers/erros";
 import * as grupoOlxController from "./controllers/grupoOlxController";
 import * as saude from "./controllers/saudeController";
 import * as vitrine from "./controllers/vitrineController";
+import criarLimitador from "./middlewares/limitarLogin";
 import cadastroPublicoRoutes from "./routes/cadastroPublicoRoutes";
 import imovelRoutes from "./routes/imovelRoutes";
 import usuarioRoutes from "./routes/usuarioRoutes";
@@ -40,6 +42,12 @@ app.get("/health/armazenamento", saude.armazenamento);
 app.get("/publico/imoveis", vitrine.listar);
 app.get("/publico/imoveis/:id", vitrine.buscar);
 app.get("/publico/fotos/:id", vitrine.foto);
+// Muita gente divide um endereço (a rede do celular), por isso o limite é folgado.
+app.post(
+	"/publico/acessos",
+	criarLimitador({ max: 300, mensagem: "Muitas requisições. Aguarde alguns minutos." }),
+	acessos.registrar,
+);
 app.use("/publico/cadastros", cadastroPublicoRoutes());
 app.get("/integracoes/grupo-olx.xml", grupoOlxController.feed);
 app.use("/api", usuarioRoutes);

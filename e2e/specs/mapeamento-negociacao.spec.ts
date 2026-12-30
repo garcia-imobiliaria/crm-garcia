@@ -1,5 +1,10 @@
-import { formOptions, propertyCreatedResponse, propertyDetailResponse } from "@crm/shared";
-import { buildProperty, checked, presente } from "@crm/testing";
+import {
+	contactWriteResponse,
+	formOptions,
+	propertyCreatedResponse,
+	propertyDetailResponse,
+} from "@crm/shared";
+import { buildContact, buildProperty, checked, presente } from "@crm/testing";
 
 import { entrar, expect, expectAccessible, test } from "../fixtures";
 
@@ -208,10 +213,15 @@ test("venda da área inteira não exige imóvel e valida data e valor", async ({
 			})
 		).status,
 	).toBe(200);
-	const comprador = presente(
-		formOptions.parse((await gerente.get("/api/opcoes-cadastro")).json).contatos[0],
-		"comprador",
-	).id;
+	// Nome próprio: os contatos semeados têm nome sorteado, que às vezes se repete na lista.
+	const comprador = checked(
+		await gerente.post("/api/contatos", {
+			...buildContact(),
+			nome: "Comprador da Área Inteira",
+		}),
+		201,
+		contactWriteResponse,
+	).dados.id;
 	const venda = {
 		modo: "area",
 		versao: 1,

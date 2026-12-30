@@ -1,14 +1,33 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { carregarGoogle } from "@/app/components/MapaImoveis";
 
 import type { RegiaoVitrine } from "@/lib/tipos";
 
+/** Phones, as in `vitrine.css`: the map waits for a tap. */
+const CELULAR = "(max-width: 650px)";
+
 /**
- * Map of approximate regions: a circle per region that filters the list, or the single region of a property.
+ * Follows the width of the screen.
+ *
+ * @param aoMudar - Called when it crosses the limit.
+ *
+ * @returns Stops following.
+ */
+function acompanharTela(aoMudar: () => void) {
+	const tela = window.matchMedia(CELULAR);
+	tela.addEventListener("change", aoMudar);
+	return () => {
+		tela.removeEventListener("change", aoMudar);
+	};
+}
+
+/**
+ * Map of approximate regions: a circle per region that filters the list, or the single region of a
+ * property. On phones Google Maps is called only after "Ver no mapa".
  *
  * @param props - Component props.
  * @param props.regioes - Regions to draw.
@@ -29,7 +48,15 @@ export default function MapaRegioes({
 	const container = useRef<HTMLDivElement>(null),
 		mapRef = useRef<google.maps.Map | null>(null),
 		boundsRef = useRef<google.maps.LatLngBounds | null>(null),
-		[erro, setErro] = useState("");
+		[erro, setErro] = useState(""),
+		[pedido, setPedido] = useState(false);
+	// No servidor ainda não se sabe a largura: vale a do celular, que não chama o Google.
+	const celular = useSyncExternalStore(
+		acompanharTela,
+		() => window.matchMedia(CELULAR).matches,
+		() => true,
+	);
+	const aberto = pedido || !celular;
 	const router = useRouter();
 	function visaoGeral() {
 		if (mapRef.current && boundsRef.current) mapRef.current.fitBounds(boundsRef.current, 40);
@@ -41,7 +68,7 @@ export default function MapaRegioes({
 		}
 	}
 	useEffect(() => {
-		if (!regioes.length) return;
+		if (!regioes.length || !aberto) return;
 		let disposed = false,
 			mapa: google.maps.Map | undefined;
 		const objetos: { setMap(mapa: google.maps.Map | null): void }[] = [];
@@ -131,7 +158,7 @@ export default function MapaRegioes({
 			mapRef.current = null;
 			boundsRef.current = null;
 		};
-	}, [regioes, filtros, detalhe, router]);
+	}, [regioes, filtros, detalhe, router, aberto]);
 	if (!regioes.length)
 		return (
 			<div className="g-map-empty">
@@ -139,7 +166,22 @@ export default function MapaRegioes({
 			</div>
 		);
 	return (
-		<section className="g-region-map" aria-label="Mapa de localização aproximada">
+		<section
+			className="g-region-map"
+			aria-label="Mapa de localização aproximada"
+			data-fechado={!pedido || undefined}
+		>
+			{!pedido && (
+				<button
+					className="g-map-open"
+					type="button"
+					onClick={() => {
+						setPedido(true);
+					}}
+				>
+					Ver no mapa
+				</button>
+			)}
 			<div className="g-region-canvas" ref={container} />
 			{!detalhe && (
 				<button className="g-map-overview" type="button" onClick={visaoGeral}>

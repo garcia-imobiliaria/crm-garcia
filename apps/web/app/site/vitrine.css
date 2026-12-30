@@ -1330,3 +1330,31 @@
 		font-weight: 600;
 	}
 }
+/* No celular, o mapa abre só quando pedido: os imóveis vêm logo depois do botão. */
+.g-map-open {
+	display: none;
+}
+@media (max-width: 650px) {
+	.garcia-site .g-region-map[data-fechado] {
+		min-height: 0;
+		border: 0;
+		border-radius: 0;
+		background: none;
+	}
+	.g-region-map[data-fechado] > :not(.g-map-open) {
+		display: none;
+	}
+	.g-map-open {
+		display: block;
+		width: 100%;
+		min-height: 48px;
+		border: 1px solid var(--g-green);
+		border-radius: 6px;
+		background: #fff;
+		color: var(--g-green);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+}

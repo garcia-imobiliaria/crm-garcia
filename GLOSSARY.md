@@ -152,7 +152,9 @@ Short paths in the `Where` column: `schema/` is `packages/database/src/schema/`,
 | `mostrar_valor_site` | show price | Whether prices are shown on the showcase. | `imoveis.mostrar_valor_site` |
 | `slug` / `titulo_site` / `meta_descricao_site` | slug / site title / meta description | SEO fields of a published property. | `imoveis` |
 | `regiao` | region (`showcaseRegion`) | Coarse map cell (~1 km) shown instead of exact coordinates. | `domain/imoveis/regiaoPublica.ts` |
-| `clique de contato` | contact click | A tap on a WhatsApp or phone button of the site, counted per property and without personal data. Never a `lead`: nobody identified themselves. | not built yet |
+| `visualização` | view | One opening of a property's page on the site, reloads included. It counts openings, not people, and leaves out known robots. | `imovel_acessos_diarios`, `domain/acessos/` |
+| `clique de contato` | contact click | A tap on a WhatsApp or phone link of the site, without personal data. On a property's page it counts for that property; elsewhere, only for the site. Never a `lead`: nobody identified themselves. | `imovel_acessos_diarios`, `site_acessos_diarios` |
+| `taxa de contato` | contact rate | Contact clicks on the whole site per 100 views of property pages, over the same days. | `site_acessos_diarios` |
 
 ## Integrations (Integrações)
 

@@ -6,13 +6,14 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- A página do imóvel no CRM mostra quantas vezes ele foi aberto no site e quantas vezes tocaram nos botões de contato, no total e nos últimos 30 dias.
 - **Exibir preço de venda** e **Exibir preço de locação** agora mostram o que o site faz: ligados, a não ser que alguém esconda o preço.
 - O imóvel cadastrado pelo CRM não aparece mais como "Sob consulta" no site sem ninguém ter escolhido isso.
-
 - O **Título da foto** não se perde mais quando você digita outro logo depois de salvar o primeiro.
 
 ### Site
 
+- No celular, os imóveis vêm primeiro e o mapa abre pelo botão **Ver no mapa**.
 - As fotos abrem mais rápido, no tamanho certo para cada tela.
 - No celular, os botões **Chamar no WhatsApp** e **Ligar** ficam sempre à mão na página inicial e na página do imóvel.
 

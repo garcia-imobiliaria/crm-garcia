@@ -1,5 +1,6 @@
 // Esquema do banco, em um arquivo por área. As chaves têm o nome das colunas, então as linhas
 // mantêm o formato snake_case que os contratos de `@crm/shared` usam.
+export * from "./acessos";
 export * from "./arquivo";
 export * from "./caracteristicas";
 export * from "./contatos";
