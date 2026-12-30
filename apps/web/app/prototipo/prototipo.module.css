@@ -1,0 +1,29 @@
+.faixa {
+	display: flex;
+	gap: 18px;
+	align-items: center;
+	padding: 8px 20px;
+	background: #26262b;
+	color: #fff;
+	font:
+		13px/1.4 system-ui,
+		sans-serif;
+}
+.faixa span {
+	opacity: 0.7;
+	margin-right: auto;
+}
+.faixa a {
+	color: #fff;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	white-space: nowrap;
+}
+@media (max-width: 480px) {
+	.faixa span {
+		display: none;
+	}
+	.faixa {
+		justify-content: space-between;
+	}
+}
