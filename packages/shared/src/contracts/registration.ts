@@ -234,6 +234,9 @@ export const registrationPublicResponse = successEnvelope(
 	}),
 );
 
+/** Body of `POST /publico/cadastros/:token/enviar`: the version of the terms the client accepted. */
+export const registrationSubmitInput = z.strictObject({ termo_versao: z.string().max(20) });
+
 /** Validated data of the public form. */
 export type RegistrationPublicData = z.infer<typeof registrationPublicResponse>["dados"];
 
@@ -297,6 +300,9 @@ export const registrationSubmissionRecord = z.object({
 	dados: registrationDraftData,
 	status: z.enum(["pendente", "aprovado", "rejeitado"]),
 	enviado_em: z.iso.datetime(),
+
+	/** Version of the terms accepted when it was sent; null for the ones sent before the terms. */
+	termo_versao: z.string().nullable(),
 	criado_por: z.uuid(),
 	contato_id: z.uuid().nullable(),
 

@@ -1,0 +1,1 @@
+ALTER TABLE "cadastro_envios" ADD COLUMN "termo_versao" text;

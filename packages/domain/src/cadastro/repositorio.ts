@@ -373,11 +373,12 @@ export function documentosDosEnvios(banco: Banco, envioIds: string[]) {
  *
  * @param banco - Transação em curso, com o envio travado.
  * @param envioId - Id do envio.
+ * @param termoVersao - Versão do termo que o cliente aceitou.
  */
-export async function enviarRascunho(banco: Banco, envioId: string) {
+export async function enviarRascunho(banco: Banco, envioId: string, termoVersao: string) {
 	await banco
 		.update(cadastro_envios)
-		.set({ status: "pendente", enviado_em: new Date() })
+		.set({ status: "pendente", enviado_em: new Date(), termo_versao: termoVersao })
 		.where(and(eq(cadastro_envios.id, envioId), eq(cadastro_envios.status, "rascunho")));
 }
 
@@ -399,6 +400,7 @@ function selecionarEnvios(banco: Banco, escopo: SQL | undefined) {
 			dados: cadastro_envios.dados,
 			status: cadastro_envios.status,
 			enviado_em: cadastro_envios.enviado_em,
+			termo_versao: cadastro_envios.termo_versao,
 			criado_por: cadastro_links.criado_por,
 			contato_id: cadastro_envios.contato_id,
 			link_contato_id: cadastro_links.contato_id,

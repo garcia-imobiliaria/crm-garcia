@@ -3,7 +3,12 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-import { registrationPublicResponse, registrationSubmissionResponse } from "@crm/shared";
+import {
+	registrationPublicResponse,
+	registrationSubmissionResponse,
+	TERMOS_DA_FICHA,
+	VERSAO_DO_TERMO,
+} from "@crm/shared";
 
 import { chamarApi } from "@/lib/api-client";
 
@@ -44,6 +49,7 @@ export default function FichaPublica({ token }: { token: string }) {
 	const [mensagem, setMensagem] = useState("");
 	const [ocupado, setOcupado] = useState(false);
 	const [concluido, setConcluido] = useState(false);
+	const [aceito, setAceito] = useState(false);
 	const formRef = useRef<HTMLFormElement>(null);
 	// Depois de um envio recusado, o foco vai ao primeiro campo com problema.
 	useEffect(() => {
@@ -128,7 +134,7 @@ export default function FichaPublica({ token }: { token: string }) {
 		const resposta = await chamarApi(
 			`/publico/cadastros/${token}/enviar`,
 			registrationSubmissionResponse,
-			{ body: {} },
+			{ body: aceito ? { termo_versao: VERSAO_DO_TERMO } : {} },
 		);
 		setOcupado(false);
 		if (resposta.ok) {
@@ -232,6 +238,31 @@ export default function FichaPublica({ token }: { token: string }) {
 					/>
 				</>
 			)}
+			<fieldset className="crm-ficha-grupo crm-termo">
+				<legend>Termo</legend>
+				{TERMOS_DA_FICHA[VERSAO_DO_TERMO].map((paragrafo) => (
+					<p key={paragrafo}>{paragrafo}</p>
+				))}
+				<label>
+					<input
+						type="checkbox"
+						aria-required="true"
+						checked={aceito}
+						aria-invalid={erros.termo ? true : undefined}
+						aria-describedby={erros.termo ? "erro-termo" : undefined}
+						onChange={(evento) => {
+							setAceito(evento.target.checked);
+							setErros((atuais) => ({ ...atuais, termo: "" }));
+						}}
+					/>
+					Li e aceito o termo acima
+				</label>
+				{erros.termo && (
+					<small id="erro-termo" role="alert">
+						{erros.termo}
+					</small>
+				)}
+			</fieldset>
 			{mensagem && <p role="alert">{mensagem}</p>}
 			<div className="crm-actions">
 				<button

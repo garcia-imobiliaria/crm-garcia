@@ -127,6 +127,11 @@ export default function EnvioRevisao({
 				{new Date(envio.enviado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
 				{envio.locatario_nome && ` · locatário: ${envio.locatario_nome}`}
 			</p>
+			<p>
+				{envio.termo_versao ?
+					`Termo aceito no envio (versão ${envio.termo_versao})`
+				:	"Enviada sem termo, antes de ele existir"}
+			</p>
 			{envio.link_contato && (
 				<p>
 					Completa o contato{" "}

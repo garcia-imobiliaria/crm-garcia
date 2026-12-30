@@ -6852,6 +6852,26 @@ button:disabled {
 	padding: 8px 12px;
 }
 
+.crm-termo p {
+	font-size: 0.875rem;
+	line-height: 1.6;
+}
+
+.crm-termo label {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 44px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.crm-termo input {
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+}
+
 .crm-public-card h1 {
 	font-size: 1.75rem;
 	font-weight: 700;

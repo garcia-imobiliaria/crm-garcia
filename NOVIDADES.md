@@ -6,6 +6,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 
 ### Painel
 
+- O cliente agora lê e aceita um termo antes de enviar a ficha cadastral, e a tela de revisão mostra o aceite.
 - **Exibir preço de venda** e **Exibir preço de locação** agora mostram o que o site faz: ligados, a não ser que alguém esconda o preço.
 - O imóvel cadastrado pelo CRM não aparece mais como "Sob consulta" no site sem ninguém ter escolhido isso.
 

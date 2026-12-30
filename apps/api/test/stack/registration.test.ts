@@ -16,6 +16,7 @@ import {
 	registrationReviewResponse,
 	registrationSubmissionListResponse,
 	registrationSubmissionResponse,
+	VERSAO_DO_TERMO,
 } from "@crm/shared";
 import {
 	buildDocumentPdf,
@@ -174,6 +175,9 @@ function anexar(
 	});
 }
 
+/** O cliente leu e aceitou o termo em vigor. */
+const ACEITE = { termo_versao: VERSAO_DO_TERMO };
+
 /**
  * Preenche e envia uma ficha completa de quem não é casado.
  *
@@ -186,7 +190,7 @@ async function enviarFicha(link: LinkDeFicha, dados: RegistrationDraftData = pes
 	checked(await pedir(link, "PUT", "", { dados }), 200, registrationSubmissionResponse);
 	for (const tipo of ["identidade", "residencia", "renda_ir"])
 		checked(await anexar(link, "principal", tipo), 201, registrationDocumentResponse);
-	return checked(await pedir(link, "POST", "/enviar", {}), 200, registrationSubmissionResponse)
+	return checked(await pedir(link, "POST", "/enviar", ACEITE), 200, registrationSubmissionResponse)
 		.dados.id;
 }
 
@@ -261,7 +265,7 @@ describe("links de ficha: equipe", () => {
 		);
 		checked(await pedir(link, "GET"), 404, failureEnvelope);
 		checked(await pedir(link, "PUT", "", { dados: pessoa() }), 404, failureEnvelope);
-		checked(await pedir(link, "POST", "/enviar", {}), 404, failureEnvelope);
+		checked(await pedir(link, "POST", "/enviar", ACEITE), 404, failureEnvelope);
 		const inventado = { ...link, publico: `/api/publico/cadastros/${"x".repeat(43)}` };
 		checked(await pedir(inventado, "GET"), 404, failureEnvelope);
 	});
@@ -520,7 +524,7 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 			200,
 			registrationSubmissionResponse,
 		);
-		const incompleto = checked(await pedir(link, "POST", "/enviar", {}), 400, failureEnvelope);
+		const incompleto = checked(await pedir(link, "POST", "/enviar", ACEITE), 400, failureEnvelope);
 		expect(incompleto.campos).toMatchObject({
 			"cpf": expect.any(String),
 			"email": "Informe um e-mail válido.",
@@ -543,7 +547,7 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 			conjuge,
 		});
 		checked(await pedir(link, "PUT", "", { dados }), 200, registrationSubmissionResponse);
-		const recusa = checked(await pedir(link, "POST", "/enviar", {}), 400, failureEnvelope);
+		const recusa = checked(await pedir(link, "POST", "/enviar", ACEITE), 400, failureEnvelope);
 		expect(recusa.campos).toMatchObject({
 			"cpf": "CPF inválido. Confira os números.",
 			"cnpj": "CNPJ inválido. Confira os caracteres.",
@@ -559,7 +563,7 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 		checked(await pedir(link, "PUT", "", { dados }), 200, registrationSubmissionResponse);
 		for (const tipo of ["identidade", "residencia", "renda_ir"])
 			checked(await anexar(link, "principal", tipo), 201, registrationDocumentResponse);
-		const faltando = checked(await pedir(link, "POST", "/enviar", {}), 400, failureEnvelope);
+		const faltando = checked(await pedir(link, "POST", "/enviar", ACEITE), 400, failureEnvelope);
 		expect(Object.keys(faltando.campos ?? {})).toEqual(
 			expect.arrayContaining([
 				"conjuge.nome",
@@ -582,18 +586,43 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 			registrationDocumentResponse,
 		);
 		const enviado = checked(
-			await pedir(link, "POST", "/enviar", {}),
+			await pedir(link, "POST", "/enviar", ACEITE),
 			200,
 			registrationSubmissionResponse,
 		).dados;
 		expect(enviado.status).toBe("pendente");
 		// Já enviada: nada mais muda pelo link.
-		checked(await pedir(link, "POST", "/enviar", {}), 409, failureEnvelope);
+		checked(await pedir(link, "POST", "/enviar", ACEITE), 409, failureEnvelope);
 		checked(await pedir(link, "PUT", "", { dados }), 409, failureEnvelope);
 		checked(await anexar(link, "principal", "identidade"), 409, failureEnvelope);
 		expect(checked(await pedir(link, "GET"), 200, registrationPublicResponse).dados.enviado).toBe(
 			true,
 		);
+	});
+
+	test("sem aceitar o termo em vigor a ficha não é enviada; o aceite fica no envio", async () => {
+		const sessao = como("corretor");
+		const link = await criarLink(sessao);
+		checked(await pedir(link, "PUT", "", { dados: pessoa() }), 200, registrationSubmissionResponse);
+		for (const tipo of ["identidade", "residencia", "renda_ir"])
+			checked(await anexar(link, "principal", tipo), 201, registrationDocumentResponse);
+		for (const corpo of [{}, { termo_versao: "" }, { termo_versao: "0" }, { termo_versao: true }]) {
+			const recusa = checked(await pedir(link, "POST", "/enviar", corpo), 400, failureEnvelope);
+			expect(Object.keys(recusa.campos ?? {}), JSON.stringify(corpo)).toEqual(["termo"]);
+		}
+		// Continua rascunho: o cliente ainda pode mudar e salvar.
+		checked(await pedir(link, "PUT", "", { dados: pessoa() }), 200, registrationSubmissionResponse);
+
+		const { id } = checked(
+			await pedir(link, "POST", "/enviar", ACEITE),
+			200,
+			registrationSubmissionResponse,
+		).dados;
+		for (const quem of [sessao, como("gerente")])
+			expect((await envioNaFila(quem, id)).termo_versao).toBe(VERSAO_DO_TERMO);
+		// Uma ficha enviada antes de existir o termo.
+		await db.query("UPDATE cadastro_envios SET termo_versao = NULL WHERE id = $1", [id]);
+		expect((await envioNaFila(sessao, id)).termo_versao).toBeNull();
 	});
 
 	test("dois envios ao mesmo tempo: um é aceito e o outro é 409; anexos simultâneos deixam um documento", async () => {
@@ -610,7 +639,7 @@ describe("ficha pública: rascunho, documentos e envio", () => {
 		);
 		expect(documentos[0]?.objetos).toBe("3");
 		const envios = await Promise.all(
-			Array.from({ length: 3 }, () => pedir(link, "POST", "/enviar", {})),
+			Array.from({ length: 3 }, () => pedir(link, "POST", "/enviar", ACEITE)),
 		);
 		expect(envios.map((envio) => envio.status).sort()).toEqual([200, 409, 409]);
 	});
@@ -783,7 +812,7 @@ describe("revisão dos envios", () => {
 			registrationDocumentResponse,
 		);
 		const envioId = checked(
-			await pedir(link, "POST", "/enviar", {}),
+			await pedir(link, "POST", "/enviar", ACEITE),
 			200,
 			registrationSubmissionResponse,
 		).dados.id;
@@ -997,7 +1026,7 @@ describe("duplicidade na revisão", () => {
 		for (const quem of ["principal", "conjuge"])
 			for (const tipo of ["identidade", "residencia", "renda_ir"]) await anexar(link, quem, tipo);
 		const envioId = checked(
-			await pedir(link, "POST", "/enviar", {}),
+			await pedir(link, "POST", "/enviar", ACEITE),
 			200,
 			registrationSubmissionResponse,
 		).dados.id;
@@ -1031,7 +1060,7 @@ describe("duplicidade na revisão", () => {
 		for (const quem of ["principal", "conjuge"])
 			for (const tipo of ["identidade", "residencia", "renda_ir"]) await anexar(link, quem, tipo);
 		const envioId = checked(
-			await pedir(link, "POST", "/enviar", {}),
+			await pedir(link, "POST", "/enviar", ACEITE),
 			200,
 			registrationSubmissionResponse,
 		).dados.id;

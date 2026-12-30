@@ -172,8 +172,9 @@ async function criarEnvioComDados(estado: {
 	const {
 		rows: [envio],
 	} = await pool.query<{ id: string }>(
-		`INSERT INTO cadastro_envios (link_id, status, dados, enviado_em, revisado_por, revisado_em)
+		`INSERT INTO cadastro_envios (link_id, status, dados, termo_versao, enviado_em, revisado_por, revisado_em)
 		 VALUES ($1, $2, '{"nome":"Maria Real","cpf":"52998224725","conjuge":{"nome":"Pedro Real"}}',
+		   CASE WHEN $2 = 'rascunho' THEN NULL ELSE '1' END,
 		   CASE WHEN $2 = 'rascunho' THEN NULL ELSE now() - interval '100 days' END,
 		   CASE WHEN $3::int IS NULL THEN NULL ELSE $4::uuid END,
 		   CASE WHEN $3::int IS NULL THEN NULL ELSE now() - make_interval(days => $3::int) END)
@@ -196,8 +197,10 @@ async function situacao(envioId: string) {
 		status: string;
 		revisado_por: string | null;
 		tem_datas: boolean;
+		termo_versao: string | null;
+		tem_envio: boolean;
 	}>(
-		"SELECT dados, status, revisado_por, (revisado_em IS NOT NULL OR status = 'rascunho') AS tem_datas FROM cadastro_envios WHERE id = $1",
+		"SELECT dados, status, revisado_por, (revisado_em IS NOT NULL OR status = 'rascunho') AS tem_datas, termo_versao, enviado_em IS NOT NULL AS tem_envio FROM cadastro_envios WHERE id = $1",
 		[envioId],
 	);
 	return rows[0];
@@ -246,6 +249,9 @@ test("apaga os dados pessoais 30 dias depois, e mantém estado, datas e revisor"
 	expect((await situacao(aprovado))?.status).toBe("aprovado");
 	expect((await situacao(rejeitado))?.revisado_por).toBe(usuarioId);
 	expect((await situacao(aprovado))?.revisado_por).toBe(usuarioId);
+	// O aceite do termo (a versão e a data do envio) fica depois que os dados saem.
+	for (const envioId of [rejeitado, aprovado])
+		expect(await situacao(envioId)).toMatchObject({ termo_versao: "1", tem_envio: true });
 	expect((await situacao(rascunhoExpirado))?.status).toBe("rascunho");
 	for (const envioId of [
 		rejeitadoRecente,
