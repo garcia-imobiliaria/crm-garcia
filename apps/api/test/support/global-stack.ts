@@ -58,6 +58,8 @@ export async function setup(project: TestProject): Promise<void> {
 	// Contato público do feed OLX, lido pela API a cada exportação.
 	process.env.OLX_CONTATO_NOME = "Contato público de teste";
 	process.env.OLX_CONTATO_EMAIL = "publico@teste.example";
+	process.env.OLX_FEED_TOKEN = "token-do-feed-de-teste-com-mais-de-32-caracteres";
+	process.env.SITE_URL = "https://site.teste.example";
 	ambiente = await subirAmbiente();
 	project.provide("baseUrl", ambiente.base);
 	project.provide("jwtSecret", ambiente.jwtSecret);

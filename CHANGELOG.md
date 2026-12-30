@@ -7,10 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 ### Added
 
 - On phones, the home and property pages of the site keep a contact bar in view, with WhatsApp and the phone (#281).
+- The Grupo OLX feed answers on the site's domain (`/integracoes/grupo-olx.xml?token=`), still off until `OLX_FEED_TOKEN` is set, and lists the CRM's own photos as public JPEGs of up to 7 MB (`/site/fotos/:id.jpg`, `SITE_URL`). The photos of a property marked for Grupo OLX are public even when it is not on the site.
 
 ### Changed
 
 - The site's photos come in the size of the screen, as WebP (`/site/fotos/:id?w=`), and the browser keeps them for a day. A property that leaves the site stops having its photos served at once (#281).
+- A property with something to fix no longer blocks the Grupo OLX file: it stays out and the others go. With none ready there is still no file.
 
 ### Fixed
 

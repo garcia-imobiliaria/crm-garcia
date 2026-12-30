@@ -112,7 +112,8 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 						))}
 					</ul>
 					<p>
-						O download é liberado quando todos os anúncios selecionados passam na conferência local.
+						O download é liberado quando pelo menos um anúncio passa na conferência. Os que têm
+						ajustes a fazer ficam de fora do arquivo.
 					</p>
 				</section>
 			)}

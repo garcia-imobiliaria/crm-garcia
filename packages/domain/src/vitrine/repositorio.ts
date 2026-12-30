@@ -12,6 +12,13 @@ import type { Executor, Imovel } from "../comum/tipos";
 export const ELEGIVEL =
 	"i.publicado_site=TRUE AND i.ativo IS DISTINCT FROM FALSE AND i.status IN ('disponivel','reservado')";
 
+/**
+ * Condição das fotos que qualquer pessoa pode abrir, sobre `imoveis i`: as da vitrine e as dos
+ * imóveis que vão para os portais, que leem cada foto pelo endereço público.
+ */
+const FOTO_PUBLICA =
+	"(i.publicado_site=TRUE OR i.publicar_portais=TRUE) AND i.ativo IS DISTINCT FROM FALSE AND i.status IN ('disponivel','reservado')";
+
 /** Linha da vitrine: o imóvel com as URLs das fotos e os nomes das características. */
 export interface ImovelPublico extends Imovel {
 	fotos: { url: string | null }[];
@@ -150,16 +157,16 @@ export async function publicado(executor: Executor, id: string) {
 }
 
 /**
- * Se o objeto é uma foto da galeria de um imóvel publicado.
+ * Se o objeto é uma foto da galeria de um imóvel publicado no site ou marcado para os portais.
  *
  * @param executor - Conexão.
  * @param objetoId - Id do objeto.
  *
- * @returns `true` quando a foto pode aparecer na vitrine.
+ * @returns `true` quando a foto é pública.
  */
 export async function fotoPublicada(executor: Executor, objetoId: string) {
 	const { rowCount } = await executor.query(
-		`SELECT 1 FROM imovel_fotos f JOIN imoveis i ON i.id=f.imovel_id WHERE ${ELEGIVEL} AND f.objeto_id=$1 LIMIT 1`,
+		`SELECT 1 FROM imovel_fotos f JOIN imoveis i ON i.id=f.imovel_id WHERE ${FOTO_PUBLICA} AND f.objeto_id=$1 LIMIT 1`,
 		[objetoId],
 	);
 	return Boolean(rowCount);

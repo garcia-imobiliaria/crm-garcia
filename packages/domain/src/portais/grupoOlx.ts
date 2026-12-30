@@ -21,6 +21,9 @@ interface ConfigFeed {
 	nome?: string;
 	email?: string;
 	telefone?: string;
+
+	/** Endereço do site, por onde o portal lê as fotos guardadas no CRM. */
+	site?: string;
 }
 
 interface CaracteristicaMapeada {
@@ -198,14 +201,31 @@ function urlPublica(valor: string): boolean {
 	}
 }
 
+/** URL de uma foto guardada, como a galeria a registra. */
+const FOTO_GUARDADA = /^\/api\/fotos\/([0-9a-f-]{36})$/;
+
+/**
+ * Endereço em que o portal lê a foto: a guardada no CRM sai pelo site, sempre em JPEG.
+ *
+ * @param url - URL registrada na galeria.
+ * @param site - Endereço do site.
+ *
+ * @returns O endereço público, ou a própria URL quando a foto é externa ou falta o site.
+ */
+function enderecoNoPortal(url: string, site: string | undefined): string {
+	const id = FOTO_GUARDADA.exec(url)?.[1];
+	return id && site ? `${site.replace(/\/$/, "")}/site/fotos/${id}.jpg` : url;
+}
+
 /**
  * Converte um imóvel em fragmento VRSync, listando erros que impedem a exportação e avisos.
  *
  * @param imovel - Imóvel com fotos, mídias e características.
+ * @param site - Endereço do site, para as fotos guardadas.
  *
  * @returns O fragmento XML, o mapeamento de características, erros e avisos.
  */
-function prepararImovel(imovel: ImovelPortal) {
+function prepararImovel(imovel: ImovelPortal, site?: string) {
 	const erros: string[] = [],
 		avisos: string[] = [],
 		complementos = imovel.dados_complementares ?? {};
@@ -432,7 +452,11 @@ function prepararImovel(imovel: ImovelPortal) {
 			local += tag("Latitude", imovel.latitude) + tag("Longitude", imovel.longitude);
 		else erros.push("Coordenadas inválidas.");
 	}
-	const fotos = imovel.fotos ?? [];
+	const fotos = (imovel.fotos ?? []).map((foto) => ({
+		...foto,
+		url: enderecoNoPortal(foto.url, site),
+		externa: !FOTO_GUARDADA.test(foto.url),
+	}));
 	if (fotos.length < 5) erros.push("São necessárias pelo menos cinco fotos para o portal.");
 	const ids = new Set();
 	for (const [posicao, foto] of fotos.entries()) {
@@ -447,9 +471,9 @@ function prepararImovel(imovel: ImovelPortal) {
 		if (ids.has(foto.url)) erros.push(`Foto ${posicao + 1}: URL duplicada.`);
 		ids.add(foto.url);
 	}
-	if (fotos.length)
+	if (fotos.some((foto) => foto.externa))
 		avisos.push(
-			"Fotos: endereço conferido; acesso externo, conteúdo JPEG e limite de 7 MB ainda precisam de validação antes da ativação.",
+			"Fotos externas: endereço conferido; acesso externo, conteúdo JPEG e limite de 7 MB ainda precisam de validação antes da ativação.",
 		);
 	const videos = (imovel.midias ?? []).filter((midia) => midia.tipo === "video");
 	if (videos.length > 1) erros.push("O portal aceita somente um vídeo por anúncio.");
@@ -500,7 +524,9 @@ function prepararImovel(imovel: ImovelPortal) {
 }
 
 /**
- * Monta o feed VRSync com os imóveis marcados para portais; só é exportável sem erros.
+ * Monta o feed VRSync com os imóveis marcados para portais. O anúncio com erro fica de fora; sem
+ * nenhum pronto ou sem o contato público não há arquivo, porque uma lista vazia tiraria os
+ * anúncios do ar.
  *
  * @param imoveis - Imóveis candidatos.
  * @param config - Contato público da imobiliária.
@@ -515,8 +541,13 @@ function prepararFeed(imoveis: ImovelPortal[], config: ConfigFeed = {}, agora = 
 			imovel.ativo !== false &&
 			["disponivel", "reservado"].includes(imovel.status ?? ""),
 	);
-	const registros = selecionados.map(prepararImovel),
+	const registros = selecionados.map((imovel) => prepararImovel(imovel, config.site)),
 		erros = [];
+	const usos = Map.groupBy(registros, (registro) => registro.codigo);
+	for (const registro of registros)
+		if ((usos.get(registro.codigo)?.length ?? 0) > 1)
+			registro.erros.push("Outro imóvel usa o mesmo código.");
+	const prontos = registros.filter((registro) => !registro.erros.length);
 	if (temControleXml([config.nome, config.email, config.telefone].join("")))
 		erros.push("Contato público contém caracteres inválidos.");
 	if (!config.nome?.trim())
@@ -524,17 +555,16 @@ function prepararFeed(imoveis: ImovelPortal[], config: ConfigFeed = {}, agora = 
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(config.email || ""))
 		erros.push("O e-mail público da imobiliária ainda precisa ser configurado.");
 	if (!registros.length) erros.push("Nenhum imóvel elegível marcado para portais.");
-	if (new Set(registros.map((registro) => registro.codigo)).size !== registros.length)
-		erros.push("Identificadores duplicados no feed.");
-	if (registros.length > 50000) erros.push("Limite de 50.000 imóveis por feed excedido.");
-	const liberado = !erros.length && registros.every((registro) => !registro.erros.length);
+	else if (!prontos.length) erros.push("Nenhum anúncio está pronto para o portal.");
+	if (prontos.length > 50000) erros.push("Limite de 50.000 imóveis por feed excedido.");
+	const liberado = !erros.length;
 	const contato =
 		tag("Name", config.nome) +
 		tag("Email", config.email) +
 		(config.telefone ? tag("Telephone", config.telefone) : "");
 	const conteudo =
 		liberado ?
-			`<?xml version="1.0" encoding="UTF-8"?>\n<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.vivareal.com/schemas/1.0/VRSync http://xml.vivareal.com/vrsync.xsd"><Header>${tag("Provider", "Garcia CRM")}${tag("Email", config.email)}${tag("ContactName", config.nome)}${tag("PublishDate", agora.toISOString())}</Header><Listings>${registros.map((registro) => `<Listing>${registro.fragmento}<ContactInfo>${contato}</ContactInfo></Listing>`).join("")}</Listings></ListingDataFeed>`
+			`<?xml version="1.0" encoding="UTF-8"?>\n<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.vivareal.com/schemas/1.0/VRSync http://xml.vivareal.com/vrsync.xsd"><Header>${tag("Provider", "Garcia CRM")}${tag("Email", config.email)}${tag("ContactName", config.nome)}${tag("PublishDate", agora.toISOString())}</Header><Listings>${prontos.map((registro) => `<Listing>${registro.fragmento}<ContactInfo>${contato}</ContactInfo></Listing>`).join("")}</Listings></ListingDataFeed>`
 		:	null;
 	return {
 		modo: "preparacao_local",
