@@ -172,7 +172,7 @@ export async function detalhar(id: string) {
 }
 
 /**
- * Se a foto é de um imóvel que está na vitrine agora.
+ * Se a foto é de um imóvel que está agora na vitrine ou marcado para os portais.
  *
  * @param objetoId - Id do objeto.
  *
@@ -184,11 +184,11 @@ export async function fotoPublica(objetoId: string) {
 }
 
 /**
- * Foto guardada de um imóvel publicado.
+ * Foto guardada de um imóvel publicado no site ou marcado para os portais.
  *
  * @param objetoId - Id do objeto.
  *
- * @returns Tipo, tamanho e o fluxo dos bytes, ou `undefined` quando a foto não está na vitrine.
+ * @returns Tipo, tamanho e o fluxo dos bytes, ou `undefined` quando a foto não é pública.
  */
 export async function abrirFoto(objetoId: string) {
 	return (await fotoPublica(objetoId)) ? armazenamento.abrir(objetoId) : undefined;

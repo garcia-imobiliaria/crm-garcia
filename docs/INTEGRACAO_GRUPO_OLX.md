@@ -1,12 +1,12 @@
 # Grupo OLX — preparação local VRSync (29/09/2026)
 
-Implementado: tela /integracoes/grupo-olx para administrador/gerente, conferência por anúncio, tabela de mapeamento de características e download autenticado do XML para revisão. Não há envio automático, URL pública de feed ou consulta real de desempenho nesta etapa local. Nenhum imóvel foi marcado para portal automaticamente (83 imóveis no acervo; zero selecionados na conferência inicial).
+Implementado: tela /integracoes/grupo-olx para administrador/gerente, conferência por anúncio, tabela de mapeamento de características e download autenticado do XML para revisão. O feed e as fotos já têm endereço público, desligado até existir `OLX_FEED_TOKEN` (veja "Endereço do feed e das fotos"). Não há consulta real de desempenho. Nenhum imóvel foi marcado para portal automaticamente (83 imóveis no acervo; zero selecionados na conferência inicial).
 
 ## Como preparar
 
 1. Na ficha, marcar Publicar no Grupo OLX nos imóveis desejados. São elegíveis disponíveis e em negociação, ativos. Vendidos, alugados e inativos não entram.
 2. Preencher no apps/api/.env OLX_CONTATO_NOME, OLX_CONTATO_EMAIL e opcional OLX_CONTATO_TELEFONE com o contato público da imobiliária; reiniciar a API. Não usar contato de proprietário. O .env.example documenta os campos.
-3. Abrir Grupo OLX no menu e conferir novamente. Corrigir os impedimentos nos imóveis. A exportação é integral: um anúncio com erro bloqueia o arquivo inteiro; não é gerado feed vazio/parcial silenciosamente.
+3. Abrir Grupo OLX no menu e conferir novamente. Corrigir os impedimentos nos imóveis. O anúncio com erro fica de fora e os outros seguem; dois imóveis com o mesmo código ficam os dois de fora. Sem nenhum anúncio pronto, ou sem o contato público, não há arquivo: uma lista vazia tiraria os anúncios do ar.
 4. Baixar o XML para revisão. A conferência local não equivale à homologação/aceitação nos portais.
 
 ## Decisões de conversão
@@ -17,11 +17,18 @@ Implementado: tela /integracoes/grupo-olx para administrador/gerente, conferênc
 - Alto padrão, permuta, orientação, construção e proximidades entram em texto público; esquina tem Feature equivalente. Mobiliado e permite animais também são preservados.
 - Descrição final de 50–3000 caracteres, título de 10–100, sem truncamento. Valores e áreas inteiros conforme regra externa, com aviso quando descartadas casas decimais. IPTU anual, condomínio e área do tipo corretos.
 - Terrenos/galpões/rurais usam LotArea; LivingArea adicional somente se cadastrado. A documentação conflita entre LotArea para esses tipos e LivingArea obrigatório: ausência de área útil gera aviso de homologação, sem inventar metragem.
-- Fotos ordenadas com uma capa, no mínimo cinco, URLs públicas JPEG até 7 MB. Uploads locais protegidos e URLs PNG/WebP bloqueiam. Validação de URL é sintática: acessibilidade, MIME real e tamanho remoto precisam de verificação antes da ativação. Nenhuma foto é transformada, removida ou reenviada automaticamente. URLs sem extensão JPEG exigem revisão/conversão explícita.
+- Fotos ordenadas com uma capa, no mínimo cinco. As guardadas no CRM saem em JPEG de até 7 MB, seja qual for o formato enviado. As de endereço externo precisam ser públicas e terminar em .jpg ou .jpeg; acesso, conteúdo e tamanho delas não são conferidos.
 - Um vídeo YouTube aceito; múltiplos vídeos ou URL incompatível bloqueiam. Tours têm aviso de não exportação.
 - Endereço completo enviado com displayAddress Neighborhood. Não são exportados proprietários, documentos, chaves, notas internas, contatos privados ou histórico financeiro. ContactInfo é somente o contato público configurado.
 - ListingID usa codigo_referencia (ou UUID quando ausente). Antes da ativação, conciliar com os IDs já usados no contrato para evitar duplicação. Não alterar códigos depois de iniciar sincronização.
 - PublicationType STANDARD. Destaque pago e cotas não são inferidos.
+
+## Endereço do feed e das fotos
+
+- Feed: `https://<site>/integracoes/grupo-olx.xml?token=SEGREDO`, no domínio do site, porque a API não tem endereço público. Responde 404 enquanto `OLX_FEED_TOKEN` não tiver pelo menos 32 caracteres ou quando o token não confere, e 503 quando não há arquivo a publicar.
+- Fotos: `https://<site>/site/fotos/<id>.jpg`. Uma foto trocada ganha outro endereço, como o portal exige.
+- A foto é pública enquanto o imóvel está no site **ou** marcado para o Grupo OLX, ativo, e disponível ou em negociação. Fora disso responde 404.
+- `SITE_URL` diz à API o endereço do site; em produção o compose o preenche com `SITE_DOMINIO`.
 
 ## Ativação posterior
 

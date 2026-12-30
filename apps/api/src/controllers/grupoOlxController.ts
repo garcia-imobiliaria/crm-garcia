@@ -84,7 +84,7 @@ async function enviarFeed(
 		if (exportar && !dados.exportavel)
 			return res.status(422).json({
 				sucesso: false,
-				mensagem: "Corrija todas as pendências antes de baixar o XML.",
+				mensagem: "Ainda não há anúncio pronto para o arquivo. Confira as pendências.",
 				dados: { ...dados, xml: undefined },
 			});
 		return res.json({ sucesso: true, dados: exportar ? dados : { ...dados, xml: undefined } });
