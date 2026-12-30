@@ -1,4 +1,8 @@
-import { contactWriteResponse, registrationLinkCreatedResponse } from "@crm/shared";
+import {
+	contactWriteResponse,
+	registrationLinkCreatedResponse,
+	VERSAO_DO_TERMO,
+} from "@crm/shared";
 import { buildDocumentPdf, checked, cpf, faker, phone, presente } from "@crm/testing";
 
 import { entrar, expect, expectAccessible, navegadorDoCliente, test } from "../fixtures";
@@ -52,6 +56,16 @@ test("o cliente preenche a ficha pelo link e a gestão aprova o envio", async ({
 		});
 		await expect(publica.getByText("Enviado: documento.pdf").first()).toBeVisible();
 	}
+	// O termo aparece inteiro e não vem aceito; sem ele, a ficha não é enviada.
+	const termo = publica.getByRole("checkbox", { name: "Li e aceito o termo acima" });
+	await expect(publica.getByText(/Declaro serem verdadeiros os dados acima/)).toBeVisible();
+	await expect(publica.getByText(/Lei Geral de Proteção de Dados/)).toBeVisible();
+	await expect(termo).not.toBeChecked();
+	await publica.getByRole("button", { name: "Enviar cadastro" }).click();
+	await expect(publica.getByText("Leia e aceite o termo para enviar.")).toBeVisible();
+	await expect(termo).toBeFocused();
+	await expectAccessible(publica);
+	await termo.check();
 	await publica.getByRole("button", { name: "Enviar cadastro" }).click();
 	await expect(publica.getByRole("heading", { name: "Cadastro enviado" })).toBeVisible();
 	await expectAccessible(publica);
@@ -62,6 +76,7 @@ test("o cliente preenche a ficha pelo link e a gestão aprova o envio", async ({
 	await page.goto("/cadastro");
 	const envio = page.getByRole("article").filter({ hasText: nome });
 	await expect(envio).toBeVisible();
+	await expect(envio.getByText("Termo aceito no envio (versão 1)")).toBeVisible();
 	await envio.getByRole("button", { name: "Aprovar" }).click();
 	await expect(
 		page.getByRole("article").filter({ hasText: nome }).getByText("Aprovado"),
@@ -359,7 +374,9 @@ test("a ficha de um contato é aprovada só pela gestão e completa o próprio c
 				})
 			).status,
 		).toBe(201);
-	expect((await corretor.post(`${rota}/enviar`, {})).status).toBe(200);
+	expect((await corretor.post(`${rota}/enviar`, { termo_versao: VERSAO_DO_TERMO })).status).toBe(
+		200,
+	);
 
 	await entrar(page, "corretor");
 	await page.goto("/cadastro");

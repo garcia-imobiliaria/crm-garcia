@@ -73,7 +73,7 @@ export async function anexarDocumento(req: Request, res: Response, next: NextFun
  */
 export async function enviar(req: Request, res: Response, next: NextFunction) {
 	try {
-		res.json({ sucesso: true, dados: await publico.enviar(parametro(req, "token")) });
+		res.json({ sucesso: true, dados: await publico.enviar(parametro(req, "token"), req.body) });
 	} catch (erro) {
 		tratarErroDominio(erro, res, next);
 	}

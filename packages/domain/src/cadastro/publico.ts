@@ -7,6 +7,8 @@ import {
 	REGISTRATION_DOCUMENT_PERSONS,
 	REGISTRATION_DOCUMENT_TYPES,
 	registrationDraftInput,
+	registrationSubmitInput,
+	VERSAO_DO_TERMO,
 } from "@crm/shared";
 
 import { documentoValido } from "../armazenamento/conteudo";
@@ -153,23 +155,27 @@ export async function anexarDocumento(
 }
 
 /**
- * Envia a ficha para a revisão: confere os campos e os documentos e passa o rascunho a pendente.
- * Depois disso, nada mais muda pelo link.
+ * Envia a ficha para a revisão: confere os campos, os documentos e o aceite do termo em vigor, e
+ * passa o rascunho a pendente. Depois disso, nada mais muda pelo link.
  *
  * @param token - Token do endereço.
+ * @param entrada - Corpo da requisição (`registrationSubmitInput`).
  *
  * @returns O envio e seu estado.
  */
-export async function enviar(token: string) {
+export async function enviar(token: string, entrada: unknown) {
 	const link = await linkDoToken(token);
+	const aceite = registrationSubmitInput.safeParse(entrada);
+	const aceito = aceite.success && aceite.data.termo_versao === VERSAO_DO_TERMO;
 	return emTransacao(async ({ banco }) => {
 		const envio = await repositorio.travarEnvioDoLink(banco, link.id);
 		if (envio?.status !== "rascunho") throw jaEnviado();
 		const documentos = await repositorio.documentosDosEnvios(banco, [envio.id]);
 		const campos = validarEnvio(envio.dados, documentos);
+		if (!aceito) campos.termo = "Leia e aceite o termo para enviar.";
 		if (Object.keys(campos).length)
 			throw new ErroDominio("Confira os campos e documentos obrigatórios.", 400, { campos });
-		await repositorio.enviarRascunho(banco, envio.id);
+		await repositorio.enviarRascunho(banco, envio.id, VERSAO_DO_TERMO);
 		return { id: envio.id, status: "pendente" as const };
 	});
 }

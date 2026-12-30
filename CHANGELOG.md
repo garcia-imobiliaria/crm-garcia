@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 ### Added
 
+- The public ficha cadastral shows the terms in full, and is sent only after the client accepts them. The accepted version stays with the envio after its personal data is deleted, and the review shows it (`termo_versao`) (#174).
 - On phones, the home and property pages of the site keep a contact bar in view, with WhatsApp and the phone (#281).
 
 ### Changed

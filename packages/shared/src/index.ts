@@ -7,3 +7,4 @@ export * from "./identificadoresContrato";
 
 export * from "./inspection";
 export * from "./mapeamento";
+export * from "./termoDaFicha";

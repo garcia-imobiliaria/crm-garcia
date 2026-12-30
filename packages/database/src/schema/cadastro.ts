@@ -72,6 +72,8 @@ export const cadastro_envios = pgTable(
 		dados: jsonb().$type<RegistrationDraftData>().default({}).notNull(),
 		status: text().default("rascunho").notNull(),
 		enviado_em: timestamp({ withTimezone: true, mode: "date" }),
+		// Versão do termo aceita no envio (a data é `enviado_em`); nula nos anteriores ao termo.
+		termo_versao: text(),
 		contato_id: uuid().references(() => contatos.id, { onDelete: "set null" }),
 		revisado_por: uuid().references(() => usuarios.id),
 		revisado_em: timestamp({ withTimezone: true, mode: "date" }),
