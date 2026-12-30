@@ -1469,9 +1469,12 @@ body {
 }
 .crm-channel-metrics {
 	display: grid;
-	grid-template-columns: 1fr 1fr 1.4fr;
+	grid-template-columns: 1fr 1fr;
 	gap: 10px;
 	margin: 20px 0;
+}
+.crm-channel > .crm-muted {
+	margin-top: 12px;
 }
 .crm-channel-metrics strong {
 	display: block;

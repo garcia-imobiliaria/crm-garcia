@@ -1338,6 +1338,7 @@
 	.garcia-site .g-region-map[data-fechado] {
 		min-height: 0;
 		border: 0;
+		border-radius: 0;
 		background: none;
 	}
 	.g-region-map[data-fechado] > :not(.g-map-open) {
