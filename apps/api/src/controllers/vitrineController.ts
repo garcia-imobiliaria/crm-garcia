@@ -49,11 +49,19 @@ async function buscar(req: Request, res: Response, next: NextFunction) {
  */
 async function foto(req: Request, res: Response, next: NextFunction) {
 	try {
-		const objeto = await vitrine.abrirFoto(parametro(req, "id"));
+		const id = parametro(req, "id");
+		// O conteúdo de uma foto nunca muda: quem já a tem só precisa saber se ela continua pública.
+		const etiqueta = `"${id}"`;
+		if (req.get("If-None-Match") === etiqueta && (await vitrine.fotoPublica(id))) {
+			res.status(304).set({ "ETag": etiqueta, "Cache-Control": "no-store" }).end();
+			return;
+		}
+		const objeto = await vitrine.abrirFoto(id);
 		if (!objeto) {
 			res.status(404).end();
 			return;
 		}
+		res.set("ETag", etiqueta);
 		await enviarObjeto(res, objeto, "sem-cache");
 	} catch (erro) {
 		next(erro);

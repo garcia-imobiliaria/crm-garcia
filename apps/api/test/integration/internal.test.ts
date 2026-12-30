@@ -273,6 +273,13 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 	expect(servida.status).toBe(200);
 	expect(servida.headers.get("cache-control")).toBe("no-store");
 	expect(new Uint8Array(await servida.arrayBuffer())).toEqual(imagem);
+	// Quem já tem a foto só confirma que ela continua pública, sem baixar de novo.
+	const etiqueta = presente(servida.headers.get("etag"), "etag");
+	const confirmar = () =>
+		fetch(`${base}${caminhoFoto}`, { headers: { "If-None-Match": etiqueta } });
+	const confirmada = await confirmar();
+	expect(confirmada.status).toBe(304);
+	expect((await confirmada.arrayBuffer()).byteLength).toBe(0);
 	checked(
 		await request(`/imoveis/${imovel.id}`, "gerente", "PUT", { publicado_site: false }),
 		200,
@@ -280,6 +287,7 @@ test("vitrine pública: publicação, filtros, preços ocultos e dados privados"
 	);
 	expect((await publico(`/publico/imoveis/${imovel.id}`)).status).toBe(404);
 	expect((await publico(caminhoFoto)).status).toBe(404);
+	expect((await confirmar()).status).toBe(404);
 });
 
 test("vitrine pública: filtros inválidos respondem com o envelope de erro", async () => {
