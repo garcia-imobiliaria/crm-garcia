@@ -160,6 +160,10 @@ export async function subirAmbiente(portaWeb?: number): Promise<Ambiente> {
 	process.env.LOGIN_TERMOS_URL = "https://teste.example/termos";
 	process.env.LOGIN_PRIVACIDADE_URL = "https://teste.example/privacidade";
 	process.env.LOGIN_LEGAL_REVISAO = "teste-1";
+	// Contato público e endereço das fotos no feed do Grupo OLX, lidos pela API a cada conferência.
+	process.env.OLX_CONTATO_NOME = "Contato público de teste";
+	process.env.OLX_CONTATO_EMAIL = "publico@teste.example";
+	process.env.SITE_URL = "https://site.teste.example";
 	// Sem provedores externos: chaves do .env local fariam os testes chamarem a rede do Google.
 	delete process.env.GOOGLE_GEOCODING_API_KEY;
 	delete process.env.GOOGLE_PLACES_API_KEY;

@@ -132,7 +132,7 @@ test("formulário: as opções de divulgação ficam em grupos com título e con
 	}
 	const olx = page.getByRole("group", { name: "Grupo OLX", exact: true });
 	await expect(olx).toContainText(
-		"O envio ao Grupo OLX ainda não está ativo. A preferência fica salva para quando estiver.",
+		"A escolha vale quando o envio ao Grupo OLX está ligado. A gestão confere no menu Grupo OLX.",
 	);
 	await expect(page.getByText(/Site e portais ainda não conectados/)).toBeHidden();
 

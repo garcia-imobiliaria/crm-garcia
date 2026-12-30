@@ -3199,10 +3199,22 @@ button:disabled {
 	font-size: 13px;
 	color: var(--texto-5c6d62);
 }
+.crm-olx-grupo {
+	margin-top: 32px;
+}
+.crm-olx-grupo > h2 {
+	font-size: 22px;
+}
+.crm-olx-grupo > p {
+	margin-top: 6px;
+	font-size: 14px;
+	line-height: 1.6;
+	color: var(--texto-5e6b62);
+}
 .crm-olx-list {
 	display: grid;
 	gap: var(--vao-lista, 18px);
-	margin-top: 22px;
+	margin-top: 16px;
 }
 .crm-olx-list header {
 	display: flex;
@@ -3211,7 +3223,7 @@ button:disabled {
 	align-items: center;
 	margin-bottom: 12px;
 }
-.crm-olx-list h2 {
+.crm-olx-list h3 {
 	font-size: 19px;
 	margin-top: 5px;
 }
@@ -3235,18 +3247,6 @@ button:disabled {
 .crm-olx-warnings {
 	background: var(--fundo-faf5e8);
 	color: var(--texto-766135);
-}
-.crm-olx-badge {
-	display: inline-block;
-	background: var(--fundo-e4f2e9);
-	color: var(--texto-28613e);
-	border-radius: 20px;
-	padding: 5px 12px;
-	font-size: 12px;
-}
-.crm-olx-badge.pending {
-	background: var(--fundo-fff0df);
-	color: var(--texto-85571d);
 }
 .crm-olx details {
 	border-top: 1px solid var(--borda-e0e5e1);

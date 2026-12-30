@@ -282,7 +282,7 @@ test("painel compilado: sessão, cookies, CSRF, páginas, permissões e revisão
 		await chamar("/integracoes/grupo-olx", { cookie: cookies.gerente })
 	).text();
 	assert.ok(olxPagina.includes("Conferir características"));
-	assert.ok(olxPagina.includes("Baixar XML para revisão"));
+	assert.ok(olxPagina.includes("Baixar arquivo"));
 	assert.equal(
 		(await chamar("/api/integracoes/grupo-olx", { cookie: cookies.corretor })).status,
 		403,

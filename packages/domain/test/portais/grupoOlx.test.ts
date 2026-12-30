@@ -65,16 +65,46 @@ test("VRSync mantém venda e aluguel, escapa XML e preserva todas as caracterís
 	assert.equal(item(item(resultado.imoveis).mapeamento, 1).destino, null);
 	assert.ok(item(resultado.imoveis).avisos.length);
 });
-test("nenhum arquivo parcial é liberado quando um selecionado tem problema", () => {
-	const resultado = prepararFeed(
-		[base, { ...base, id: "2", codigo_referencia: "2", cep: "123" }],
-		config,
-	);
-	assert.equal(resultado.exportavel, false);
-	assert.equal(resultado.xml, null);
+test("só o anúncio com problema fica de fora; sem nenhum pronto, não há arquivo", () => {
+	const ruim = { ...base, id: "2", codigo_referencia: "IMV-RUIM", cep: "123" };
+	const resultado = prepararFeed([base, ruim], config);
+	assert.equal(resultado.exportavel, true);
+	assert.ok(resultado.xml);
+	assert.equal((resultado.xml.match(/<Listing>/g) ?? []).length, 1);
+	assert.ok(resultado.xml.includes("IMV-123"));
+	assert.ok(!resultado.xml.includes("IMV-RUIM"));
 	assert.ok(item(resultado.imoveis, 1).erros.some((erro) => erro.includes("CEP")));
+
+	const nenhum = prepararFeed([ruim], config);
+	assert.equal(nenhum.exportavel, false);
+	assert.equal(nenhum.xml, null);
+	assert.ok(nenhum.erros.includes("Nenhum anúncio está pronto para o portal."));
 	assert.equal(prepararFeed([base], {}).xml, null);
 	assert.equal(prepararFeed([], config).xml, null);
+});
+test("dois imóveis com o mesmo código ficam de fora, e os outros seguem", () => {
+	const outro = { ...base, id: "3", codigo_referencia: "IMV-OUTRO" };
+	const resultado = prepararFeed([base, { ...base, id: "2" }, outro], config);
+	assert.ok(resultado.xml);
+	assert.equal((resultado.xml.match(/<Listing>/g) ?? []).length, 1);
+	assert.ok(resultado.xml.includes("IMV-OUTRO"));
+	for (const posicao of [0, 1])
+		assert.ok(item(resultado.imoveis, posicao).erros.includes("Outro imóvel usa o mesmo código."));
+});
+test("a foto guardada no CRM sai com o endereço público em JPEG", () => {
+	const ids = Array.from(
+		{ length: 5 },
+		(_, numero) => `0b7c1e2a-5d6f-4a8b-9c0d-1e2f3a4b5c6${numero}`,
+	);
+	const guardado = { ...base, fotos: ids.map((id) => ({ url: `/api/fotos/${id}` })) };
+	const resultado = prepararFeed([guardado], { ...config, site: "https://garciaimoveis.com.br" });
+	assert.deepEqual(item(resultado.imoveis).erros, []);
+	assert.ok(resultado.xml);
+	for (const id of ids)
+		assert.ok(resultado.xml.includes(`>https://garciaimoveis.com.br/site/fotos/${id}.jpg</Item>`));
+	assert.ok(!resultado.xml.includes("/api/fotos/"));
+	assert.ok(!item(resultado.imoveis).avisos.some((aviso) => aviso.startsWith("Fotos")));
+	assert.equal(prepararFeed([guardado], config).xml, null);
 });
 test("status e preferência respeitados; mensal e diária não se sobrepõem silenciosamente", () => {
 	const resultado = prepararFeed(

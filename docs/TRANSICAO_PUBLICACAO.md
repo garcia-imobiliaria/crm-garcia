@@ -17,18 +17,15 @@ Não é necessário comprar outro domínio. Durante a transição, usar endereç
 
 - API aceita `DATABASE_URL`, mantendo as variáveis locais; `DB_SSL=true` ativa TLS com validação de certificado e `DB_SSL_CA` permite CA fornecida pelo provedor.
 - Web: `bun run build` e `bun run start:production` usam a porta de produção do ambiente. O comando local antigo permanece disponível.
-- Feed na API: `/integracoes/grupo-olx.xml?token=SEGREDO`. Desativado enquanto `OLX_FEED_TOKEN` não tiver pelo menos 32 caracteres. Gerar um segredo aleatório exclusivo ao ativar; fornecer a URL somente ao integrador. Configurar logs da hospedagem para não registrar a query string.
-- O feed utiliza o mesmo mapeamento e validação da conferência privada do CRM. Havendo pendências, responde 503 sem publicar um catálogo parcial nem expor os detalhes internos. A conferência autenticada mostra os erros.
+- Feed do Grupo OLX pronto e desligado: [INTEGRACAO_GRUPO_OLX.md](INTEGRACAO_GRUPO_OLX.md).
 
 ## Ordem de execução
 
 1. Escolher hospedagem e confirmar conta, região, PostgreSQL, armazenamento persistente, backups e preço. Nenhum serviço foi contratado.
 2. Construir a vitrine: busca, filtros, página do imóvel, fotos, contato/captação e documentos de privacidade. A API pública deverá fornecer apenas campos autorizados; contatos de proprietários e notas internas nunca entram nessa resposta.
 3. Publicar ambiente de homologação com segredos configurados no provedor. Migrar uma cópia do banco e fotos; conferir totais, permissões e restauração de backup.
-4. Resolver as pendências da conferência OLX: contato público, fotos acessíveis por HTTPS, tipos, características, valores e descrições. Fotos locais ainda precisam de armazenamento público controlado; o feed não as torna públicas automaticamente.
-5. Conferir IDs dos anúncios atuais do Imobzi com os IDs do novo feed e cotas contratadas. Solicitar ao Grupo OLX o procedimento de substituição do integrador e homologação da URL. Evitar dois integradores escrevendo simultaneamente no mesmo acervo.
-6. Testar inclusão, atualização, venda + aluguel, retirada e relatório de importação antes da troca definitiva. O feed não recebe leads: webhook de leads é uma etapa separada.
-7. Após aprovação, trocar o integrador e validar os resultados no Canal Pro. Só então substituir a vitrine pelo novo site no DNS, mantendo possibilidade de retorno.
+4. Ligar o Grupo OLX pelos passos de [INTEGRACAO_GRUPO_OLX.md](INTEGRACAO_GRUPO_OLX.md), sem dois integradores escrevendo no mesmo acervo.
+5. Após aprovação, trocar o integrador e validar os resultados no Canal Pro. Só então substituir a vitrine pelo novo site no DNS, mantendo possibilidade de retorno.
 
 ## Acessos ainda necessários
 

@@ -55,9 +55,8 @@ export async function setup(project: TestProject): Promise<void> {
 		throw new Error("O painel não foi compilado. Rode `bun run build` antes dos testes de pilha.");
 	if (!(await mailpitAvailable()))
 		throw new Error("Mailpit indisponível. Rode `bun run db:up` (SMTP 1025, interface 8025).");
-	// Contato público do feed OLX, lido pela API a cada exportação.
-	process.env.OLX_CONTATO_NOME = "Contato público de teste";
-	process.env.OLX_CONTATO_EMAIL = "publico@teste.example";
+	// Liga o envio ao Grupo OLX; sem o token, o feed responde 404.
+	process.env.OLX_FEED_TOKEN = "token-do-feed-de-teste-com-mais-de-32-caracteres";
 	ambiente = await subirAmbiente();
 	project.provide("baseUrl", ambiente.base);
 	project.provide("jwtSecret", ambiente.jwtSecret);
