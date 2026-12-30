@@ -58,6 +58,7 @@ function apresentar<T extends Partial<Imovel>>(original: T, usuario: Usuario): P
 		"ativo",
 		"qualidade",
 		"comparacoes",
+		"acessos",
 		"qualidade_documental",
 	];
 	return Object.fromEntries(

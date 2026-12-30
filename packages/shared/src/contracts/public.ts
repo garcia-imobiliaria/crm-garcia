@@ -112,3 +112,15 @@ export const showcaseListResponse = z.object({
 
 /** `GET /publico/imoveis/:id`. */
 export const showcaseDetailResponse = z.object({ dados: showcaseProperty });
+
+/**
+ * `POST /publico/acessos`: one visit to a property page, or one tap on a contact button of the
+ * site. It says nothing about who did it. A contact outside a property page has no `imovel_id`.
+ */
+export const siteEventInput = z.discriminatedUnion("evento", [
+	z.strictObject({ evento: z.literal("visualizacao"), imovel_id: z.uuid() }),
+	z.strictObject({ evento: z.literal("contato"), imovel_id: z.uuid().optional() }),
+]);
+
+/** Type of one counted event of the site. */
+export type SiteEventInput = z.infer<typeof siteEventInput>;

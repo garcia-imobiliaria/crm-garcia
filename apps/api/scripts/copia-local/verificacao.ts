@@ -25,13 +25,15 @@ export interface Sobreviventes {
 }
 
 /**
- * Tabelas da própria agência: catálogo, configurações e consumo. Ficam iguais e não são pessoas.
+ * Tabelas da própria agência: catálogo, configurações, consumo e contagens do site. Ficam iguais e não são pessoas.
  */
 export const TABELAS_DA_AGENCIA: ReadonlySet<string> = new Set([
 	"caracteristicas",
 	"contrato_configuracao",
 	"imoveis_proprios_config",
 	"consumo_street_view",
+	"imovel_acessos_diarios",
+	"site_acessos_diarios",
 ]);
 
 /**

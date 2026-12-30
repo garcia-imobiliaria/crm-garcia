@@ -6,6 +6,7 @@ import { contato } from "@/lib/vitrine";
 
 import "./vitrine.css";
 
+import ContadorAcessos from "./ContadorAcessos";
 import MenuEmpresa from "./MenuEmpresa";
 
 export const metadata = {
@@ -31,6 +32,7 @@ export const metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="garcia-site">
+			<ContadorAcessos />
 			<a className="g-skip" href="#conteudo">
 				Pular para o conteúdo
 			</a>

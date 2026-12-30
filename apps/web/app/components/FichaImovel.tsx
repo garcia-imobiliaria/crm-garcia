@@ -11,6 +11,7 @@ import { contagemExibida } from "@/lib/contagem";
 import { formatarValor, textoDaArea } from "@/lib/formatacao";
 import { estaNoSite, mudancaDePrecoNoSite, precoNoSite } from "@/lib/publicacao";
 
+import AcessosImovel from "./AcessosImovel";
 import CanalIcone from "./CanalIcone";
 import CaracteristicasDetalhe from "./CaracteristicasDetalhe";
 import CompartilharImovel from "./CompartilharImovel";
@@ -271,9 +272,6 @@ export default function FichaImovel({
 					<DocumentosImovel imovel={imovelAtual} onRefresh={atualizar} />
 					<section className="crm-sheet">
 						<h2>Divulgação e desempenho</h2>
-						<p className="crm-muted">
-							As visitas e os contatos gerados pelo anúncio ainda não são medidos.
-						</p>
 						{["Site da imobiliária", "Grupo OLX · ZAP · VivaReal"].map((canal, posicao) => (
 							<article className="crm-channel" key={canal}>
 								<h3>
@@ -304,19 +302,9 @@ export default function FichaImovel({
 										<small>Cota disponível após conexão ao integrador.</small>
 									</>
 								}
-								<div className="crm-channel-metrics">
-									{["Geral", "Mensal"].map((periodo) => (
-										<div key={periodo}>
-											<h4>{periodo}</h4>
-											<p>
-												<strong>—</strong> Visualizações
-											</p>
-											<p>
-												<strong>—</strong> Contatos
-											</p>
-										</div>
-									))}
-								</div>
+								{posicao === 0 ?
+									<AcessosImovel acessos={imovelAtual.acessos} />
+								:	<p className="crm-muted">As visitas pelo Grupo OLX ainda não são medidas.</p>}
 							</article>
 						))}
 					</section>
