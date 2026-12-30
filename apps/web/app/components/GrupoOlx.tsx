@@ -5,12 +5,132 @@ import { useState } from "react";
 
 import { olxFeedAnswer } from "@crm/shared";
 
+import { situacaoDoEnvio } from "@/lib/envio-olx";
+
 import { mensagemDeErro } from "./tipos";
+
+import type { OlxListing } from "@crm/shared";
 
 import type { DadosGrupoOlx } from "./tipos";
 
+const TRANSACOES = { "Sale/Rent": "Venda e aluguel", "For Sale": "Venda", "For Rent": "Aluguel" };
+
 /**
- * OLX feed check: listings ready for the portal, problems found and the XML export.
+ * One marked property: what keeps it out of the portal, what to check and how its features go.
+ *
+ * @param props - Component props.
+ * @param props.imovel - The property as checked for the portal.
+ *
+ * @returns The rendered element.
+ */
+function Anuncio({ imovel }: { imovel: OlxListing }) {
+	return (
+		<article className="crm-sheet">
+			<header>
+				<div>
+					<small>
+						{imovel.codigo} · {TRANSACOES[imovel.transacao]}
+					</small>
+					<h3>{imovel.titulo || "Sem título para anúncio"}</h3>
+				</div>
+				<Link className="crm-secondary" href={`/imovel/${imovel.id}/editar`}>
+					{imovel.erros.length ? "Corrigir imóvel" : "Editar imóvel"}
+				</Link>
+			</header>
+			{!!imovel.erros.length && (
+				<ul className="crm-olx-errors">
+					{imovel.erros.map((mensagem, posicao) => (
+						<li key={posicao}>{mensagem}</li>
+					))}
+				</ul>
+			)}
+			{!!imovel.avisos.length && (
+				<ul className="crm-olx-warnings">
+					{imovel.avisos.map((aviso, posicao) => (
+						<li key={posicao}>{aviso}</li>
+					))}
+				</ul>
+			)}
+			{!!imovel.mapeamento.length && (
+				<details>
+					<summary>Conferir características ({imovel.mapeamento.length})</summary>
+					<p>
+						As características também aparecem na descrição, separadas entre imóvel, condomínio e
+						infraestrutura.
+					</p>
+					<div className="crm-olx-table">
+						<table>
+							<thead>
+								<tr>
+									<th>No CRM</th>
+									<th>No arquivo do portal</th>
+								</tr>
+							</thead>
+							<tbody>
+								{imovel.mapeamento.map((caracteristica) => (
+									<tr key={caracteristica.codigo}>
+										<td>
+											{caracteristica.nome}
+											<small>
+												{caracteristica.categoria === "condominio" ?
+													"Condomínio"
+												: caracteristica.categoria === "imovel" ?
+													"Imóvel"
+												:	"Infraestrutura"}
+											</small>
+										</td>
+										<td>
+											{caracteristica.destino || "Somente descrição (sem filtro equivalente)"}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</details>
+			)}
+		</article>
+	);
+}
+
+/**
+ * A titled group of listings.
+ *
+ * @param props - Component props.
+ * @param props.id - Id that ties the heading to the section.
+ * @param props.titulo - Heading.
+ * @param props.descricao - What the group means.
+ * @param props.imoveis - The listings; the group disappears without any.
+ *
+ * @returns The rendered element, or null.
+ */
+function Grupo({
+	id,
+	titulo,
+	descricao,
+	imoveis,
+}: {
+	id: string;
+	titulo: string;
+	descricao: string;
+	imoveis: OlxListing[];
+}) {
+	if (!imoveis.length) return null;
+	return (
+		<section className="crm-olx-grupo" aria-labelledby={id}>
+			<h2 id={id}>{titulo}</h2>
+			<p>{descricao}</p>
+			<div className="crm-olx-list">
+				{imoveis.map((imovel) => (
+					<Anuncio key={imovel.id} imovel={imovel} />
+				))}
+			</div>
+		</section>
+	);
+}
+
+/**
+ * Grupo OLX page: whether listings are being sent, which ones go, which stay out and why.
  *
  * @param props - Component props.
  * @param props.inicial - Check result rendered on the server.
@@ -50,14 +170,18 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 			setOcupado(false);
 		}
 	}
-	const pendentes = dados.imoveis.filter((imovel) => imovel.erros.length).length;
+	const deFora = dados.imoveis.filter((imovel) => imovel.erros.length);
+	const prontos = dados.imoveis.filter((imovel) => !imovel.erros.length);
+	const tituloDosProntos =
+		dados.ligado && dados.exportavel ? "Vão para o portal" : "Prontos para o portal";
+	const situacao = situacaoDoEnvio(dados.ligado, dados.ultima_leitura);
 	return (
 		<div className="crm-olx">
 			<div className="crm-page-heading">
 				<div>
 					<span className="crm-olx-eyebrow">DIVULGAÇÃO · ZAP · VIVAREAL · OLX</span>
 					<h1>Grupo OLX</h1>
-					<p>Confira os anúncios e prepare a integração.</p>
+					<p>Os imóveis marcados com “Publicar no Grupo OLX” e o que o portal recebe de cada um.</p>
 				</div>
 				<div className="crm-olx-actions">
 					<button className="crm-secondary" disabled={ocupado} onClick={() => consultar()}>
@@ -68,34 +192,26 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 						disabled={ocupado || !dados.exportavel}
 						onClick={() => consultar(true)}
 					>
-						Baixar XML para revisão
+						Baixar arquivo
 					</button>
 				</div>
 			</div>
 			<section className="crm-olx-notice">
-				<strong>Preparação local · envio aos portais ainda não ativado</strong>
-				<p>
-					Marque “Publicar nos portais” no cadastro do imóvel para incluí-lo nesta conferência. O
-					arquivo usa VRSync e preserva venda e aluguel juntos. Baixar o XML não publica anúncios.
-				</p>
-				<p>
-					A ativação exige endereço público para o feed e as fotos, configuração no CanalPro e
-					conferência do retorno da integração. As fotos externas ainda precisam ser verificadas
-					quanto a acesso, formato JPEG e tamanho.
-				</p>
+				<strong>{situacao.titulo}</strong>
+				<p>{situacao.detalhe}</p>
 			</section>
 			<div className="crm-olx-summary">
 				<div>
-					<strong>{dados.imoveis.length}</strong>
-					<span>Anúncios selecionados</span>
+					<strong>{prontos.length}</strong>
+					<span>{tituloDosProntos}</span>
 				</div>
 				<div>
-					<strong>{pendentes}</strong>
-					<span>Com ajustes necessários</span>
+					<strong>{deFora.length}</strong>
+					<span>Ficam de fora</span>
 				</div>
 				<div>
 					<strong>{dados.ignorados}</strong>
-					<span>Fora do status elegível</span>
+					<span>Marcados, mas vendidos, alugados ou inativos</span>
 				</div>
 			</div>
 			{erro && (
@@ -103,109 +219,40 @@ export default function GrupoOlx({ inicial }: { inicial: DadosGrupoOlx }) {
 					{erro}
 				</p>
 			)}
-			{!!dados.erros.length && (
+			{!!dados.imoveis.length && !!dados.erros.length && (
 				<section className="crm-sheet">
-					<h2>Antes de exportar</h2>
+					<h2>Por que não há arquivo</h2>
 					<ul className="crm-olx-errors">
 						{dados.erros.map((mensagem) => (
 							<li key={mensagem}>{mensagem}</li>
 						))}
 					</ul>
-					<p>
-						O download é liberado quando pelo menos um anúncio passa na conferência. Os que têm
-						ajustes a fazer ficam de fora do arquivo.
-					</p>
 				</section>
 			)}
 			{!dados.imoveis.length && (
 				<div className="crm-empty">
-					<h2>Nenhum anúncio selecionado</h2>
-					<p>Selecione imóveis disponíveis ou em negociação para começar.</p>
+					<h2>Nenhum imóvel marcado</h2>
+					<p>Ligue “Publicar no Grupo OLX” no cadastro de um imóvel disponível ou em negociação.</p>
 					<Link className="crm-primary" href="/">
 						Ir para imóveis
 					</Link>
 				</div>
 			)}
-			<div className="crm-olx-list">
-				{dados.imoveis.map((imovel) => (
-					<article key={imovel.id} className="crm-sheet">
-						<header>
-							<div>
-								<small>
-									{imovel.codigo} ·{" "}
-									{imovel.transacao === "Sale/Rent" ?
-										"Venda e aluguel"
-									: imovel.transacao === "For Sale" ?
-										"Venda"
-									:	"Aluguel"}
-								</small>
-								<h2>{imovel.titulo || "Sem título para anúncio"}</h2>
-							</div>
-							<Link className="crm-secondary" href={`/imovel/${imovel.id}/editar`}>
-								Revisar imóvel
-							</Link>
-						</header>
-						<span className={`crm-olx-badge ${imovel.erros.length ? "pending" : ""}`}>
-							{imovel.erros.length ?
-								`${imovel.erros.length} ajuste(s)`
-							:	"Sem bloqueios locais · ativação pendente"}
-						</span>
-						{!!imovel.erros.length && (
-							<ul className="crm-olx-errors">
-								{imovel.erros.map((mensagem, posicao) => (
-									<li key={posicao}>{mensagem}</li>
-								))}
-							</ul>
-						)}
-						{!!imovel.avisos.length && (
-							<ul className="crm-olx-warnings">
-								{imovel.avisos.map((aviso, posicao) => (
-									<li key={posicao}>{aviso}</li>
-								))}
-							</ul>
-						)}
-						<details>
-							<summary>Conferir características ({imovel.mapeamento.length})</summary>
-							<p>
-								As características também aparecem na descrição, separadas entre imóvel, condomínio
-								e infraestrutura.
-							</p>
-							<div className="crm-olx-table">
-								<table>
-									<thead>
-										<tr>
-											<th>No CRM</th>
-											<th>No arquivo do portal</th>
-										</tr>
-									</thead>
-									<tbody>
-										{imovel.mapeamento.map((caracteristica) => (
-											<tr key={caracteristica.codigo}>
-												<td>
-													{caracteristica.nome}
-													<small>
-														{caracteristica.categoria === "condominio" ?
-															"Condomínio"
-														: caracteristica.categoria === "imovel" ?
-															"Imóvel"
-														:	"Infraestrutura"}
-													</small>
-												</td>
-												<td>
-													{caracteristica.destino || "Somente descrição (sem filtro equivalente)"}
-												</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
-						</details>
-					</article>
-				))}
-			</div>
+			<Grupo
+				id="olx-de-fora"
+				titulo="Ficam de fora"
+				descricao="Têm algo a corrigir. Os outros anúncios seguem sem eles."
+				imoveis={deFora}
+			/>
+			<Grupo
+				id="olx-prontos"
+				titulo={tituloDosProntos}
+				descricao="Passaram na conferência do CRM. O portal ainda pode recusar um anúncio pelas regras e pelo plano dele."
+				imoveis={prontos}
+			/>
 			<p className="crm-olx-footnote">
-				A publicação efetiva depende do plano e da aceitação do Grupo OLX. Anúncios já cadastrados
-				manualmente precisam ser conciliados antes de ativar o novo feed.{" "}
+				O portal lê os anúncios sozinho, cerca de duas vezes por dia. Um imóvel que já tem anúncio
+				feito à mão no Canal Pro é recusado até esse anúncio ser apagado lá.{" "}
 				<a
 					href="https://developers.grupozap.com/feeds/integration.html"
 					target="_blank"

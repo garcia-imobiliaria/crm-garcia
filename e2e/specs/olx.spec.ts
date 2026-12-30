@@ -1,9 +1,9 @@
 import { propertyCreatedResponse } from "@crm/shared";
-import { buildProperty, checked } from "@crm/testing";
+import { buildProperty, checked, png } from "@crm/testing";
 
 import { entrar, expect, test } from "../fixtures";
 
-test("o Grupo OLX lista os imóveis marcados para portais com os ajustes necessários", async ({
+test("o Grupo OLX separa os anúncios prontos dos que ficam de fora, com o motivo", async ({
 	page,
 	api,
 }) => {
@@ -25,23 +25,57 @@ test("o Grupo OLX lista os imóveis marcados para portais com os ajustes necess�
 		propertyCreatedResponse,
 	).dados;
 
+	const pronto = checked(
+		await gerente.post(
+			"/api/imoveis",
+			buildProperty({
+				tipo_imovel: "casa",
+				finalidade: "venda",
+				publicar_portais: true,
+				titulo: "Casa pronta para o portal",
+				numero: "100",
+				area_util: 80,
+				banheiros: 2,
+				descricao: "Imóvel com espaços amplos, iluminados, e boa localização para morar.",
+			}),
+		),
+		201,
+		propertyCreatedResponse,
+	).dados;
+	for (const vermelho of [0, 40, 80, 120, 160]) {
+		const foto = png({ width: 640, height: 480, rgb: [vermelho, 120, 160] });
+		const envio = await gerente.upload(`/api/imoveis/${pronto.id}/fotos`, foto, "image/png");
+		expect(envio.status).toBe(201);
+	}
+
 	await entrar(page, "gerente");
 	await page.getByRole("link", { name: "Grupo OLX" }).click();
 	await expect(page.getByRole("heading", { level: 1, name: "Grupo OLX" })).toBeVisible();
 
-	const cartao = page.getByRole("article").filter({ hasText: marcado.codigo_referencia ?? "" });
-	await expect(cartao.getByRole("heading", { level: 2, name: marcado.titulo ?? "" })).toBeVisible();
-	await expect(cartao.getByText(/ajuste\(s\)/)).toBeVisible();
+	await expect(page.getByText("Envio desligado")).toBeVisible();
+
+	const fora = page.getByRole("region", { name: "Ficam de fora" });
+	const cartao = fora.getByRole("article").filter({ hasText: marcado.codigo_referencia ?? "" });
+	await expect(cartao.getByRole("heading", { level: 3, name: marcado.titulo ?? "" })).toBeVisible();
 	await expect(
 		cartao.getByText("São necessárias pelo menos cinco fotos para o portal."),
 	).toBeVisible();
-	await expect(cartao.getByRole("link", { name: "Revisar imóvel" })).toHaveAttribute(
+	await expect(cartao.getByRole("link", { name: "Corrigir imóvel" })).toHaveAttribute(
 		"href",
 		`/imovel/${marcado.id}/editar`,
 	);
-	await expect(page.getByRole("heading", { level: 2, name: naoMarcado.titulo ?? "" })).toBeHidden();
-	// Com ajustes pendentes, o arquivo de revisão não pode ser baixado.
-	await expect(page.getByRole("button", { name: "Baixar XML para revisão" })).toBeDisabled();
+
+	const prontos = page.getByRole("region", { name: "Prontos para o portal" });
+	await expect(
+		prontos.getByRole("heading", { level: 3, name: "Casa pronta para o portal" }),
+	).toBeVisible();
+	await expect(fora.getByText(pronto.codigo_referencia ?? "")).toBeHidden();
+	await expect(page.getByText(naoMarcado.titulo ?? "")).toBeHidden();
+
+	// O arquivo sai com os prontos, mesmo havendo imóvel com ajuste.
+	const baixando = page.waitForEvent("download");
+	await page.getByRole("button", { name: "Baixar arquivo" }).click();
+	expect((await baixando).suggestedFilename()).toBe("grupo-olx-vrsync.xml");
 });
 
 test("só administrador e gerente acessam o Grupo OLX", async ({ page }) => {

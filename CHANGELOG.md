@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions stay 
 
 - The site's photos come in the size of the screen, as WebP (`/site/fotos/:id?w=`), and the browser keeps them for a day. A property that leaves the site stops having its photos served at once (#281).
 - A property with something to fix no longer blocks the Grupo OLX file: it stays out and the others go. With none ready there is still no file.
+- The Grupo OLX page shows whether the feed is on, when the portal last read it (`portal_leituras`), which properties go and which stay out, with the reason.
 
 ### Fixed
 

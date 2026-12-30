@@ -567,7 +567,6 @@ function prepararFeed(imoveis: ImovelPortal[], config: ConfigFeed = {}, agora = 
 			`<?xml version="1.0" encoding="UTF-8"?>\n<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.vivareal.com/schemas/1.0/VRSync http://xml.vivareal.com/vrsync.xsd"><Header>${tag("Provider", "Garcia CRM")}${tag("Email", config.email)}${tag("ContactName", config.nome)}${tag("PublishDate", agora.toISOString())}</Header><Listings>${prontos.map((registro) => `<Listing>${registro.fragmento}<ContactInfo>${contato}</ContactInfo></Listing>`).join("")}</Listings></ListingDataFeed>`
 		:	null;
 	return {
-		modo: "preparacao_local",
 		erros,
 		exportavel: liberado,
 		xml: conteudo,

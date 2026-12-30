@@ -13,7 +13,7 @@ import type { Usuario } from "../comum/tipos";
  *
  * @returns O relatório de pendências por imóvel, se o feed é exportável e o XML.
  */
-export async function feedGrupoOlx() {
+async function feedGrupoOlx() {
 	const imoveis = await repositorio.imoveisParaPortais(conexaoPadrao().banco);
 	return prepararFeed(imoveis, {
 		nome: process.env.OLX_CONTATO_NOME,
@@ -24,13 +24,41 @@ export async function feedGrupoOlx() {
 }
 
 /**
+ * Token que o portal manda para ler os anúncios.
+ *
+ * @returns O token, ou `undefined` com o envio desligado (`OLX_FEED_TOKEN` ausente ou com menos de
+ *   32 caracteres).
+ */
+export function tokenDoFeed(): string | undefined {
+	const token = process.env.OLX_FEED_TOKEN ?? "";
+	return token.length >= 32 ? token : undefined;
+}
+
+/**
+ * Entrega os anúncios ao portal e guarda quando ele os leu.
+ *
+ * @returns O feed; sem `xml` quando não há anúncio pronto.
+ */
+export async function entregarAoPortal() {
+	const feed = await feedGrupoOlx();
+	const entregues = feed.exportavel ? feed.imoveis.filter((imovel) => !imovel.erros.length) : [];
+	await repositorio.registrarLeitura(conexaoPadrao().banco, entregues.length);
+	return feed;
+}
+
+/**
  * Conferência do feed no painel, para a gestão.
  *
  * @param usuario - Quem confere.
  *
- * @returns O relatório de pendências por imóvel, se o feed é exportável e o XML.
+ * @returns O relatório de pendências por imóvel, se o feed é exportável, o XML, se o envio está
+ *   ligado e a última leitura do portal.
  */
 export async function conferirGrupoOlx(usuario: Usuario) {
 	exigirPerfil(usuario, ...GESTAO);
-	return feedGrupoOlx();
+	return {
+		...(await feedGrupoOlx()),
+		ligado: tokenDoFeed() !== undefined,
+		ultima_leitura: await repositorio.ultimaLeitura(conexaoPadrao().banco),
+	};
 }

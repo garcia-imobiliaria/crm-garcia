@@ -155,6 +155,13 @@
       "when": 1798467939836,
       "tag": "0021_decisoes_antigas_vistas",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798649329924,
+      "tag": "0022_special_clea",
+      "breakpoints": true
     }
   ]
 }

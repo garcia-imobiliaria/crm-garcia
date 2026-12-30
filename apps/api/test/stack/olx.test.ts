@@ -89,6 +89,9 @@ const feedPublico = (token?: string) =>
 		.anonymous()
 		.get(`/site/integracoes/grupo-olx.xml${token === undefined ? "" : `?token=${token}`}`);
 
+const conferir = async () =>
+	checked(await como("gerente").get("/api/integracoes/grupo-olx"), 200, olxFeedResponse).dados;
+
 test("o portal lê pelo endereço do site só os anúncios prontos, com fotos JPEG públicas", async () => {
 	const { rows } = await db.query<{ id: string }>("SELECT id FROM imoveis WHERE publicar_portais");
 	try {
@@ -99,9 +102,14 @@ test("o portal lê pelo endereço do site só os anúncios prontos, com fotos JP
 			expect(recusado.text).toBe("");
 		}
 		// Nada selecionado: indisponível, nunca uma lista vazia que tiraria os anúncios do ar.
+		expect((await conferir()).ligado).toBe(true);
+		const antes = Date.now();
 		const vazio = await feedPublico(TOKEN);
 		expect(vazio.status).toBe(503);
 		expect(vazio.text).not.toContain("ListingDataFeed");
+		const semAnuncios = presente((await conferir()).ultima_leitura ?? undefined, "leitura");
+		expect(semAnuncios.anuncios).toBe(0);
+		expect(Date.parse(semAnuncios.lido_em)).toBeGreaterThanOrEqual(antes - 1000);
 		checked(
 			await como("administrador").get("/api/integracoes/grupo-olx?exportar=1"),
 			422,
@@ -140,6 +148,11 @@ test("o portal lê pelo endereço do site só os anúncios prontos, com fotos JP
 		expect(lido.headers.get("cache-control")).toBe("no-store");
 		expect(lido.text).toContain(pronto.codigo_referencia);
 		expect(lido.text).not.toContain(incompleto.codigo_referencia);
+		const leitura = presente((await conferir()).ultima_leitura ?? undefined, "leitura");
+		expect(leitura.anuncios).toBe(1);
+		// Quem não tem o token não conta como leitura do portal.
+		await feedPublico("errado");
+		expect((await conferir()).ultima_leitura).toEqual(leitura);
 		const fotos = [
 			...lido.text.matchAll(
 				/>https:\/\/site\.teste\.example(\/site\/fotos\/[0-9a-f-]{36}\.jpg)<\/Item>/g,

@@ -32,6 +32,7 @@ export const TABELAS_DA_AGENCIA: ReadonlySet<string> = new Set([
 	"contrato_configuracao",
 	"imoveis_proprios_config",
 	"consumo_street_view",
+	"portal_leituras",
 ]);
 
 /**

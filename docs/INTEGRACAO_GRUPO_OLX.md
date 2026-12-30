@@ -1,13 +1,15 @@
-# Grupo OLX — preparação local VRSync (29/09/2026)
+# Grupo OLX (ZAP, VivaReal e OLX)
 
-Implementado: tela /integracoes/grupo-olx para administrador/gerente, conferência por anúncio, tabela de mapeamento de características e download autenticado do XML para revisão. O feed e as fotos já têm endereço público, desligado até existir `OLX_FEED_TOKEN` (veja "Endereço do feed e das fotos"). Não há consulta real de desempenho. Nenhum imóvel foi marcado para portal automaticamente (83 imóveis no acervo; zero selecionados na conferência inicial).
+O CRM monta um arquivo VRSync com os imóveis marcados, e o portal o lê sozinho cerca de duas vezes por dia. **O envio está desligado:** nada chega aos portais até existir `OLX_FEED_TOKEN` no servidor.
 
-## Como preparar
+## No dia a dia
 
-1. Na ficha, marcar Publicar no Grupo OLX nos imóveis desejados. São elegíveis disponíveis e em negociação, ativos. Vendidos, alugados e inativos não entram.
-2. Preencher no apps/api/.env OLX_CONTATO_NOME, OLX_CONTATO_EMAIL e opcional OLX_CONTATO_TELEFONE com o contato público da imobiliária; reiniciar a API. Não usar contato de proprietário. O .env.example documenta os campos.
-3. Abrir Grupo OLX no menu e conferir novamente. Corrigir os impedimentos nos imóveis. O anúncio com erro fica de fora e os outros seguem; dois imóveis com o mesmo código ficam os dois de fora. Sem nenhum anúncio pronto, ou sem o contato público, não há arquivo: uma lista vazia tiraria os anúncios do ar.
-4. Baixar o XML para revisão. A conferência local não equivale à homologação/aceitação nos portais.
+1. No cadastro do imóvel, ligar **Publicar no Grupo OLX**. Entram os ativos, disponíveis ou em negociação. Vendidos, alugados e inativos não entram.
+2. No menu **Grupo OLX** (administrador e gerente), ver se o envio está ligado, quando o portal leu pela última vez, quais imóveis vão e quais ficam de fora, com o motivo.
+3. Corrigir os que ficam de fora. O imóvel com erro não atrapalha os outros; dois com o mesmo código ficam os dois de fora.
+4. **Baixar arquivo** serve para revisão. Não envia nada.
+
+Sem nenhum anúncio pronto, ou sem o contato público, não há arquivo: uma lista vazia tiraria os anúncios do ar.
 
 ## Decisões de conversão
 
@@ -30,11 +32,31 @@ Implementado: tela /integracoes/grupo-olx para administrador/gerente, conferênc
 - A foto é pública enquanto o imóvel está no site **ou** marcado para o Grupo OLX, ativo, e disponível ou em negociação. Fora disso responde 404.
 - `SITE_URL` diz à API o endereço do site; em produção o compose o preenche com `SITE_DOMINIO`.
 
-## Ativação posterior
+## Como ligar
 
-Disponibilizar feed e imagens por HTTPS público estável, com formato/tamanho verificados; definir e manter IDs; conciliar anúncios manuais e integrados com o atendimento do Grupo OLX, sem exclusão automática. Cadastrar URL no CanalPro, conferir plano/cotas, homologar XML e verificar relatório de processamento. O grupo consulta o feed aproximadamente a cada 12 horas; salvar preferência local não significa publicação confirmada. Não iniciar feed incompleto que possa retirar anúncios existentes.
+Muda os anúncios que estão no ar: combinar antes com a imobiliária.
 
-O XSD indicado oficialmente não foi obtido: endpoint HTTP retornou 403 e HTTPS falhou na negociação TLS. Não foi desativada a verificação TLS. Portanto, falta validação pelo XSD/validador oficial e homologação com o grupo. Nenhum dado real foi enviado ao validador externo.
+1. **Plano e acesso.** Confirmar no Canal Pro se o contrato aceita integração por VRSync, quantos anúncios e destaques ele permite, e quem tem o acesso.
+2. **Anúncios de hoje.** Levantar quais existem e de onde vieram (à mão ou de outro integrador). O portal recusa o anúncio do arquivo enquanto existir um feito à mão para o mesmo imóvel; esse precisa ser apagado no Canal Pro. Dois integradores não podem escrever no mesmo acervo.
+3. **Perguntar ao suporte** (chamado.integracao@olxbr.com) o que a documentação não diz: o que acontece quando a leitura falha ou um anúncio sai da lista, se o endereço pode levar um token, como trocar de integrador, e se o CRM precisa de homologação.
+4. **Contato público.** Em `/etc/crm-garcia/producao.env`, preencher `OLX_CONTATO_NOME`, `OLX_CONTATO_EMAIL` e, se houver, `OLX_CONTATO_TELEFONE`. Nunca o contato de um proprietário.
+5. **Um ou dois imóveis.** Marcar só eles e corrigir o que a página apontar.
+6. **Validador.** Baixar o arquivo e passá-lo no [validador oficial](https://developers.grupozap.com/feeds/xml_validator/) (até 30 MB). Isso envia os anúncios ao Grupo OLX.
+7. **Token.** Gerar com `openssl rand -hex 32`, gravar em `OLX_FEED_TOKEN` e recriar a API com o compose. A página passa a mostrar **Envio ligado**.
+8. **Conferir de fora** que o endereço abre com o token e responde 404 sem ele, e que uma foto abre.
+9. **Cadastrar o endereço** `https://<site>/integracoes/grupo-olx.xml?token=SEGREDO` no Canal Pro ou com o atendimento. Ele é secreto: só o integrador o recebe.
+10. **Depois da próxima leitura,** conferir a hora na página e, no relatório do portal, os aceitos e recusados, as fotos, o endereço e os valores. Só então o anúncio está publicado.
+11. **Tirar um imóvel de propósito** e ver se o anúncio sai, antes de marcar os demais.
+
+Não mudar o código de um imóvel depois de ligado: para o portal é outro anúncio.
+
+**Para desligar,** apagar `OLX_FEED_TOKEN` e recriar a API. O endereço volta a responder 404. O que o portal faz com os anúncios já publicados é uma das perguntas do passo 3.
+
+## Ainda não existe
+
+- **Leads no CRM.** Chegam por e-mail, enviados pelo portal. Recebê-los direto exige um webhook e a homologação do Grupo OLX ([leads](https://developers.grupozap.com/webhooks/integration_leads.html), [segurança](https://developers.grupozap.com/webhooks/security.html)).
+- **Relatório de importação no CRM** ([retorno](https://developers.grupozap.com/webhooks/integration_report_feeds_via_webhooks.html)), visitas pelos portais e compra de destaque.
+- **Validação pelo XSD oficial:** o arquivo não pôde ser baixado (403 em HTTP, falha de TLS em HTTPS). O passo 6 a substitui.
 
 ## Fontes oficiais consultadas
 
@@ -47,9 +69,3 @@ O XSD indicado oficialmente não foi obtido: endpoint HTTP retornou 403 e HTTPS 
 - https://developers.grupozap.com/feeds/vrsync/elements/details.html
 - https://developers.grupozap.com/feeds/vrsync/examples.html
 - https://developers.grupozap.com/feeds/xml_validator/
-
-## Verificação
-
-58 testes de API aprovados na rodada completa; sete testes específicos do adaptador aprovados após acrescentar atributos públicos. Lint e build Next aprovados. Teste web cobre rota autenticada, restrições de perfil, listagem de selecionados, botão de fotos e campo nativo escondido. Testes usam schema temporário, sem alterar o acervo.
-
-Verificação final: smoke web aprovado e limpo; cenário HTTP positivo de download com venda/aluguel aprovado, além do bloqueio por pendências. XML sintético analisado com parser XML do .NET sem erro de sintaxe (não equivale a XSD). Navegador confirmou aparência do botão Adicionar fotos e abertura do seletor múltiplo. Características expandidas conferidas na nova tela. Graphify atualizado em modo somente código, sem IA (525 nós, 1199 relações).

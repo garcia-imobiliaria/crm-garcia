@@ -56,35 +56,9 @@ Fontes: [Configuração da API](https://developers.google.com/maps/documentation
 - Busca automática de endereço exige implementar geocodificação/Places e verificar as regras de uso e armazenamento de cada serviço antes de guardar seus resultados. Não está incluída apenas por habilitar Maps JavaScript API.
 - Desenho do terreno continua para a fase posterior. A versão atual trabalha com pontos e filtros pelo enquadramento do mapa.
 
-## 2. Grupo OLX: o que falta e como ativar
+## 2. Grupo OLX
 
-### O que já existe
-
-No menu Grupo OLX, o CRM confere os imóveis selecionados, mostra problemas e o mapeamento das características e prepara XML VRSync. A exportação mantém venda e aluguel simultâneos. Baixar o arquivo não o envia ao grupo.
-
-O formato exige título entre 10 e 100 caracteres; o formulário agora limita o campo a 100. [Campos dos anúncios](https://developers.grupozap.com/feeds/vrsync/elements/listing.html).
-
-### Preparação da conta e do acervo
-
-1. Confirmar com o atendimento/CanalPro que o contrato aceita integração própria via VRSync e quais canais, cotas e destaques estão habilitados.
-2. Levantar os identificadores dos anúncios atuais e sua origem: cadastro manual ou outro integrador. O CRM deve manter IDs estáveis e conciliados; não ligar um feed novo por tentativa. Mudanças de ID podem criar duplicações ou descontinuar anúncios.
-3. Definir o contato público da imobiliária. No servidor da API, configurar `OLX_CONTATO_NOME`, `OLX_CONTATO_EMAIL` e, opcionalmente, `OLX_CONTATO_TELEFONE`. Reiniciar a API após alterar.
-4. Marcar Publicar no Grupo OLX somente nos imóveis que devem entrar. Abrir o menu Grupo OLX e corrigir as pendências. Não selecionar automaticamente todo o acervo.
-5. Conferir o destino de cada característica. Campos equivalentes usam os valores oficiais; os demais seguem na descrição com identificação explícita, sem prometer que virarão um filtro do portal.
-6. Revisar preços e modalidade. Venda/aluguel têm preços separados. Aluguel mensal e temporada no mesmo anúncio exigem escolher um período aceito pela integração; o sistema não escolhe escondido.
-
-### Infraestrutura e código ainda necessários antes da ativação
-
-7. Disponibilizar as fotos destinadas aos anúncios em URLs HTTPS estáveis, acessíveis sem login. Validar conteúdo JPEG, tamanho máximo de 7 MB e quantidade mínima indicada na conferência. Imagens internas protegidas, PNG/WebP ou links temporários precisam de tratamento. Esse adaptador de armazenamento ainda precisa ser implementado ao escolher a hospedagem.
-8. Criar o endpoint de **feed publicado**, separado do download autenticado atual. Ele precisa servir XML ao robô externo e manter uma versão consistente/validada. Sua falha não deve produzir um feed vazio, retirando todo o estoque. Definir acesso conforme as regras do grupo sem expor API interna, contatos privados ou documentos.
-9. Homologar um arquivo com o validador oficial e suporte. O XSD indicado na documentação falhou ao ser obtido na pesquisa anterior; a validação sintática local não substitui essa homologação.
-10. Cadastrar a URL definitiva no CanalPro/atendimento e aguardar o ciclo de processamento. A consulta de feeds é periódica, aproximadamente a cada 12 horas, não uma publicação instantânea ao clicar no CRM. [Funcionamento dos feeds](https://developers.grupozap.com/feeds/integration.html).
-11. Conferir o relatório: quantidade aceita/rejeitada, fotos, endereço, características, venda/aluguel e valores. Só então considerar o anúncio publicado. [Regras de integração](https://developers.grupozap.com/feeds/integration_rules.html).
-12. Conciliar os anúncios antigos com o suporte. Nada deve ser excluído automaticamente nesta transição. Testar a retirada de um anúncio controlado antes de migrar a operação inteira.
-
-### Recebimento de leads é outra parte da integração
-
-Publicar XML não faz os leads entrarem automaticamente no CRM. Ainda precisamos implementar o webhook HTTPS de leads, a autenticação compatível com o grupo, deduplicação de eventos/contatos, registro da origem e vínculo com ListingID, distribuição manual e teste de entrega/repetição. O novo módulo Contatos já fornece a base de pessoas e o papel Lead, mas não representa um webhook conectado. Também falta receber relatórios de importação para atualizar o estado de publicação automaticamente. [Leads](https://developers.grupozap.com/webhooks/integration_leads.html), [segurança](https://developers.grupozap.com/webhooks/security.html), [retorno da importação](https://developers.grupozap.com/webhooks/integration_report_feeds_via_webhooks.html).
+Como funciona e como ligar o envio: [INTEGRACAO_GRUPO_OLX.md](INTEGRACAO_GRUPO_OLX.md).
 
 ## 3. Hospedagem e transição do site
 

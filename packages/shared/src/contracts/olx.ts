@@ -10,7 +10,7 @@ export const olxFeatureMapping = z.object({
 	destino: z.string().nullable(),
 });
 
-/** One listing as checked for the portal feed. `erros` block the export; `avisos` do not. */
+/** One listing as checked for the portal feed. `erros` keep it out; `avisos` do not. */
 export const olxListing = z.object({
 	id: z.uuid(),
 	codigo: z.string(),
@@ -27,6 +27,17 @@ export const olxFeedData = z.object({
 	ignorados: z.number().int().nonnegative(),
 	erros: z.array(z.string()),
 	exportavel: z.boolean(),
+
+	/** Whether the portal can read the feed (a token is configured). */
+	ligado: z.boolean(),
+
+	/** Last time the portal read the feed; `anuncios` is zero when none was ready. */
+	ultima_leitura: z
+		.object({
+			lido_em: z.iso.datetime({ offset: true }),
+			anuncios: z.number().int().nonnegative(),
+		})
+		.nullable(),
 	xml: z.string().optional(),
 });
 

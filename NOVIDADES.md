@@ -9,6 +9,7 @@ O que mudou no CRM, em linguagem simples. A versão atual aparece no menu latera
 - **Exibir preço de venda** e **Exibir preço de locação** agora mostram o que o site faz: ligados, a não ser que alguém esconda o preço.
 - O imóvel cadastrado pelo CRM não aparece mais como "Sob consulta" no site sem ninguém ter escolhido isso.
 - **Grupo OLX**: as fotos enviadas ao CRM já servem para o portal, e um imóvel com ajustes a fazer não impede mais o arquivo dos outros. O envio continua desligado.
+- A página **Grupo OLX** mostra quais imóveis vão para o portal, quais ficam de fora e por quê, se o envio está ligado e quando o portal leu os anúncios pela última vez.
 - O **Título da foto** não se perde mais quando você digita outro logo depois de salvar o primeiro.
 
 ### Site

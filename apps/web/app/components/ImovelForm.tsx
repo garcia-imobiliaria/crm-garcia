@@ -852,8 +852,8 @@ export default function ImovelForm({
 									:	"Ative a publicação no Grupo OLX para solicitar destaque."}
 								</small>
 								<p className="crm-notice">
-									O envio ao Grupo OLX ainda não está ativo. A preferência fica salva para quando
-									estiver.
+									A escolha vale quando o envio ao Grupo OLX está ligado. A gestão confere no menu
+									Grupo OLX.
 								</p>
 							</fieldset>
 							<fieldset>

@@ -9,7 +9,10 @@ import type { Banco } from "@crm/database";
 
 import type { Caracteristica } from "../comum/tipos";
 
-const { imoveis } = schema;
+const { imoveis, portalLeituras } = schema;
+
+/** Chave do Grupo OLX em `portal_leituras`. */
+const GRUPO_OLX = "grupo_olx";
 
 /**
  * Imóveis marcados para os portais, cada um com as fotos (capa primeiro), as características do
@@ -36,4 +39,33 @@ export function imoveisParaPortais(banco: Banco) {
 		.from(imoveis)
 		.where(eq(imoveis.publicar_portais, true))
 		.orderBy(imoveis.codigo_referencia, imoveis.id);
+}
+
+/**
+ * Guarda a leitura do Grupo OLX no lugar da anterior.
+ *
+ * @param banco - Conexão.
+ * @param anuncios - Quantos anúncios foram entregues.
+ */
+export async function registrarLeitura(banco: Banco, anuncios: number): Promise<void> {
+	const leitura = { lido_em: new Date(), anuncios };
+	await banco
+		.insert(portalLeituras)
+		.values({ portal: GRUPO_OLX, ...leitura })
+		.onConflictDoUpdate({ target: portalLeituras.portal, set: leitura });
+}
+
+/**
+ * Última leitura do Grupo OLX.
+ *
+ * @param banco - Conexão.
+ *
+ * @returns A leitura, ou `null` antes da primeira.
+ */
+export async function ultimaLeitura(banco: Banco) {
+	const [leitura] = await banco
+		.select({ lido_em: portalLeituras.lido_em, anuncios: portalLeituras.anuncios })
+		.from(portalLeituras)
+		.where(eq(portalLeituras.portal, GRUPO_OLX));
+	return leitura ?? null;
 }
