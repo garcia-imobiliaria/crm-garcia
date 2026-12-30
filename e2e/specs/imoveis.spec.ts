@@ -142,9 +142,12 @@ test("formulário: as opções de divulgação ficam em grupos com título e con
 	await expect(page).toHaveURL(new RegExp(`/imovel/${dados.id}$`));
 	await expect(page.getByRole("switch", { name: "Publicar no site" })).toBeChecked();
 	await expect(page.getByRole("switch", { name: "Possui placa" })).toBeChecked();
-	await expect(
-		page.getByText("As visitas e os contatos gerados pelo anúncio ainda não são medidos."),
-	).toBeVisible();
+	// O site conta os acessos; os portais ainda não.
+	const canal = (nome: string) => page.getByRole("article").filter({ hasText: nome });
+	await expect(canal("Grupo OLX")).toContainText(
+		"As visitas pelo Grupo OLX ainda não são medidas.",
+	);
+	await expect(canal("Site da imobiliária")).not.toContainText("não são medidas");
 });
 
 test("ficha: a área de exclusão diz o que acontece, conforme o perfil", async ({ page, api }) => {
